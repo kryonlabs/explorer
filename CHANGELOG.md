@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Keep file dragging inactive while a native scrollbar owns the pointer, including focus cancellation.
+
+- Align the published compiler, Kryon, DataViews and TaijiOS SDK pins with
+  the retained host runtime and portable window teardown ABI.
+
 - Build TaijiOS targets through the SDK's public Ziran exports, without adding
   dependency folders as module paths.
 

@@ -2571,6 +2571,12 @@ DragActive :: (host: *Host) -> bool { return host.drag.active }
 
 // A press on an item can become a drag once it passes GTK's threshold.
 TrackDrag :: (host: *Host, session: Session, pane: s32, hit: s32, body: Rectangle, focused: bool) {
+    // The native scrollbar owns its held gesture even outside the bar.
+    // File rows beneath an overlay scrollbar must not arm a second drag.
+    if !focused || PaneViewAt(host, pane).native_scroll_metrics.dragging {
+        if host.drag.pane == pane { host.drag.candidate = false }
+        return
+    }
     manager := PaneManager(host, pane)
     pointer := Input.PointerSample(session)
     inside := pointer.x >= body.x && pointer.x < body.x + body.width && pointer.y >= body.y && pointer.y < body.y + body.height
