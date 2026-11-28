@@ -48,7 +48,7 @@ function DrawTaijiHeader(session: Session, body: Rectangle, header: Rectangle,
     const taijiLabels: [string, string, string, string] = ["Name", "Size", "Type", "Modified"];
     const taijiAscending: [string, string, string, string] = ["Name ↑", "Size ↑", "Type ↑", "Modified ↑"];
     const taijiDescending: [string, string, string, string] = ["Name ↓", "Size ↓", "Type ↓", "Modified ↓"];
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     Box({session: session, props: {key: u64(610), bounds: body,
         fill: ColorFromPacked(host.palette.base)}});
     let columnCount = s32(1);
@@ -84,7 +84,7 @@ function DrawTaijiRow(session: Session, index: s32, body: Rectangle,
     if (columnCount === s32(4)) { nameWidth = body.width - float32(250); }
     else if (columnCount === s32(2)) { nameWidth = body.width - float32(84); }
     const widths: [float32, float32, float32, float32] = [nameWidth, float32(84), float32(66), float32(100)];
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     if (AppHost.TreeScopePushHost(session, node)) {
         if (AppHost.DetailsRowSelectedHost(index)) {
             Box({session: session, props: {key: u64(1), bounds: rowBounds,
@@ -117,8 +117,8 @@ function DrawTaijiRow(session: Session, index: s32, body: Rectangle,
 function DrawRowsBody(session: Session, body: Rectangle, view: NativeScroll.ScrollResult,
         count: s32, row_height: s32, focused: boolean, modifiers: s32, physical: s32,
         icon_size: float32, icon_delta: float32, content_width: s32): void {
-    const host = nativeRef(AppHost.host);
-    const manager = AppHost.ActiveManager(host);
+    const host = AppHost.ViewHost();
+    const manager = AppHost.PaneManagerHost(physical);
     AppHost.DetailsScrollHost(view.scroll_offset);
     if (Button({session: session, props: {key: u64(649), bounds: body, invisible: true,
             disabled: !focused}})) {

@@ -28,7 +28,7 @@ import { WidgetKind } from "kryon/widget_kind";
 export function DrawScreen(session: Session, viewport: Rectangle, focused: boolean,
         key: s32, modifiers: s32, typed_text: string,
         window_focused: boolean): AppHost.ScreenResult {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     let screenKey = key;
     let screenFocused = focused;
     if (host.info_open) { screenFocused = false; screenKey = s32(0); }
@@ -116,7 +116,7 @@ export function DrawScreen(session: Session, viewport: Rectangle, focused: boole
 // TSX exactly as the former DrawNativeChrome did.
 function DrawChrome(session: Session, viewport: Rectangle,
         path_bounds: Rectangle, focused: boolean, key: s32): void {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     const manager = AppHost.ActiveManager(host);
     const menu_height = AppHost.MenuHeightHost();
     if (!host.menubar_hidden) {
@@ -228,7 +228,7 @@ function DrawChrome(session: Session, viewport: Rectangle,
 // stay native so the menu keeps one source of truth for its state.
 function DrawMenu(session: Session, viewport: Rectangle, focused: boolean,
         key: s32): void {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     if (!host.actions_open) { return; }
     if (!AppHost.PopupOwnerValid(host) || key === KeyEscape) {
         nativeSet(nativeRef(host.actions_open), false);
@@ -297,7 +297,7 @@ function DrawMenu(session: Session, viewport: Rectangle, focused: boolean,
 // the title/body text and the GTK paint primitives stay behind facades.
 function DrawInfoDialog(session: Session, viewport: Rectangle,
         window_focused: boolean): void {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     if (!host.info_open) { return; }
     const bounds: Rectangle = {
         x: viewport.x + (viewport.width - float32(620)) * float32(0.5),
@@ -323,7 +323,7 @@ function DrawInfoDialog(session: Session, viewport: Rectangle,
 // chosen application and closing stay native behind the facade bridge.
 export function DrawChooserView(session: Session, viewport: Rectangle,
         focused: boolean, key: s32): void {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     if (!AppHost.ChooserOpenHost()) { return; }
     if (focused && key === KeyEscape) {
         AppHost.ChooserCloseHost();

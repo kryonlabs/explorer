@@ -15,7 +15,7 @@ import { KeyDown, KeyEnd, KeyEnter, KeyHome, KeyLeft, KeyModifierControl,
 
 export function DrawFileGrid(session: Session, bounds: Rectangle,
         key: s32, modifiers: s32, focused: boolean, pane_index: s32): void {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     const manager = AppHost.PaneManagerHost(pane_index);
     const count = AppHost.GridItemsInstallHost(pane_index);
     if (count < s32(0)) { return; }

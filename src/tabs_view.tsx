@@ -13,7 +13,7 @@ import { KeyBackspace, KeyDelete, KeyEnd, KeyHome, KeyLeft, KeyRight } from "kry
 export function DrawTabs(session: Session, bounds: Rectangle,
         focused: boolean, key: s32, modifiers: s32, pane: s32, sync: s32,
         tabs: NativeTabBar.Tab[]): boolean {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     const view = AppHost.PaneViewAtHost(pane);
     const manager = AppHost.PaneManagerHost(pane);
     // Route sync ran on the native draw path; sync is its 0/1/2 result.

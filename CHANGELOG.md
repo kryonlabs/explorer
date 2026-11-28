@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Bind TSX views and native paint facades to each embedded Explorer host,
+  preserving independent windows instead of reading the standalone instance.
+  Keep details scrolling, selection and column state with the painted pane.
+
 - Keep file dragging inactive while a native scrollbar owns the pointer, including focus cancellation.
 
 - Align the published compiler, Kryon, DataViews and TaijiOS SDK pins with

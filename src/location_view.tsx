@@ -24,7 +24,7 @@ import { KeyDown, KeyEnd, KeyEnter, KeyEscape, KeyHome, KeyUp } from "kryon/inpu
 
 function LocationBreadcrumb(session: Session, bounds: Rectangle, focused: boolean,
         key: s32, synced: boolean, items: NativeBreadcrumb.BreadcrumbItem[]): s32 {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     const manager = AppHost.ActiveManager(host);
     if (!synced) { return s32(-1); }
     const props: NativeBreadcrumb.Props = {key: u64(220), bounds: bounds,
@@ -57,7 +57,7 @@ export function DrawLocationBreadcrumb(session: Session, bounds: Rectangle,
 
 export function DrawNarrowActions(session: Session, bounds: Rectangle, focused: boolean,
         key: s32): boolean {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     const manager = AppHost.ActiveManager(host);
     const labels: [string, string, string, string, string, string, string, string, string,
         string, string, string, string, string] = ["New folder", "New file", "Rename", "Copy",
@@ -122,7 +122,7 @@ export function DrawNarrowActions(session: Session, bounds: Rectangle, focused: 
 // and DrawLocationEditorList.
 export function DrawLocationEditorKeys(session: Session, bounds: Rectangle, viewport: Rectangle,
         key: s32, modifiers: s32, typed_text: string, focused: boolean): boolean {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     let consumed = false;
     if (AppHost.DesktopUI() && focused) { consumed = AppHost.LocationKeyHost(host, key, modifiers); }
     AppHost.CopyFieldValueHost();
@@ -155,7 +155,7 @@ export function DrawLocationEditorKeys(session: Session, bounds: Rectangle, view
 // Draw phase for the completion popup; runs after the native cache refresh.
 export function DrawLocationEditorList(session: Session, bounds: Rectangle,
         viewport: Rectangle, focused: boolean, items: NativeListBox.ListBoxItem[]): void {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     let height = float32(host.location.order.count) * float32(30);
     if (height > float32(240)) { height = float32(240); }
     if (bounds.y + bounds.height + height + float32(28) > viewport.y + viewport.height) {
@@ -184,7 +184,7 @@ export function DrawLocationEditorList(session: Session, bounds: Rectangle,
 }
 
 export function DrawLocationStatus(session: Session, viewport: Rectangle): void {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     const manager = AppHost.ActiveManager(host);
     const shortWidth = viewport.width < float32(520);
     const bounds: Rectangle = {x: viewport.x + float32(166),

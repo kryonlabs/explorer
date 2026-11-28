@@ -11,7 +11,7 @@ import { Rectangle } from "kryon/geometry";
 
 function DrawLines(session: Session, viewport: Rectangle, scroll_offset: s32,
         pan_x: float32, bounds: Rectangle): void {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     nativeSet(nativeRef(host.preview.text_scroll), scroll_offset);
     const lines = AppHost.PreviewLineCountHost();
     const width = AppHost.PreviewLineWidthHost();

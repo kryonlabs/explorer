@@ -42,7 +42,7 @@ function ActionAllowed(index: s32, canCopy: boolean, canPaste: boolean,
 // button. Returns the path row bounds, exactly like the native original.
 export function DrawChrome(session: Session, viewport: Rectangle,
         focused: boolean, key: s32): Rectangle {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     const manager = AppHost.ActiveManager(host);
     const enabled = focused && !AppHost.PaneLocked(host) && !host.actions_open;
     const x = viewport.x + float32(6);
@@ -125,7 +125,7 @@ export function DrawStatus(session: Session, viewport: Rectangle): void {
 // Guest shortcuts yield to locked panes and the Actions sheet, like the
 // native dispatch they replace.
 export function DispatchShortcut(key: s32, modifiers: s32): boolean {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     const manager = AppHost.ActiveManager(host);
     if (key === s32(0) || AppHost.PaneLocked(host) || host.actions_open) { return false; }
     if (modifiers === KeyModifierAlt) {

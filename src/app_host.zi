@@ -85,8 +85,16 @@ FileDrag :: #import "file_drag";
 DragSource :: #import "kryon/DragSourceLinux";
 
 #scope_export
-// The single host instance, exported so TSX composition can borrow it.
+// Standalone instance. Embedded hosts bind their own state for TSX and its
+// native facades for the duration of a draw, then restore the outer binding.
 host: Host;
+view_host: *Host;
+view_pane: s32 = -1;
+
+ViewHost :: () -> *Host {
+    if view_host != null { return view_host }
+    return *host
+}
 
 HostSession :: struct {
     slot: s32
@@ -1589,6 +1597,11 @@ MeasureDetailsColumns :: (manager: *Model.Manager, view: *PaneView, bounds: Rect
 }
 DrawDetailsInPane :: (host: *Host, view: *PaneView, session: Session, bounds: Rectangle,
     key: s32, modifiers: s32, focused: bool, pane_index: s32 = -1) {
+    outer_view_host := view_host
+    outer_view_pane := view_pane
+    view_host = host
+    view_pane = ifx pane_index < 0 then host.active_pane else pane_index
+    defer { view_host = outer_view_host; view_pane = outer_view_pane }
     manager := PaneManager(host, pane_index)
 
     #if #defined(EXPLORER_TAIJI) {
@@ -2741,6 +2754,9 @@ DrawInPane :: (host: *Host, view: *PaneView, host_session: HostSession, host_vie
     focused: bool = true) -> s32 {
 
     if host == null || !host.started { return 1 }
+    outer_view_host := view_host
+    view_host = host
+    defer { view_host = outer_view_host }
     #if !#defined(EXPLORER_TAIJI) {
     FileClipboard.Poll()
     // Drop destinations are recorded while this frame draws.
@@ -2929,7 +2945,8 @@ location_caption_cache: Text;
 status_message_cache: Text;
 
 TabCountHost :: () -> s32 {
-    return cast(s32)ActiveManager(*host).tabs.count
+    host := ViewHost()
+    return cast(s32)ActiveManager(host).tabs.count
 }
 
 ChromeHeightHost :: () -> float32 {
@@ -2954,25 +2971,29 @@ PaneSeparatorWidthHost :: () -> float32 {
 }
 
 TreeModeHost :: () -> bool {
-    return ActiveView(*host).tree_mode
+    host := ViewHost()
+    return ActiveView(host).tree_mode
 }
 
 SidebarSurfaceHost :: (sidebar: Rectangle) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         Native.Surface(*host.paint,sidebar,"sidebar")
     }
 }
 
 TreeSyncHost :: () -> bool {
+    host := ViewHost()
 #if !#defined(EXPLORER_TAIJI) {
-    return SyncTree(*host)
+    return SyncTree(host)
     }
     return false
 }
 
 TreeButtonsHost :: (session: Session, sidebar: Rectangle, focused: bool) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        enabled := focused && !PaneLocked(*host)
+        enabled := focused && !PaneLocked(host)
         if host.active_pane == 1 {
             TreeButtons(*host.secondary[0].view, session, sidebar, enabled); return
         }
@@ -2981,6 +3002,7 @@ TreeButtonsHost :: (session: Session, sidebar: Rectangle, focused: bool) {
 }
 
 TreeItemsInstallHost :: (sidebar: Rectangle, focused: bool) -> s32 {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         if host.active_pane == 1 { return TreeItemsInstall(*host.secondary[0].view, sidebar) }
         return TreeItemsInstall(*host.view, sidebar)
@@ -2990,8 +3012,9 @@ TreeItemsInstallHost :: (sidebar: Rectangle, focused: bool) -> s32 {
 
 TreePropsHost :: (session: Session, sidebar: Rectangle, focused: bool,
     key: s32) -> Trees.TreeViewProps {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        enabled := focused && !PaneLocked(*host)
+        enabled := focused && !PaneLocked(host)
         if host.active_pane == 1 {
             return TreeProps(*host.secondary[0].view, session, sidebar, enabled, key)
         }
@@ -3007,8 +3030,9 @@ TreePropsHost :: (session: Session, sidebar: Rectangle, focused: bool,
 TreeDataAction :: #type (items: []Trees.TreeItem) -> Trees.TreeViewResult;
 
 WithTreeData :: (action: Callable.Scoped(TreeDataAction)) -> Trees.TreeViewResult {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        view := PaneViewAt(*host, host.active_pane)
+        view := PaneViewAt(host, host.active_pane)
         widget := action(view.tree_items[:])
         unused VecResize(view.tree_items, 0)
         return widget
@@ -3019,6 +3043,7 @@ WithTreeData :: (action: Callable.Scoped(TreeDataAction)) -> Trees.TreeViewResul
 }
 
 TreeFinishHost :: (sidebar: Rectangle, result: Trees.TreeViewResult) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         if host.active_pane == 1 {
             TreeFinish(*host.secondary[0].view, sidebar, result); return
@@ -3029,8 +3054,9 @@ TreeFinishHost :: (sidebar: Rectangle, result: Trees.TreeViewResult) {
 
 TreeTailHost :: (session: Session, sidebar: Rectangle, focused: bool, key: s32,
     result: Trees.TreeViewResult) -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        enabled := focused && !PaneLocked(*host)
+        enabled := focused && !PaneLocked(host)
         if host.active_pane == 1 {
             return TreeTail(*host.secondary[0].view, session, sidebar, enabled, key, result)
         }
@@ -3040,26 +3066,30 @@ TreeTailHost :: (session: Session, sidebar: Rectangle, focused: bool, key: s32,
 }
 
 DrawNativePlacesHost :: (session: Session, sidebar: Rectangle, focused: bool) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        DrawNativePlaces(*host,session,sidebar,focused)
+        DrawNativePlaces(host,session,sidebar,focused)
     }
 }
 
 PaneSeparatorPaintHost :: (bounds: Rectangle) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         Native.PaneSeparator(*host.paint,bounds)
     }
 }
 
 TabSyncInstallHost :: (pane: s32) -> s32 {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        return TabCacheInstall(PaneViewAt(*host,pane),PaneManager(*host,pane))
+        return TabCacheInstall(PaneViewAt(host,pane),PaneManager(host,pane))
     }
     return 0
 }
 
 TabItemsHost :: (pane: s32) -> []TabBar.Tab {
-    view := PaneViewAt(*host,pane)
+    host := ViewHost()
+    view := PaneViewAt(host,pane)
     count := cast(s32)view.tab_items.count
     if count > 64 { count = 64 }
     for index: cast(s32)0..count-1 { tab_items_cache[index] = view.tab_items[index] }
@@ -3067,23 +3097,26 @@ TabItemsHost :: (pane: s32) -> []TabBar.Tab {
 }
 
 TabItemsTrimHost :: (pane: s32) {
-    view := PaneViewAt(*host,pane)
+    host := ViewHost()
+    view := PaneViewAt(host,pane)
     unused VecResize(view.tab_items, 0)
 }
 
 NativeStatusBoundsHost :: (viewport: Rectangle) -> Rectangle {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        return NativeStatusBounds(*host,viewport)
+        return NativeStatusBounds(host,viewport)
     }
     height: float32=24.0
-    if ActiveManager(*host).prompt==.PromptLocation && viewport.width<520.0 { height=48.0 }
+    if ActiveManager(host).prompt==.PromptLocation && viewport.width<520.0 { height=48.0 }
     left: float32=ifx host.sidebar_hidden then 0.0 else 170.0
     return .{viewport.x+left,viewport.y+viewport.height-height,viewport.width-left,height}
 }
 
 ContentEnabledHost :: (focused: bool) -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        manager := ActiveManager(*host)
+        manager := ActiveManager(host)
         return focused && manager.prompt == .PromptNone && !host.breadcrumb_open &&
             !host.actions_open && !host.context_view.open && !host.chooser_open
     }
@@ -3091,22 +3124,27 @@ ContentEnabledHost :: (focused: bool) -> bool {
 }
 
 PaneSplitHost :: (width: float32) -> s32 {
+    host := ViewHost()
     return ifx host.divider_set then host.divider else cast(s32)(width*0.5)
 }
 
 PaneKeyHost :: (pane: s32, key: s32) -> s32 {
+    host := ViewHost()
     return ifx host.active_pane == pane then key else 0
 }
 
 PaneModifiersHost :: (pane: s32, modifiers: s32) -> s32 {
+    host := ViewHost()
     return ifx host.active_pane == pane then modifiers else 0
 }
 
 PromptNoneHost :: () -> bool {
-    return ActiveManager(*host).prompt == .PromptNone
+    host := ViewHost()
+    return ActiveManager(host).prompt == .PromptNone
 }
 
 BreadcrumbRetainPaintHost :: () {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         Native.RetainedControls(*host.paint,host.breadcrumb_first,host.breadcrumb_last,host.breadcrumb_bounds,true)
     }
@@ -3114,19 +3152,22 @@ BreadcrumbRetainPaintHost :: () {
 
 DrawContextMenuHost :: (session: Session, viewport: Rectangle, focused: bool,
     key: s32) -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        return DrawContextMenu(*host,session,viewport,focused,key)
+        return DrawContextMenu(host,session,viewport,focused,key)
     }
     return false
 }
 
 RunMenuActionHost :: (menu: s32, item: s32) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        RunMenuAction(*host,menu,item)
+        RunMenuAction(host,menu,item)
     }
 }
 
 MenuCountHost :: () -> s32 {
+    host := ViewHost()
     index := host.menu_index
     if index == 1 { return 8 }
     if index == 2 { return 10 }
@@ -3168,6 +3209,7 @@ MenuStylePaddingHost :: () -> s32 {
 }
 
 MenuItemLabelHost :: (item: s32) -> string {
+    host := ViewHost()
     index := host.menu_index
     if index == 1 {
         if item == 0 { return "New folder" }
@@ -3223,6 +3265,7 @@ MenuItemLabelHost :: (item: s32) -> string {
 }
 
 MenuShortcutTextHost :: (item: s32) -> string {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         return MenuShortcut(host.menu_index,item)
     }
@@ -3231,6 +3274,7 @@ MenuShortcutTextHost :: (item: s32) -> string {
 
 MenuPointerHoverHost :: (session: Session, focused: bool, x: float32,
     width: float32, bounds: Rectangle, count: s32) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         pointer := Input.PointerSample(session)
         if focused && (pointer.x!=host.menu_pointer.x || pointer.y!=host.menu_pointer.y) {
@@ -3244,6 +3288,7 @@ MenuPointerHoverHost :: (session: Session, focused: bool, x: float32,
 
 MenuItemPaintHost :: (session: Session, item: s32, bounds: Rectangle, label: string,
     focused: bool, selected: bool, shortcut: string) -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         return Native.MenuItem(*host.paint,cast(u64)(660+item),bounds,label,focused,selected,shortcut)
     }
@@ -3251,24 +3296,28 @@ MenuItemPaintHost :: (session: Session, item: s32, bounds: Rectangle, label: str
 }
 
 InfoTitleHost :: () -> string {
+    host := ViewHost()
     VecClear(info_title_cache.bytes)
     unused BuilderAppend(info_title_cache.bytes,host.info_title)
     return TextView(info_title_cache)
 }
 
 InfoBodyHost :: () -> string {
+    host := ViewHost()
     VecClear(info_body_cache.bytes)
-    unused BuilderAppend(info_body_cache.bytes,TextView(host.info_body[:]))
+    for byte: host.info_body { unused VecPush(info_body_cache.bytes, byte) }
     return TextView(info_body_cache)
 }
 
 ScreenSurfaceHost :: (bounds: Rectangle, style: string) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         Native.Surface(*host.paint,bounds,style)
     }
 }
 
 ScreenLabelHost :: (bounds: Rectangle, text: string, style: string) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         Native.Label(*host.paint,bounds,text,style)
     }
@@ -3276,6 +3325,7 @@ ScreenLabelHost :: (bounds: Rectangle, text: string, style: string) {
 
 ScreenControlHost :: (key: u64, bounds: Rectangle, label: string, icon: string,
     enabled: bool, selected: bool = false, flat: bool = false) -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         return Native.Control(*host.paint,key,bounds,label,icon,enabled,selected,false,flat)
     }
@@ -3299,11 +3349,13 @@ ToolbarHeightHost :: () -> float32 {
 }
 
 MenuPointerStoreHost :: (x: float32, y: float32) {
+    host := ViewHost()
     host.menu_pointer = .{x,y}
 }
 
 LocationPromptHost :: () -> bool {
-    return ActiveManager(*host).prompt == .PromptLocation
+    host := ViewHost()
+    return ActiveManager(host).prompt == .PromptLocation
 }
 
 ToolbarItemHost :: (viewport: Rectangle, index: s32, trailing: bool) -> Rectangle {
@@ -3316,6 +3368,7 @@ ToolbarItemHost :: (viewport: Rectangle, index: s32, trailing: bool) -> Rectangl
 // Breadcrumb items borrow the shared ancestors cache; TSX receives a copy so
 // the native Vec can be trimmed right after the view draws.
 BreadcrumbItemsHost :: () -> []BreadcrumbWidget.BreadcrumbItem {
+    host := ViewHost()
     count := cast(s32)host.location_items.breadcrumb_items.count
     if count > 256 { count = 256 }
     for index: cast(s32)0..count-1 {
@@ -3325,12 +3378,14 @@ BreadcrumbItemsHost :: () -> []BreadcrumbWidget.BreadcrumbItem {
 }
 
 BreadcrumbItemsTrimHost :: () {
+    host := ViewHost()
     unused VecResize(host.location_items.breadcrumb_items, 0)
 }
 
 LocationCaptionHost :: () -> string {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        manager := ActiveManager(*host)
+        manager := ActiveManager(host)
         VecClear(location_caption_cache.bytes)
         location_text: Vec(u8)
         unused BuilderAppend(location_text,manager.cwd)
@@ -3359,18 +3414,21 @@ LocationTextHost :: (bounds: Rectangle) -> Rectangle {
 }
 
 ScreenIconHost :: (bounds: Rectangle, icon: string) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         Native.Icon(*host.paint,bounds,icon)
     }
 }
 
 ScreenFileIconHost :: (bounds: Rectangle, path: string) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         Native.FileIcon(*host.paint,bounds,path)
     }
 }
 
 ScreenStatusLabelHost :: (bounds: Rectangle, text: string, error: bool) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         Native.StatusLabel(*host.paint,bounds,text,error)
     }
@@ -3378,8 +3436,9 @@ ScreenStatusLabelHost :: (bounds: Rectangle, text: string, error: bool) {
 
 // Status text keeps the native free-space caching; TSX paints and labels it.
 StatusBarMessageHost :: () -> string {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        manager := ActiveManager(*host)
+        manager := ActiveManager(host)
         VecClear(status_message_cache.bytes)
         message: Vec(u8)
         if manager.error != "" {
@@ -3405,8 +3464,9 @@ StatusBarMessageHost :: () -> string {
 // scroller, icon/emblem/thumbnail paints and state actions. Taiji compiles
 // the stubs; the grid call site is desktop-gated so the stubs never run.
 GridItemsInstallHost :: (pane: s32) -> s32 {
-    view := PaneViewAt(*host, pane)
-    manager := PaneManager(*host, pane)
+    host := ViewHost()
+    view := PaneViewAt(host, pane)
+    manager := PaneManager(host, pane)
     if !VecResize(view.grid_items, manager.entries.count) { return -1 }
     for index: cast(s32)0..cast(s32)manager.entries.count - 1 {
         view.grid_items[index].key = manager.entries[index].key
@@ -3422,19 +3482,22 @@ GridItemsInstallHost :: (pane: s32) -> s32 {
 GridDataAction :: #type (items: []GridMultiWidget.GridMultiItem, selected: []bool) -> GridMultiWidget.GridMultiResult;
 
 WithGridData :: (pane: s32, action: Callable.Scoped(GridDataAction)) -> GridMultiWidget.GridMultiResult {
-    view := PaneViewAt(*host, pane)
-    manager := PaneManager(*host, pane)
+    host := ViewHost()
+    view := PaneViewAt(host, pane)
+    manager := PaneManager(host, pane)
     result := action(view.grid_items[:], manager.selected[:])
     unused VecResize(view.grid_items, 0)
     return result
 }
 
 GridEntryKeyHost :: (pane: s32, index: s32) -> u64 {
-    manager := PaneManager(*host, pane)
+    host := ViewHost()
+    manager := PaneManager(host, pane)
     return manager.entries[index].key
 }
 
 DetailsFrameHost :: (bounds: Rectangle) -> Rectangle {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         return Native.DetailsFrame(*host.paint,bounds)
     }
@@ -3442,8 +3505,9 @@ DetailsFrameHost :: (bounds: Rectangle) -> Rectangle {
 }
 
 FileGridPropsHost :: (pane: s32, session: Session, bounds: Rectangle) -> GridMultiWidget.Props {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        return FileGridProps(PaneManager(*host,pane),session,bounds,PaneViewAt(*host,pane))
+        return FileGridProps(PaneManager(host,pane),session,bounds,PaneViewAt(host,pane))
     }
     props: GridMultiWidget.Props
     return props
@@ -3452,23 +3516,26 @@ FileGridPropsHost :: (pane: s32, session: Session, bounds: Rectangle) -> GridMul
 PrepareNativeScrollHost :: (pane: s32, session: Session, bounds: Rectangle,
     width: s32, height: s32, offset_x: s32, offset_y: s32, horizontal: bool,
     vertical: bool, focused: bool, dispatch: bool) -> Rectangle {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        return PrepareNativeScroll(PaneViewAt(*host,pane),session,bounds,width,height,
+        return PrepareNativeScroll(PaneViewAt(host,pane),session,bounds,width,height,
             offset_x,offset_y,horizontal,vertical,focused,dispatch)
     }
     return bounds
 }
 
 NativeScrollAvailableHost :: (pane: s32) -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        return PaneViewAt(*host,pane).native_scroll_metrics.available
+        return PaneViewAt(host,pane).native_scroll_metrics.available
     }
     return false
 }
 
 NativeScrollValueHost :: (pane: s32, horizontal: bool) -> s32 {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        view := PaneViewAt(*host,pane)
+        view := PaneViewAt(host,pane)
         return cast(s32)(ifx horizontal then view.native_scroll_metrics.horizontal.value else view.native_scroll_metrics.vertical.value)
     }
     return 0
@@ -3476,64 +3543,75 @@ NativeScrollValueHost :: (pane: s32, horizontal: bool) -> s32 {
 
 ApplyNativeWheelHost :: (session: Session, pane: s32, key: u64, body: Rectangle,
     horizontal: bool, focused: bool) -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        return ApplyNativeWheel(*host,PaneViewAt(*host,pane),session,key,body,horizontal,focused)
+        return ApplyNativeWheel(host,PaneViewAt(host,pane),session,key,body,horizontal,focused)
     }
     return false
 }
 
 PaneScrollSetHost :: (pane: s32, value: s32) {
-    manager := PaneManager(*host,pane)
+    host := ViewHost()
+    manager := PaneManager(host,pane)
     manager.scroll = value
 }
 
 GridRevealFocusOffHost :: (pane: s32) {
-    manager := PaneManager(*host,pane)
+    host := ViewHost()
+    manager := PaneManager(host,pane)
     manager.reveal_focus = false
 }
 
 GridResultApplyHost :: (pane: s32, cursor: s32, anchor: s32, scroll: s32) {
-    manager := PaneManager(*host,pane)
+    host := ViewHost()
+    manager := PaneManager(host,pane)
     manager.cursor = cursor; manager.anchor = anchor; manager.scroll = scroll
 }
 
 FinishNativeScrollHost :: (pane: s32, session: Session, offset_x: s32,
     offset_y: s32, focused: bool) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        FinishNativeScroll(PaneViewAt(*host,pane),session,offset_x,offset_y,focused)
+        FinishNativeScroll(PaneViewAt(host,pane),session,offset_x,offset_y,focused)
     }
 }
 
 ListBoundsSetHost :: (pane: s32, bounds: Rectangle) {
+    host := ViewHost()
     host.list_bounds[pane] = bounds
 }
 
 RecordDropRowHost :: (bounds: Rectangle, path: string, pane: s32, key: u64, folder: bool) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        RecordDropRow(*host,bounds,path,pane,key,folder)
+        RecordDropRow(host,bounds,path,pane,key,folder)
     }
 }
 
 ViewPointerHost :: (session: Session, pane: s32, hit: s32, body: Rectangle, focused: bool) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        ViewPointer(*host,session,pane,hit,body,focused)
+        ViewPointer(host,session,pane,hit,body,focused)
     }
 }
 
 DrawNativeGridHost :: (pane: s32, bounds: Rectangle, props: GridMultiWidget.Props,
     result: GridMultiWidget.GridMultiResult) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        DrawNativeGrid(*host,PaneManager(*host,pane),bounds,props,result)
+        DrawNativeGrid(host,PaneManager(host,pane),bounds,props,result)
     }
 }
 
 PaintNativeScrollHost :: (pane: s32, session: Session, focused: bool) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        PaintNativeScroll(PaneViewAt(*host,pane),session,*host.paint,focused)
+        PaintNativeScroll(PaneViewAt(host,pane),session,*host.paint,focused)
     }
 }
 
 ChooserOpenHost :: () -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         return host.chooser_open
     }
@@ -3541,12 +3619,14 @@ ChooserOpenHost :: () -> bool {
 }
 
 ChooserCloseHost :: () {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        CloseChooser(*host)
+        CloseChooser(host)
     }
 }
 
 ChooserTitleHost :: () -> string {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         return ifx host.chooser_default then "Set Default Application" else "Open With"
     }
@@ -3554,6 +3634,7 @@ ChooserTitleHost :: () -> string {
 }
 
 ChooserItemsInstallHost :: () -> s32 {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         if !VecResize(host.chooser_items,host.chooser_apps.count) { return -1 }
         if !VecResize(host.chooser_flags,host.chooser_apps.count) { return -1 }
@@ -3567,6 +3648,7 @@ ChooserItemsInstallHost :: () -> s32 {
 }
 
 ChooserItemsHost :: () -> []ListBox.ListBoxItem {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         count := cast(s32)host.chooser_items.count
         if count > 256 { count = 256 }
@@ -3577,6 +3659,7 @@ ChooserItemsHost :: () -> []ListBox.ListBoxItem {
 }
 
 ChooserFlagsHost :: () -> []bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         count := cast(s32)host.chooser_flags.count
         if count > 256 { count = 256 }
@@ -3587,6 +3670,7 @@ ChooserFlagsHost :: () -> []bool {
 }
 
 ChooserSelectedHost :: () -> s32 {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         return host.chooser_selected
     }
@@ -3594,6 +3678,7 @@ ChooserSelectedHost :: () -> s32 {
 }
 
 ChooserScrollHost :: () -> s32 {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         return host.chooser_scroll
     }
@@ -3605,18 +3690,21 @@ ChooserWheelHost :: (session: Session, list: Rectangle) -> s32 {
 }
 
 ChooserSelectHost :: (index: s32) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         host.chooser_selected=index
     }
 }
 
 ChooserScrollSetHost :: (offset: s32) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         host.chooser_scroll=offset
     }
 }
 
 ChooserRememberHost :: () -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         return host.chooser_remember
     }
@@ -3624,12 +3712,14 @@ ChooserRememberHost :: () -> bool {
 }
 
 ChooserToggleRememberHost :: () {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         host.chooser_remember=!host.chooser_remember
     }
 }
 
 ChooserDefaultHost :: () -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         return host.chooser_default
     }
@@ -3637,8 +3727,12 @@ ChooserDefaultHost :: () -> bool {
 }
 
 ChooserConfirmHost :: () {
+    ChooserConfirmHostForHost(ViewHost())
+}
+
+ChooserConfirmHostForHost :: (host: *Host) {
     #if !#defined(EXPLORER_TAIJI) {
-        manager := ActiveManager(*host)
+        manager := ActiveManager(host)
         app := host.chooser_apps[host.chooser_selected].app
         if host.chooser_remember && !MenuSetDefault(app,TextView(host.chooser_type)) { Model.SetError(manager,"The default application could not be changed") }
         if !host.chooser_default {
@@ -3647,7 +3741,7 @@ ChooserConfirmHost :: () {
             if !MenuLaunchApp(app,paths[:]) { Model.SetError(manager,"The application could not be started.") }
             VecFree(paths)
         }
-        CloseChooser(*host)
+        CloseChooser(host)
     }
 }
 
@@ -3713,7 +3807,8 @@ CompletionCacheInstall :: (host: *Host) -> bool {
 }
 
 GuestPathLabel :: () -> string {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := ActiveManager(host)
     #if !#defined(EXPLORER_TAIJI) {
         VecClear(guest_label_cache.bytes)
         unused BuilderAppend(guest_label_cache.bytes, TextView(manager.cwd))
@@ -3735,7 +3830,8 @@ GuestPathLabel :: () -> string {
 }
 
 GuestStatusText :: () -> string {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := ActiveManager(host)
     VecClear(guest_label_cache.bytes)
     if manager.error != "" {
         caption: Text = FileDisplay.Caption(manager.error)
@@ -3754,7 +3850,8 @@ GuestStatusText :: () -> string {
 }
 
 SelectionAllFiles :: () -> bool {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := ActiveManager(host)
     for index: cast(s32)0..cast(s32)manager.entries.count-1 {
         if manager.selected[index] && manager.entries[index].info.kind != .File { return false }
     }
@@ -3763,22 +3860,29 @@ SelectionAllFiles :: () -> bool {
 
 // TSX actions reach the file-scope entry activation through this facade.
 ActivateEntryHost :: (row: s32) {
-    ActivateEntry(*host, row)
+    host := ViewHost()
+    ActivateEntry(host, row)
 }
 
 // TSX dialogs read and apply the shared location prompt field.
 FieldValueText :: () -> string {
+    return FieldValueTextForHost(ViewHost())
+}
+
+FieldValueTextForHost :: (host: *Host) -> string {
     unused CopyInto(field_value_tsx[:host.field.length], TextView(host.field.bytes[:host.field.length]))
     return TextView(field_value_tsx[:host.field.length])
 }
 
 FieldApplyEditHost :: (edit: TextFieldWidget.Edit) -> bool {
+    host := ViewHost()
     return ApplyFieldEdit(*host.field, edit)
 }
 
 // Desktop painter buttons render through the GTK surface while it is active;
 // every other button takes the widget path, exactly like the native helper.
 PaintButtonHost :: (key: s32, bounds: Rectangle, label: string, enabled: bool) -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         if host.paint_active { return Native.Control(*host.paint,cast(u64)key,bounds,label,"",enabled) }
     }
@@ -3787,11 +3891,13 @@ PaintButtonHost :: (key: s32, bounds: Rectangle, label: string, enabled: bool) -
 
 // Pane routing for TSX composition: helpers over the single host global.
 PaneViewAtHost :: (pane_index: s32) -> *PaneView {
-    return PaneViewAt(*host, pane_index)
+    host := ViewHost()
+    return PaneViewAt(host, pane_index)
 }
 
 PaneManagerHost :: (pane_index: s32) -> *Model.Manager {
-    return PaneManager(*host, pane_index)
+    host := ViewHost()
+    return PaneManager(host, pane_index)
 }
 
 // Focus probe for the strip: any current-scope tree node with focus_id 238.
@@ -3815,6 +3921,7 @@ BreadcrumbMarkHost :: (session: Session) -> s32 {
 }
 
 BreadcrumbCountHost :: () -> s32 {
+    host := ViewHost()
     return cast(s32)host.ancestors.rows.count
 }
 
@@ -3822,7 +3929,11 @@ BreadcrumbTrimHost :: () {
 }
 
 BreadcrumbTrailHost :: (session: Session, bounds: Rectangle, first: s32, row: s32) {
-    manager := ActiveManager(*host)
+    BreadcrumbTrailHostForHost(ViewHost(), session, bounds, first, row)
+}
+
+BreadcrumbTrailHostForHost :: (host: *Host, session: Session, bounds: Rectangle, first: s32, row: s32) {
+    manager := ActiveManager(host)
     host.breadcrumb_first = first
     host.breadcrumb_last = TreeSubmittedCount(session)
     host.breadcrumb_bounds = bounds
@@ -3837,7 +3948,8 @@ BreadcrumbTrailHost :: (session: Session, bounds: Rectangle, first: s32, row: s3
 // Completion candidate sync: ordering and captions are domain state. Returns
 // the row count, or 0 when nothing can be listed.
 CompletionSyncHost :: () -> s32 {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := ActiveManager(host)
     if !host.location.valid || host.location.order.count == 0 { return 0 }
     if !VecResize(host.completion_flags, host.location.order.count) {
         Model.SetError(manager, "Cannot display completions"); return 0
@@ -3846,6 +3958,7 @@ CompletionSyncHost :: () -> s32 {
 }
 
 CompletionFlagsHost :: () -> []bool {
+    host := ViewHost()
     count := cast(s32)host.completion_flags.count
     if count > 4096 { count = 4096 }
     for index: cast(s32)0..count-1 { completion_flags_cache[index] = host.completion_flags[index] }
@@ -3860,27 +3973,37 @@ CompletionTrimHost :: () {
 }
 
 CompletionQueryHost :: () -> bool {
-    manager := ActiveManager(*host)
+    return CompletionQueryHostForHost(ViewHost())
+}
+
+CompletionQueryHostForHost :: (host: *Host) -> bool {
+    manager := ActiveManager(host)
     input: Text = TextCopy(TextView(host.field.bytes[:host.field.length]))
-    if !Location.Query(*host.location, TextView(input), host.escaped_editor) { LocationError(*host); return false }
+    if !Location.Query(*host.location, TextView(input), host.escaped_editor) { LocationError(host); return false }
     Model.SetError(manager, "")
     return true
 }
 
 ApplyChosenLocationHost :: (row: s32) {
+    host := ViewHost()
     if row < 0 { return }
     value := Location.Choose(*host.location, row)
-    ApplyLocation(*host, *value)
+    ApplyLocation(host, *value)
 }
 
 // Copies the shared field bytes into the borrow buffer for the TSX editor.
 CopyFieldValueHost :: () {
+    CopyFieldValueHostForHost(ViewHost())
+}
+
+CopyFieldValueHostForHost :: (host: *Host) {
     unused CopyInto(host.field_value[:], TextView(host.field.bytes[:host.field.length]))
 }
 
 // Actions dropdown domain steps; the desktop clipboard sits behind the gate.
 ActionsOptionDisabledHost :: (index: s32) -> bool {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := ActiveManager(host)
     #if !#defined(EXPLORER_TAIJI) {
         trash_text := Model.TrashDirectory(false)
         return (index == 10 && manager.cwd != TextView(trash_text)) || (index == 13 && !host.split)
@@ -3889,59 +4012,66 @@ ActionsOptionDisabledHost :: (index: s32) -> bool {
 }
 
 ActionsCopyHost :: (cut: bool) -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        manager := ActiveManager(*host)
+        manager := ActiveManager(host)
         return FileClipboard.Copy(*host.file_clipboard, manager, cut)
     }
-    guest_manager := ActiveManager(*host)
+    guest_manager := ActiveManager(host)
     return Model.CopySelection(guest_manager, cut)
 }
 
 ActionsDuplicateHost :: () -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        manager := ActiveManager(*host)
+        manager := ActiveManager(host)
         ok := Model.DuplicateSelection(manager)
-        RefreshOtherPane(*host)
+        RefreshOtherPane(host)
         return ok
     }
     return false
 }
 
 ActionsLinkHost :: () -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        manager := ActiveManager(*host)
+        manager := ActiveManager(host)
         ok := Model.MakeLinkSelection(manager)
-        RefreshOtherPane(*host)
+        RefreshOtherPane(host)
         return ok
     }
     return false
 }
 
 ActionsTrashHost :: () -> bool {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := ActiveManager(host)
     ok := Model.DeleteSelection(manager, true)
-    RefreshOtherPane(*host)
+    RefreshOtherPane(host)
     return ok
 }
 
 ActionsRestoreHost :: () -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        manager := ActiveManager(*host)
+        manager := ActiveManager(host)
         ok := Model.RestoreSelection(manager)
-        RefreshOtherPane(*host)
+        RefreshOtherPane(host)
         return ok
     }
     return false
 }
 
 ActionsPreviewHost :: () {
-    manager := ActiveManager(*host)
-    if manager.cursor >= 0 { OpenPreview(*host, Model.EntryPath(manager, manager.cursor)) }
+    host := ViewHost()
+    manager := ActiveManager(host)
+    if manager.cursor >= 0 { OpenPreview(host, Model.EntryPath(manager, manager.cursor)) }
 }
 
 // Escaped error caption for the TSX status line (one borrowed label slot).
 StatusCaptionHost :: () -> string {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := ActiveManager(host)
     caption: Text = FileDisplay.Caption(manager.error)
     VecClear(guest_label_cache.bytes)
     unused BuilderAppend(guest_label_cache.bytes, TextView(caption))
@@ -3995,12 +4125,14 @@ places_row_begin :: () {
 // Places sidebar primitives for the TSX layout: scroll state, clipping,
 // heading/row paint and the open and context-menu actions per row.
 PlacesScrollHost :: (scroll_offset: s32) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         host.bookmark_scroll = scroll_offset
     }
 }
 
 PlacesClipBeginHost :: (sidebar: Rectangle) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         p := *host.paint
         places_clip_cache = p.clip
@@ -4009,6 +4141,7 @@ PlacesClipBeginHost :: (sidebar: Rectangle) {
 }
 
 PlacesClipEndHost :: () {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         p := *host.paint
         p.clip = places_clip_cache
@@ -4030,12 +4163,14 @@ PlacesRowHeightHost :: () -> float32 {
 }
 
 PlacesHeadingPaintHost :: (bounds: Rectangle, markup: string) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         Native.Heading(*host.paint,bounds,markup)
     }
 }
 
 PlacesBookmarksCountHost :: () -> s32 {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         return cast(s32)host.bookmarks.document.rows.count
     }
@@ -4043,6 +4178,7 @@ PlacesBookmarksCountHost :: () -> s32 {
 }
 
 PlacesMountsCountHost :: () -> s32 {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         return cast(s32)host.mounts.entries.count
     }
@@ -4053,6 +4189,7 @@ PlacesMountsCountHost :: () -> s32 {
 // the per-row cache before the descriptor returns to TSX.
 PlacesFixedRowHost :: (key: u64, label: string, icon: string, route: string,
     side: s32, icon_data: string, file_icon: bool) -> *PlacesRowView {
+    host := ViewHost()
     places_row_begin()
     places_row_cache.key = key
     places_row_cache.side = side
@@ -4088,6 +4225,10 @@ PlacesRecentRowHost :: () -> *PlacesRowView {
 }
 
 PlacesTrashRowHost :: () -> *PlacesRowView {
+    return PlacesTrashRowHostForHost(ViewHost())
+}
+
+PlacesTrashRowHostForHost :: (host: *Host) -> *PlacesRowView {
     #if !#defined(EXPLORER_TAIJI) {
         route: Text = Model.TrashDirectory(false)
         VecClear(places_row_route.bytes)
@@ -4101,6 +4242,7 @@ PlacesTrashRowHost :: () -> *PlacesRowView {
 }
 
 PlacesBookmarkRowHost :: (index: s32) -> *PlacesRowView {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         row_data := host.bookmarks.document.rows[index]
         row := PlacesFixedRowHost(cast(u64)(700+index), "", "folder", "", 2, "", true)
@@ -4119,6 +4261,7 @@ PlacesFilesystemRowHost :: () -> *PlacesRowView {
 }
 
 PlacesMountRowHost :: (index: s32) -> *PlacesRowView {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         mount := host.mounts.entries[index]
         caption: Text = FileDisplay.Caption(mount.caption)
@@ -4140,6 +4283,7 @@ PlacesNetworkRowHost :: () -> *PlacesRowView {
 
 PlacesControlPaintHost :: (key: u64, bounds: Rectangle, label: string, icon: string,
     focused: bool, selected: bool, icon_data: string, file_icon: bool) -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         return Native.Control(*host.paint,key,bounds,label,icon,focused,selected,true,false,icon_data,file_icon)
     }
@@ -4147,26 +4291,29 @@ PlacesControlPaintHost :: (key: u64, bounds: Rectangle, label: string, icon: str
 }
 
 PlacesBookmarkSelectHost :: (index: s32) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
     host.bookmark_selected = index
     }
 }
 
 PlacesOpenHost :: (route: string, key: u64) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        OpenPlace(*host,route,key)
+        OpenPlace(host,route,key)
     }
 }
 
 PlacesRowMenuHost :: (session: Session, bounds: Rectangle, route: string, side: s32,
     index: s32, key: u64, focused: bool) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         side_value: MenuSide = .None
         if side == 1 { side_value = .Folder }
         else if side == 2 { side_value = .Bookmark }
         else if side == 3 { side_value = .Special }
         else if side == 4 { side_value = .Device }
-        PlaceRow(*host,session,bounds,route,side_value,index,key,focused)
+        PlaceRow(host,session,bounds,route,side_value,index,key,focused)
     }
 }
 
@@ -4175,10 +4322,12 @@ PlacesRowMenuHost :: (session: Session, bounds: Rectangle, route: string, side: 
 preview_line_cache: Text;
 
 PreviewLineCountHost :: () -> s32 {
+    host := ViewHost()
     return host.preview.lines
 }
 
 PreviewLineHost :: (row: s32) -> string {
+    host := ViewHost()
     state := *host.preview
     text := TextView(state.body)
     start: s64 = 0
@@ -4215,11 +4364,13 @@ details_cell_type: Text;
 details_cell_date: Text;
 
 DetailsScrollHost :: (scroll_offset: s32) {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := PaneManager(host, view_pane)
     manager.scroll = scroll_offset
 }
 
 DetailsClipBeginHost :: () {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         p := *host.paint
         details_clip_cache = p.clip
@@ -4227,6 +4378,7 @@ DetailsClipBeginHost :: () {
 }
 
 DetailsClipEndHost :: () {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         p := *host.paint
         p.clip = details_clip_cache
@@ -4234,7 +4386,8 @@ DetailsClipEndHost :: () {
 }
 
 DetailsRowClickedHost :: (session: Session, index: s32, focused: bool) -> bool {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := PaneManager(host, view_pane)
     entry := *manager.entries[index]
     previous := TreePrevious(session,TreeCurrentParent(session),entry.key,cast(s32)WidgetKindSelectable)
     return focused && Input.TreeTakeActivationAt(session,previous)
@@ -4242,7 +4395,8 @@ DetailsRowClickedHost :: (session: Session, index: s32, focused: bool) -> bool {
 
 DetailsRowSubmitHost :: (session: Session, index: s32, row_bounds: Rectangle,
     focused: bool) -> s32 {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := PaneManager(host, view_pane)
     entry := *manager.entries[index]
     node := TreeSubmitCurrent(session,entry.key,cast(s32)WidgetKindSelectable,row_bounds)
     TreeSetInteractive(session,node,!focused,false,index+1)
@@ -4252,24 +4406,28 @@ DetailsRowSubmitHost :: (session: Session, index: s32, row_bounds: Rectangle,
 }
 
 DetailsRowSelectedHost :: (index: s32) -> bool {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := PaneManager(host, view_pane)
     return manager.selected[index]
 }
 
 DetailsRowIsDirectoryHost :: (index: s32) -> bool {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := PaneManager(host, view_pane)
     return Model.EntryIsDirectory(manager,index)
 }
 
 DetailsCellCaptionHost :: (index: s32) -> string {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := PaneManager(host, view_pane)
     VecClear(details_cell_caption.bytes)
     unused BuilderAppend(details_cell_caption.bytes,Model.EntryCaption(manager,index))
     return TextView(details_cell_caption)
 }
 
 DetailsCellSizeHost :: (index: s32) -> string {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := PaneManager(host, view_pane)
     entry := *manager.entries[index]
     size: [24]u8
     VecClear(details_cell_size.bytes)
@@ -4278,7 +4436,8 @@ DetailsCellSizeHost :: (index: s32) -> string {
 }
 
 DetailsCellTypeHost :: (index: s32) -> string {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := PaneManager(host, view_pane)
     entry := *manager.entries[index]
     value := Model.EntryType(entry)
     VecClear(details_cell_type.bytes)
@@ -4287,8 +4446,9 @@ DetailsCellTypeHost :: (index: s32) -> string {
 }
 
 DetailsCellDateHost :: (index: s32) -> string {
+    host := ViewHost()
     #if #defined(EXPLORER_TAIJI) {
-        manager := ActiveManager(*host)
+        manager := PaneManager(host, view_pane)
         entry := *manager.entries[index]
         date: [32]u8
         VecClear(details_cell_date.bytes)
@@ -4299,14 +4459,16 @@ DetailsCellDateHost :: (index: s32) -> string {
 }
 
 DetailsSelectRowHost :: (index: s32, control: bool, shift: bool) {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := PaneManager(host, view_pane)
     state := Tables.TableViewResult.{.focused_row=manager.cursor,.anchor=manager.anchor}
     state = Tables.TableViewMultiSelect(manager.selected[:],cast(s32)manager.entries.count,state,index,control,shift)
     manager.cursor=state.focused_row; manager.anchor=state.anchor
 }
 
 EntryClickHost :: (row: s32, modifiers: s32) {
-    EntryClick(*host,row,modifiers)
+    host := ViewHost()
+    EntryClick(host,row,modifiers)
 }
 
 TreeScopePushHost :: (session: Session, node: s32) -> bool {
@@ -4321,9 +4483,10 @@ TreeScopeEndHost :: (session: Session) {
 DetailsRowPaintHost :: (session: Session, node: s32, index: s32, row_bounds: Rectangle,
     body: Rectangle, row_height: s32, physical: s32, icon_size: float32,
     icon_delta: float32, content_width: s32, focused: bool) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        manager := ActiveManager(*host)
-        view := PaneViewAt(*host)
+        manager := PaneManager(host, view_pane)
+        view := PaneViewAt(host, view_pane)
         entry := *manager.entries[index]
         p := *host.paint
         selected := manager.selected[index]
@@ -4331,7 +4494,7 @@ DetailsRowPaintHost :: (session: Session, node: s32, index: s32, row_bounds: Rec
         previous := TreePrevious(session,TreeCurrentParent(session),entry.key,cast(s32)WidgetKindSelectable)
         if focused && Input.TreeHoveredAt(session,previous) { gtk_state |= cast(u32)Gtk.GtkStylePrelight }
         yy := row_bounds.y
-        RecordDropRow(*host,row_bounds,entry.path,physical,entry.key,Model.EntryIsDirectory(manager,index))
+        RecordDropRow(host,row_bounds,entry.path,physical,entry.key,Model.EntryIsDirectory(manager,index))
         if host.drop_key!=0 && host.drop_key==entry.key { gtk_state |= cast(u32)DROP_ACTIVE }
         p.clip=RectangleIntersection(details_clip_cache,body)
         Native.Surface(p,row_bounds,"treeview",gtk_state)
@@ -4369,12 +4532,14 @@ DetailsRowPaintHost :: (session: Session, node: s32, index: s32, row_bounds: Rec
 details_header_clip: Rectangle;
 
 DetailsHeaderSurfaceHost :: (bounds: Rectangle) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         Native.Surface(*host.paint,bounds,"toolbar")
     }
 }
 
 DetailsHeaderClipBeginHost :: (header: Rectangle) {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         p := *host.paint
         details_header_clip = p.clip
@@ -4383,6 +4548,7 @@ DetailsHeaderClipBeginHost :: (header: Rectangle) {
 }
 
 DetailsHeaderClipEndHost :: () {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
         p := *host.paint
         p.clip = details_header_clip
@@ -4390,22 +4556,26 @@ DetailsHeaderClipEndHost :: () {
 }
 
 DetailsSortColumnHost :: () -> s32 {
-    return SortColumn(ActiveManager(*host).sort_mode)
+    host := ViewHost()
+    return SortColumn(PaneManager(host, view_pane).sort_mode)
 }
 
 DetailsColumnWidthHost :: (column: s32) -> s32 {
-    view := ActiveView(*host)
+    host := ViewHost()
+    view := PaneViewAt(host, view_pane)
     return view.column_widths[column]
 }
 
 DetailsReverseHost :: () -> bool {
-    return ActiveManager(*host).sort_reverse
+    host := ViewHost()
+    return PaneManager(host, view_pane).sort_reverse
 }
 
 DetailsHeaderDragHost :: (session: Session, column: s32, x: float32, header: Rectangle,
     focused: bool, width: float32) -> float32 {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        view := ActiveView(*host)
+        view := PaneViewAt(host, view_pane)
         resize_key := cast(u64)0xffff000000000000 | cast(u64)column
         previous := TreePrevious(session,TreeCurrentParent(session),resize_key,cast(s32)WidgetKindSlider)
         drag := Input.TreeTakeDragAt(session,previous)
@@ -4422,8 +4592,9 @@ DetailsHeaderDragHost :: (session: Session, column: s32, x: float32, header: Rec
 
 DetailsHeaderPaintHost :: (column: s32, bounds: Rectangle, label: string,
     focused: bool) -> bool {
+    host := ViewHost()
     #if !#defined(EXPLORER_TAIJI) {
-        manager := ActiveManager(*host)
+        manager := PaneManager(host, view_pane)
         return Native.Header(*host.paint,cast(u64)(60+column),bounds,label,SortColumn(manager.sort_mode)==column,manager.sort_reverse,focused)
     }
     return false
@@ -4439,8 +4610,9 @@ DetailsHeaderDividerHost :: (session: Session, column: s32, x: float32,
 }
 
 DetailsSortByColumnHost :: (column: s32) {
-    manager := ActiveManager(*host)
+    host := ViewHost()
+    manager := PaneManager(host, view_pane)
     mode := SortForColumn(column)
     Model.SetSort(manager,mode,ifx mode==manager.sort_mode then !manager.sort_reverse else false)
-    ActiveView(*host).last_click_ms=0
+    PaneViewAt(host, view_pane).last_click_ms=0
 }

@@ -25,7 +25,7 @@ function DialogButton(session: Session, key: s32, label: string, bounds: Rectang
 // Desktop-only confirmation; Taiji never drew it.
 export function DrawEmptyTrash(session: Session, viewport: Rectangle, key: s32,
         focused: boolean): void {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     if (!AppHost.DesktopUI()) { return; }
     const manager = AppHost.ActiveManager(host);
     if (manager.prompt !== Model.PromptKind.PromptEmptyTrash) { return; }
@@ -55,7 +55,7 @@ export function DrawEmptyTrash(session: Session, viewport: Rectangle, key: s32,
 
 export function DrawDelete(session: Session, viewport: Rectangle, key: s32,
         focused: boolean): void {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     const manager = AppHost.ActiveManager(host);
     if (manager.prompt !== Model.PromptKind.PromptDelete) { return; }
     let width = float32(500);
@@ -89,7 +89,7 @@ export function DrawDelete(session: Session, viewport: Rectangle, key: s32,
 // Generic location prompt: new folder/file, rename, goto and similar kinds.
 export function DrawPrompt(session: Session, viewport: Rectangle, key: s32,
         modifiers: s32, typed_text: string, focused: boolean): void {
-    const host = nativeRef(AppHost.host);
+    const host = AppHost.ViewHost();
     const manager = AppHost.ActiveManager(host);
     if (manager.prompt === Model.PromptKind.PromptNone
             || manager.prompt === Model.PromptKind.PromptLocation

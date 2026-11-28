@@ -9,7 +9,7 @@ using Bytes :: #import "std/byte_text_linux";
 Input :: #import "kryon/tree_input";
 Keys :: #import "kryon/input_protocol";
 Sessions :: #import "kryon/session";
-Frames :: #import "kryon/tree_draw";
+Frames :: #import "kryon/Frame";
 Tree :: #import "kryon/tree";
 Scrolls :: #import "kryon/scroll_device";
 Pixmap :: #import "kryon/pixmap";
