@@ -8,11 +8,11 @@ links = ["xcb", "gtk-3", "gdk-3", "gio-2.0", "gobject-2.0", "glib-2.0", "pango-1
 
 [toolchain]
 git = "https://git.waozi.xyz/ziranlang/ziran.git"
-ref = "62d90ff97d10373f44f428bfff538f75185512e5"
+ref = "fe57aa00fe91541afd347d3be0aad7fcf8d3044f"
 
 [dependencies.kryon]
 git = "https://git.waozi.xyz/kryonlabs/kryon.git"
-ref = "39f7540d193ccaa2096e1115df608da8116b32b7"
+ref = "0724d828113af5fba018c66103e6566ed733750e"
 
 [exports]
 model = "src/model.zi"
@@ -42,4 +42,4 @@ ref = "62603bdb75efdb50bda53e7d648cfe0dfc1623fd"
 
 [dependencies.taiji_sdk]
 git = "https://git.waozi.xyz/taijios/taijios.git"
-ref = "a8290241a083b72a4553e467a87c0d94fee7d038"
+ref = "dc162ef874dfcfa7d69883d15498b135e1bc431b"

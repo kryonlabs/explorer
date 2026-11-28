@@ -1,0 +1,93 @@
+// Desktop profile window loop, split out of the shared app_host bridge so
+// programs that also link the pixmap raster directly (the host test) and
+// the Taiji guest bundle never pull the cairo desktop runtime into the
+// same program as a second host_api provider.
+AppHost :: #import "app_host";
+#import "kryon/session"
+#import "std/vec"
+using CStringHost :: #import "std/c_string";
+using BytesHost :: #import "std/byte_text_linux";
+Gtk :: #import "kryon/GtkStyleLinux";
+using Native :: #import "native_ui";
+
+#if !#defined(EXPLORER_TAIJI) {
+Desktop :: #import "kryon/desktop_runtime";
+WindowHost :: #import "kryon/Window";
+WindowsHost :: #import "native_windows";
+AppRun :: #import "kryon/app";
+glib :: #system_library "glib-2.0";
+SpawnWindow :: (directory: *u8, argv: **u8, environment: **u8, flags: s32,
+    setup: *void, data: *void, child: *s32, error: **void) -> s32 #foreign glib "g_spawn_async";
+
+window_icon_generation: u64;
+
+OpenWindow :: (path: string) -> bool {
+    directory: [4096]u8
+    executable: [32]u8
+    if !CopyCString(path,directory[:]) || !CopyCString("/proc/self/exe",executable[:]) { return false }
+    arguments: [2]*u8
+    arguments[0]=*executable[0]
+    return SpawnWindow(*directory[0],*arguments[0],null,0,null,null,null,null)!=0
+}
+
+// Desktop profile host: run the Kryon frame loop over the Explorer frame.
+DesktopFrameHost :: (frame: AppRun.Frame) {
+    session: Session = .{.slot = frame.slot, .epoch = frame.epoch}
+    focused := DesktopFrameBegin(session)
+    host_session: AppHost.HostSession
+    host_session.slot = frame.slot
+    host_session.epoch = frame.epoch
+    host_viewport: AppHost.HostViewport
+    host_viewport.x = frame.viewport.x
+    host_viewport.y = frame.viewport.y
+    host_viewport.width = frame.viewport.width
+    host_viewport.height = frame.viewport.height
+    unused AppHost.Draw(*AppHost.host, host_session, host_viewport, focused)
+    DesktopFrameEnd()
+}
+}
+
+DesktopFrameBegin :: (session: Session) -> bool {
+    if !AppHost.host.started { unused AppHost.Prepare(*AppHost.host) }
+    #if !#defined(EXPLORER_TAIJI) {
+        dropped: [4096]u8
+        while Desktop.DesktopTakeDroppedFile(dropped[:]) { AppHost.QueueExternalDrop(*AppHost.host, TextFromCString(*dropped[0])) }
+        return WindowHost.WindowFocused()
+    }
+    return true
+}
+
+DesktopFrameEnd :: () {
+    #if !#defined(EXPLORER_TAIJI) {
+        if AppHost.DragActive(*AppHost.host) { Desktop.DesktopRequestFrame() }
+        if AppHost.host.window_requested {
+            next: Text
+            while AppHost.TakeWindowRequest(*AppHost.host, *next) {
+                if !OpenWindow(TextView(next)) { AppHost.ActiveManager(*AppHost.host).error="The new window could not be started." }
+            }
+            VecFree(next.bytes)
+        }
+        if AppHost.host.quit_all_requested {
+            AppHost.host.quit_all_requested=false
+            if !WindowsHost.CloseAll() { AppHost.ActiveManager(*AppHost.host).error="The windows could not all be closed." }
+        }
+        if AppHost.host.quit_requested || WindowsHost.PollClose() { WindowHost.WindowQuit() }
+        if WindowsHost.TakeFailure() { AppHost.ActiveManager(*AppHost.host).error="The windows could not all be closed." }
+        generation:=Gtk.GtkStyleGeneration()
+        if generation!=0 && generation!=window_icon_generation {
+            nodes:=Native.Nodes("image")
+            icon:=Gtk.GtkIconRaster("system-file-manager",48,1,nodes[:])
+            if icon.rgba.count>0 && Desktop.DesktopSetIcon(icon.width,icon.height,icon.rgba) {
+                window_icon_generation=Gtk.GtkStyleGeneration()
+            }
+            Gtk.GtkStyleBitmapRelease(*icon)
+        }
+    }
+}
+
+DesktopMain :: () -> s32 {
+    #if !#defined(EXPLORER_TAIJI) {
+        return AppRun.Run(.{.title = "Explorer"}, DesktopFrameHost)
+    }
+    return 0
+}

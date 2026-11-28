@@ -84,50 +84,6 @@ FileDrag :: #import "file_drag";
 }
 DragSource :: #import "kryon/DragSourceLinux";
 
-#if !#defined(EXPLORER_TAIJI) {
-// Standalone desktop frame plumbing lives beside the host it drives.
-Desktop :: #import "kryon/desktop_runtime";
-WindowHost :: #import "kryon/Window";
-WindowsHost :: #import "native_windows";
-using CStringHost :: #import "std/c_string";
-using BytesHost :: #import "std/byte_text_linux";
-glib :: #system_library "glib-2.0";
-SpawnWindow :: (directory: *u8, argv: **u8, environment: **u8, flags: s32,
-    setup: *void, data: *void, child: *s32, error: **void) -> s32 #foreign glib "g_spawn_async";
-
-OpenWindow :: (path: string) -> bool {
-    directory: [4096]u8
-    executable: [32]u8
-    if !CopyCString(path,directory[:]) || !CopyCString("/proc/self/exe",executable[:]) { return false }
-    arguments: [2]*u8
-    arguments[0]=*executable[0]
-    return SpawnWindow(*directory[0],*arguments[0],null,0,null,null,null,null)!=0
-}
-
-window_icon_generation: u64;
-}
-
-// Desktop profile host: run the Kryon frame loop over the Explorer frame.
-// Taiji embedding owns the window and calls the frame entry directly, so
-// the guest never links desktop window hosts through this module.
-#if !#defined(EXPLORER_TAIJI) {
-AppRun :: #import "kryon/app";
-DesktopFrameHost :: (frame: AppRun.Frame) {
-    session: Session = .{.slot = frame.slot, .epoch = frame.epoch}
-    focused := DesktopFrameBegin(session)
-    host_session: HostSession
-    host_session.slot = frame.slot
-    host_session.epoch = frame.epoch
-    host_viewport: HostViewport
-    host_viewport.x = frame.viewport.x
-    host_viewport.y = frame.viewport.y
-    host_viewport.width = frame.viewport.width
-    host_viewport.height = frame.viewport.height
-    unused Draw(*host, host_session, host_viewport, focused)
-    DesktopFrameEnd()
-}
-}
-
 #scope_export
 // The single host instance, exported so TSX composition can borrow it.
 host: Host;
@@ -603,16 +559,22 @@ ResolvePaneInput :: (host: *Host, session: Session, viewport: Rectangle, focused
     }
 }
 
-#if !#defined(EXPLORER_TAIJI) {
-PasteFiles :: (host: *Host) -> bool {
-    before := host.file_clipboard.changed
-    ok := FileClipboard.Paste(*host.file_clipboard, ActiveManager(host))
-    if host.file_clipboard.changed != before { RefreshOtherPane(host) }
-    return ok
 }
 
+PasteFiles :: (host: *Host) -> bool {
+    #if !#defined(EXPLORER_TAIJI) {
+        before := host.file_clipboard.changed
+        ok := FileClipboard.Paste(*host.file_clipboard, ActiveManager(host))
+        if host.file_clipboard.changed != before { RefreshOtherPane(host) }
+        return ok
+    }
+    // The guest model clipboard performs the copy itself; the desktop GTK
+    // clipboard path above never runs in the ZX bundle.
+    guest_ok := Model.Paste(ActiveManager(host))
+    RefreshOtherPane(host)
+    return guest_ok
 }
-}
+
 RefreshOtherPane :: (host: *Host) {
     if host.secondary.count == 0 { return }
     other := PaneManager(host, 1 - host.active_pane)
@@ -2014,6 +1976,7 @@ DrawPaneBody :: (host: *Host, session: Session, bounds: Rectangle, pane_index: s
     }
 }
 
+#if !#defined(EXPLORER_TAIJI) {
 RefreshTheme :: (host: *Host) {
     now := DateTime.UnixMilliseconds()
     if host.palette_loaded && now >= host.palette_ms && now - host.palette_ms < 1000 { return }
@@ -2084,6 +2047,7 @@ DrawNativePlaces :: (host: *Host, session: Session, sidebar: Rectangle, focused:
         .scroll_offset=host.bookmark_scroll,.manual_scroll=true},sidebar,focused,has_desktop,desktop)
     host.bookmark_scroll=scroll.scroll_offset
     if !scroll.opened { return }
+}
 }
 
 OpenPlace :: (host: *Host, route: string, key: u64) {
@@ -2569,16 +2533,6 @@ RunContextAction :: (host: *Host, index: s32) {
     if changed { RefreshOtherPane(host); unused Model.ReloadPreserving(manager) }
 }
 
-FinishEmptyTrash :: (host: *Host) {
-    manager := ActiveManager(host)
-    manager.prompt = .PromptNone
-    // Thunar empties every filesystem's trash through GIO's trash:/// location.
-    if !MenuEmptyTrash() { Model.SetError(manager, "The trash could not be emptied completely") }
-    Model.CloseHistory(manager)
-    unused Model.ReloadPreserving(manager)
-    RefreshOtherPane(host)
-}
-
 DrawContextMenu :: (host: *Host, session: Session, viewport: Rectangle, focused: bool, key: s32) -> bool {
     if host.request.pending { OpenContextMenu(host, session) }
     if !host.context_view.open { return false }
@@ -2754,6 +2708,19 @@ RunMenuAction :: (host: *Host, menu: s32, i: s32) {
 }
 
 }
+
+FinishEmptyTrash :: (host: *Host) {
+    manager := ActiveManager(host)
+    manager.prompt = .PromptNone
+    // Thunar empties every filesystem's trash through GIO's trash:/// location.
+    #if !#defined(EXPLORER_TAIJI) {
+        if !MenuEmptyTrash() { Model.SetError(manager, "The trash could not be emptied completely") }
+        Model.CloseHistory(manager)
+    }
+    unused Model.ReloadPreserving(manager)
+    RefreshOtherPane(host)
+}
+
 Draw :: (host: *Host, host_session: HostSession, host_viewport: HostViewport,
     focused: bool = true) -> s32 {
     if host == null || !host.started { return 1 }
@@ -3038,7 +3005,10 @@ NativeStatusBoundsHost :: (viewport: Rectangle) -> Rectangle {
     #if !#defined(EXPLORER_TAIJI) {
         return NativeStatusBounds(*host,viewport)
     }
-    return viewport
+    height: float32=24.0
+    if ActiveManager(*host).prompt==.PromptLocation && viewport.width<520.0 { height=48.0 }
+    left: float32=ifx host.sidebar_hidden then 0.0 else 170.0
+    return .{viewport.x+left,viewport.y+viewport.height-height,viewport.width-left,height}
 }
 
 ContentEnabledHost :: (focused: bool) -> bool {
@@ -3420,12 +3390,18 @@ PrepareNativeScrollHost :: (pane: s32, session: Session, bounds: Rectangle,
 }
 
 NativeScrollAvailableHost :: (pane: s32) -> bool {
-    return PaneViewAt(*host,pane).native_scroll_metrics.available
+    #if !#defined(EXPLORER_TAIJI) {
+        return PaneViewAt(*host,pane).native_scroll_metrics.available
+    }
+    return false
 }
 
 NativeScrollValueHost :: (pane: s32, horizontal: bool) -> s32 {
-    view := PaneViewAt(*host,pane)
-    return cast(s32)(ifx horizontal then view.native_scroll_metrics.horizontal.value else view.native_scroll_metrics.vertical.value)
+    #if !#defined(EXPLORER_TAIJI) {
+        view := PaneViewAt(*host,pane)
+        return cast(s32)(ifx horizontal then view.native_scroll_metrics.horizontal.value else view.native_scroll_metrics.vertical.value)
+    }
+    return 0
 }
 
 ApplyNativeWheelHost :: (session: Session, pane: s32, key: u64, body: Rectangle,
@@ -3463,7 +3439,9 @@ ListBoundsSetHost :: (pane: s32, bounds: Rectangle) {
 }
 
 RecordDropRowHost :: (bounds: Rectangle, path: string, pane: s32, key: u64, folder: bool) {
-    RecordDropRow(*host,bounds,path,pane,key,folder)
+    #if !#defined(EXPLORER_TAIJI) {
+        RecordDropRow(*host,bounds,path,pane,key,folder)
+    }
 }
 
 ViewPointerHost :: (session: Session, pane: s32, hit: s32, body: Rectangle, focused: bool) {
@@ -3600,51 +3578,6 @@ ChooserConfirmHost :: () {
             VecFree(paths)
         }
         CloseChooser(*host)
-    }
-}
-
-DesktopFrameBegin :: (session: Session) -> bool {
-    if !host.started { unused Prepare(*host) }
-    #if !#defined(EXPLORER_TAIJI) {
-        dropped: [4096]u8
-        while Desktop.DesktopTakeDroppedFile(dropped[:]) { QueueExternalDrop(*host, TextFromCString(*dropped[0])) }
-        return WindowHost.WindowFocused()
-    }
-    return true
-}
-
-DesktopMain :: () -> s32 {
-    #if !#defined(EXPLORER_TAIJI) {
-        return AppRun.Run(.{.title = "Explorer"}, DesktopFrameHost)
-    }
-    return 0
-}
-
-DesktopFrameEnd :: () {
-    #if !#defined(EXPLORER_TAIJI) {
-        if DragActive(*host) { Desktop.DesktopRequestFrame() }
-        if host.window_requested {
-            next: Text
-            while TakeWindowRequest(*host, *next) {
-                if !OpenWindow(TextView(next)) { ActiveManager(*host).error="The new window could not be started." }
-            }
-            VecFree(next.bytes)
-        }
-        if host.quit_all_requested {
-            host.quit_all_requested=false
-            if !WindowsHost.CloseAll() { ActiveManager(*host).error="The windows could not all be closed." }
-        }
-        if host.quit_requested || WindowsHost.PollClose() { WindowHost.WindowQuit() }
-        if WindowsHost.TakeFailure() { ActiveManager(*host).error="The windows could not all be closed." }
-        generation:=Gtk.GtkStyleGeneration()
-        if generation!=0 && generation!=window_icon_generation {
-            nodes:=Native.Nodes("image")
-            icon:=Gtk.GtkIconRaster("system-file-manager",48,1,nodes[:])
-            if icon.rgba.count>0 && Desktop.DesktopSetIcon(icon.width,icon.height,icon.rgba) {
-                window_icon_generation=Gtk.GtkStyleGeneration()
-            }
-            Gtk.GtkStyleBitmapRelease(*icon)
-        }
     }
 }
 
@@ -3878,8 +3811,11 @@ CopyFieldValueHost :: () {
 // Actions dropdown domain steps; the desktop clipboard sits behind the gate.
 ActionsOptionDisabledHost :: (index: s32) -> bool {
     manager := ActiveManager(*host)
-    trash_text := Model.TrashDirectory(false)
-    return (index == 10 && manager.cwd != TextView(trash_text)) || (index == 13 && !host.split)
+    #if !#defined(EXPLORER_TAIJI) {
+        trash_text := Model.TrashDirectory(false)
+        return (index == 10 && manager.cwd != TextView(trash_text)) || (index == 13 && !host.split)
+    }
+    return index == 13 && !host.split
 }
 
 ActionsCopyHost :: (cut: bool) -> bool {
@@ -3887,21 +3823,28 @@ ActionsCopyHost :: (cut: bool) -> bool {
         manager := ActiveManager(*host)
         return FileClipboard.Copy(*host.file_clipboard, manager, cut)
     }
-    return false
+    guest_manager := ActiveManager(*host)
+    return Model.CopySelection(guest_manager, cut)
 }
 
 ActionsDuplicateHost :: () -> bool {
-    manager := ActiveManager(*host)
-    ok := Model.DuplicateSelection(manager)
-    RefreshOtherPane(*host)
-    return ok
+    #if !#defined(EXPLORER_TAIJI) {
+        manager := ActiveManager(*host)
+        ok := Model.DuplicateSelection(manager)
+        RefreshOtherPane(*host)
+        return ok
+    }
+    return false
 }
 
 ActionsLinkHost :: () -> bool {
-    manager := ActiveManager(*host)
-    ok := Model.MakeLinkSelection(manager)
-    RefreshOtherPane(*host)
-    return ok
+    #if !#defined(EXPLORER_TAIJI) {
+        manager := ActiveManager(*host)
+        ok := Model.MakeLinkSelection(manager)
+        RefreshOtherPane(*host)
+        return ok
+    }
+    return false
 }
 
 ActionsTrashHost :: () -> bool {
@@ -3912,10 +3855,13 @@ ActionsTrashHost :: () -> bool {
 }
 
 ActionsRestoreHost :: () -> bool {
-    manager := ActiveManager(*host)
-    ok := Model.RestoreSelection(manager)
-    RefreshOtherPane(*host)
-    return ok
+    #if !#defined(EXPLORER_TAIJI) {
+        manager := ActiveManager(*host)
+        ok := Model.RestoreSelection(manager)
+        RefreshOtherPane(*host)
+        return ok
+    }
+    return false
 }
 
 ActionsPreviewHost :: () {
@@ -3979,7 +3925,9 @@ places_row_begin :: () {
 // Places sidebar primitives for the TSX layout: scroll state, clipping,
 // heading/row paint and the open and context-menu actions per row.
 PlacesScrollHost :: (scroll_offset: s32) {
-    host.bookmark_scroll = scroll_offset
+    #if !#defined(EXPLORER_TAIJI) {
+        host.bookmark_scroll = scroll_offset
+    }
 }
 
 PlacesClipBeginHost :: (sidebar: Rectangle) {
@@ -4070,24 +4018,30 @@ PlacesRecentRowHost :: () -> *PlacesRowView {
 }
 
 PlacesTrashRowHost :: () -> *PlacesRowView {
-    route: Text = Model.TrashDirectory(false)
-    VecClear(places_row_route.bytes)
-    unused BuilderAppend(places_row_route.bytes,TextView(route))
-    VecFree(route.bytes)
-    row := PlacesFixedRowHost(33, "Trash", "user-trash", "", 3, TextView(host.trash_icon), false)
-    row.route = TextView(places_row_route)
-    return row
+    #if !#defined(EXPLORER_TAIJI) {
+        route: Text = Model.TrashDirectory(false)
+        VecClear(places_row_route.bytes)
+        unused BuilderAppend(places_row_route.bytes,TextView(route))
+        VecFree(route.bytes)
+        row := PlacesFixedRowHost(33, "Trash", "user-trash", "", 3, TextView(host.trash_icon), false)
+        row.route = TextView(places_row_route)
+        return row
+    }
+    return PlacesFixedRowHost(33, "Trash", "user-trash", "trash:///", 3, "", false)
 }
 
 PlacesBookmarkRowHost :: (index: s32) -> *PlacesRowView {
-    row_data := host.bookmarks.document.rows[index]
-    row := PlacesFixedRowHost(cast(u64)(700+index), "", "folder", "", 2, "", true)
-    places_row_cache.index = index
-    places_row_cache.selected = host.places_key == cast(u64)(700+index)
-    places_row_cache.label = row_data.caption
-    places_row_cache.route = row_data.path
-    places_row_cache.icon_data = row_data.path
-    return row
+    #if !#defined(EXPLORER_TAIJI) {
+        row_data := host.bookmarks.document.rows[index]
+        row := PlacesFixedRowHost(cast(u64)(700+index), "", "folder", "", 2, "", true)
+        places_row_cache.index = index
+        places_row_cache.selected = host.places_key == cast(u64)(700+index)
+        places_row_cache.label = row_data.caption
+        places_row_cache.route = row_data.path
+        places_row_cache.icon_data = row_data.path
+        return row
+    }
+    return PlacesFixedRowHost(cast(u64)(700+index), "", "folder", "", 2, "", true)
 }
 
 PlacesFilesystemRowHost :: () -> *PlacesRowView {
@@ -4095,16 +4049,19 @@ PlacesFilesystemRowHost :: () -> *PlacesRowView {
 }
 
 PlacesMountRowHost :: (index: s32) -> *PlacesRowView {
-    mount := host.mounts.entries[index]
-    caption: Text = FileDisplay.Caption(mount.caption)
-    VecClear(places_row_label.bytes)
-    unused BuilderAppend(places_row_label.bytes,TextView(caption))
-    VecFree(caption.bytes)
-    route := ifx mount.local_path != "" then mount.local_path else mount.uri
-    row := PlacesFixedRowHost(mount.key, "", "drive-removable-media", "", 4, mount.icon_serialized, false)
-    row.label = TextView(places_row_label)
-    row.route = route
-    return row
+    #if !#defined(EXPLORER_TAIJI) {
+        mount := host.mounts.entries[index]
+        caption: Text = FileDisplay.Caption(mount.caption)
+        VecClear(places_row_label.bytes)
+        unused BuilderAppend(places_row_label.bytes,TextView(caption))
+        VecFree(caption.bytes)
+        route := ifx mount.local_path != "" then mount.local_path else mount.uri
+        row := PlacesFixedRowHost(mount.key, "", "drive-removable-media", "", 4, mount.icon_serialized, false)
+        row.label = TextView(places_row_label)
+        row.route = route
+        return row
+    }
+    return PlacesFixedRowHost(0, "", "drive-removable-media", "", 4, "", false)
 }
 
 PlacesNetworkRowHost :: () -> *PlacesRowView {
@@ -4120,7 +4077,9 @@ PlacesControlPaintHost :: (key: u64, bounds: Rectangle, label: string, icon: str
 }
 
 PlacesBookmarkSelectHost :: (index: s32) {
+    #if !#defined(EXPLORER_TAIJI) {
     host.bookmark_selected = index
+    }
 }
 
 PlacesOpenHost :: (route: string, key: u64) {

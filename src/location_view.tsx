@@ -197,6 +197,6 @@ export function DrawLocationStatus(session: Session, viewport: Rectangle): void 
         const hint = AppHost.DesktopUI() ? "Tab completes · ↑↓ choose · Enter opens · Esc cancels"
             : "Enter opens · Esc cancels";
         Text({session: session, props: {key: u64(225), bounds: bounds,
-            text: host.escaped_editor ? "Byte escapes: \xNN; \\ backslash" : hint, size: s32(14)}});
+            text: host.escaped_editor ? "Byte escapes: \\xNN; \\\\ backslash" : hint, size: s32(14)}});
     }
 }

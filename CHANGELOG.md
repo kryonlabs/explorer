@@ -39,6 +39,20 @@
   clipboard business staying native; the whole native `DrawFileGrid` screen
   composition is deleted.
 
+- Split the desktop window loop out of the shared `app_host` bridge into
+  `src/desktop_host.zi`, keeping the guarded `kryon/desktop_runtime` plumbing
+  beside the desktop entry only. Host-test programs and the Taiji guest
+  bundle now link exactly one font-metrics host provider, restoring the
+  pre-migration test closure without changing any window behavior.
+
+- Run Taiji guest copy/cut and paste through the guest model clipboard
+  (`Model.CopySelection`, `Model.Paste`) instead of the desktop GTK
+  clipboard path that never runs inside the ZX bundle, refreshing the
+  other pane after paste.
+
+- Update taiji_sdk to the SDK revision that fixes `app_registry` borrows
+  and stale mk module references and composes the Clock guest app in TSX.
+
 ## [0.1.0] - 2026-11-22
 
 - Ship Explorer as a Linux amd64 Debian package and a ZX 28 application for TaijiOS.

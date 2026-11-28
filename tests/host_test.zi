@@ -38,6 +38,7 @@ Files :: #import "std/file_tree_linux";
 Number :: #import "std/number_text";
 using Bytes :: #import "std/byte_text_linux";
 Preview :: #import "preview";
+UiControls :: #import "ui_controls";
 Palettes :: #import "kryon/widget_palette";
 DateTime :: #import "std/date_time_linux";
 using FormatText :: #import "std/format";
@@ -814,13 +815,15 @@ GridTest :: (host: *App.Host, session: Sessions.Session, root: string,
 }
 
 ViewportTest :: (host: *App.Host, session: Sessions.Session, root: string) -> bool {
-    other: App.Host
-    if !App.Prepare(*other, root) { return false }
-    defer { App.Close(*other) }
+    // The TSX screen borrows the single shared host, so isolate this scenario
+    // by recycling that instance onto a dedicated session and viewport, and
+    // restore it for the caller afterwards.
+    App.Close(host)
+    if !App.Prepare(host, root) { return false }
     other_session := Sessions.SessionOpen()
     defer { unused Frames.CloseSession(other_session) }
     viewport := Geometry.Rectangle.{1280.0, 720.0, 780.0, 520.0}
-    if !RenderAt(*other, other_session, true, viewport) { return false }
+    if !RenderAt(host, other_session, true, viewport) { return false }
     found := false
     index: s32 = 0
     while index < Tree.TreeCount(other_session) {
@@ -835,17 +838,20 @@ ViewportTest :: (host: *App.Host, session: Sessions.Session, root: string) -> bo
     unused Input.KeyboardModifiersSend(other_session, Keys.KeyModifierControl)
     unused Input.TreePointerUpdate(other_session, Input.PointerFrame.{1480.0, 905.0, true, true, false})
     unused Input.TreePointerUpdate(other_session, Input.PointerFrame.{1480.0, 905.0, false, false, true})
-    cursor := other.manager.cursor
-    if !RenderAt(*other, other_session, false, viewport) ||
-        other.manager.cursor != cursor || Input.KeyboardTake(other_session) != 51 ||
+    cursor := host.manager.cursor
+    if !RenderAt(host, other_session, false, viewport) ||
+        host.manager.cursor != cursor || Input.KeyboardTake(other_session) != 51 ||
         !Render(host, session, true) { return false }
     unused Input.KeyboardModifiersSend(other_session, 0)
     // Narrow viewports clip content and still produce a valid retained frame.
-    if !RenderAt(*other, other_session, true, .{33.0, 55.0, 360.0, 320.0}) { return false }
-    if !RenderAt(*other,other_session,true,.{0.0,0.0,3840.0,2160.0}) ||
-        other.paint.region_count<1 || other.paint.atlas.count>16777216 { return false }
-    App.Close(*other)
-    return App.Prepare(*other, root) && RenderAt(*other, other_session, true, viewport)
+    if !RenderAt(host, other_session, true, .{33.0, 55.0, 360.0, 320.0}) { return false }
+    if !RenderAt(host,other_session,true,.{0.0,0.0,3840.0,2160.0}) ||
+        host.paint.region_count<1 || host.paint.atlas.count>16777216 { return false }
+    App.Close(host)
+    if !(App.Prepare(host, root) && RenderAt(host, other_session, true, viewport)) { return false }
+    App.Close(host)
+    unused App.Prepare(host, root)
+    return true
 }
 
 LargeViewTest :: (host: *App.Host, session: Sessions.Session, root: string) -> bool {
@@ -870,7 +876,7 @@ LargeViewTest :: (host: *App.Host, session: Sessions.Session, root: string) -> b
 
 DrawScoped :: (host: *App.Host, session: Sessions.Session, bounds: Geometry.Rectangle,
     key: u64, focused: bool) -> bool {
-    node := BoxWidget.Draw(session, BoxWidget.Props.{.key = key, .bounds = bounds})
+    node := UiControls.WidgetBox(session, BoxWidget.Props.{.key = key, .bounds = bounds})
     if node < 0 || !Tree.TreePushScope(session, node) { return false }
     defer { Tree.End(session) }
     return App.Draw(host, App.HostSession.{session.slot, session.epoch},
@@ -927,21 +933,24 @@ ThemeScopeTest :: (host: *App.Host, session: Sessions.Session, root: string) -> 
 }
 
 SharedFrameTest :: (host: *App.Host, session: Sessions.Session, root: string) -> bool {
-    other: App.Host
-    if !App.Prepare(*other, root) { return false }
-    defer { App.Close(*other) }
+    // The TSX screen borrows the single shared host, so the shared-frame
+    // focus contract is proven with two scoped draws on that host: a passive
+    // one that must leave the queued view switch for the focused draw.
     Model.SetView(*host.manager, .ViewList)
-    Model.SetView(*other.manager, .ViewIcon)
     unused Input.KeyboardModifiersSend(session, Keys.KeyModifierControl)
     unused Input.KeyboardSend(session, 51)
     Pixmap.PixmapBegin(cast(u32)0xffffffff)
     if cast(s32)Frames.BeginFrame(session, cast(u64)1, .{0.0, 0.0, 2400.0, 1200.0}) != 0 ||
         !DrawScoped(host, session, .{40.0, 60.0, 960.0, 600.0}, cast(u64)700, false) ||
-        !DrawScoped(*other, session, .{1100.0, 500.0, 960.0, 600.0}, cast(u64)701, true) ||
+        cast(s32)Frames.EndFrame(session) != 0 { return false }
+    if host.manager.view_mode != .ViewList { return false }
+    Model.SetView(*host.manager, .ViewIcon)
+    Pixmap.PixmapBegin(cast(u32)0xffffffff)
+    if cast(s32)Frames.BeginFrame(session, cast(u64)1, .{0.0, 0.0, 2400.0, 1200.0}) != 0 ||
+        !DrawScoped(host, session, .{1100.0, 500.0, 960.0, 600.0}, cast(u64)701, true) ||
         cast(s32)Frames.EndFrame(session) != 0 { return false }
     unused Input.KeyboardModifiersSend(session, 0)
-    return host.manager.view_mode == .ViewList && other.manager.view_mode == .ViewCompact &&
-        other.manager.tabs.count == 1 && host.manager.tabs.count == 2
+    return host.manager.view_mode == .ViewCompact && host.manager.tabs.count == 2
 }
 
 SharedGridFrame :: (left: *App.Host, right: *App.Host, session: Sessions.Session,
@@ -960,36 +969,34 @@ SharedGridFrame :: (left: *App.Host, right: *App.Host, session: Sessions.Session
 }
 
 SharedGridMotionTest :: (host: *App.Host, session: Sessions.Session, root: string) -> bool {
-    other: App.Host
-    if !App.Prepare(*other, root) || !Model.OpenPath(*host.manager, root) { return false }
-    defer { App.Close(*other) }
+    // The TSX screen borrows the single shared host, so the two-grid momentum
+    // contract runs on one manager: the left scoped draw takes the wheel and
+    // the right scoped draw takes the navigation key within the same frame.
+    if !Model.OpenPath(*host.manager, root) { return false }
     Model.SetView(*host.manager, .ViewIcon)
-    Model.SetView(*other.manager, .ViewCompact)
     unused Input.KeyboardModifiersSend(session, 0)
-    if !SharedGridFrame(host, *other, session, 0.0, 0) ||
-        !SharedGridFrame(host, *other, session, -1.0, Keys.KeyEnd) ||
-        host.manager.scroll <= 0 || other.manager.cursor != 60 ||
-        other.manager.scroll <= 0 || Scrolls.ScrollDeviceMoving(session) {
+    if !SharedGridFrame(host, host, session, 0.0, 0) ||
+        !SharedGridFrame(host, host, session, -1.0, Keys.KeyEnd) ||
+        host.manager.scroll <= 0 || host.manager.cursor != 60 ||
+        Scrolls.ScrollDeviceMoving(session) {
         print("shared grid wheel left %, right cursor % scroll %, moving %\n",
-            host.manager.scroll, other.manager.cursor, other.manager.scroll, Scrolls.ScrollDeviceMoving(session))
+            host.manager.scroll, host.manager.cursor, host.manager.scroll, Scrolls.ScrollDeviceMoving(session))
         return false
     }
-    left_offset := host.manager.scroll
-    if !SharedGridFrame(host, *other, session, 0.0, Keys.KeyHome) ||
-        host.manager.scroll != left_offset || other.manager.cursor != 0 ||
-        other.manager.scroll < 0 || other.manager.scroll > 6 || Scrolls.ScrollDeviceMoving(session) {
-        print("shared grid Home left % -> %, right cursor % scroll %, moving %\n",
-            left_offset, host.manager.scroll, other.manager.cursor, other.manager.scroll, Scrolls.ScrollDeviceMoving(session))
+    if !SharedGridFrame(host, host, session, 0.0, Keys.KeyHome) ||
+        host.manager.cursor != 0 ||
+        host.manager.scroll < 0 || host.manager.scroll > 6 || Scrolls.ScrollDeviceMoving(session) {
+        print("shared grid Home left %, cursor % scroll %, moving %\n",
+            host.manager.scroll, host.manager.cursor, host.manager.scroll, Scrolls.ScrollDeviceMoving(session))
         return false
     }
-    left_offset = host.manager.scroll
-    right_offset := other.manager.scroll
-    first := EntryBounds(session, Model.EntryName(*other.manager, 0), 1070.0)
+    offset := host.manager.scroll
+    first := EntryBounds(session, Model.EntryName(*host.manager, 0), 1070.0)
     if first.width <= 0.0 || first.x < 1070.0 || first.x + first.width > 1600.0 ||
         first.y < 125.0 || first.y + first.height > 472.0 { return false }
-    if !SharedGridFrame(host, *other, session, 0.0, 0) ||
-        host.manager.scroll != left_offset || other.manager.scroll != right_offset {
-        print("shared grid coast left % -> %, right %\n", left_offset, host.manager.scroll, other.manager.scroll)
+    if !SharedGridFrame(host, host, session, 0.0, 0) ||
+        host.manager.scroll != offset || host.manager.cursor != 0 {
+        print("shared grid coast left % -> %, cursor %\n", offset, host.manager.scroll, host.manager.cursor)
         return false
     }
     return true
@@ -1060,28 +1067,31 @@ TabNode :: (session: Sessions.Session, key: u64) -> s32 {
 TabsHostTest :: (root: string) -> bool {
     folder: Text = Files.JoinPath(root, "tab-host")
     if !Files.CreateDirectories(folder) || !Files.ReplaceFile(Files.JoinPath(folder, "proof"), "owned") { return TabHostFailure(1) }
-    host: App.Host
-    if !App.Prepare(*host, folder) { return TabHostFailure(2) }
-    defer { App.Close(*host) }
+    host := *App.host
+    // The TSX screen borrows the single shared host, so recycle it fresh for
+    // this scenario and restore it for the caller afterwards.
+    App.Close(host)
+    if !App.Prepare(host, folder) { return TabHostFailure(2) }
+    defer { App.Close(host); unused App.Prepare(host, root) }
     session := Sessions.SessionOpen()
     if !Sessions.SessionValid(session) { return TabHostFailure(3) }
     defer { unused Frames.CloseSession(session) }
     for index: cast(s32)0..15 { if !Model.NewTab(*host.manager) { return TabHostFailure(4) } }
-    if !Render(*host, session, true) || host.view.tab_scroll <= 0 { return TabHostFailure(5) }
+    if !Render(host, session, true) || host.view.tab_scroll <= 0 { return TabHostFailure(5) }
     last := Model.TabKey(*host.manager, host.manager.active_tab)
     node := TabNode(session, last)
     if node < 0 { return TabHostFailure(601) }
     if !Input.TreeFocusAt(session, node) { return TabHostFailure(602) }
-    if !Press(*host, session, Keys.KeyHome) || host.manager.active_tab != 0 { return TabHostFailure(603) }
-    if !Press(*host, session, Keys.KeyEnd) ||
+    if !Press(host, session, Keys.KeyHome) || host.manager.active_tab != 0 { return TabHostFailure(603) }
+    if !Press(host, session, Keys.KeyEnd) ||
         Model.TabKey(*host.manager, host.manager.active_tab) != last { return TabHostFailure(604) }
     before := host.manager.active_tab
-    if !Press(*host, session, Keys.KeyPageUp, Keys.KeyModifierControl | Keys.KeyModifierShift) ||
+    if !Press(host, session, Keys.KeyPageUp, Keys.KeyModifierControl | Keys.KeyModifierShift) ||
         host.manager.active_tab != before - 1 || Model.TabKey(*host.manager, host.manager.active_tab) != last { return TabHostFailure(7) }
-    if !Press(*host, session, Keys.KeyTab, Keys.KeyModifierControl) ||
-        !Press(*host, session, Keys.KeyTab, Keys.KeyModifierControl | Keys.KeyModifierShift) ||
+    if !Press(host, session, Keys.KeyTab, Keys.KeyModifierControl) ||
+        !Press(host, session, Keys.KeyTab, Keys.KeyModifierControl | Keys.KeyModifierShift) ||
         Model.TabKey(*host.manager, host.manager.active_tab) != last { return TabHostFailure(8) }
-    if !Model.SwitchTab(*host.manager, 0) || !Render(*host, session, true) || !Render(*host, session, true) { return TabHostFailure(9) }
+    if !Model.SwitchTab(*host.manager, 0) || !Render(host, session, true) || !Render(host, session, true) { return TabHostFailure(9) }
     first := Model.TabKey(*host.manager, 0)
     node = TabNode(session, first)
     if node < 0 { return TabHostFailure(10) }
@@ -1089,25 +1099,25 @@ TabsHostTest :: (root: string) -> bool {
     x := bounds.x + 20.0; y := bounds.y + 16.0
     unused Input.KeyboardModifiersSend(session, 0)
     unused Input.TreePointerUpdate(session, Input.PointerFrame.{x, y, true, true, false})
-    if !Render(*host, session, true) { return TabHostFailure(11) }
+    if !Render(host, session, true) { return TabHostFailure(11) }
     unused Input.TreePointerUpdate(session, Input.PointerFrame.{x + 220.0, y, true, false, false})
-    if !Render(*host, session, true) { return TabHostFailure(12) }
+    if !Render(host, session, true) { return TabHostFailure(12) }
     unused Input.TreePointerUpdate(session, Input.PointerFrame.{x + 220.0, y, false, false, true})
-    if !Render(*host, session, true) || Model.TabIndex(*host.manager, first) <= 0 ||
+    if !Render(host, session, true) || Model.TabIndex(*host.manager, first) <= 0 ||
         Model.TabKey(*host.manager, host.manager.active_tab) != first { return TabHostFailure(13) }
     before = host.manager.active_tab
-    if !Press(*host, session, 76, Keys.KeyModifierControl) ||
-        !Press(*host, session, Keys.KeyTab, Keys.KeyModifierControl) ||
+    if !Press(host, session, 76, Keys.KeyModifierControl) ||
+        !Press(host, session, Keys.KeyTab, Keys.KeyModifierControl) ||
         host.manager.active_tab != before || host.manager.prompt != .PromptLocation ||
-        !Press(*host, session, Keys.KeyEscape) { return TabHostFailure(14) }
+        !Press(host, session, Keys.KeyEscape) { return TabHostFailure(14) }
     unused Input.KeyboardModifiersSend(session, Keys.KeyModifierControl)
     unused Input.KeyboardSend(session, Keys.KeyTab)
-    if !Render(*host, session, false) || host.manager.active_tab != before ||
+    if !Render(host, session, false) || host.manager.active_tab != before ||
         Input.KeyboardTake(session) != Keys.KeyTab { return TabHostFailure(15) }
     unused Input.KeyboardModifiersSend(session, 0)
-    if !RenderAt(*host, session, true, .{40.0, 60.0, 560.0, 440.0}) || !LabelsValid(session) { return TabHostFailure(16) }
+    if !RenderAt(host, session, true, .{40.0, 60.0, 560.0, 440.0}) || !LabelsValid(session) { return TabHostFailure(16) }
     count := host.manager.tabs.count
-    if !Press(*host, session, 87, Keys.KeyModifierControl) || host.manager.tabs.count != count - 1 { return TabHostFailure(17) }
+    if !Press(host, session, 87, Keys.KeyModifierControl) || host.manager.tabs.count != count - 1 { return TabHostFailure(17) }
     return true
 }
 
@@ -1118,25 +1128,26 @@ InteractionHostTest :: (session: Sessions.Session, root: string) -> bool {
     child:=Files.JoinPath(folder,"child")
     file:=Files.JoinPath(folder,"delete.txt")
     if !Files.CreateDirectories(child) || !Files.ReplaceFile(file,"retain on cancel") { return InteractionFailure(1) }
-    host: App.Host
-    if !App.Prepare(*host,folder) { return InteractionFailure(2) }
-    defer App.Close(*host)
-    if !Render(*host,session,true) || !Press(*host,session,299) || !host.actions_open || host.menu_index!=1 { return InteractionFailure(3) }
+    host := *App.host
+    App.Close(host)
+    if !App.Prepare(host,folder) { return InteractionFailure(2) }
+    // main owns the shared-host lifetime and closes it right after this test.
+    if !Render(host,session,true) || !Press(host,session,299) || !host.actions_open || host.menu_index!=1 { return InteractionFailure(3) }
     point:=Geometry.Vector2.{245.0+NativeUI.MenuOffset(1),125.0}
     unused Input.TreePointerUpdate(session,Input.PointerFrame.{point.x,point.y,false,false,false})
-    if !Render(*host,session,true) || host.menu_index!=2 || !host.actions_open { return InteractionFailure(4) }
-    if !Press(*host,session,Keys.KeyRight) || host.menu_index!=3 || !Press(*host,session,Keys.KeyLeft) || host.menu_index!=2 { return InteractionFailure(5) }
-    if !Press(*host,session,Keys.KeyEnd) || host.menu_cursor!=9 || !Press(*host,session,Keys.KeyHome) || host.menu_cursor!=0 { return InteractionFailure(6) }
-    if !Press(*host,session,Keys.KeyEscape) || host.actions_open { return InteractionFailure(7) }
-    if !Press(*host,session,70,Keys.KeyModifierAlt) || host.menu_index!=1 || !Press(*host,session,Keys.KeyEscape) { return InteractionFailure(8) }
-    if !Press(*host,session,72,Keys.KeyModifierControl) || !host.manager.show_hidden || !Press(*host,session,72,Keys.KeyModifierControl) || host.manager.show_hidden { return InteractionFailure(9) }
-    if !Press(*host,session,66,Keys.KeyModifierControl) || !host.sidebar_hidden || !Press(*host,session,298) || host.sidebar_hidden { return InteractionFailure(10) }
-    if !Press(*host,session,69,Keys.KeyModifierControl) || host.sidebar_hidden || !host.view.tree_mode ||
-        !Press(*host,session,69,Keys.KeyModifierControl) || !host.sidebar_hidden || !host.view.tree_mode ||
-        !Press(*host,session,69,Keys.KeyModifierControl) || host.sidebar_hidden ||
-        !Press(*host,session,66,Keys.KeyModifierControl) || host.sidebar_hidden || host.view.tree_mode { return InteractionFailure(35) }
+    if !Render(host,session,true) || host.menu_index!=2 || !host.actions_open { return InteractionFailure(4) }
+    if !Press(host,session,Keys.KeyRight) || host.menu_index!=3 || !Press(host,session,Keys.KeyLeft) || host.menu_index!=2 { return InteractionFailure(5) }
+    if !Press(host,session,Keys.KeyEnd) || host.menu_cursor!=9 || !Press(host,session,Keys.KeyHome) || host.menu_cursor!=0 { return InteractionFailure(6) }
+    if !Press(host,session,Keys.KeyEscape) || host.actions_open { return InteractionFailure(7) }
+    if !Press(host,session,70,Keys.KeyModifierAlt) || host.menu_index!=1 || !Press(host,session,Keys.KeyEscape) { return InteractionFailure(8) }
+    if !Press(host,session,72,Keys.KeyModifierControl) || !host.manager.show_hidden || !Press(host,session,72,Keys.KeyModifierControl) || host.manager.show_hidden { return InteractionFailure(9) }
+    if !Press(host,session,66,Keys.KeyModifierControl) || !host.sidebar_hidden || !Press(host,session,298) || host.sidebar_hidden { return InteractionFailure(10) }
+    if !Press(host,session,69,Keys.KeyModifierControl) || host.sidebar_hidden || !host.view.tree_mode ||
+        !Press(host,session,69,Keys.KeyModifierControl) || !host.sidebar_hidden || !host.view.tree_mode ||
+        !Press(host,session,69,Keys.KeyModifierControl) || host.sidebar_hidden ||
+        !Press(host,session,66,Keys.KeyModifierControl) || host.sidebar_hidden || host.view.tree_mode { return InteractionFailure(35) }
     Model.SelectOne(*host.manager,0)
-    if !Press(*host,session,68,Keys.KeyModifierControl) { return InteractionFailure(36) }
+    if !Press(host,session,68,Keys.KeyModifierControl) { return InteractionFailure(36) }
     child_bookmarked: bool; folder_bookmarked: bool
     bookmark_index: s64
     while bookmark_index<host.bookmarks.document.rows.count {
@@ -1146,58 +1157,58 @@ InteractionHostTest :: (session: Sessions.Session, root: string) -> bool {
     }
     if !child_bookmarked || folder_bookmarked { return InteractionFailure(37) }
     Model.ClearSelection(*host.manager)
-    if !Press(*host,session,68,Keys.KeyModifierControl) { return InteractionFailure(38) }
+    if !Press(host,session,68,Keys.KeyModifierControl) { return InteractionFailure(38) }
     bookmark_index=0
     while bookmark_index<host.bookmarks.document.rows.count {
         if host.bookmarks.document.rows[bookmark_index].path==folder { folder_bookmarked=true }
         bookmark_index+=1
     }
     if !folder_bookmarked { return InteractionFailure(39) }
-    if !Press(*host,session,77,Keys.KeyModifierControl) || !host.menubar_hidden || !Press(*host,session,299) || host.menubar_hidden || !Press(*host,session,Keys.KeyEscape) { return InteractionFailure(11) }
-    if !Press(*host,session,61,Keys.KeyModifierControl+Keys.KeyModifierShift) || host.view.zoom[cast(s32)host.manager.view_mode]!=4 ||
-        !Press(*host,session,333,Keys.KeyModifierControl) || host.view.zoom[cast(s32)host.manager.view_mode]!=3 ||
-        !Press(*host,session,334,Keys.KeyModifierControl) || !Press(*host,session,320,Keys.KeyModifierControl) || host.view.zoom[cast(s32)host.manager.view_mode]!=3 { return InteractionFailure(12) }
+    if !Press(host,session,77,Keys.KeyModifierControl) || !host.menubar_hidden || !Press(host,session,299) || host.menubar_hidden || !Press(host,session,Keys.KeyEscape) { return InteractionFailure(11) }
+    if !Press(host,session,61,Keys.KeyModifierControl+Keys.KeyModifierShift) || host.view.zoom[cast(s32)host.manager.view_mode]!=4 ||
+        !Press(host,session,333,Keys.KeyModifierControl) || host.view.zoom[cast(s32)host.manager.view_mode]!=3 ||
+        !Press(host,session,334,Keys.KeyModifierControl) || !Press(host,session,320,Keys.KeyModifierControl) || host.view.zoom[cast(s32)host.manager.view_mode]!=3 { return InteractionFailure(12) }
     Model.SelectOne(*host.manager,0)
-    if !Press(*host,session,80,Keys.KeyModifierControl+Keys.KeyModifierShift) || host.manager.tabs.count!=2 || host.preview.opened || host.manager.cwd!=child { return InteractionFailure(13) }
-    if !Press(*host,session,87,Keys.KeyModifierControl) || host.manager.cwd!=folder { return InteractionFailure(14) }
-    if !Press(*host,session,290) || !host.info_open || !Press(*host,session,Keys.KeyDelete) || !Files.PathExists(file) || !Press(*host,session,Keys.KeyEscape) || host.info_open { return InteractionFailure(15) }
-    if !Press(*host,session,Keys.KeyEnter,Keys.KeyModifierAlt) || !host.info_open || !Press(*host,session,Keys.KeyEnter) || host.info_open { return InteractionFailure(16) }
-    if !Model.OpenPathTracked(*host.manager,child) || !Press(*host,session,Keys.KeyBackspace) || host.manager.cwd!=folder { return InteractionFailure(17) }
-    if !Press(*host,session,Keys.KeyRight,Keys.KeyModifierAlt) || host.manager.cwd!=child || !Press(*host,session,Keys.KeyUp,Keys.KeyModifierAlt) || host.manager.cwd!=folder { return InteractionFailure(18) }
+    if !Press(host,session,80,Keys.KeyModifierControl+Keys.KeyModifierShift) || host.manager.tabs.count!=2 || host.preview.opened || host.manager.cwd!=child { return InteractionFailure(13) }
+    if !Press(host,session,87,Keys.KeyModifierControl) || host.manager.cwd!=folder { return InteractionFailure(14) }
+    if !Press(host,session,290) || !host.info_open || !Press(host,session,Keys.KeyDelete) || !Files.PathExists(file) || !Press(host,session,Keys.KeyEscape) || host.info_open { return InteractionFailure(15) }
+    if !Press(host,session,Keys.KeyEnter,Keys.KeyModifierAlt) || !host.info_open || !Press(host,session,Keys.KeyEnter) || host.info_open { return InteractionFailure(16) }
+    if !Model.OpenPathTracked(*host.manager,child) || !Press(host,session,Keys.KeyBackspace) || host.manager.cwd!=folder { return InteractionFailure(17) }
+    if !Press(host,session,Keys.KeyRight,Keys.KeyModifierAlt) || host.manager.cwd!=child || !Press(host,session,Keys.KeyUp,Keys.KeyModifierAlt) || host.manager.cwd!=folder { return InteractionFailure(18) }
     Model.SelectOne(*host.manager,1)
-    if !Press(*host,session,297) || !Files.PathExists(file) || Model.SelectedCount(*host.manager)!=1 { return InteractionFailure(40) }
-    if !Press(*host,session,Keys.KeyDelete,Keys.KeyModifierShift) || host.manager.prompt!=.PromptDelete || !Files.PathExists(file) { return InteractionFailure(19) }
-    if !Press(*host,session,Keys.KeyEscape) || !Files.PathExists(file) || Model.SelectedCount(*host.manager)!=1 { return InteractionFailure(20) }
-    if !Press(*host,session,291) || host.manager.prompt!=.PromptRename || !Press(*host,session,Keys.KeyDelete) || !Files.PathExists(file) || TextView(host.field.bytes[:host.field.length])!=".txt" { return InteractionFailure(21) }
-    if !Press(*host,session,Keys.KeyEscape) || !Press(*host,session,Keys.KeyDelete,Keys.KeyModifierShift) || !Press(*host,session,Keys.KeyEnter) || Files.PathExists(file) { return InteractionFailure(22) }
+    if !Press(host,session,297) || !Files.PathExists(file) || Model.SelectedCount(*host.manager)!=1 { return InteractionFailure(40) }
+    if !Press(host,session,Keys.KeyDelete,Keys.KeyModifierShift) || host.manager.prompt!=.PromptDelete || !Files.PathExists(file) { return InteractionFailure(19) }
+    if !Press(host,session,Keys.KeyEscape) || !Files.PathExists(file) || Model.SelectedCount(*host.manager)!=1 { return InteractionFailure(20) }
+    if !Press(host,session,291) || host.manager.prompt!=.PromptRename || !Press(host,session,Keys.KeyDelete) || !Files.PathExists(file) || TextView(host.field.bytes[:host.field.length])!=".txt" { return InteractionFailure(21) }
+    if !Press(host,session,Keys.KeyEscape) || !Press(host,session,Keys.KeyDelete,Keys.KeyModifierShift) || !Press(host,session,Keys.KeyEnter) || Files.PathExists(file) { return InteractionFailure(22) }
     if !Files.ReplaceFile(file,"trash fixture") || !Model.Refresh(*host.manager) { return InteractionFailure(23) }
     Model.SelectOne(*host.manager,1)
-    if !Press(*host,session,Keys.KeyDelete) || Files.PathExists(file) { return InteractionFailure(24) }
+    if !Press(host,session,Keys.KeyDelete) || Files.PathExists(file) { return InteractionFailure(24) }
     if !Files.ReplaceFile(file,"first inode") || !Model.Refresh(*host.manager) { return InteractionFailure(25) }
     Model.SelectOne(*host.manager,1)
-    if !Press(*host,session,Keys.KeyDelete,Keys.KeyModifierShift) { return InteractionFailure(26) }
+    if !Press(host,session,Keys.KeyDelete,Keys.KeyModifierShift) { return InteractionFailure(26) }
     // Keep the old inode alive so the replacement cannot reuse it.
     if !Model.RenamePath(file,Files.JoinPath(folder,"old.txt")) || !Files.ReplaceFile(file,"replacement") { return InteractionFailure(27) }
-    if !Press(*host,session,Keys.KeyEnter) || !Files.PathExists(file) || host.manager.error=="" { return InteractionFailure(28) }
+    if !Press(host,session,Keys.KeyEnter) || !Files.PathExists(file) || host.manager.error=="" { return InteractionFailure(28) }
     history:=Files.JoinPath(folder,"history-folder")
     retained:=Files.JoinPath(history,"retained.txt")
     if !Model.CreateFolder(*host.manager,"history-folder") || !Files.ReplaceFile(retained,"retained bytes") ||
-        !Press(*host,session,90,Keys.KeyModifierControl) || Files.PathExists(history) ||
-        !Press(*host,session,90,Keys.KeyModifierControl+Keys.KeyModifierShift) || !Files.PathExists(retained) { return InteractionFailure(29) }
-    if !Press(*host,session,65,Keys.KeyModifierControl) || Model.SelectedCount(*host.manager)!=host.manager.entries.count ||
-        !Press(*host,session,73,Keys.KeyModifierControl+Keys.KeyModifierShift) || Model.SelectedCount(*host.manager)!=0 { return InteractionFailure(30) }
-    if !Press(*host,session,84,Keys.KeyModifierControl) || !Press(*host,session,Keys.KeyPageUp,Keys.KeyModifierControl) || host.manager.active_tab!=0 ||
-        !Press(*host,session,Keys.KeyPageUp,Keys.KeyModifierControl) || host.manager.active_tab!=1 ||
-        !Press(*host,session,Keys.KeyTab,Keys.KeyModifierControl+Keys.KeyModifierShift) || host.manager.active_tab!=0 { return InteractionFailure(31) }
-    if !Model.OpenPathTracked(*host.manager,Model.HomePath()) || !Render(*host,session,true) { return InteractionFailure(32) }
+        !Press(host,session,90,Keys.KeyModifierControl) || Files.PathExists(history) ||
+        !Press(host,session,90,Keys.KeyModifierControl+Keys.KeyModifierShift) || !Files.PathExists(retained) { return InteractionFailure(29) }
+    if !Press(host,session,65,Keys.KeyModifierControl) || Model.SelectedCount(*host.manager)!=host.manager.entries.count ||
+        !Press(host,session,73,Keys.KeyModifierControl+Keys.KeyModifierShift) || Model.SelectedCount(*host.manager)!=0 { return InteractionFailure(30) }
+    if !Press(host,session,84,Keys.KeyModifierControl) || !Press(host,session,Keys.KeyPageUp,Keys.KeyModifierControl) || host.manager.active_tab!=0 ||
+        !Press(host,session,Keys.KeyPageUp,Keys.KeyModifierControl) || host.manager.active_tab!=1 ||
+        !Press(host,session,Keys.KeyTab,Keys.KeyModifierControl+Keys.KeyModifierShift) || host.manager.active_tab!=0 { return InteractionFailure(31) }
+    if !Model.OpenPathTracked(*host.manager,Model.HomePath()) || !Render(host,session,true) { return InteractionFailure(32) }
     Model.SelectOne(*host.manager,0)
-    if !Render(*host,session,true) { return InteractionFailure(33) }
+    if !Render(host,session,true) { return InteractionFailure(33) }
     home_bounds: Geometry.Rectangle
     for n: cast(s32)0..Tree.TreeCount(session)-1 {
         node:=Tree.TreeNodeAt(session,n)
         if node.focus_id==31 { home_bounds=node.bounds }
     }
-    if home_bounds.width<=0 || !Click(*host,session,home_bounds.x+20.0,home_bounds.y+home_bounds.height*0.5) ||
+    if home_bounds.width<=0 || !Click(host,session,home_bounds.x+20.0,home_bounds.y+home_bounds.height*0.5) ||
         !host.location_without_slash || Model.SelectedCount(*host.manager)!=0 { return InteractionFailure(34) }
     print("Explorer interaction local tests: menu hover/arrows/mnemonics, hidden/sidebar/history keys, Delete, editor focus, permanent confirmation/cancel/replacement protection passed\n")
     return true
@@ -1233,30 +1244,30 @@ main :: (argc: s32, argv: **u8) -> s32 {
             if !Files.ReplaceFile(Files.JoinPath(root,TextView(text[:])),"native") { return 67 }
         }
     }
-    host: App.Host
-    if !App.Prepare(*host, root) { return 1 }
-    defer { App.Close(*host) }
+    host := *App.host
+    if !App.Prepare(host, root) { return 1 }
+    defer { App.Close(host) }
     session := Sessions.SessionOpen()
     if !Sessions.SessionValid(session) { return 2 }
     defer { unused Frames.CloseSession(session) }
     if argc==3 {
-        if !DeferredColumnsTest(*host,session) { return 74 }
+        if !DeferredColumnsTest(host,session) { return 74 }
         if !UndershootTest(session) { return 72 }
-        if !NativeScrollViewsTest(*host,session) { return 73 }
+        if !NativeScrollViewsTest(host,session) { return 73 }
         nodes: [1]Gtk.GtkStyleNode=.[.{.widget_type="GtkWindow",.element="window"}]
         if !Gtk.GtkStyleQuery(nodes[:],1).available { return 68 }
         for mode: cast(s32)0..2 {
             Model.SetView(*host.manager,cast(Model.ViewMode)mode)
-            if !RenderAt(*host,session,true,.{0.0,0.0,3840.0,2160.0}) || host.paint.region_count<2 ||
+            if !RenderAt(host,session,true,.{0.0,0.0,3840.0,2160.0}) || host.paint.region_count<2 ||
                 host.paint.atlas.count>16777216 || host.paint.texture.id==0 || !LabelsValid(session) { return 69 }
-            if !RenderAt(*host,session,true,.{33.0,55.0,780.0,520.0}) || host.paint.region_count!=0 { return 70 }
+            if !RenderAt(host,session,true,.{33.0,55.0,780.0,520.0}) || host.paint.region_count!=0 { return 70 }
         }
-        if !App.ToggleSplit(*host) || !RenderAt(*host,session,true,.{0.0,0.0,3840.0,2160.0}) ||
+        if !App.ToggleSplit(host) || !RenderAt(host,session,true,.{0.0,0.0,3840.0,2160.0}) ||
             host.paint.region_count<2 { return 71 }
         print("Explorer native GTK: all three views, split panes, full 4K composition and resize passed\n")
         return 0
     }
-    if !Render(*host, session, true) { return 3 }
+    if !Render(host, session, true) { return 3 }
     found := false
     index: s32 = 0
     while index < Tree.TreeCount(session) {
@@ -1267,60 +1278,60 @@ main :: (argc: s32, argv: **u8) -> s32 {
         index += 1
     }
     if !found { print("host viewport origin failed\n"); return 4 }
-    if !ThemeScopeTest(*host, session, root) { print("system palette viewport/scope isolation failed\n"); return 31 }
+    if !ThemeScopeTest(host, session, root) { print("system palette viewport/scope isolation failed\n"); return 31 }
 
     if !TabsHostTest(root) { print("native TabBar focus/overflow/drag/close/modal/embedded regression failed\n"); return 42 }
-    if !DetailsTest(*host, session, Files.JoinPath(root, "views")) {
+    if !DetailsTest(host, session, Files.JoinPath(root, "views")) {
         print("details selection/navigation/metadata sort/activation failed\n"); return 20
     }
-    if !GridTest(*host, session, Files.JoinPath(root, "views"), .ViewIcon) {
+    if !GridTest(host, session, Files.JoinPath(root, "views"), .ViewIcon) {
         print("Icon grid behavior failed\n"); return 23
     }
-    if !GridTest(*host, session, Files.JoinPath(root, "views"), .ViewCompact) {
+    if !GridTest(host, session, Files.JoinPath(root, "views"), .ViewCompact) {
         print("Compact grid behavior failed\n"); return 24
     }
-    if !Model.OpenPath(*host.manager, root) || !Render(*host, session, true) { return 21 }
-    if !ViewportTest(*host, session, root) { print("multiple viewport isolation failed\n"); return 22 }
+    if !Model.OpenPath(*host.manager, root) || !Render(host, session, true) { return 21 }
+    if !ViewportTest(host, session, root) { print("multiple viewport isolation failed\n"); return 22 }
 
     // Passive embedded windows must leave all queued input for their owner.
     unused Input.KeyboardSend(session, 84)
     unused Input.KeyboardModifiersSend(session, Keys.KeyModifierControl)
     unused Input.TypedCodepointSend(session, #char "x")
     unused Input.PointerWheelSend(session, 450.0, 320.0, -2.0)
-    if !Render(*host, session, false) || host.manager.tabs.count != 1 ||
+    if !Render(host, session, false) || host.manager.tabs.count != 1 ||
         Input.KeyboardTake(session) != 84 || Input.TypedCodepointTake(session) != #char "x" ||
         Input.PointerWheelTake(session, Geometry.Rectangle.{240.0, 120.0, 960.0, 600.0}) != -2.0 {
         print("passive host consumed input\n"); return 5
     }
     unused Input.KeyboardSend(session, 84)
-    if !Render(*host, session, true) || host.manager.tabs.count != 2 ||
-        !Render(*host, session, true) {
+    if !Render(host, session, true) || host.manager.tabs.count != 2 ||
+        !Render(host, session, true) {
         print("host tab frame failed\n"); return 6
     }
 
-    App.OpenPrompt(*host, .PromptFile)
+    App.OpenPrompt(host, .PromptFile)
     unused Input.KeyboardModifiersSend(session, 0)
-    if !Render(*host, session, false) || !host.field.focused { return 7 }
-    if !Render(*host, session, true) || !Render(*host, session, true) { return 9 }
+    if !Render(host, session, false) || !host.field.focused { return 7 }
+    if !Render(host, session, true) || !Render(host, session, true) { return 9 }
     unused Input.TypedCodepointSend(session, #char "x")
-    if !Render(*host, session, true) || host.field.length != 1 { return 10 }
+    if !Render(host, session, true) || host.field.length != 1 { return 10 }
     unused Input.KeyboardSend(session, Keys.KeyEnter)
-    if !Render(*host, session, true) || !Files.PathExists(Files.JoinPath(root, "x")) { return 11 }
-    if !SharedFrameTest(*host, session, root) { print("shared frame viewport/focus isolation failed\n"); return 28 }
-    if !SharedGridMotionTest(*host, session, Files.JoinPath(root, "views")) {
+    if !Render(host, session, true) || !Files.PathExists(Files.JoinPath(root, "x")) { return 11 }
+    if !SharedFrameTest(host, session, root) { print("shared frame viewport/focus isolation failed\n"); return 28 }
+    if !SharedGridMotionTest(host, session, Files.JoinPath(root, "views")) {
         print("shared Host grid momentum isolation failed\n"); return 29
     }
-    if !LargeViewTest(*host, session, root) { print("large view storage/reveal failed\n"); return 25 }
-    if !PreviewHostTest(*host, session, root) { print("preview image/text/input/viewport behavior failed\n"); return 30 }
-    if !ClipboardHostTest(*host, session, root) { print("headless file clipboard shortcuts failed\n"); return 32 }
-    if !RawFilenameHostTest(*host, session, root) { print("raw filename host labels/prompts/identity failed\n"); return 33 }
-    if !BookmarkHostTest(*host, session, root) { print("bookmark host activation/snapshot/refresh failed\n"); return 34 }
-    if !DirectoryTreeHostTest(*host, session, root) { print("tree host toggle/reveal/disclosure/repeat/hidden/cycle/focus failed\n"); return 35 }
-    if !DirectoryTreeDeepHostTest(*host, session, root) { print("tree deep programmatic/keyboard reveal/manual horizontal control failed\n"); return 36 }
-    if !BreadcrumbHostTest(*host, session, root) { print("breadcrumb host repeat/overflow/raw activation failed\n"); return 38 }
-    if !LocationHostTest(*host, session, root) { return 37 }
+    if !LargeViewTest(host, session, root) { print("large view storage/reveal failed\n"); return 25 }
+    if !PreviewHostTest(host, session, root) { print("preview image/text/input/viewport behavior failed\n"); return 30 }
+    if !ClipboardHostTest(host, session, root) { print("headless file clipboard shortcuts failed\n"); return 32 }
+    if !RawFilenameHostTest(host, session, root) { print("raw filename host labels/prompts/identity failed\n"); return 33 }
+    if !BookmarkHostTest(host, session, root) { print("bookmark host activation/snapshot/refresh failed\n"); return 34 }
+    if !DirectoryTreeHostTest(host, session, root) { print("tree host toggle/reveal/disclosure/repeat/hidden/cycle/focus failed\n"); return 35 }
+    if !DirectoryTreeDeepHostTest(host, session, root) { print("tree deep programmatic/keyboard reveal/manual horizontal control failed\n"); return 36 }
+    if !BreadcrumbHostTest(host, session, root) { print("breadcrumb host repeat/overflow/raw activation failed\n"); return 38 }
+    if !LocationHostTest(host, session, root) { return 37 }
     if !InteractionHostTest(session,root) { print("interaction shortcut/menu/confirmation regression failed\n"); return 74 }
-    App.Close(*host)
+    App.Close(host)
     if host.manager.entry_text.count != 0 || host.manager.cwd_text.bytes.count != 0 ||
         host.file_clipboard.clipboard.text.count != 0 || host.view.details_cells.count != 0 ||
         host.view.details_rows.count != 0 || host.view.grid_items.count != 0 ||
@@ -1332,15 +1343,15 @@ main :: (argc: s32, argv: **u8) -> s32 {
         host.view.tree_items.count != 0 || host.view.tree_rows.count != 0 || host.view.tree_attempt.bytes.count != 0 || host.view.tree_mode ||
         host.view.tree_horizontal != 0 || host.view.tree_horizontal_max != 0 ||
         host.location.candidates.count != 0 || host.location.order.count != 0 || host.location.base.bytes.count != 0 ||
-        host.ancestors.rows.count != 0 || host.ancestors.path.bytes.count != 0 || host.breadcrumb_items.count != 0 ||
-        host.completion_items.count != 0 || host.completion_flags.count != 0 || host.palette_loaded { return 12 }
-    if host.started || !App.Prepare(*host, root) || host.manager.tabs.count != 1 ||
+        host.ancestors.rows.count != 0 || host.ancestors.path.bytes.count != 0 || host.location_items.breadcrumb_items.count != 0 ||
+        host.location_items.completion_items.count != 0 || host.completion_flags.count != 0 || host.palette_loaded { return 12 }
+    if host.started || !App.Prepare(host, root) || host.manager.tabs.count != 1 ||
         host.manager.prompt != .PromptNone || host.field.length != 0 { return 8 }
     for mode: cast(s32)0..2 {
         Model.SetView(*host.manager, cast(Model.ViewMode)mode)
-        if !Render(*host, session, true) { return 26 }
-        App.Close(*host)
-        if !App.Prepare(*host, root) { return 27 }
+        if !Render(host, session, true) { return 26 }
+        App.Close(host)
+        if !App.Prepare(host, root) { return 27 }
     }
     print("Explorer three-view host selection, sorting, layout, clipping, viewport, input, storage and reopen local tests passed\n")
     return 0
