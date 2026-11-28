@@ -155,6 +155,7 @@ PaneView :: struct {
     tree_scroll: s32
     tree_horizontal: s32
     tree_horizontal_max: s32
+    tree_had_horizontal: bool
     tree_press: s32
     tab_labels: Vec(Text)
     tab_paths: Vec(Text)
@@ -362,6 +363,7 @@ ReleasePaneView :: (view: *PaneView) {
     view.tree_mode = false; view.tree_initialized = false; view.tree_focused = false
     view.tree_reveal = false; view.tree_scroll = 0; view.tree_press = 0
     view.tree_horizontal = 0; view.tree_horizontal_max = 0
+    view.tree_had_horizontal = false
     view.tab_scroll = 0; view.tab_dragging = false; view.tab_drag_from = -1; view.tab_active_key = 0
     view.last_click_ms = 0
 }
@@ -1011,21 +1013,42 @@ TreeNavigation :: (key: s32) -> Trees.TreeViewNavigation {
 }
 
 #if !#defined(EXPLORER_TAIJI) {
-DirectoryTreeWidget :: (host: *Host, session: Session, sidebar: Rectangle,
-    enabled: bool, key: s32) -> Trees.TreeViewResult {
-    if host.active_pane == 1 {
-        return DirectoryTreeWidgetInPane(host, *host.secondary[0].view, session, sidebar, enabled, key)
-    }
-    return DirectoryTreeWidgetInPane(host, *host.view, session, sidebar, enabled, key)
+
+// Tree widget stages for tree_sidebar.tsx: the retained tree runs through the
+// public DataViews TSX component, while branch buttons, GTK row paints, drag
+// targets and activation stay native. Rows paint from LocalTree nodes so the
+// item borrow can end as soon as the component returns.
+TreeBounds :: (view: *PaneView, sidebar: Rectangle) -> Rectangle {
+    bounds := Rectangle.{sidebar.x, sidebar.y + 68.0, sidebar.width, sidebar.height - 68.0}
+    if view.tree_horizontal_max > 0 { bounds.height -= 32.0 }
+    return bounds
 }
 
-DirectoryTreeWidgetInPane :: (host: *Host, view: *PaneView, session: Session, sidebar: Rectangle,
-    enabled: bool, key: s32) -> Trees.TreeViewResult {
-    manager := ActiveManager(host)
+TreeButtons :: (view: *PaneView, session: Session, sidebar: Rectangle, enabled: bool) {
+    if Button(*host, session, 211, "Refresh branch", .{sidebar.x, sidebar.y + 30.0, sidebar.width, 32.0}, enabled) {
+        TreeResult(*host, LocalTree.Expand(*view.directory_tree, view.directory_tree.selected))
+        view.tree_reveal = true
+    }
+    if view.tree_horizontal_max > 0 {
+        y := sidebar.y + sidebar.height - 30.0
+        if Button(*host, session, 213, "Left", .{sidebar.x, y, 74.0, 30.0}, enabled && view.tree_horizontal > 0) {
+            view.tree_horizontal -= 64
+            if view.tree_horizontal < 0 { view.tree_horizontal = 0 }
+            view.tree_focused = false
+        }
+        if Button(*host, session, 214, "Right", .{sidebar.x + 78.0, y, 72.0, 30.0}, enabled && view.tree_horizontal < view.tree_horizontal_max) {
+            if view.tree_horizontal < view.tree_horizontal_max - 64 { view.tree_horizontal += 64 }
+            else { view.tree_horizontal = view.tree_horizontal_max }
+            view.tree_focused = false
+        }
+    }
+}
 
+TreeItemsInstall :: (view: *PaneView, sidebar: Rectangle) -> s32 {
+    manager := ActiveManager(*host)
     if !LocalTree.Visible(*view.directory_tree, *view.tree_rows) ||
         !VecResize(view.tree_items, view.tree_rows.count) {
-        Model.SetError(manager, "Tree visible row allocation failed."); return Trees.TreeViewResult.{.node = -1}
+        Model.SetError(manager, "Tree visible row allocation failed."); return -1
     }
     for index: cast(s32)0..cast(s32)view.tree_rows.count - 1 {
         node := *view.directory_tree.nodes[view.tree_rows[index]]
@@ -1033,93 +1056,65 @@ DirectoryTreeWidgetInPane :: (host: *Host, view: *PaneView, session: Session, si
             .depth = node.depth, .expanded = node.expanded, .selectable = true,
             .leaf = node.loaded && node.child_count == 0}
     }
-    bounds := Rectangle.{sidebar.x, sidebar.y + 68.0, sidebar.width, sidebar.height - 68.0}
-    if view.tree_horizontal_max > 0 { bounds.height -= 32.0 }
-    if bounds.height < 1.0 {
+    if TreeBounds(view, sidebar).height < 1.0 {
         unused VecResize(view.tree_items, 0)
-        return Trees.TreeViewResult.{.node = -1}
+        return -1
     }
-    props := Trees.TreeViewProps.{.key = cast(u64)212, .bounds = bounds, .row_height = 32,
+    return cast(s32)view.tree_rows.count
+}
+
+TreeProps :: (view: *PaneView, session: Session, sidebar: Rectangle,
+    enabled: bool, key: s32) -> Trees.TreeViewProps {
+    props := Trees.TreeViewProps.{.key = cast(u64)212, .bounds = TreeBounds(view, sidebar), .row_height = 32,
         .selected_id = view.directory_tree.selected, .scroll_offset = view.tree_scroll,
         .horizontal_offset = view.tree_horizontal, .reveal_selected = view.tree_reveal,
         .focused = enabled && view.tree_focused, .disabled = !enabled}
     if enabled {
-        delta := cast(s32)(-Input.PointerWheelTake(session, bounds) * 64.0)
+        delta := cast(s32)(-Input.PointerWheelTake(session, props.bounds) * 64.0)
         if (Input.KeyboardModifiers(session) & KeyModifierShift) != 0 { props.horizontal_delta = delta }
         else { props.scroll_delta = delta }
     }
     if props.focused { props.navigation = TreeNavigation(key) }
-    had_horizontal := view.tree_horizontal_max > 0
+    view.tree_had_horizontal = view.tree_horizontal_max > 0
     // Disabled embedded draws cannot consume an explicit reveal request.
     if enabled { view.tree_reveal = false }
-    result := Trees.TreeView(session, props, view.tree_items[:])
+    return props
+}
+
+TreeFinish :: (view: *PaneView, sidebar: Rectangle, result: Trees.TreeViewResult) {
+    bounds := TreeBounds(view, sidebar)
     panel:=Trees.TreeViewFace(StyleKindTreeView(),0,0,cast(s32)ButtonState.ButtonStateNormal)
     item_face:=Trees.TreeViewFace(StyleKindTreeViewItem(),0,0,cast(s32)ButtonState.ButtonStateNormal)
     metrics:=Trees.TreeViewMetricsFor(1.0,panel,item_face)
     p:=*host.paint
     p.clip=bounds
     Native.Surface(p,bounds,"sidebar")
-    for i: cast(s32)0..cast(s32)view.tree_items.count-1 {
+    for i: cast(s32)0..cast(s32)view.tree_rows.count-1 {
         yy:=bounds.y+cast(float32)(i*32-result.scroll_offset)
         if yy+32.0 <= bounds.y || yy >= bounds.y+bounds.height { continue }
-        item:=view.tree_items[i]
+        node:=*view.directory_tree.nodes[view.tree_rows[i]]
         row:=Rectangle.{bounds.x,yy,bounds.width,32.0}
-        state: u32=ifx item.id==result.selected_id then cast(u32)Gtk.GtkStyleSelected else cast(u32)0
+        state: u32=ifx node.id==result.selected_id then cast(u32)Gtk.GtkStyleSelected else cast(u32)0
         Native.Surface(p,row,"sidebar",state)
         content:=row; content.x-=cast(float32)result.horizontal_offset
         content.width+=cast(float32)result.horizontal_max_scroll
-        marker:=Trees.TreeViewMarkerBounds(content,item.depth,metrics)
-        label:=Trees.TreeViewTextBounds(content,item.depth,metrics)
-        if !item.leaf { Native.Icon(p,.{marker.x,yy+8.0,16.0,16.0},ifx item.expanded then "pan-down-symbolic" else "pan-end-symbolic",state) }
-        Native.Label(p,label,item.label,"sidebar",state)
+        marker:=Trees.TreeViewMarkerBounds(content,node.depth,metrics)
+        label:=Trees.TreeViewTextBounds(content,node.depth,metrics)
+        if !(node.loaded && node.child_count == 0) { Native.Icon(p,.{marker.x,yy+8.0,16.0,16.0},ifx node.expanded then "pan-down-symbolic" else "pan-end-symbolic",state) }
+        Native.Label(p,label,TextView(node.caption),"sidebar",state)
     }
     p.clip=p.bounds
     view.tree_scroll = result.scroll_offset
     view.tree_horizontal = result.horizontal_offset
     view.tree_horizontal_max = result.horizontal_max_scroll
-    if had_horizontal != (view.tree_horizontal_max > 0) { view.tree_reveal = true }
+    if view.tree_had_horizontal != (view.tree_horizontal_max > 0) { view.tree_reveal = true }
     view.directory_tree.selected = result.selected_id
-    // TreeItem labels borrow cached captions. End that borrow before a toggle
-    // can replace a branch. The retained widget copies its semantic labels.
-    unused VecResize(view.tree_items, 0)
-    return result
 }
 
-DrawDirectoryTree :: (host: *Host, session: Session, sidebar: Rectangle,
-    focused: bool, key: s32) -> bool {
-    if host.active_pane == 1 {
-        return DrawDirectoryTreeInPane(host, *host.secondary[0].view, session, sidebar, focused, key)
-    }
-    return DrawDirectoryTreeInPane(host, *host.view, session, sidebar, focused, key)
-}
-
-DrawDirectoryTreeInPane :: (host: *Host, view: *PaneView, session: Session, sidebar: Rectangle,
-    focused: bool, key: s32) -> bool {
-    manager := ActiveManager(host)
-
-    if !SyncTree(host) { return false }
-    enabled := focused && !PaneLocked(host)
-    if Button(host, session, 211, "Refresh branch", .{sidebar.x, sidebar.y + 30.0, sidebar.width, 32.0}, enabled) {
-        TreeResult(host, LocalTree.Expand(*view.directory_tree, view.directory_tree.selected))
-        view.tree_reveal = true
-    }
-    if view.tree_horizontal_max > 0 {
-        y := sidebar.y + sidebar.height - 30.0
-        if Button(host, session, 213, "Left", .{sidebar.x, y, 74.0, 30.0}, enabled && view.tree_horizontal > 0) {
-            view.tree_horizontal -= 64
-            if view.tree_horizontal < 0 { view.tree_horizontal = 0 }
-            view.tree_focused = false
-        }
-        if Button(host, session, 214, "Right", .{sidebar.x + 78.0, y, 72.0, 30.0}, enabled && view.tree_horizontal < view.tree_horizontal_max) {
-            if view.tree_horizontal < view.tree_horizontal_max - 64 { view.tree_horizontal += 64 }
-            else { view.tree_horizontal = view.tree_horizontal_max }
-            view.tree_focused = false
-        }
-    }
-    tree_focused := enabled && view.tree_focused
-    result := DirectoryTreeWidget(host, session, sidebar, enabled, key)
-    tree_bounds := Rectangle.{sidebar.x, sidebar.y + 68.0, sidebar.width, sidebar.height - 68.0}
-    if view.tree_horizontal_max > 0 { tree_bounds.height -= 32.0 }
+TreeTail :: (view: *PaneView, session: Session, sidebar: Rectangle, enabled: bool, key: s32,
+    result: Trees.TreeViewResult) -> bool {
+    manager := ActiveManager(*host)
+    tree_bounds := TreeBounds(view, sidebar)
     tree_pointer := Input.PointerSample(session)
     tree_secondary := Input.SecondaryPointerSample(session)
     for row: cast(s32)0..cast(s32)view.tree_rows.count - 1 {
@@ -1128,15 +1123,16 @@ DrawDirectoryTreeInPane :: (host: *Host, view: *PaneView, session: Session, side
         node_index := view.tree_rows[row]
         row_bounds := Rectangle.{tree_bounds.x, yy, tree_bounds.width, 32.0}
         path := TextView(view.directory_tree.nodes[node_index].path)
-        RecordDropRow(host, row_bounds, path, host.active_pane, cast(u64)0x7ee0000000000000 + cast(u64)node_index, true)
+        RecordDropRow(*host, row_bounds, path, host.active_pane, cast(u64)0x7ee0000000000000 + cast(u64)node_index, true)
         if enabled && tree_secondary.released && tree_pointer.x >= row_bounds.x && tree_pointer.x < row_bounds.x + row_bounds.width &&
             tree_pointer.y >= row_bounds.y && tree_pointer.y < row_bounds.y + row_bounds.height {
             view.directory_tree.selected = view.directory_tree.nodes[node_index].id
-            RequestContext(host, .Tree, .Folder, host.active_pane, tree_pointer.x, tree_pointer.y, path)
+            RequestContext(*host, .Tree, .Folder, host.active_pane, tree_pointer.x, tree_pointer.y, path)
         }
     }
-    if result.toggled_id > 0 { TreeResult(host, LocalTree.Toggle(*view.directory_tree, result.toggled_id)) }
+    if result.toggled_id > 0 { TreeResult(*host, LocalTree.Toggle(*view.directory_tree, result.toggled_id)) }
     activate := result.activated_id
+    tree_focused := enabled && view.tree_focused
     if tree_focused && (key == KeyEnter || key == 32) && activate == 0 && result.toggled_id == 0 {
         activate = view.directory_tree.selected
     }
@@ -2961,10 +2957,78 @@ SidebarSurfaceHost :: (sidebar: Rectangle) {
     }
 }
 
-DrawDirectoryTreeHost :: (session: Session, sidebar: Rectangle, focused: bool,
-    key: s32) -> bool {
+TreeSyncHost :: () -> bool {
+#if !#defined(EXPLORER_TAIJI) {
+    return SyncTree(*host)
+    }
+    return false
+}
+
+TreeButtonsHost :: (session: Session, sidebar: Rectangle, focused: bool) {
     #if !#defined(EXPLORER_TAIJI) {
-        return DrawDirectoryTree(*host,session,sidebar,focused,key)
+        enabled := focused && !PaneLocked(*host)
+        if host.active_pane == 1 {
+            TreeButtons(*host.secondary[0].view, session, sidebar, enabled); return
+        }
+        TreeButtons(*host.view, session, sidebar, enabled)
+    }
+}
+
+TreeItemsInstallHost :: (sidebar: Rectangle, focused: bool) -> s32 {
+    #if !#defined(EXPLORER_TAIJI) {
+        if host.active_pane == 1 { return TreeItemsInstall(*host.secondary[0].view, sidebar) }
+        return TreeItemsInstall(*host.view, sidebar)
+    }
+    return -1
+}
+
+TreePropsHost :: (session: Session, sidebar: Rectangle, focused: bool,
+    key: s32) -> Trees.TreeViewProps {
+    #if !#defined(EXPLORER_TAIJI) {
+        enabled := focused && !PaneLocked(*host)
+        if host.active_pane == 1 {
+            return TreeProps(*host.secondary[0].view, session, sidebar, enabled, key)
+        }
+        return TreeProps(*host.view, session, sidebar, enabled, key)
+    }
+    props: Trees.TreeViewProps
+    return props
+}
+
+// The retained tree borrows the pane-owned item Vec directly: DataViews'
+// public TSX tree component copies its semantic labels, so the slice is bound
+// only inside the scoped callback and the Vec is trimmed once it expires.
+TreeDataAction :: #type (items: []Trees.TreeItem) -> Trees.TreeViewResult;
+
+WithTreeData :: (action: Callable.Scoped(TreeDataAction)) -> Trees.TreeViewResult {
+    #if !#defined(EXPLORER_TAIJI) {
+        view := PaneViewAt(*host, host.active_pane)
+        widget := action(view.tree_items[:])
+        unused VecResize(view.tree_items, 0)
+        return widget
+    }
+    result: Trees.TreeViewResult
+    result.node = -1
+    return result
+}
+
+TreeFinishHost :: (sidebar: Rectangle, result: Trees.TreeViewResult) {
+    #if !#defined(EXPLORER_TAIJI) {
+        if host.active_pane == 1 {
+            TreeFinish(*host.secondary[0].view, sidebar, result); return
+        }
+        TreeFinish(*host.view, sidebar, result)
+    }
+}
+
+TreeTailHost :: (session: Session, sidebar: Rectangle, focused: bool, key: s32,
+    result: Trees.TreeViewResult) -> bool {
+    #if !#defined(EXPLORER_TAIJI) {
+        enabled := focused && !PaneLocked(*host)
+        if host.active_pane == 1 {
+            return TreeTail(*host.secondary[0].view, session, sidebar, enabled, key, result)
+        }
+        return TreeTail(*host.view, session, sidebar, enabled, key, result)
     }
     return false
 }

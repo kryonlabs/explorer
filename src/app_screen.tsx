@@ -18,6 +18,7 @@ import { ColorFromPacked } from "kryon/drawing_props";
 import { KeyEscape, KeyEnter, KeyLeft, KeyRight, KeyUp, KeyDown,
     KeyHome, KeyEnd } from "kryon/input_protocol";
 import * as TabsView from "tabs_view";
+import * as TreeSidebar from "tree_screen";
 import * as Model from "model";
 import * as LocationView from "location_view";
 import * as Input from "kryon/tree_input";
@@ -46,7 +47,7 @@ export function DrawScreen(session: Session, viewport: Rectangle, focused: boole
             width: sidebar_width, height: viewport.height - chrome_height};
         if (AppHost.TreeModeHost()) {
             AppHost.SidebarSurfaceHost(sidebar);
-            if (AppHost.DrawDirectoryTreeHost(session, sidebar, screenFocused, screenKey)) {
+            if (TreeSidebar.DrawTreeSidebar(session, sidebar, screenFocused, screenKey)) {
                 screenKey = s32(0);
             }
         } else {

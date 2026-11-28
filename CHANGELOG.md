@@ -25,6 +25,13 @@
   and `src/app_screen.tsx`, with the menu action dispatch, chooser confirm
   and GTK paint primitives kept as granular `app_host` facades.
 
+- Compose the directory tree sidebar through DataViews' public TSX tree view:
+  selection, expansion, wheel scrolling and keyboard navigation run in
+  `src/tree_screen.tsx` over `data_views/tsx/tree_view`, while branch buttons,
+  GTK row paints, drag targets and activation stay native behind granular
+  `app_host` facades that borrow the pane-owned item slice only inside the
+  scoped callback.
+
 - Compose the desktop chrome contents in TSX: the six menubar buttons with
   hover switching, the toolbar navigation controls, the pathbar breadcrumb or
   location entry with its icon and click-to-edit, the search button and the

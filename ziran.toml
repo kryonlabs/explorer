@@ -38,7 +38,7 @@ categories = "Utility;FileManager;Core;"
 
 [dependencies.data_views]
 git = "https://git.waozi.xyz/kryonlabs/data-views.git"
-ref = "62603bdb75efdb50bda53e7d648cfe0dfc1623fd"
+ref = "0b0c051d922cb618880a054e2b92f2b96c1f2444"
 
 [dependencies.taiji_sdk]
 git = "https://git.waozi.xyz/taijios/taijios.git"
