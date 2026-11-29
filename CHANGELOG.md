@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Use the compiler fix that stores TS and TSX exports as checked `.zir` modules
+  in published ZX libraries.
+
 - Bind TSX views and native paint facades to each embedded Explorer host,
   preserving independent windows instead of reading the standalone instance.
   Keep details scrolling, selection and column state with the painted pane.

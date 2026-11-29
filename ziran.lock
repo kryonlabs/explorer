@@ -159,8 +159,8 @@
     "name": "explorer"
   },
   "toolchain": {
-    "commit": "bbaac5e493973e616e90f1f7ac84dfeb32134194",
-    "ref": "bbaac5e493973e616e90f1f7ac84dfeb32134194",
+    "commit": "4d17694ecacb4199ec9fff018a1081a1b97e23e0",
+    "ref": "4d17694ecacb4199ec9fff018a1081a1b97e23e0",
     "url": "https://git.waozi.xyz/ziranlang/ziran.git"
   }
 }
