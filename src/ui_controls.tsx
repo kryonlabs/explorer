@@ -6,12 +6,14 @@ import { Text } from "kryon/tsx/text";
 import { Image } from "kryon/tsx/image";
 import { PanedView } from "kryon/tsx/paned_view";
 import { GridMulti } from "kryon/tsx/grid_multi";
+import { ListBoxMulti } from "kryon/tsx/list_box";
 import * as NativeBox from "kryon/box";
 import * as NativeText from "kryon/text";
 import * as NativeButton from "kryon/button";
 import * as NativeImage from "kryon/image";
 import * as NativePanedView from "kryon/paned_view";
 import * as NativeGridMulti from "kryon/grid_multi";
+import * as NativeListBox from "kryon/list_box";
 import { Session } from "kryon/session";
 import { Rectangle } from "kryon/geometry";
 
@@ -59,4 +61,10 @@ export function WidgetGridMulti(session: Session, props: NativeGridMulti.Props,
         items: NativeGridMulti.GridMultiItem[],
         selected: boolean[]): NativeGridMulti.GridMultiResult {
     return GridMulti({session: session, props: props, items: items, selected: selected});
+}
+
+export function WidgetListBoxMulti(session: Session,
+        props: NativeListBox.ListBoxMultiProps, items: NativeListBox.ListBoxItem[],
+        selected: boolean[]): NativeListBox.ListBoxMultiResult {
+    return ListBoxMulti({session: session, props: props, items: items, selected: selected});
 }

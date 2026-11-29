@@ -85,18 +85,18 @@ def main():
     launcher = str(ROOT / "scripts/ziran.sh")
     entry = "desktop_locations_test:main"
     source = "tests/desktop_locations_test.zi"
-    command("build-queue", "--", launcher, "build", "--project", "--target=c", "--exe",
+    command(launcher, "build", "--project", "--target=c", "--exe",
             "--entry", entry, "-o", "build/desktop-locations-test-c", source)
-    command("build-queue", "--", launcher, "ir", "--project", "--entry", entry,
+    command(launcher, "ir", "--project", "--entry", entry,
             "-o", "build/desktop-locations-test-ir", source)
-    command("build-queue", "--", launcher, "build", "--project", "--target=c", "--exe",
+    command(launcher, "build", "--project", "--target=c", "--exe",
             "--entry", entry, "-o", "build/desktop-locations-test-saved-c",
             "build/desktop-locations-test-ir/desktop_locations_test.zir")
     for output in ("desktop-locations-test-c", "desktop-locations-test-saved-c"):
         binary = ROOT / "build" / output / "desktop_locations_test"
         for local_only in (False, True):
             print(f"Native test {output}, local-only={local_only}", flush=True)
-            args = ["build-queue", "--", sys.executable, "tests/private_desktop.py", "--headless",
+            args = [sys.executable, "tests/private_desktop.py", "--headless",
                     "dbus-run-session", "--", sys.executable, __file__, "--run", str(binary)]
             if local_only:
                 args.append("--local-only")

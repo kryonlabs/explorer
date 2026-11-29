@@ -1207,7 +1207,7 @@ DrawBookmarks :: (host: *Host, session: Session, sidebar: Rectangle, focused: bo
         .anchor = host.bookmark_selected, .scroll_offset = host.bookmark_scroll,
         .focused = enabled, .disabled = !enabled}
     if props.focused { props.scroll_delta = cast(s32)(-Input.PointerWheelTake(session, list_bounds) * 64.0) }
-    result := ListBox.ListBoxMulti(session, props, host.bookmark_items[:], host.bookmark_flags[:])
+    result := UiControls.WidgetListBoxMulti(session, props, host.bookmark_items[:], host.bookmark_flags[:])
     host.bookmark_scroll = result.scroll_offset
     if result.clicked_index >= 0 && result.clicked_index < host.bookmarks.document.rows.count {
         host.bookmark_selected = result.clicked_index

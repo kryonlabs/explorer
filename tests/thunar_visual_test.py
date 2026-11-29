@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Capture real Thunar/Explorer on an owned Xvfb; exact parity is an assertion.
 
-Run with build-queue -- python3 tests/thunar_visual_test.py [--reference-only].
+Run with python3 tests/thunar_visual_test.py [--reference-only].
 Add --populated-home for a separate 960x1020 Home/bookmark/scroll comparison.
 Artifacts persist in ignored build/thunar-visual. No owner settings are changed.
 The reference-only mode never opens or reads the Explorer executable.

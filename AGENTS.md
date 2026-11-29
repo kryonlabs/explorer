@@ -32,9 +32,10 @@ make install     # install from the current working tree
 
 ## Pins
 
-- Ziran toolchain: `5db3d3c39425d5dfe4bfe4a84e6f6e2e5a810ad0`
-- Kryon: `54e5b07fc9e8d97f3a1fdb2a269dcf8c70c88572`
-- data_views: `741fab805271f53eab71935a45209c7c61aaa242`
+- Ziran toolchain: `bbaac5e493973e616e90f1f7ac84dfeb32134194`
+- Kryon: `8e008446894c1ed1c8c6003d3ce292ae162e6922`
+- data_views: `54ad9b836f34fe6de407ccf9c3e520d03c6bd58f`
+- taiji_sdk: `111f6764c088d2b75166f97f616fe2b3f809a94c`
 
 Commit as Waozi <waozi@proton.me>; ordinary changes stay in CHANGELOG's
 `Unreleased` section. Tests that open windows run only on private Xvfb with
