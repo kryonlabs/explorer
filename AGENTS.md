@@ -32,9 +32,9 @@ make install     # install from the current working tree
 
 ## Pins
 
-- Ziran toolchain: `bbaac5e493973e616e90f1f7ac84dfeb32134194`
-- Kryon: `8e008446894c1ed1c8c6003d3ce292ae162e6922`
-- data_views: `54ad9b836f34fe6de407ccf9c3e520d03c6bd58f`
+- Ziran toolchain: `f065682d0dd8def8cb411d1362694d7378f7c172`
+- Kryon: `55a24a22b03aec8afd4ab6d47d4114e2bc7b8a57`
+- data_views: `fb1718765e081aae5343c4e15e72f1127705f598`
 - taiji_sdk: `111f6764c088d2b75166f97f616fe2b3f809a94c`
 
 Commit as Waozi <waozi@proton.me>; ordinary changes stay in CHANGELOG's

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Align desktop and Taiji TSX consumers with published Kryon `55a24a22`,
+  Ziran `f065682d` and DataViews `fb171876`.
+
 - Use the compiler fix that stores TS and TSX exports as checked `.zir` modules
   in published ZX libraries.
 
