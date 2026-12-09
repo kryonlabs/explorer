@@ -1,0 +1,12 @@
+[app]
+id = "explorer"
+source = "explorer.tsx"
+api = 1
+sequence = 1
+ui = true
+
+[dependencies]
+"ziran/icons" = "latest"
+"ziran/mui" = "latest"
+"ziran/namespace" = "latest"
+"ziran/ui" = "latest"
