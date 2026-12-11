@@ -315,30 +315,6 @@
   color: var(--mui-text-secondary);
 }
 
-.explorer-modal-input {
-  width: 320px;
-  margin: 8px 0;
-}
-
-.explorer-modal-field {
-  min-height: 24px;
-  padding: 8px 10px;
-  border: 1px solid var(--mui-surface-container);
-  border-radius: 8px;
-  background: var(--mui-surface);
-  overflow: hidden;
-  white-space: pre;
-}
-
-.explorer-modal-caret {
-  display: inline-block;
-  width: 2px;
-  height: 1em;
-  margin-left: 1px;
-  vertical-align: text-bottom;
-  background: var(--mui-text);
-}
-
 .explorer-dialog-actions {
   display: flex;
   flex-direction: row;

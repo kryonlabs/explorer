@@ -55,33 +55,8 @@ import { joinPath, parentPath } from "./model";
 
 const PENDING = "pending the missing C module";
 
-const PROMPT_KINDS = "location folder file rename search pattern bookmarkRename";
-
-// Prompt and modal dialogs are edited through the global key router: the
-// native runtime does not focus dialog inputs, so the dialog value is
-// maintained here and rendered by PromptDialog directly.
 function handleDialogKey(event: KeyEvent): boolean {
   const kind = dialog.value.kind;
-  if (PROMPT_KINDS.indexOf(kind) >= 0) {
-    if (event.key === "Enter") {
-      commitPrompt(promptValue.value);
-      return true;
-    }
-    if (event.key === "Escape") {
-      closeDialog();
-      return true;
-    }
-    if (!event.ctrlKey && !event.altKey && event.key === "Backspace") {
-      const value = promptValue.value;
-      promptValue.value = value.length > 0 ? value.slice(0, value.length - 1) : value;
-      return true;
-    }
-    if (!event.ctrlKey && !event.altKey && event.key.length === 1) {
-      promptValue.value = promptValue.value + event.key;
-      return true;
-    }
-    return false;
-  }
   if (event.key === "Enter" || event.key === "Escape") {
     if (kind === "delete") {
       const names = dialog.value.names;
@@ -91,7 +66,11 @@ function handleDialogKey(event: KeyEvent): boolean {
       }
       return true;
     }
-    closeDialog();
+    if (event.key === "Enter" && kind !== "info" && kind !== "preview") {
+      commitPrompt(promptValue.value);
+    } else {
+      closeDialog();
+    }
     return true;
   }
   return false;

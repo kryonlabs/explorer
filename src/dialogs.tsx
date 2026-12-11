@@ -1,4 +1,5 @@
 import type { Element } from "ziran";
+import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { Popover } from "ziran/ui/popover";
 import {
   activate,
@@ -50,21 +51,39 @@ function dialogTitle(): string {
 
 function PromptDialog(): Element {
   return (
-    <dialog id="explorer-dialog" open className="explorer-modal">
-      <h2 className="explorer-modal-title">{dialogTitle()}</h2>
-      <div className="explorer-modal-input explorer-modal-field">
-        {promptValue.value}
-        <span className="explorer-modal-caret" />
-      </div>
-      <div className="explorer-dialog-actions">
+    <Dialog
+      id="explorer-dialog"
+      open={() => dialogTitle() !== ""}
+      label={dialogTitle}
+      width={() => 380}
+      onCancel={closeDialog}
+    >
+      <DialogBody>
+        <h2 className="explorer-modal-title">{dialogTitle()}</h2>
+        <input
+          id="explorer-dialog-input"
+          value={promptValue.value}
+          onInput={(value) => {
+            promptValue.value = value;
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              commitPrompt(promptValue.value);
+              return true;
+            }
+            return false;
+          }}
+        />
+      </DialogBody>
+      <DialogActions>
         <button className="mui-outlined" onClick={() => closeDialog()}>
           Cancel
         </button>
         <button className="mui-filled" onClick={() => commitPrompt(promptValue.value)}>
           OK
         </button>
-      </div>
-    </dialog>
+      </DialogActions>
+    </Dialog>
   );
 }
 
@@ -169,29 +188,24 @@ function PreviewDialog(): Element {
   );
 }
 
-export function Dialogs(): Element {
+function OtherDialogs(): Element {
   const current = dialog.value;
-  if (current.kind === "") {
-    return <div />;
-  }
-  if (
-    current.kind === "location" ||
-    current.kind === "folder" ||
-    current.kind === "file" ||
-    current.kind === "rename" ||
-    current.kind === "search" ||
-    current.kind === "pattern" ||
-    current.kind === "bookmarkRename"
-  ) {
-    return <PromptDialog />;
-  }
   if (current.kind === "delete") {
     return <DeleteDialog />;
   }
   if (current.kind === "preview") {
     return <PreviewDialog />;
   }
-  return <InfoDialog />;
+  return current.kind === "info" ? <InfoDialog /> : <div />;
+}
+
+export function Dialogs(): Element {
+  return (
+    <div>
+      <PromptDialog />
+      <OtherDialogs />
+    </div>
+  );
 }
 
 type MenuEntry = { id: string; label: string };
