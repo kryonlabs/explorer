@@ -282,7 +282,7 @@ function handleCtrlShift(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "W") {
-    openInfo("Close all windows unavailable", ["Multiple windows " + PENDING + ".."]);
+    quitWindow();
     return true;
   }
   if (key === "T") {

@@ -1,4 +1,4 @@
-import { focus, parseJson, readData, signal, writeData } from "ziran";
+import { close, focus, parseJson, readData, signal, writeData } from "ziran";
 import { namespaceRequest } from "ziran/namespace/namespace";
 import {
   containsText,
@@ -411,6 +411,7 @@ export function newTab(path?: string): void {
 
 export function closeTab(): void {
   if (tabs.value.length === 1) {
+    quitWindow();
     return;
   }
   const list: Tab[] = [];
@@ -1207,7 +1208,7 @@ export function togglePathbar(): void {
 }
 
 export function quitWindow(): void {
-  status.value = "Closing windows is handled by the native host";
+  close();
 }
 
 // Prompts ------------------------------------------------------------------
