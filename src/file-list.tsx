@@ -1,0 +1,385 @@
+import { bounds, focus, localTime, signal } from "ziran";
+import type { ClickEvent, Element, KeyEvent, PointerEvent } from "ziran";
+import { VirtualList } from "ziran/ui/virtual-list";
+import { entryType, formatSize, toLower } from "./model";
+import type { SortMode } from "./model";
+import {
+  activate,
+  clickRow,
+  currentTab,
+  entryPath,
+  moveFocus,
+  openContextMenu,
+  setSortMode,
+  spaceToggle,
+  tabs,
+  ZOOM_LEVELS
+} from "./store";
+import { activatePane, activePane, paneTab } from "./navigation";
+import { artwork, requestArtwork } from "./artwork";
+import { beginDrag, endDrag, moveDrag } from "./drag";
+
+const paneWidths = signal<number[]>([0, 0]);
+
+export function fileColumns(pane: number): number {
+  const tab = paneTab(pane);
+  if (tab.viewMode === "list") {
+    return 1;
+  }
+  const width = paneWidths.value[pane];
+  const itemWidth =
+    tab.viewMode === "compact" ? 180 : Math.max(100, ZOOM_LEVELS[tab.zoom] + 44);
+  return Math.max(1, Math.floor(width / itemWidth));
+}
+
+function rowHeight(pane: number): number {
+  const tab = paneTab(pane);
+  return tab.viewMode === "icons" ? ZOOM_LEVELS[tab.zoom] + 60 : 36;
+}
+
+function rowId(pane: number, index: number): string {
+  return "explorer-entry-" + pane + "-" + index;
+}
+
+export function revealFocus(): void {
+  focus(rowId(activePane.value, currentTab().focus));
+}
+
+let typed = "";
+let typedAt = 0;
+let frameTime = 0;
+let lastClickPath = "";
+let lastClickPane = -1;
+let lastClickTime = -1000;
+
+function listKey(pane: number, event: KeyEvent): boolean {
+  activatePane(pane);
+  const columns = fileColumns(pane);
+  const box = bounds("explorer-files-" + pane);
+  const page = Math.max(
+    columns,
+    Math.floor((box === undefined ? 300 : box.height) / rowHeight(pane)) * columns
+  );
+  let delta = 0;
+  if (event.altKey) {
+    return false;
+  }
+  if (event.key === "Enter") {
+    activate(currentTab().focus);
+    return true;
+  }
+  if (event.key === " ") {
+    spaceToggle();
+    return true;
+  }
+  if (event.key === "ArrowDown") {
+    delta = columns;
+  } else if (event.key === "ArrowUp") {
+    delta = -columns;
+  } else if (event.key === "ArrowLeft") {
+    delta = -1;
+  } else if (event.key === "ArrowRight") {
+    delta = 1;
+  } else if (event.key === "PageDown") {
+    delta = page;
+  } else if (event.key === "PageUp") {
+    delta = -page;
+  } else if (event.key === "Home") {
+    delta = -currentTab().entries.length;
+  } else if (event.key === "End") {
+    delta = currentTab().entries.length;
+  }
+  if (delta !== 0) {
+    if (event.ctrlKey && !event.shiftKey) {
+      const tab = currentTab();
+      tab.focus = Math.max(0, Math.min(tab.entries.length - 1, tab.focus + delta));
+      tabs.value = tabs.value.map((item) => item);
+    } else {
+      moveFocus(delta, event.shiftKey, false);
+    }
+    revealFocus();
+    return true;
+  }
+  if (!event.ctrlKey && event.key.length === 1 && event.key !== " ") {
+    typed = frameTime - typedAt > 900 ? event.key : typed + event.key;
+    typedAt = frameTime;
+    const tab = currentTab();
+    for (let step = 1; step <= tab.entries.length; step++) {
+      const index = (tab.focus + step) % tab.entries.length;
+      if (toLower(tab.entries[index].name).indexOf(toLower(typed)) === 0) {
+        clickRow(index, false, false, false);
+        revealFocus();
+        break;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+export function modifiedLabel(seconds: number | undefined): string {
+  if (seconds === undefined || seconds <= 0) {
+    return "";
+  }
+  const value = localTime(seconds);
+  return (
+    value.year +
+    "-" +
+    twoDigits(value.month) +
+    "-" +
+    twoDigits(value.day) +
+    " " +
+    twoDigits(value.hour) +
+    ":" +
+    twoDigits(value.minute)
+  );
+}
+
+function twoDigits(value: number): string {
+  return value < 10 ? "0" + value : "" + value;
+}
+
+function selectEntry(pane: number, index: number, event: ClickEvent): boolean {
+  // Captured pointer taps are handled on release; detail zero is keyboard activation.
+  if (event.detail !== 0) {
+    return true;
+  }
+  activatePane(pane);
+  clickRow(index, event.ctrlKey, event.shiftKey, false);
+  revealFocus();
+  return true;
+}
+
+function releaseEntry(pane: number, index: number, event: PointerEvent): void {
+  if (!endDrag() || event.button !== 0) {
+    return;
+  }
+  const box = bounds(rowId(pane, index));
+  if (
+    box === undefined ||
+    event.clientX < box.x ||
+    event.clientX >= box.x + box.width ||
+    event.clientY < box.y ||
+    event.clientY >= box.y + box.height
+  ) {
+    return;
+  }
+  activatePane(pane);
+  const path = entryPath(currentTab(), currentTab().entries[index]);
+  const repeat =
+    lastClickPane === pane && lastClickPath === path && frameTime - lastClickTime < 500;
+  lastClickPath = path;
+  lastClickPane = pane;
+  lastClickTime = repeat ? -1000 : frameTime;
+  clickRow(index, event.ctrlKey, event.shiftKey, repeat);
+  revealFocus();
+}
+
+function EntryCell(props: { pane: number; index: number }): Element {
+  const tab = paneTab(props.pane);
+  const entry = tab.entries[props.index];
+  const path = entryPath(tab, entry);
+  const size = tab.viewMode === "icons" ? ZOOM_LEVELS[tab.zoom] : 20;
+  const thumbnail = tab.viewMode === "icons" && entryType(entry) === "Image";
+  const revision = entry.revision === undefined ? "" + entry.modified : entry.revision;
+  const image = artwork(path, revision, size, thumbnail);
+  const mode =
+    tab.viewMode === "list" ? "" : tab.viewMode === "icons" ? " icon" : " compact";
+  const className =
+    "explorer-row" +
+    mode +
+    (tab.selected[props.index] ? " selected" : "") +
+    (tab.focus === props.index ? " focused" : "");
+  return (
+    <div
+      id={rowId(props.pane, props.index)}
+      key={(entry.id === undefined ? "" : entry.id) + path}
+      className={className}
+      role="option"
+      tabIndex={-1}
+      aria-label={entry.name + ", " + entryType(entry)}
+      aria-selected={tab.selected[props.index]}
+      aria-posinset={props.index + 1}
+      aria-setsize={tab.entries.length}
+      title={entry.name + (entry.link ? " (link)" : "")}
+      style={
+        "height:" +
+        rowHeight(props.pane) +
+        "px;" +
+        (tab.viewMode === "list" ? "" : "width:" + 100 / fileColumns(props.pane) + "%;")
+      }
+      onFrame={(time) => {
+        frameTime = time;
+        const box = bounds(rowId(props.pane, props.index));
+        const area = bounds("explorer-files-" + props.pane);
+        if (
+          box !== undefined &&
+          area !== undefined &&
+          box.y + box.height >= area.y &&
+          box.y <= area.y + area.height
+        ) {
+          requestArtwork(path, revision, size, thumbnail);
+        }
+        return false;
+      }}
+      onClick={(event) => selectEntry(props.pane, props.index, event)}
+      onPointerDown={(event) => beginDrag(props.pane, props.index, event)}
+      onPointerMove={moveDrag}
+      onPointerUp={(event) => releaseEntry(props.pane, props.index, event)}
+      onPointerCancel={endDrag}
+      onContextMenu={(event) => {
+        activatePane(props.pane);
+        if (!currentTab().selected[props.index]) {
+          clickRow(props.index, false, false, false);
+        }
+        openContextMenu(event.clientX, event.clientY, props.index);
+        return true;
+      }}
+    >
+      <span className="explorer-cell-name">
+        <span
+          className={
+            entry.kind === "file" && !thumbnail
+              ? "explorer-art document"
+              : "explorer-art"
+          }
+          style={"width:" + size + "px;height:" + size + "px;"}
+          aria-hidden="true"
+        >
+          {image !== undefined && image.image !== undefined ? (
+            <img src={image.image} width={size} height={size} />
+          ) : (
+            <span
+              className={
+                entry.kind === "dir" ? "explorer-folder-glyph" : "explorer-file-glyph"
+              }
+            />
+          )}
+        </span>
+        <span className="explorer-name">
+          {entry.name}
+          {entry.link ? " ↗" : ""}
+        </span>
+      </span>
+      <span className="explorer-cell-size" when={tab.viewMode === "list"}>
+        {entry.kind === "dir" ? "" : formatSize(entry.size)}
+      </span>
+      <span className="explorer-cell-type" when={tab.viewMode === "list"}>
+        {entryType(entry)}
+      </span>
+      <span className="explorer-cell-modified" when={tab.viewMode === "list"}>
+        {modifiedLabel(entry.modified)}
+      </span>
+    </div>
+  );
+}
+
+export function FileList(props: { pane: number }): Element {
+  const pane = props.pane;
+  const tab = paneTab(pane);
+  const columns = fileColumns(pane);
+  const headers: Element[] = [];
+  const modes: SortMode[] = ["name", "size", "type", "modified"];
+  const labels = ["Name", "Size", "Type", "Modified"];
+  for (let i = 0; i < modes.length; i++) {
+    const mode = modes[i];
+    const column = i;
+    headers.push(
+      <button
+        className={"explorer-header-cell " + mode}
+        aria-pressed={tab.sortMode === mode}
+        aria-label={
+          "Sort by " +
+          labels[i] +
+          (tab.sortMode === mode
+            ? tab.sortReverse
+              ? ", descending"
+              : ", ascending"
+            : "")
+        }
+        onClick={() => {
+          activatePane(pane);
+          if (column === 0) {
+            setSortMode("name");
+          } else if (column === 1) {
+            setSortMode("size");
+          } else if (column === 2) {
+            setSortMode("type");
+          } else {
+            setSortMode("modified");
+          }
+        }}
+      >
+        {labels[i]}
+        {tab.sortMode === mode ? (tab.sortReverse ? " ↓" : " ↑") : ""}
+      </button>
+    );
+  }
+  return (
+    <div className="explorer-fileview">
+      <div className="explorer-header" when={tab.viewMode === "list"}>
+        {headers}
+      </div>
+      <div
+        id={"explorer-files-" + pane}
+        key={tab.id + ":" + tab.cwd}
+        className="explorer-rows"
+        role="listbox"
+        aria-label={"Files in " + tab.cwd}
+        aria-multiselectable="true"
+        aria-busy={tab.directory !== undefined && tab.directory.loading}
+        tabIndex={0}
+        onPointerDown={() => activatePane(pane)}
+        onFrame={() => {
+          const box = bounds("explorer-files-" + pane);
+          if (box === undefined || paneWidths.value[pane] === box.width) {
+            return false;
+          }
+          const widths = paneWidths.value.map((value) => value);
+          widths[pane] = box.width;
+          paneWidths.value = widths;
+          return true;
+        }}
+        onKeyDown={(event) => listKey(pane, event)}
+        onContextMenu={(event) => {
+          activatePane(pane);
+          openContextMenu(event.clientX, event.clientY, -1);
+          return true;
+        }}
+      >
+        <p className="explorer-empty" when={tab.entries.length === 0}>
+          {tab.directory !== undefined && tab.directory.loading
+            ? "Loading folder…"
+            : tab.searching
+              ? "No matching files"
+              : "No items"}
+        </p>
+        <VirtualList
+          id={"explorer-list-" + pane}
+          count={() => Math.ceil(paneTab(pane).entries.length / columns)}
+          rowHeight={rowHeight(pane)}
+          retain={() => [Math.floor(paneTab(pane).focus / columns)]}
+          rowKey={(row) => {
+            const entry = paneTab(pane).entries[row * columns];
+            return entry === undefined
+              ? "empty"
+              : (entry.id === undefined ? "" : entry.id) +
+                  ":" +
+                  entryPath(paneTab(pane), entry);
+          }}
+          render={(row) => {
+            const cells: Element[] = [];
+            for (
+              let i = row * columns;
+              i < paneTab(pane).entries.length && i < (row + 1) * columns;
+              i++
+            ) {
+              cells.push(<EntryCell pane={pane} index={i} />);
+            }
+            return <div className="explorer-grid-row">{cells}</div>;
+          }}
+        />
+      </div>
+    </div>
+  );
+}

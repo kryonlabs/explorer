@@ -1,5 +1,5 @@
-import { viewport } from "ziran";
-import type { ClickEvent, Element } from "ziran";
+import { signal } from "ziran";
+import type { Element } from "ziran";
 import { Menu } from "ziran/mui/menu";
 import type { MenuItem } from "ziran/mui/menu";
 import { Icon } from "ziran/icons/icon";
@@ -8,7 +8,7 @@ import {
   active,
   addBookmarks,
   bookmarks,
-  clickRow,
+  bookmarkLabel,
   closeTab,
   copySelection,
   currentTab,
@@ -24,17 +24,14 @@ import {
   navigateTracked,
   newTab,
   openBookmarkRename,
-  openContextMenu,
   openPrompt,
   paste,
-  previewFocused,
   reload,
   removeBookmark,
   error,
   selectAll,
   selectTab,
   setMenuIndex,
-  setSortMode,
   setViewMode,
   sidebarVisible,
   status,
@@ -45,7 +42,41 @@ import {
   openInfo,
   pathbarVisible
 } from "./store";
-import { baseName, entryType, formatSize } from "./model";
+import { baseName } from "./model";
+import { desktopCapabilities, desktopVolumes } from "ziran/desktop/desktop";
+import type { DesktopVolume } from "ziran/desktop/desktop";
+import { FileList } from "./file-list";
+import { DirectoryTree } from "./tree";
+import {
+  activatePane,
+  closePaneTab,
+  moveTabToOtherPane,
+  newWindow,
+  otherPane,
+  paneActive,
+  paneTabs,
+  split,
+  toggleSplit,
+  treeVisible
+} from "./navigation";
+import { previewSelection } from "./artwork";
+import { canCopyFiles, canPasteFiles, hasTrash, hostLimitations } from "./capabilities";
+import {
+  busy,
+  canUndo,
+  canRedo,
+  cancelOperation,
+  undo,
+  redo,
+  makeLink,
+  trashSelected,
+  restoreSelected,
+  showTrash,
+  emptyTrash,
+  isTrash,
+  openWith,
+  openTerminalHere
+} from "./store";
 
 // Chrome and file views: menubar, toolbar with location, places sidebar,
 // tab strip, the three entry views and the status bar.
@@ -61,11 +92,23 @@ function fileItems(): MenuItem[] {
     { id: "newFile", label: "New file" },
     sep(),
     { id: "newTab", label: "New tab  Ctrl+T" },
+    {
+      id: "newWindow",
+      label: "New window  Ctrl+N",
+      disabled: !desktopCapabilities().newWindow
+    },
     { id: "closeTab", label: "Close tab  Ctrl+W" },
     sep(),
     { id: "rename", label: "Rename  F2" },
-    { id: "trash", label: "Move to Trash", disabled: true },
-    { id: "restore", label: "Restore", disabled: true },
+    { id: "trash", label: "Move to Trash  Delete", disabled: isTrash() || !hasTrash() },
+    { id: "restore", label: "Restore", disabled: !isTrash() || !hasTrash() },
+    { id: "emptyTrash", label: "Empty Trash…", disabled: !isTrash() || !hasTrash() },
+    { id: "openWith", label: "Open with…", disabled: !desktopCapabilities().handlers },
+    {
+      id: "terminal",
+      label: "Open Terminal here",
+      disabled: !desktopCapabilities().terminal
+    },
     sep(),
     { id: "preview", label: "Preview  Ctrl+P" }
   ];
@@ -73,15 +116,15 @@ function fileItems(): MenuItem[] {
 
 function editItems(): MenuItem[] {
   return [
-    { id: "undo", label: "Undo  Ctrl+Z", disabled: true },
-    { id: "redo", label: "Redo  Ctrl+Shift+Z", disabled: true },
+    { id: "undo", label: "Undo  Ctrl+Z", disabled: !canUndo.value },
+    { id: "redo", label: "Redo  Ctrl+Shift+Z", disabled: !canRedo.value },
     sep(),
-    { id: "cut", label: "Cut  Ctrl+X" },
-    { id: "copy", label: "Copy  Ctrl+C" },
-    { id: "paste", label: "Paste  Ctrl+V" },
+    { id: "cut", label: "Cut  Ctrl+X", disabled: !canCopyFiles() },
+    { id: "copy", label: "Copy  Ctrl+C", disabled: !canCopyFiles() },
+    { id: "paste", label: "Paste  Ctrl+V", disabled: !canPasteFiles() },
     { id: "selectAll", label: "Select all  Ctrl+A" },
     { id: "duplicate", label: "Duplicate" },
-    { id: "makeLink", label: "Make link", disabled: true },
+    { id: "makeLink", label: "Make link", disabled: !desktopCapabilities().links },
     sep(),
     { id: "pattern", label: "Select by pattern  Ctrl+S" },
     { id: "invert", label: "Invert selection  Ctrl+Shift+I" }
@@ -100,9 +143,10 @@ function viewItems(): MenuItem[] {
     },
     { id: "hidden", label: "Show hidden files  Ctrl+H", checked: tab.showHidden },
     { id: "places", label: "Places  Ctrl+B", checked: sidebarVisible.value },
-    { id: "tree", label: "Tree", disabled: true },
-    { id: "split", label: "Split view  F3", disabled: true },
-    { id: "otherPane", label: "Other pane", disabled: true },
+    { id: "tree", label: "Folder tree", checked: treeVisible.value },
+    { id: "split", label: "Split view  F3", checked: split.value },
+    { id: "otherPane", label: "Other pane  F6", disabled: !split.value },
+    { id: "movePane", label: "Move tab to other pane", disabled: !split.value },
     sep(),
     { id: "reload", label: "Reload  F5" },
     { id: "pathbar", label: "Pathbar", checked: pathbarVisible.value }
@@ -125,16 +169,21 @@ function goItems(): MenuItem[] {
 
 function bookmarkItems(): MenuItem[] {
   const marks = bookmarks.value;
+  const index = bookmarkIndexAtCurrent();
   const items: MenuItem[] = [];
   for (let i = 0; i < marks.length; i++) {
-    items.push({ id: "bm" + i, label: marks[i] });
+    items.push({ id: "bm" + i, label: bookmarkLabel(marks[i], false) });
   }
   items.push(sep());
   items.push({ id: "add", label: "Add bookmark  Ctrl+D" });
-  items.push({ id: "renameMark", label: "Rename bookmark" });
-  items.push({ id: "removeMark", label: "Remove bookmark" });
-  items.push({ id: "upMark", label: "Move bookmark up" });
-  items.push({ id: "downMark", label: "Move bookmark down" });
+  items.push({ id: "renameMark", label: "Rename bookmark", disabled: index < 0 });
+  items.push({ id: "removeMark", label: "Remove bookmark", disabled: index < 0 });
+  items.push({ id: "upMark", label: "Move bookmark up", disabled: index <= 0 });
+  items.push({
+    id: "downMark",
+    label: "Move bookmark down",
+    disabled: index < 0 || index >= marks.length - 1
+  });
   return items;
 }
 
@@ -143,18 +192,30 @@ function helpItems(): MenuItem[] {
 }
 
 function fileAction(id: string): void {
-  if (id === "newFolder") {
+  if (id === "newWindow") {
+    newWindow(false);
+  } else if (id === "trash") {
+    trashSelected();
+  } else if (id === "restore") {
+    restoreSelected();
+  } else if (id === "emptyTrash") {
+    emptyTrash();
+  } else if (id === "openWith") {
+    openWith();
+  } else if (id === "terminal") {
+    openTerminalHere();
+  } else if (id === "newFolder") {
     openPrompt("folder", "New Folder");
   } else if (id === "newFile") {
     openPrompt("file", "New file");
   } else if (id === "newTab") {
     newTab();
   } else if (id === "closeTab") {
-    closeTab();
+    closePaneTab();
   } else if (id === "rename") {
     openPrompt("rename", focusedName());
   } else if (id === "preview") {
-    previewFocused();
+    previewSelection();
   }
 }
 
@@ -165,7 +226,13 @@ function focusedName(): string {
 }
 
 function editAction(id: string): void {
-  if (id === "cut") {
+  if (id === "undo") {
+    undo();
+  } else if (id === "redo") {
+    redo();
+  } else if (id === "makeLink") {
+    makeLink();
+  } else if (id === "cut") {
     copySelection(true);
   } else if (id === "copy") {
     copySelection(false);
@@ -183,7 +250,15 @@ function editAction(id: string): void {
 }
 
 function viewAction(id: string): void {
-  if (id === "icons") {
+  if (id === "split") {
+    toggleSplit();
+  } else if (id === "otherPane") {
+    otherPane();
+  } else if (id === "movePane") {
+    moveTabToOtherPane();
+  } else if (id === "tree") {
+    treeVisible.value = !treeVisible.value;
+  } else if (id === "icons") {
     setViewMode("icons");
   } else if (id === "list") {
     setViewMode("list");
@@ -260,7 +335,7 @@ function bookmarkIndexAtCurrent(): number {
       return i;
     }
   }
-  return 0;
+  return -1;
 }
 
 function helpAction(id: string): void {
@@ -270,12 +345,16 @@ function helpAction(id: string): void {
 }
 
 export function aboutExplorer(): void {
-  openInfo("Explorer", [
-    "A Ziran file manager ported from the legacy Kryon Labs Explorer.",
-    "Trash, undo/redo, file watching, thumbnails, open-with, modified times,",
-    "split view, the tree sidebar and multiple windows are pending their",
-    "C modules and are marked in the menus."
-  ]);
+  openInfo(
+    "Explorer",
+    hostLimitations([
+      "A Ziran file manager ported from the legacy Kryon Labs Explorer.",
+      "Browse with tabs, independent split panes and the folder tree.",
+      "F3 toggles split view; F6 focuses the other pane.",
+      "Delete moves files to Trash; Shift+Delete asks to remove them permanently.",
+      "Ctrl+N opens an independent window on supported desktop hosts."
+    ])
+  );
 }
 
 export function MenuBar(): Element {
@@ -414,24 +493,42 @@ function crumbs(cwd: string): Element[] {
   return parts;
 }
 
-export function TabStrip(): Element {
-  const list = tabs.value;
+export function TabStrip(props: { pane: number }): Element {
+  const list = paneTabs(props.pane);
   const body: Element[] = [];
   for (let i = 0; i < list.length; i++) {
     const tab = list[i];
     const index = i;
     body.push(
       <div
-        className={index === active.value ? "explorer-tab active" : "explorer-tab"}
-        onClick={() => selectTab(index)}
+        key={tab.id}
+        className={
+          index === paneActive(props.pane) ? "explorer-tab active" : "explorer-tab"
+        }
+        onClick={() => {
+          activatePane(props.pane);
+          selectTab(index);
+        }}
       >
-        <span className="explorer-tab-label">{baseName(tab.cwd)}</span>
+        <button
+          role="tab"
+          aria-selected={index === paneActive(props.pane)}
+          className="explorer-tab-label"
+          onClick={() => {
+            activatePane(props.pane);
+            selectTab(index);
+            return true;
+          }}
+        >
+          {baseName(tab.cwd)}
+        </button>
         <button
           className="explorer-tab-close"
           aria-label="Close tab"
           onClick={() => {
+            activatePane(props.pane);
             selectTab(index);
-            closeTab();
+            closePaneTab();
             return true;
           }}
         >
@@ -441,12 +538,19 @@ export function TabStrip(): Element {
     );
   }
   return (
-    <div className="explorer-tabstrip">
+    <div
+      className="explorer-tabstrip"
+      role="tablist"
+      aria-label={"Pane " + (props.pane + 1) + " tabs"}
+    >
       {body}
       <button
         className="explorer-tab-new"
         aria-label="New tab"
-        onClick={() => newTab()}
+        onClick={() => {
+          activatePane(props.pane);
+          newTab();
+        }}
       >
         +
       </button>
@@ -481,11 +585,9 @@ export function SideBar(): Element {
   }
   body.push(
     <button
-      className="explorer-place"
-      disabled
-      onClick={() => {
-        status.value = "Trash is pending the missing C module";
-      }}
+      className={isTrash() ? "explorer-place active" : "explorer-place"}
+      disabled={!hasTrash()}
+      onClick={() => showTrash()}
     >
       Trash
     </button>
@@ -497,15 +599,88 @@ export function SideBar(): Element {
       const mark = marks[i];
       body.push(
         <button className="explorer-place" onClick={() => navigateTracked(mark)}>
-          {baseName(mark) === "/" ? "File System" : baseName(mark)}
+          {bookmarkLabel(mark, true)}
         </button>
       );
     }
   }
   return (
-    <div className="explorer-sidebar" when={sidebarVisible.value}>
+    <div
+      id="explorer-sidebar"
+      className={treeVisible.value ? "explorer-sidebar expanded" : "explorer-sidebar"}
+      aria-label="Places and folders"
+      when={sidebarVisible.value}
+    >
       <div className="explorer-place-header">Places</div>
       {body}
+      <button
+        className="explorer-place"
+        aria-expanded={treeVisible.value}
+        onClick={() => {
+          treeVisible.value = !treeVisible.value;
+        }}
+      >
+        Folders {treeVisible.value ? "−" : "+"}
+      </button>
+      <div when={treeVisible.value}>
+        <DirectoryTree />
+      </div>
+      <Volumes />
+    </div>
+  );
+}
+
+const volumes = signal<DesktopVolume[]>([]);
+const volumeError = signal("");
+let volumeTime = -10000;
+
+function Volumes(): Element {
+  const items: Element[] = [];
+  for (let i = 0; i < volumes.value.length; i++) {
+    const volume = volumes.value[i];
+    items.push(
+      <button
+        className="explorer-place"
+        title={volume.path}
+        onClick={() => navigateTracked(volume.path)}
+      >
+        {volume.name}
+      </button>
+    );
+  }
+  return (
+    <div
+      className="explorer-volumes"
+      onFrame={(time) => {
+        if (time - volumeTime < 5000 || !desktopCapabilities().volumes) {
+          return false;
+        }
+        volumeTime = time;
+        const result = desktopVolumes({ op: "volumes" });
+        if (!result.ok) {
+          volumeError.value = result.message;
+          return true;
+        }
+        let changed = result.volumes.length !== volumes.value.length;
+        for (let i = 0; !changed && i < result.volumes.length; i++) {
+          changed =
+            result.volumes[i].path !== volumes.value[i].path ||
+            result.volumes[i].name !== volumes.value[i].name;
+        }
+        if (changed) {
+          volumes.value = result.volumes;
+        }
+        volumeError.value = "";
+        return changed;
+      }}
+    >
+      <div className="explorer-place-header" when={items.length > 0}>
+        Devices
+      </div>
+      {items}
+      <p role="status" when={volumeError.value !== ""}>
+        {volumeError.value}
+      </p>
     </div>
   );
 }
@@ -514,229 +689,24 @@ export function StatusBar(): Element {
   return (
     <div className="explorer-statusbar">
       <span
+        role="status"
+        aria-live="polite"
         className={error.value.length > 0 ? "explorer-status error" : "explorer-status"}
       >
         {error.value.length > 0 ? error.value : status.value}
       </span>
+      <button
+        className="explorer-tool"
+        when={busy.value}
+        onClick={() => cancelOperation()}
+      >
+        Cancel operation
+      </button>
       <span className="explorer-status-path">{currentTab().cwd}</span>
     </div>
   );
 }
 
-function Glyph(props: { kind: string; size: number }): Element {
-  const box = Math.floor(props.size);
-  if (props.kind === "dir") {
-    return (
-      <svg width={box} height={Math.floor(box * 0.8)}>
-        <rect
-          x={0}
-          y={Math.floor(box * 0.2)}
-          width={box}
-          height={Math.floor(box * 0.6)}
-          rx={2}
-          fill="#8fb08a"
-        />
-        <rect
-          x={0}
-          y={Math.floor(box * 0.1)}
-          width={Math.floor(box * 0.45)}
-          height={Math.floor(box * 0.18)}
-          rx={2}
-          fill="#8fb08a"
-        />
-      </svg>
-    );
-  }
-  if (props.kind === "other") {
-    return (
-      <svg width={box} height={Math.floor(box * 0.8)}>
-        <circle
-          cx={Math.floor(box / 2)}
-          cy={Math.floor(box * 0.5)}
-          r={Math.floor(box * 0.3)}
-          fill="#b0a18b"
-        />
-      </svg>
-    );
-  }
-  return (
-    <svg width={box} height={Math.floor(box * 0.8)}>
-      <rect
-        x={Math.floor(box * 0.15)}
-        y={0}
-        width={Math.floor(box * 0.7)}
-        height={Math.floor(box * 0.8)}
-        rx={2}
-        fill="#9aa8bd"
-      />
-      <rect
-        x={Math.floor(box * 0.55)}
-        y={0}
-        width={Math.floor(box * 0.3)}
-        height={Math.floor(box * 0.25)}
-        fill="#e8ecf2"
-      />
-    </svg>
-  );
-}
-
-function entryClick(index: number, event: ClickEvent): boolean {
-  clickRow(index, event.ctrlKey, event.shiftKey, event.detail >= 2);
-  return true;
-}
-
-function entryContext(index: number, x: number, y: number): boolean {
-  const tab = currentTab();
-  if (!tab.selected[index]) {
-    clickRow(index, false, false, false);
-  }
-  openContextMenu(x, y, index);
-  return true;
-}
-
-export function FileView(): Element {
-  const tab = currentTab();
-  if (tab.entries.length === 0) {
-    return (
-      <div className="explorer-fileview">
-        <p className="explorer-empty">This folder is empty or cannot be read.</p>
-      </div>
-    );
-  }
-  if (tab.viewMode === "list") {
-    return <DetailedList />;
-  }
-  if (tab.viewMode === "compact") {
-    return <CompactList />;
-  }
-  return <IconsView />;
-}
-
-function rowClass(index: number): string {
-  const tab = currentTab();
-  let className = "explorer-row";
-  if (tab.selected[index]) {
-    className += " selected";
-  }
-  if (index === tab.focus) {
-    className += " focused";
-  }
-  return className;
-}
-
-function DetailedList(): Element {
-  const tab = currentTab();
-  const rows: Element[] = [];
-  for (let i = 0; i < tab.entries.length; i++) {
-    const index = i;
-    const entry = tab.entries[i];
-    rows.push(
-      <div
-        className={rowClass(index)}
-        onClick={(event) => entryClick(index, event)}
-        onContextMenu={(event) => entryContext(index, event.clientX, event.clientY)}
-      >
-        <span className="explorer-cell-name">
-          <Glyph kind={entry.kind} size={16} />
-          {entry.name}
-        </span>
-        <span className="explorer-cell-size">{formatSize(entry.size)}</span>
-        <span className="explorer-cell-type">{entryType(entry)}</span>
-      </div>
-    );
-  }
-  return (
-    <div className="explorer-fileview">
-      <div className="explorer-header">
-        <button
-          className="explorer-header-cell name"
-          onClick={() => setSortMode("name")}
-        >
-          Name
-        </button>
-        <button
-          className="explorer-header-cell size"
-          onClick={() => setSortMode("size")}
-        >
-          Size
-        </button>
-        <button
-          className="explorer-header-cell type"
-          onClick={() => setSortMode("type")}
-        >
-          Type
-        </button>
-      </div>
-      <div className="explorer-rows">{rows}</div>
-    </div>
-  );
-}
-
-function CompactList(): Element {
-  const tab = currentTab();
-  const columns = columnCount(150);
-  const rows: Element[] = [];
-  for (let start = 0; start < tab.entries.length; start += columns) {
-    const cells: Element[] = [];
-    for (let i = start; i < tab.entries.length && i < start + columns; i++) {
-      const index = i;
-      const entry = tab.entries[i];
-      cells.push(
-        <div
-          className={rowClass(index) + " compact"}
-          onClick={(event) => entryClick(index, event)}
-          onContextMenu={(event) => entryContext(index, event.clientX, event.clientY)}
-        >
-          <Glyph kind={entry.kind} size={16} />
-          <span className="explorer-compact-name">{entry.name}</span>
-        </div>
-      );
-    }
-    rows.push(<div className="explorer-grid-row">{cells}</div>);
-  }
-  return <div className="explorer-fileview">{rows}</div>;
-}
-
-function IconsView(): Element {
-  const tab = currentTab();
-  const iconSize = iconSizeFor(tab.zoom);
-  const itemWidth = Math.max(84, iconSize * 2 + 28);
-  const columns = columnCount(itemWidth);
-  const rows: Element[] = [];
-  for (let start = 0; start < tab.entries.length; start += columns) {
-    const cells: Element[] = [];
-    for (let i = start; i < tab.entries.length && i < start + columns; i++) {
-      const index = i;
-      const entry = tab.entries[i];
-      cells.push(
-        <div
-          className={rowClass(index) + " icon"}
-          width={itemWidth}
-          onClick={(event) => entryClick(index, event)}
-          onContextMenu={(event) => entryContext(index, event.clientX, event.clientY)}
-        >
-          <Glyph kind={entry.kind} size={iconSize} />
-          <span className="explorer-icon-name">{entry.name}</span>
-        </div>
-      );
-    }
-    rows.push(<div className="explorer-grid-row">{cells}</div>);
-  }
-  return <div className="explorer-fileview">{rows}</div>;
-}
-
-function iconSizeFor(zoom: number): number {
-  const levels = [16, 22, 28, 34, 40, 48, 56, 64, 72, 84, 96, 112];
-  return levels[zoom === undefined ? 3 : zoom];
-}
-
-function columnCount(itemWidth: number): number {
-  const usable = usableWidth();
-  const count = Math.floor(usable / itemWidth);
-  return count < 1 ? 1 : count;
-}
-
-function usableWidth(): number {
-  const vp = viewport();
-  return vp.width - (sidebarVisible.value ? 178 : 12) - 24;
+export function FileView(props: { pane: number }): Element {
+  return <FileList pane={props.pane} />;
 }
