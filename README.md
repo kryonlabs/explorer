@@ -34,6 +34,17 @@ Trash. A restricted root keeps its own Trash. An installed Kryon `terminal`
 on `PATH` can open the selected directory. The browser uses its own
 namespace and reports unavailable desktop features in Help.
 
+To use the same image in a browser, build the web runner from the Ziran
+root with the image as its provider profile. This selects the bindings
+from the app's locked packages.
+
+```sh
+make runner-web RUNNER_PROFILE=apps/kryon/explorer/build/explorer.zx
+```
+
+Serve the runner files under `build/` and the unchanged `explorer.zx` at the
+same HTTP path. Open `zx-runner.html?image=explorer.zx` there.
+
 ## Everyday commands
 
 | Task | Keys |
