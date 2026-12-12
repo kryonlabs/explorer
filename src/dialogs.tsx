@@ -1,9 +1,6 @@
-import { focus } from "ziran";
 import type { Element } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { Popover } from "ziran/ui/popover";
-import { desktopCapabilities } from "ziran/desktop/desktop";
-import { canCopyFiles, canPasteFiles, hasTrash } from "./capabilities";
 import {
   activate,
   askDelete,
@@ -24,24 +21,6 @@ import {
   showProperties
 } from "./store";
 
-import {
-  artwork,
-  imagePreview,
-  imageRevision,
-  previewFit,
-  previewScale,
-  PREVIEW_SIZE,
-  previewSelection,
-  stepPreview
-} from "./artwork";
-import {
-  trashSelected,
-  restoreSelected,
-  isTrash,
-  openWith,
-  openTerminalHere
-} from "./store";
-import { newWindow } from "./navigation";
 // Modal dialogs, the preview overlay and the context menu.
 
 function dialogTitle(): string {
@@ -83,8 +62,6 @@ function PromptDialog(): Element {
         <h2 className="explorer-modal-title">{dialogTitle()}</h2>
         <input
           id="explorer-dialog-input"
-          aria-label={dialogTitle()}
-          autoFocus={true}
           value={promptValue.value}
           onInput={(value) => {
             promptValue.value = value;
@@ -120,23 +97,20 @@ function DeleteDialog(): Element {
   }
   const rest = names.length - shown;
   return (
-    <Dialog
-      id="explorer-delete"
-      open={() => true}
-      label={() => (current.title === "" ? "Delete permanently?" : current.title)}
-      width={() => 420}
-      onCancel={closeDialog}
+    <dialog
+      id="explorer-dialog"
+      open
+      className="explorer-modal"
+      onKeyDown={(event) => (event.key === "Escape" ? closeDialog() : false)}
     >
-      <h2 className="explorer-modal-title">
-        {current.title === "" ? "Delete permanently?" : current.title}
-      </h2>
+      <h2 className="explorer-modal-title">Delete permanently?</h2>
       <p className="explorer-modal-line">
-        These items will be permanently removed. This cannot be undone.
+        Trash is pending the missing C module, so deletion is permanent.
       </p>
       {lines}
       <p className="explorer-modal-line" when={rest > 0}>{`and ${rest} more`}</p>
       <div className="explorer-dialog-actions">
-        <button className="mui-outlined" autoFocus={true} onClick={() => closeDialog()}>
+        <button className="mui-outlined" onClick={() => closeDialog()}>
           Cancel
         </button>
         <button
@@ -149,7 +123,7 @@ function DeleteDialog(): Element {
           Delete permanently
         </button>
       </div>
-    </Dialog>
+    </dialog>
   );
 }
 
@@ -161,12 +135,13 @@ function InfoDialog(): Element {
     body.push(<p className="explorer-modal-line">{lines[i]}</p>);
   }
   return (
-    <Dialog
-      id="explorer-info"
-      open={() => true}
-      label={() => current.title}
-      width={() => 480}
-      onCancel={closeDialog}
+    <dialog
+      id="explorer-dialog"
+      open
+      className="explorer-modal"
+      onKeyDown={(event) =>
+        event.key === "Escape" || event.key === "Enter" ? closeDialog() : false
+      }
     >
       <h2 className="explorer-modal-title">
         {current.kind === "info" ? current.title : ""}
@@ -177,20 +152,18 @@ function InfoDialog(): Element {
           Close
         </button>
       </div>
-    </Dialog>
+    </dialog>
   );
 }
 
 function PreviewDialog(): Element {
   const current = dialog.value;
   return (
-    <Dialog
+    <dialog
       id="explorer-preview"
-      open={() => true}
-      label={() => current.title}
-      width={() => 700}
-      scrollable
-      onCancel={closeDialog}
+      open
+      className="explorer-modal explorer-preview"
+      onKeyDown={(event) => (event.key === "Escape" ? closeDialog() : false)}
     >
       <h2 className="explorer-modal-title">
         {current.kind === "preview" ? current.title : ""}
@@ -211,7 +184,7 @@ function PreviewDialog(): Element {
           Close
         </button>
       </div>
-    </Dialog>
+    </dialog>
   );
 }
 
@@ -231,90 +204,11 @@ export function Dialogs(): Element {
     <div>
       <PromptDialog />
       <OtherDialogs />
-      <ImagePreview />
     </div>
   );
 }
 
-function ImagePreview(): Element {
-  const image = artwork(imagePreview.value, imageRevision.value, PREVIEW_SIZE, true);
-  return (
-    <Dialog
-      id="explorer-image-preview"
-      open={() => imagePreview.value !== ""}
-      label={() => imagePreview.value}
-      width={() => 780}
-      scrollable
-      onCancel={() => {
-        imagePreview.value = "";
-      }}
-    >
-      <h2>Image preview</h2>
-      <div className="explorer-preview-tools">
-        <button aria-label="Previous image" onClick={() => stepPreview(-1)}>
-          Previous
-        </button>
-        <button aria-label="Next image" onClick={() => stepPreview(1)}>
-          Next
-        </button>
-        <button
-          aria-pressed={previewFit.value}
-          onClick={() => {
-            previewFit.value = !previewFit.value;
-          }}
-        >
-          Fit
-        </button>
-        <button
-          aria-label="Zoom out"
-          onClick={() => {
-            previewFit.value = false;
-            previewScale.value = Math.max(25, previewScale.value - 25);
-          }}
-        >
-          −
-        </button>
-        <span>{previewScale.value + "%"}</span>
-        <button
-          aria-label="Zoom in"
-          onClick={() => {
-            previewFit.value = false;
-            previewScale.value = Math.min(400, previewScale.value + 25);
-          }}
-        >
-          +
-        </button>
-      </div>
-      <DialogBody>
-        <p className="explorer-modal-note">{imagePreview.value}</p>
-        {image !== undefined && image.image !== undefined ? (
-          <img
-            className={previewFit.value ? "explorer-image fit" : "explorer-image"}
-            src={image.image}
-            alt={imagePreview.value}
-            style={previewFit.value ? "" : "width:" + previewScale.value + "%;"}
-          />
-        ) : (
-          <p role="status">
-            {image === undefined || !image.ready ? "Loading preview…" : image.error}
-          </p>
-        )}
-      </DialogBody>
-      <DialogActions>
-        <button
-          autoFocus={true}
-          onClick={() => {
-            imagePreview.value = "";
-          }}
-        >
-          Close
-        </button>
-      </DialogActions>
-    </Dialog>
-  );
-}
-
-type MenuEntry = { id: string; label: string; disabled?: boolean };
+type MenuEntry = { id: string; label: string };
 
 function contextItems(index: number): MenuEntry[] {
   const tab = currentTab();
@@ -322,14 +216,9 @@ function contextItems(index: number): MenuEntry[] {
     return [
       { id: "newFolder", label: "New folder" },
       { id: "newFile", label: "New file" },
-      { id: "paste", label: "Paste", disabled: !canPasteFiles() },
+      { id: "paste", label: "Paste" },
       { id: "selectAll", label: "Select all" },
       { id: "reload", label: "Reload" },
-      {
-        id: "terminal",
-        label: "Open Terminal here",
-        disabled: !desktopCapabilities().terminal
-      },
       { id: "properties", label: "Folder properties" }
     ];
   }
@@ -339,23 +228,11 @@ function contextItems(index: number): MenuEntry[] {
   }
   return [
     { id: "open", label: "Open" },
-    { id: "cut", label: "Cut", disabled: !canCopyFiles() },
-    { id: "copy", label: "Copy", disabled: !canCopyFiles() },
-    { id: "paste", label: "Paste", disabled: !canPasteFiles() },
+    { id: "cut", label: "Cut" },
+    { id: "copy", label: "Copy" },
+    { id: "paste", label: "Paste" },
     { id: "rename", label: "Rename" },
-    { id: "preview", label: "Preview" },
-    { id: "openWith", label: "Open with…", disabled: !desktopCapabilities().handlers },
-    {
-      id: "window",
-      label: "Open in new window",
-      disabled: !desktopCapabilities().newWindow
-    },
-    {
-      id: "delete",
-      label: isTrash() ? "Restore" : "Move to Trash",
-      disabled: !hasTrash()
-    },
-    { id: "permanent", label: "Delete permanently…" },
+    { id: "delete", label: "Delete permanently" },
     { id: "properties", label: "Properties" }
   ];
 }
@@ -381,21 +258,7 @@ function contextAction(id: string, index: number): void {
     const entry = currentTab().entries[index];
     openPrompt("rename", entry === undefined ? "" : entry.name);
   } else if (id === "delete") {
-    if (isTrash()) {
-      restoreSelected();
-    } else {
-      trashSelected();
-    }
-  } else if (id === "permanent") {
     askDelete();
-  } else if (id === "preview") {
-    previewSelection();
-  } else if (id === "openWith") {
-    openWith();
-  } else if (id === "window") {
-    newWindow(true);
-  } else if (id === "terminal") {
-    openTerminalHere();
   } else if (id === "properties") {
     if (index >= 0) {
       clickRow(index, false, false, false);
@@ -416,38 +279,7 @@ export function ContextMenuPanel(): Element {
     const item = items[i];
     body.push(
       <button
-        id={"explorer-context-item-" + i}
-        autoFocus={i === 0}
-        disabled={item.disabled === true}
-        role="menuitem"
         className="explorer-menu-item"
-        onKeyDown={(event) => {
-          if (
-            event.key === "ArrowDown" ||
-            event.key === "ArrowUp" ||
-            event.key === "Home" ||
-            event.key === "End"
-          ) {
-            let next =
-              event.key === "Home"
-                ? 0
-                : event.key === "End"
-                  ? items.length - 1
-                  : (i + (event.key === "ArrowDown" ? 1 : -1) + items.length) %
-                    items.length;
-            const direction = event.key === "ArrowUp" || event.key === "End" ? -1 : 1;
-            for (
-              let skipped = 0;
-              skipped < items.length && items[next].disabled === true;
-              skipped++
-            ) {
-              next = (next + direction + items.length) % items.length;
-            }
-            focus("explorer-context-item-" + next);
-            return true;
-          }
-          return false;
-        }}
         onClick={() => {
           closeContextMenu();
           contextAction(item.id, index);
@@ -466,9 +298,7 @@ export function ContextMenuPanel(): Element {
       width={200}
       className="explorer-menu"
     >
-      <div role="menu" aria-label="File actions">
-        {body}
-      </div>
+      {body}
     </Popover>
   );
 }

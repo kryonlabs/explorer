@@ -1,62 +1,84 @@
 import { viewport } from "ziran";
 import type { KeyEvent } from "ziran";
-import { hostLimitations } from "./capabilities";
 import {
   activate,
   addBookmarks,
   askDelete,
   changeZoom,
   clearSelection,
+  commitPrompt,
   closeContextMenu,
+  closeDialog,
+  closeTab,
   openContextMenu,
   context,
   copySelection,
   currentTab,
   dialog,
+  confirmDelete,
+  duplicateSelection,
+  focusEnd,
+  focusHome,
   goBack,
   goForward,
   goHome,
   goUp,
   invertSelection,
   menuIndex,
+  moveFocus,
+  navigateTracked,
   newTab,
+  openBookmarkRename,
   openInfo,
   openPrompt,
   paste,
+  previewFocused,
+  promptValue,
   quitWindow,
   reload,
   selectAll,
+  selectTab,
   selectedEntry,
   setMenuIndex,
   setViewMode,
   showProperties,
+  spaceToggle,
   switchTab,
   toggleHidden,
   toggleMenubar,
+  togglePathbar,
   toggleSidebar
 } from "./store";
-import { joinPath, toLower } from "./model";
+import { joinPath, parentPath } from "./model";
 
 // Global keyboard dispatch, following the reference shortcut table.
 
-import { closePaneTab, newWindow, otherPane, toggleSplit } from "./navigation";
-import { imagePreview, previewSelection, stepPreview } from "./artwork";
-import { trashSelected, undo, redo, busy, cancelOperation } from "./store";
+const PENDING = "pending the missing C module";
+
+function handleDialogKey(event: KeyEvent): boolean {
+  const kind = dialog.value.kind;
+  if (event.key === "Enter" || event.key === "Escape") {
+    if (kind === "delete") {
+      const names = dialog.value.names;
+      closeDialog();
+      if (event.key === "Enter") {
+        confirmDelete(names);
+      }
+      return true;
+    }
+    if (event.key === "Enter" && kind !== "info" && kind !== "preview") {
+      commitPrompt(promptValue.value);
+    } else {
+      closeDialog();
+    }
+    return true;
+  }
+  return false;
+}
 
 export function handleKey(event: KeyEvent): boolean {
-  if (imagePreview.value !== "") {
-    if (event.key === "Escape") {
-      imagePreview.value = "";
-      return true;
-    }
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      stepPreview(event.key === "ArrowLeft" ? -1 : 1);
-      return true;
-    }
-    return false;
-  }
   if (dialog.value.kind !== "") {
-    return false;
+    return handleDialogKey(event);
   }
   if (context.value !== null) {
     if (event.key === "Escape") {
@@ -72,7 +94,7 @@ export function handleKey(event: KeyEvent): boolean {
     }
     return false;
   }
-  const key = event.key.length === 1 ? toLower(event.key) : event.key;
+  const key = event.key;
   if (event.altKey && !event.ctrlKey) {
     return handleAlt(event, key);
   }
@@ -102,14 +124,6 @@ export function handleKey(event: KeyEvent): boolean {
     openAbout();
     return true;
   }
-  if (key === "F3") {
-    toggleSplit();
-    return true;
-  }
-  if (key === "F6") {
-    otherPane();
-    return true;
-  }
   if (key === "F2") {
     beginRename();
     return true;
@@ -127,7 +141,7 @@ export function handleKey(event: KeyEvent): boolean {
     return true;
   }
   if (key === "Delete") {
-    trashSelected();
+    askDelete();
     return true;
   }
   if (key === "Backspace") {
@@ -135,13 +149,39 @@ export function handleKey(event: KeyEvent): boolean {
     return true;
   }
   if (key === "Escape") {
-    if (busy.value) {
-      cancelOperation();
-    } else if (currentTab().searching) {
-      reload();
-    } else {
-      clearSelection();
-    }
+    clearSelection();
+    return true;
+  }
+  if (key === "Enter") {
+    activate(currentTab().focus);
+    return true;
+  }
+  if (key === " ") {
+    spaceToggle();
+    return true;
+  }
+  if (key === "Home") {
+    focusHome();
+    return true;
+  }
+  if (key === "End") {
+    focusEnd();
+    return true;
+  }
+  if (key === "ArrowUp") {
+    moveFocus(-1, false, false);
+    return true;
+  }
+  if (key === "ArrowDown") {
+    moveFocus(1, false, false);
+    return true;
+  }
+  if (key === "PageUp") {
+    moveFocus(-20, false, false);
+    return true;
+  }
+  if (key === "PageDown") {
+    moveFocus(20, false, false);
     return true;
   }
   return false;
@@ -200,35 +240,31 @@ function handleAlt(event: KeyEvent, key: string): boolean {
 }
 
 function handleCtrlShift(event: KeyEvent, key: string): boolean {
-  if (key === "Tab") {
-    switchTab(-1);
-    return true;
-  }
-  if (key === "n") {
+  if (key === "N") {
     openPrompt("folder", "New Folder");
     return true;
   }
-  if (key === "o") {
+  if (key === "O") {
     openWindowFromSelection();
     return true;
   }
-  if (key === "p") {
+  if (key === "P") {
     openTabFromSelection();
     return true;
   }
-  if (key === "i") {
+  if (key === "I") {
     invertSelection();
     return true;
   }
-  if (key === "z") {
-    redo();
+  if (key === "Z") {
+    openInfo("Redo unavailable", ["Operation history " + PENDING + ".."]);
     return true;
   }
-  if (key === "w") {
+  if (key === "W") {
     quitWindow();
     return true;
   }
-  if (key === "t") {
+  if (key === "T") {
     switchTab(-1);
     return true;
   }
@@ -285,7 +321,7 @@ function handleCtrl(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "p") {
-    previewSelection();
+    previewFocused();
     return true;
   }
   if (key === "t") {
@@ -293,7 +329,7 @@ function handleCtrl(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "n") {
-    newWindow(false);
+    openInfo("New window unavailable", ["Multiple windows " + PENDING + ".."]);
     return true;
   }
   if (key === "q") {
@@ -301,11 +337,11 @@ function handleCtrl(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "w") {
-    closePaneTab();
+    closeTab();
     return true;
   }
   if (key === "z") {
-    undo();
+    openInfo("Undo unavailable", ["Operation history " + PENDING + ".."]);
     return true;
   }
   if (key === "b") {
@@ -364,24 +400,25 @@ function openTabFromSelection(): void {
 }
 
 function openWindowFromSelection(): void {
-  newWindow(true);
+  const entry = selectedEntry();
+  if (entry !== undefined && entry.kind === "dir") {
+    openInfo("New window unavailable", [
+      "Multiple windows " + PENDING + ". Ctrl+Shift+P opens the folder in a tab."
+    ]);
+  }
 }
 
 function openAbout(): void {
-  openInfo(
-    "Explorer help",
-    hostLimitations([
-      "Navigate: Alt+Left/Right, Backspace, Alt+Up/Home",
-      "Location: Ctrl+L or Alt+D   Search: Ctrl+F",
-      "Create folder: Ctrl+Shift+N   Rename: F2",
-      "Delete: Trash   Shift+Delete: permanently remove after confirmation",
-      "Cut / Copy / Paste: Ctrl+X / C / V",
-      "Select all / pattern / invert: Ctrl+A / S / Shift+I",
-      "Views: Ctrl+1/2/3   Zoom: Ctrl++ / - / 0",
-      "Sidebar: F9   Menubar: Ctrl+M   Reload: F5",
-      "Tabs: Ctrl+T / W / Tab   Preview: Ctrl+P   Properties: Alt+Enter",
-      "Split: F3   Other pane: F6   New window: Ctrl+N",
-      "Menus: F10 / Alt+letter   Esc closes an editor, menu or dialog"
-    ])
-  );
+  openInfo("Explorer help", [
+    "Navigate: Alt+Left/Right, Backspace, Alt+Up/Home",
+    "Location: Ctrl+L or Alt+D   Search: Ctrl+F",
+    "Create folder: Ctrl+Shift+N   Rename: F2",
+    "Delete: Delete (permanent until the trash module lands)",
+    "Cut / Copy / Paste: Ctrl+X / C / V",
+    "Select all / pattern / invert: Ctrl+A / S / Shift+I",
+    "Views: Ctrl+1/2/3   Zoom: Ctrl++ / - / 0",
+    "Sidebar: F9   Menubar: Ctrl+M   Reload: F5",
+    "Tabs: Ctrl+T / W / Tab   Preview: Ctrl+P   Properties: Alt+Enter",
+    "Menus: F10 / Alt+letter   Esc closes an editor, menu or dialog"
+  ]);
 }

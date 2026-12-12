@@ -1,72 +1,44 @@
 # Explorer
 
-Explorer is a Kryon file manager written in TSX and CSS. Its `.zx` image
-runs on Linux and in the browser. The file model and transfer jobs use the
-portable `ziran/namespace` package. The runner supplies filesystem access,
-desktop handlers, artwork and native clipboard services.
+Explorer is the Ziran file manager, ported from the legacy Kryon Labs
+Explorer (`legacy/kryonlabs/explorer`, kept read-only as the behavior
+reference). It is a Kryon application in the [`kryon`](https://git.waozi.xyz/kryon)
+organization, pinned as a submodule at `apps/kryon/explorer` in the Tao
+checkout.
 
-## Build and run
+## Layout and behavior
 
-The Linux desktop provider uses GTK 3 and GIO. Install their development
-headers, including `gio-unix-2.0`, for native builds. From the Ziran
-checkout, restore the versions recorded in `ziran.lock` and check the
-installed interfaces before building.
+The port matches the reference screen in the GTK and Thunar style: a
+menubar, a toolbar with back/forward/up/home and a breadcrumb location bar,
+a tab strip, a places sidebar with bookmarks, icons / detailed list /
+compact list views, and a status bar. Keyboard handling follows the
+reference shortcut table: navigation (Alt+Left/Right/Up/Home, Backspace),
+location (Ctrl+L or Alt+D), search (Ctrl+F), select pattern (Ctrl+S),
+rename (F2), delete (Delete), cut/copy/paste (Ctrl+X/C/V), views
+(Ctrl+1/2/3), zoom (Ctrl++/-/0), sidebar (F9), menubar (Ctrl+M), tabs
+(Ctrl+T/W/Tab) and menus (F10, Alt+letter).
 
-```sh
-(cd apps/kryon/explorer && ../../../ziran install)
-PATH="$PWD/node_modules/.bin:$PATH" python3 tools/check-installed-types.py apps/kryon/explorer/tsconfig.json
-./ziran check apps/kryon/explorer/explorer.tsx
-./ziran build apps/kryon/explorer/explorer.tsx --target zx -o apps/kryon/explorer/build/explorer.zx
-ZX_NAMESPACE_ROOT="$HOME" ./ziran run apps/kryon/explorer/build/explorer.zx -- --location /Downloads
-```
+Filesystem access goes through the namespace C service (`modules/namespace`);
+UI controls come from `modules/mui`, `modules/ui` and `modules/icons`.
 
-The initial location is a virtual path under `ZX_NAMESPACE_ROOT`. Omit
-`--location` to open the root. An explicit path never changes the root.
-For independent windows use the native application.
+## Build and check
 
-```sh
-./ziran build apps/kryon/explorer/explorer.tsx --target native -o apps/kryon/explorer/build/explorer
-ZX_NAMESPACE_ROOT="$HOME" apps/kryon/explorer/build/explorer
-```
+From the Tao checkout root:
 
-With `ZX_NAMESPACE_ROOT=/` the Linux provider uses the user's desktop
-Trash. A restricted root keeps its own Trash. An installed Kryon `terminal`
-on `PATH` can open the selected directory. The browser uses its own
-namespace and reports unavailable desktop features in Help.
+    npx tsc -p apps/kryon/explorer/tsconfig.json
+    ./ziran check apps/kryon/explorer/explorer.tsx
+    ./ziran build apps/kryon/explorer/explorer.tsx --target native -o build/explorer
 
-## Everyday commands
+The native binary needs `ZX_NAMESPACE_ROOT` pointing at the directory the
+namespace service serves.
 
-| Task | Keys |
-| --- | --- |
-| Enter a location, go back or forward, go up | Ctrl+L, Alt+Left or Alt+Right, Alt+Up |
-| Show hidden files, refresh, search, cancel | Ctrl+H, F5, Ctrl+F, Escape |
-| Create a folder, rename, preview, inspect properties | Ctrl+Shift+N, F2, Ctrl+P, Alt+Enter |
-| Cut, copy, paste | Ctrl+X, Ctrl+C, Ctrl+V |
-| Move to Trash, request permanent removal | Delete, Shift+Delete |
-| Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
-| Open, cycle or close a tab | Ctrl+T, Ctrl+Tab, Ctrl+W |
-| Split the view, switch panes, open a window | F3, F6, Ctrl+N |
-| Change view, toggle sidebar, focus menus, open Help | Ctrl+1/2/3, F9, F10, F1 |
+## Pending features
 
-Each tab owns a paged directory or search cursor. Search visits up to 512
-folders and reports at most 512 matches. The status bar indicates when
-it reaches a limit. Closing a tab releases its cursor and watch. Linux
-watches refresh a folder after changes. Use Refresh on hosts without watches.
-
-Copy and move jobs transfer binary data in chunks. A collision leaves the
-existing destination in place. Cancelling stops the remaining work and
-reports items already committed. Undo checks that the destination is still
-the item recorded by the job. Open Trash to restore items or empty it after
-confirmation. Permanent removal cannot be undone.
-
-## Code map
-
-`explorer.tsx` declares the window. `src/app.tsx` composes the screen,
-`src/views.tsx` and `src/file-list.tsx` render it, and `explorer.css` handles
-layout and appearance. `src/store.ts` coordinates file jobs and tab state.
-`src/navigation.ts` manages split panes and window requests. The legacy
-reference is `legacy/kryonlabs/explorer` in the Projects workspace.
+Capabilities still waiting on their C modules are shown as disabled menu
+entries or info dialogs: trash and restore, operation undo/redo, file
+watching, thumbnails and binary previews, MIME open-with, modified-time
+columns, split view, the tree sidebar and multiple windows.
 
 ## License
 
-BSD 3-Clause. See [LICENSE](LICENSE).
+BSD 3-Clause, like the other Ziran applications.

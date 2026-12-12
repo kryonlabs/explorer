@@ -1,39 +1,16 @@
 import { close, focus, parseJson, readData, signal, writeData } from "ziran";
-import { argv } from "ziran/process/command";
-import { filesystem, FileEntry } from "ziran/namespace/filesystem";
-import {
-  Directory,
-  openDirectory,
-  closeDirectory,
-  tickDirectory,
-  refreshDirectory
-} from "ziran/namespace/directory";
-import {
-  startFileJob,
-  stepFileJob,
-  reverseFileJob,
-  cancelFileJob,
-  FileJob,
-  FileTask
-} from "ziran/namespace/operations";
-import {
-  desktopRequest,
-  desktopCapabilities,
-  chooseHandler
-} from "ziran/desktop/desktop";
-import { readFiles, writeFiles } from "ziran/clipboard/clipboard";
+import { namespaceRequest } from "ziran/namespace/namespace";
 import {
   containsText,
   lastOf,
   Entry,
   joinPath,
-  baseName,
-  directoryEntries,
-  fileEntry,
+  Kind,
   listDir,
   matchPattern,
   parentPath,
   SortMode,
+  sortEntries,
   ViewMode
 } from "./model";
 
@@ -42,20 +19,7 @@ import {
 // stay the single source of truth. The ZX array runtime exposes push and map,
 // so all trimming and reordering rebuild arrays with explicit loops.
 
-type Search = {
-  pending: string[];
-  head: number;
-  cursor: number;
-  limited: boolean;
-  skipped: number;
-  failure: string;
-};
-
 export type Tab = {
-  id: string;
-  seenChanges: number;
-  directory?: Directory;
-  search?: Search;
   cwd: string;
   back: string[];
   forward: string[];
@@ -105,15 +69,8 @@ const HISTORY_LIMIT = 64;
 const SEARCH_RESULT_LIMIT = 512;
 const SEARCH_DIR_LIMIT = 512;
 
-let nextTabId = 0;
-// Both panes see local commits even on a host without a directory watch.
-let fileChanges = 0;
-
 function makeTab(cwd: string): Tab {
-  nextTabId++;
   return {
-    id: "tab-" + nextTabId,
-    seenChanges: fileChanges,
     cwd: cwd,
     back: [],
     forward: [],
@@ -131,18 +88,7 @@ function makeTab(cwd: string): Tab {
   };
 }
 
-function initialLocation(): string {
-  const args = argv();
-  for (let i = 1; i + 1 < args.length; i++) {
-    if (args[i] === "--location" && args[i + 1].charAt(0) === "/") {
-      return normalize(args[i + 1]);
-    }
-  }
-  return "/";
-}
-
-let trashFolder = "";
-export const tabs = signal<Tab[]>([makeTab(initialLocation())]);
+export const tabs = signal<Tab[]>([makeTab("/")]);
 export const active = signal(0);
 export const clipboard = signal<Clipboard>({ mode: "", cwd: "", names: [] });
 export const dialog = signal<Dialog>(makeDialog(""));
@@ -153,7 +99,6 @@ export const menubarVisible = signal(true);
 export const pathbarVisible = signal(true);
 export const menuIndex = signal(0);
 export const context = signal<ContextMenu>(null);
-const bookmarkLabels = signal<Record<string, string>>({});
 export const bookmarks = signal<string[]>(loadBookmarks());
 
 export function currentTab(): Tab {
@@ -172,62 +117,28 @@ function commit(next: Tab, message: string, failure: string): void {
 }
 
 function loadBookmarks(): string[] {
-  const stored = readData("explorer", "bookmarks", ' {"items": []}');
+  const stored = readData("explorer", "bookmarks", "{items: []}");
   const parsed = parseJson(stored);
   const out: string[] = [];
-  if (!parsed.ok || parsed.value === null || typeof parsed.value !== "object") {
-    return out;
-  }
-  const saved = parsed.value as { items?: string[]; labels?: Record<string, string> };
-  const labels: Record<string, string> = {};
-  const names = saved.labels;
-  const values = Array.isArray(parsed.value) ? parsed.value : saved.items;
-  if (Array.isArray(values)) {
-    for (let i = 0; i < values.length; i++) {
-      const item = values[i];
+  if (parsed.ok && Array.isArray(parsed.value)) {
+    for (let i = 0; i < parsed.value.length; i++) {
+      const item = parsed.value[i];
       if (typeof item === "string") {
         out.push(item);
-        if (
-          names !== null &&
-          typeof names === "object" &&
-          typeof names[item] === "string"
-        ) {
-          labels[item] = names[item];
-        }
       }
     }
   }
-  bookmarkLabels.value = labels;
   return out;
 }
 
-export function bookmarkLabel(path: string, compact: boolean): string {
-  const label = bookmarkLabels.value[path];
-  if (typeof label === "string" && label.length > 0) {
-    return label;
-  }
-  return compact ? (path === "/" ? "File System" : baseName(path)) : path;
-}
-
 function saveBookmarks(): void {
-  const labels: Record<string, string> = {};
-  for (let i = 0; i < bookmarks.value.length; i++) {
-    const path = bookmarks.value[i];
-    const label = bookmarkLabels.value[path];
-    if (typeof label === "string" && label.length > 0) {
-      labels[path] = label;
-    }
-  }
-  bookmarkLabels.value = labels;
-  const items = { items: bookmarks.value, labels: labels };
+  const items: { items: string[] } = { items: bookmarks.value };
   writeData("explorer", "bookmarks", JSON.stringify(items));
 }
 
 // Tab replacements reuse the shared view fields.
 
 type TabFields = {
-  directory?: Directory;
-  search?: Search;
   cwd?: string;
   back?: string[];
   forward?: string[];
@@ -246,15 +157,6 @@ type TabFields = {
 
 function withFields(tab: Tab, fields: TabFields): Tab {
   return {
-    id: tab.id,
-    seenChanges: tab.seenChanges,
-    search:
-      fields.searching === false
-        ? undefined
-        : fields.search === undefined
-          ? tab.search
-          : fields.search,
-    directory: fields.directory === undefined ? tab.directory : fields.directory,
     cwd: fields.cwd === undefined ? tab.cwd : fields.cwd,
     back: fields.back === undefined ? tab.back : fields.back,
     forward: fields.forward === undefined ? tab.forward : fields.forward,
@@ -275,179 +177,56 @@ function withFields(tab: Tab, fields: TabFields): Tab {
 
 // Listing ------------------------------------------------------------------
 
-export function disposeTab(tab: Tab): void {
-  if (tab.search !== undefined && tab.search.cursor > 0) {
-    filesystem({ action: "close", handle: tab.search.cursor });
-    tab.search.cursor = 0;
+export function refreshTab(tab: Tab): Tab {
+  refreshFailure = "";
+  const result = listDir(tab.cwd, tab.showHidden);
+  if (!result.ok) {
+    refreshFailure = result.error;
+    return withFields(tab, {
+      entries: [],
+      selected: [],
+      focus: 0,
+      anchor: -1,
+      searching: false
+    });
   }
-  if (tab.directory !== undefined) {
-    closeDirectory(tab.directory);
-  }
-}
-
-function selectionKey(entry: Entry): string {
-  return entry.id === undefined ? entry.name : entry.id;
-}
-
-function applyDirectory(tab: Tab, directory: Directory): Tab {
-  const entries = directoryEntries(directory, tab.cwd === trashFolder);
-  const kept: Record<string, boolean> = {};
-  const names: Record<string, boolean> = {};
-  const relevant: Record<string, boolean> = {};
-  const duplicates: Record<string, boolean> = {};
-  const seen: Record<string, boolean> = {};
+  const entries = sortEntries(result.entries, tab.sortMode, tab.sortReverse);
+  // Selections survive a refresh by name.
+  const kept: string[] = [];
   for (let i = 0; i < tab.entries.length; i++) {
-    const entry = tab.entries[i];
-    if (!tab.selected[i] && i !== tab.anchor && i !== tab.focus) {
-      continue;
-    }
-    const id = selectionKey(entry);
-    relevant[id] = true;
     if (tab.selected[i]) {
-      kept[id] = true;
-      names[id + "/" + entry.name] = true;
-    }
-  }
-  // Only selected, focused and anchored identities can need disambiguation.
-  // Indexing every path here makes large folders expensive to refresh.
-  for (let i = 0; i < tab.entries.length; i++) {
-    const id = selectionKey(tab.entries[i]);
-    if (relevant[id]) {
-      if (seen[id]) {
-        duplicates[id] = true;
-      }
-      seen[id] = true;
-    }
-  }
-  const present: Record<string, boolean> = {};
-  for (let i = 0; i < entries.length; i++) {
-    const id = selectionKey(entries[i]);
-    if (relevant[id]) {
-      if (present[id]) {
-        duplicates[id] = true;
-      }
-      present[id] = true;
+      kept.push(tab.entries[i].name);
     }
   }
   const selected: boolean[] = [];
-  let focusRow = Math.max(0, Math.min(tab.focus, entries.length - 1));
-  let anchor = -1;
   for (let i = 0; i < entries.length; i++) {
-    const id = selectionKey(entries[i]);
-    selected.push(
-      duplicates[id] ? names[id + "/" + entries[i].name] === true : kept[id] === true
-    );
-    if (
-      tab.focus >= 0 &&
-      tab.focus < tab.entries.length &&
-      id === selectionKey(tab.entries[tab.focus]) &&
-      (!duplicates[id] || tab.entries[tab.focus].name === entries[i].name)
-    ) {
-      focusRow = i;
+    let found = false;
+    for (let j = 0; j < kept.length; j++) {
+      if (kept[j] === entries[i].name) {
+        found = true;
+        break;
+      }
     }
-    if (
-      tab.anchor >= 0 &&
-      tab.anchor < tab.entries.length &&
-      id === selectionKey(tab.entries[tab.anchor]) &&
-      (!duplicates[id] || tab.entries[tab.anchor].name === entries[i].name)
-    ) {
-      anchor = i;
-    }
+    selected.push(found);
+  }
+  let focusRow = tab.focus;
+  if (focusRow >= entries.length) {
+    focusRow = entries.length - 1;
+  }
+  if (focusRow < 0) {
+    focusRow = 0;
+  }
+  let anchor = tab.anchor;
+  if (anchor >= entries.length) {
+    anchor = entries.length - 1;
   }
   return withFields(tab, {
-    directory: directory,
     entries: entries,
     selected: selected,
     focus: focusRow,
     anchor: anchor,
     searching: false
   });
-}
-
-const fileSupport = filesystem({ action: "capabilities" });
-
-export function refreshTab(tab: Tab): Tab {
-  const directory = openDirectory(tab.cwd, {
-    hidden: tab.showHidden || tab.cwd === trashFolder,
-    sort: tab.sortMode,
-    reverse: tab.sortReverse,
-    watch: fileSupport.ok && fileSupport.watch === true
-  });
-  refreshFailure = directory.error;
-  if (directory.error !== "") {
-    closeDirectory(directory);
-    return tab;
-  }
-  disposeTab(tab);
-  // Keep a complete snapshot until the last page arrives. Otherwise a
-  // selection outside the first page disappears on Reload or a sort change.
-  if (directory.loading && !tab.searching && tab.entries.length > 0) {
-    return withFields(tab, { directory: directory });
-  }
-  return applyDirectory(tab, directory);
-}
-
-function refreshAfterJob(tab: Tab): Tab {
-  const next = withFields(tab, {});
-  next.seenChanges = fileChanges;
-  if (next.searching) {
-    return beginSearch(next, next.searchQuery);
-  }
-  const directory = next.directory;
-  if (directory !== undefined && !directory.closed) {
-    refreshDirectory(directory);
-    if (directory.error === "" && !directory.loading) {
-      return applyDirectory(next, directory);
-    }
-  }
-  return next;
-}
-
-export function tickTab(tab: Tab, time: number): Tab {
-  if (tab.seenChanges !== fileChanges) {
-    return refreshAfterJob(tab);
-  }
-  const directory = tab.directory;
-  if (tab.searching) {
-    return tickSearch(tab);
-  }
-  if (directory === undefined || !tickDirectory(directory, time)) {
-    return tab;
-  }
-  if (directory.error !== "") {
-    if (tab === currentTab()) {
-      error.value = directory.error;
-    }
-    return tab;
-  }
-  return applyDirectory(tab, directory);
-}
-
-export function tickFilesystem(time: number): boolean {
-  let changed = false;
-  if (busy.value) {
-    advanceOperation();
-    changed = true;
-  }
-  const list = tabs.value;
-  let next: Tab[] = [];
-  for (let i = 0; i < list.length; i++) {
-    const tab = tickTab(list[i], time);
-    if (tab !== list[i]) {
-      if (next.length === 0) {
-        next = list.map((item) => item);
-      }
-      next[i] = tab;
-      if (i === active.value && !busy.value) {
-        status.value = listingMessage(tab);
-      }
-    }
-  }
-  if (next.length > 0) {
-    tabs.value = next;
-    changed = true;
-  }
-  return changed;
 }
 
 export function selectionCount(selected: boolean[]): number {
@@ -461,27 +240,10 @@ export function selectionCount(selected: boolean[]): number {
 }
 
 function listingMessage(tab: Tab): string {
-  let scope = "";
-  const search = tab.search;
-  if (search !== undefined) {
-    scope =
-      search.head < search.pending.length ? " · Searching…" : " in search results";
-    if (search.limited) {
-      scope += " · Search limit reached";
-    }
-    if (search.skipped > 0) {
-      scope += " · " + search.skipped + " skipped · " + search.failure;
-    }
-  } else if (tab.directory !== undefined && tab.directory.error !== "") {
-    scope = " · " + tab.directory.error;
-  } else if (tab.directory !== undefined && tab.directory.loading) {
-    scope = " · Loading…";
-  } else if (tab.directory !== undefined && tab.directory.watchError !== "") {
-    scope = " · Watch failed · " + tab.directory.watchError;
-  }
+  const scope = tab.searching ? " in search results" : "";
   return (
     tab.entries.length +
-    (tab.entries.length === 1 ? " item" : " items") +
+    " items" +
     scope +
     ", " +
     selectionCount(tab.selected) +
@@ -508,7 +270,7 @@ function normalize(path: string): string {
           count--;
         }
       } else if (segment.length > 0 && segment !== ".") {
-        parts[count] = segment;
+        parts.push(segment);
         count++;
       }
       segment = "";
@@ -547,10 +309,10 @@ function movedTab(tab: Tab, cwd: string, back: string[], forward: string[]): Tab
     entries: [],
     selected: [],
     focus: 0,
-    anchor: -1
+    anchor: -1,
+    searching: false
   });
-  const next = refreshTab(moved);
-  return refreshFailure === "" ? next : tab;
+  return refreshTab(moved);
 }
 
 export function navigate(path: string, track: boolean): void {
@@ -639,11 +401,6 @@ export function goHome(): void {
 
 export function newTab(path?: string): void {
   const fresh = refreshTab(makeTab(path === undefined ? currentTab().cwd : path));
-  if (refreshFailure !== "") {
-    error.value = refreshFailure;
-    refreshFailure = "";
-    return;
-  }
   const list = tabs.value.map((item) => item);
   list.push(fresh);
   tabs.value = list;
@@ -657,7 +414,6 @@ export function closeTab(): void {
     quitWindow();
     return;
   }
-  disposeTab(currentTab());
   const list: Tab[] = [];
   for (let i = 0; i < tabs.value.length; i++) {
     if (i !== active.value) {
@@ -905,12 +661,11 @@ export function activate(index: number): void {
     navigateTracked(entryPath(tab, entry));
     return;
   }
-  const result = desktopRequest({ op: "open", path: entryPath(tab, entry) });
-  error.value = result.ok ? "" : result.message;
+  previewEntry(entry, entryPath(tab, entry));
 }
 
 function previewEntry(entry: Entry, path: string): void {
-  const reply = filesystem({ action: "text", path: path, expected: entry.revision });
+  const reply = namespaceRequest({ op: "read", path: path });
   if (!reply.ok) {
     openInfo(entry.name, ["Path: " + path, "Reading failed: " + reply.message]);
     return;
@@ -942,6 +697,7 @@ export function openInfo(title: string, lines: string[]): void {
   next.title = title;
   next.lines = lines;
   dialog.value = next;
+  focus("explorer-dialog");
 }
 
 export function showProperties(): void {
@@ -956,7 +712,7 @@ export function showProperties(): void {
     entry.kind === "dir" ? "Folder" : entry.kind === "file" ? "File" : "Special";
   openInfo(entry.name, [
     "Name: " + entry.name,
-    "Type: " + (entry.link ? "Symbolic link" : kindLabel),
+    "Type: " + kindLabel,
     "Size: " + entry.size + " bytes",
     "Path: " + entryPath(tab, entry)
   ]);
@@ -997,408 +753,284 @@ export function changeZoom(direction: number): void {
 
 // File operations ------------------------------------------------------------------
 
-export const canUndo = signal(false);
-export const canRedo = signal(false);
-export const busy = signal(false);
-let undoStack: FileJob[] = [];
-let redoStack: FileJob[] = [];
-let running: FileJob | undefined = undefined;
-let reversing: FileJob | undefined = undefined;
-let direction = "";
-let description = "";
-let confirmed: FileTask[] = [];
-
-function historyWith(stack: FileJob[], job: FileJob): FileJob[] {
-  const result: FileJob[] = [];
-  for (let i = Math.max(0, stack.length - HISTORY_LIMIT + 1); i < stack.length; i++) {
-    result.push(stack[i]);
-  }
-  result.push(job);
-  return result;
-}
-
-function advanceOperation(): void {
-  const job = running;
-  if (job === undefined) {
-    return;
-  }
-  stepFileJob(job, 8);
-  if (job.status === "running") {
-    status.value =
-      description +
-      " · " +
-      job.completed +
-      " of " +
-      job.total +
-      " · " +
-      job.bytes +
-      " bytes";
-    return;
-  }
-  running = undefined;
-  busy.value = false;
-  if (reversing !== undefined && job.committed === 0) {
-    if (direction === "undo") {
-      undoStack = historyWith(undoStack, reversing);
-    } else {
-      redoStack = historyWith(redoStack, reversing);
-    }
-  }
-  reversing = undefined;
-  if (job.inverse.length > 0) {
-    if (direction === "undo") {
-      redoStack = historyWith(redoStack, job);
-    } else {
-      undoStack = historyWith(undoStack, job);
-    }
-  }
-  if (direction === "" && job.committed > 0) {
-    redoStack = [];
-  }
-  canUndo.value = undoStack.length > 0;
-  canRedo.value = redoStack.length > 0;
-  const errors: string[] = [];
-  for (let i = 0; i < job.results.length; i++) {
-    const result = job.results[i];
-    if (result.message !== undefined && result.error !== "cancelled") {
-      errors.push(result.path + " — " + result.message);
-    }
-  }
-  if (job.committed > 0) {
-    fileChanges++;
-    const list = tabs.value.map((tab) => refreshAfterJob(tab));
-    for (let i = 0; i < list.length; i++) {
-      const directory = list[i].directory;
-      if (directory !== undefined && !directory.closed && directory.error !== "") {
-        errors.push(directory.error);
-      }
-    }
-    tabs.value = list;
-  }
-  status.value =
-    description +
-    " · " +
-    job.status +
-    " · " +
-    job.committed +
-    (job.committed === 1 ? " entry committed" : " entries committed");
-  error.value = errors.length > 0 ? errors[0] : "";
-  if (errors.length > 1) {
-    openInfo(description, errors);
-  }
-}
-
-function startOperation(tasks: FileTask[], label: string): void {
-  if (busy.value || tasks.length === 0) {
-    return;
-  }
-  description = label;
-  direction = "";
-  error.value = "";
-  running = startFileJob(tasks);
-  busy.value = true;
-  advanceOperation();
-}
-
-export function cancelOperation(): void {
-  if (running === undefined) {
-    return;
-  }
-  cancelFileJob(running);
-  advanceOperation();
-}
-
-function reverseLast(undoing: boolean): void {
-  const list = undoing ? undoStack : redoStack;
-  if (busy.value || list.length === 0) {
-    return;
-  }
-  const remaining: FileJob[] = [];
-  for (let i = 0; i < list.length - 1; i++) {
-    remaining.push(list[i]);
-  }
-  if (undoing) {
-    undoStack = remaining;
-  } else {
-    redoStack = remaining;
-  }
-  direction = undoing ? "undo" : "redo";
-  description = undoing ? "Undo" : "Redo";
-  reversing = list[list.length - 1];
-  running = reverseFileJob(reversing);
-  busy.value = true;
-  advanceOperation();
-}
-
-export function undo(): void {
-  reverseLast(true);
-}
-
-export function redo(): void {
-  reverseLast(false);
-}
-
-function targets(): Entry[] {
-  const tab = currentTab();
-  const entries: Entry[] = [];
-  for (let i = 0; i < tab.entries.length; i++) {
-    if (tab.selected[i]) {
-      entries.push(tab.entries[i]);
-    }
-  }
-  if (entries.length === 0 && tab.focus >= 0 && tab.focus < tab.entries.length) {
-    entries.push(tab.entries[tab.focus]);
-  }
-  return entries;
-}
-
-function validName(name: string): boolean {
-  if (name === "" || name === "." || name === ".." || name.indexOf("/") >= 0) {
-    error.value = "Enter one file or folder name";
+function existsIn(dir: string, name: string): boolean {
+  const result = listDir(dir, true);
+  if (!result.ok) {
     return false;
   }
-  return true;
+  for (let i = 0; i < result.entries.length; i++) {
+    if (result.entries[i].name === name) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function kindAt(dir: string, name: string): Kind {
+  const result = listDir(dir, true);
+  if (result.ok) {
+    for (let i = 0; i < result.entries.length; i++) {
+      if (result.entries[i].name === name) {
+        return result.entries[i].kind;
+      }
+    }
+  }
+  return "file";
+}
+
+function copyFile(src: string, dst: string): string {
+  const read = namespaceRequest({ op: "read", path: src });
+  if (!read.ok) {
+    return read.message;
+  }
+  const write = namespaceRequest({
+    op: "write",
+    path: dst,
+    text: read.text === undefined ? "" : read.text
+  });
+  if (!write.ok) {
+    return write.message;
+  }
+  return "";
+}
+
+function copyPath(src: string, dst: string, kind: Kind, depth: number): string {
+  if (kind !== "dir") {
+    return copyFile(src, dst);
+  }
+  if (depth > 16) {
+    return "Directory tree is too deep to copy";
+  }
+  const made = namespaceRequest({ op: "mkdir", path: dst });
+  if (!made.ok) {
+    return made.message;
+  }
+  const listing = listDir(src, true);
+  if (!listing.ok) {
+    return listing.error;
+  }
+  for (let i = 0; i < listing.entries.length; i++) {
+    const entry = listing.entries[i];
+    const failure = copyPath(
+      joinPath(src, entry.name),
+      joinPath(dst, entry.name),
+      entry.kind,
+      depth + 1
+    );
+    if (failure.length > 0) {
+      return failure;
+    }
+  }
+  return "";
+}
+
+function removePath(path: string, kind: Kind, depth: number): string {
+  if (kind !== "dir") {
+    const reply = namespaceRequest({ op: "remove", path: path });
+    return reply.ok ? "" : reply.message;
+  }
+  if (depth > 16) {
+    return "Directory tree is too deep to delete";
+  }
+  const listing = listDir(path, true);
+  if (!listing.ok) {
+    return listing.error;
+  }
+  for (let i = 0; i < listing.entries.length; i++) {
+    const entry = listing.entries[i];
+    const failure = removePath(joinPath(path, entry.name), entry.kind, depth + 1);
+    if (failure.length > 0) {
+      return failure;
+    }
+  }
+  const reply = namespaceRequest({ op: "remove", path: path });
+  return reply.ok ? "" : reply.message;
 }
 
 export function createFolder(name: string): void {
-  if (validName(name)) {
-    startOperation(
-      [{ action: "mkdir", path: joinPath(currentTab().cwd, name) }],
-      "New folder"
-    );
+  const reply = namespaceRequest({
+    op: "mkdir",
+    path: joinPath(currentTab().cwd, name)
+  });
+
+  if (!reply.ok) {
+    commit(refreshTab(currentTab()), "Create folder failed", reply.message);
+    return;
   }
+  const refreshed = refreshTab(currentTab());
+  commit(refreshed, "Created folder " + name, "");
 }
 
 export function createFile(name: string): void {
-  if (validName(name)) {
-    startOperation(
-      [{ action: "create", path: joinPath(currentTab().cwd, name) }],
-      "New file"
-    );
+  const reply = namespaceRequest({
+    op: "write",
+    path: joinPath(currentTab().cwd, name),
+    text: ""
+  });
+  if (!reply.ok) {
+    commit(refreshTab(currentTab()), "Create file failed", reply.message);
+    return;
   }
+  const refreshed = refreshTab(currentTab());
+  commit(refreshed, "Created file " + name, "");
 }
 
 export function renameSelected(name: string): void {
-  const entry = selectedEntry();
-  if (entry === undefined || !validName(name) || name === entry.name) {
+  const tab = currentTab();
+  const index = targetIndex();
+  if (index < 0) {
     return;
   }
-  const path = entryPath(currentTab(), entry);
-  startOperation(
-    [
-      {
-        action: "rename",
-        path: path,
-        destination: joinPath(parentPath(path), name),
-        expected: entry.revision
-      }
-    ],
-    "Rename"
+  const entry = tab.entries[index];
+  if (existsIn(tab.cwd, name)) {
+    commit(refreshTab(tab), "Rename failed", name + " already exists");
+    return;
+  }
+  const failure = copyPath(
+    joinPath(tab.cwd, entry.name),
+    joinPath(tab.cwd, name),
+    entry.kind,
+    0
   );
-}
-
-export function isTrash(): boolean {
-  return currentTab().cwd === trashFolder;
-}
-
-export function showTrash(): void {
-  const trash = filesystem({ action: "trashPath" });
-  if (!trash.ok) {
-    error.value = trash.message;
+  if (failure.length > 0) {
+    commit(refreshTab(tab), "Rename failed", failure);
     return;
   }
-  if (trash.path === undefined) {
+  const removed = removePath(joinPath(tab.cwd, entry.name), entry.kind, 0);
+  if (removed.length > 0) {
+    commit(refreshTab(tab), "Rename left the original in place", removed);
     return;
   }
-  trashFolder = trash.path;
-  navigateTracked(trashFolder);
-}
-
-function selectedTasks(action: "trash" | "restore" | "delete" | "purge"): FileTask[] {
-  const list = targets();
-  const tasks: FileTask[] = [];
-  for (let i = 0; i < list.length; i++) {
-    tasks.push({
-      action: action,
-      path: entryPath(currentTab(), list[i]),
-      expected: list[i].revision
-    });
-  }
-  return tasks;
-}
-
-export function trashSelected(): void {
-  if (isTrash()) {
-    error.value = "Use Shift+Delete to permanently delete items in Trash";
-    return;
-  }
-  startOperation(selectedTasks("trash"), "Move to Trash");
-}
-
-export function restoreSelected(): void {
-  if (isTrash()) {
-    startOperation(selectedTasks("restore"), "Restore");
-  }
-}
-
-function confirmRemoval(tasks: FileTask[], title: string): void {
-  if (tasks.length === 0 || busy.value) {
-    return;
-  }
-  confirmed = tasks;
-  const next = makeDialog("delete");
-  next.title = title;
-  next.names = tasks.map((item) => item.path);
-  openDialog(next);
+  const refreshed = refreshTab(tab);
+  commit(refreshed, "Renamed " + entry.name + " to " + name, "");
 }
 
 export function askDelete(): void {
-  confirmRemoval(selectedTasks(isTrash() ? "purge" : "delete"), "Delete permanently?");
-}
-
-export function emptyTrash(): void {
-  const trash = filesystem({ action: "trashPath" });
-  if (!trash.ok) {
-    error.value = trash.message;
-    return;
+  const names = selectedNames();
+  if (names.length === 0) {
+    /* The reference deletes the focused row when nothing is selected. */
+    const entry = selectedEntry();
+    if (entry === undefined) {
+      return;
+    }
+    names.push(entry.name);
   }
-  if (trash.path === undefined) {
-    return;
-  }
-  trashFolder = trash.path;
-  const listing = listDir(trashFolder, true);
-  if (!listing.ok) {
-    error.value = listing.error;
-    return;
-  }
-  const tasks: FileTask[] = [];
-  for (let i = 0; i < listing.entries.length; i++) {
-    const entry = listing.entries[i];
-    tasks.push({
-      action: "purge",
-      path: joinPath(trashFolder, entry.name),
-      expected: entry.revision
-    });
-  }
-  if (tasks.length === 0) {
-    status.value = "Trash is empty";
-    return;
-  }
-  confirmRemoval(tasks, "Empty Trash?");
+  const next = makeDialog("delete");
+  next.names = names;
+  dialog.value = next;
+  focus("explorer-dialog");
 }
 
 export function confirmDelete(names: string[]): void {
-  const tasks = confirmed;
-  confirmed = [];
-  if (tasks.length !== names.length) {
-    return;
-  }
-  for (let i = 0; i < tasks.length; i++) {
-    if (tasks[i].path !== names[i]) {
-      return;
+  const tab = currentTab();
+  let failures = 0;
+  let firstFailure = "";
+  for (let i = 0; i < names.length; i++) {
+    const failure = removePath(
+      joinPath(tab.cwd, names[i]),
+      kindAt(tab.cwd, names[i]),
+      0
+    );
+    if (failure.length > 0) {
+      failures++;
+      if (firstFailure.length === 0) {
+        firstFailure = failure;
+      }
     }
   }
-  startOperation(tasks, "Delete permanently");
+  const refreshed = refreshTab(tab);
+  if (failures > 0) {
+    commit(refreshed, "Delete failed for " + failures + " items", firstFailure);
+    return;
+  }
+  commit(refreshed, "Deleted " + names.length + " items", "");
 }
 
 export function copySelection(cut: boolean): void {
-  const tab = currentTab();
-  const items = targets();
-  if (!items.length) {
+  const names = selectedNames();
+  if (names.length === 0) {
     return;
   }
-  const paths = items.map((item) => entryPath(tab, item));
-  const result = writeFiles(paths, cut ? "cut" : "copy");
-  if (!result.ok) {
-    error.value = result.message;
-    return;
-  }
-  clipboard.value = {
-    mode: cut ? "cut" : "copy",
-    cwd: tab.cwd,
-    names: items.map((item) => item.name)
-  };
-  status.value = (cut ? "Cut " : "Copied ") + paths.length + " items";
-  error.value = "";
-}
-
-export function pastePaths(paths: string[], cut: boolean, destination: string): void {
-  const tasks: FileTask[] = [];
-  for (let i = 0; i < paths.length; i++) {
-    const path = paths[i];
-    const name = baseName(path);
-    if (!validName(name)) {
-      return;
-    }
-    tasks.push({
-      action: cut ? "move" : "copy",
-      path: path,
-      destination: joinPath(destination, name)
-    });
-  }
-  startOperation(tasks, cut ? "Move" : "Copy");
+  clipboard.value = { mode: cut ? "cut" : "copy", cwd: currentTab().cwd, names: names };
+  status.value = (cut ? "Cut " : "Copied ") + names.length + " items";
 }
 
 export function paste(): void {
-  const incoming = readFiles();
-  if (!incoming.ok) {
-    error.value = incoming.message;
+  const tab = currentTab();
+  const board = clipboard.value;
+  if (board.mode.length === 0) {
     return;
   }
-  pastePaths(incoming.paths, incoming.action === "cut", currentTab().cwd);
-}
-
-function duplicateOrLink(link: boolean): void {
-  const list = targets();
-  const tasks: FileTask[] = [];
-  for (let i = 0; i < list.length; i++) {
-    const entry = list[i];
-    const path = entryPath(currentTab(), entry);
-    const name = link ? "Link to " + entry.name : duplicateName(entry.name);
-    tasks.push({
-      action: link ? "link" : "copy",
-      path: path,
-      destination: joinPath(parentPath(path), name),
-      expected: entry.revision
-    });
+  let failures = 0;
+  let firstFailure = "";
+  for (let i = 0; i < board.names.length; i++) {
+    const name = board.names[i];
+    if (existsIn(tab.cwd, name)) {
+      failures++;
+      if (firstFailure.length === 0) {
+        firstFailure = name + " already exists";
+      }
+      continue;
+    }
+    const failure = copyPath(
+      joinPath(board.cwd, name),
+      joinPath(tab.cwd, name),
+      kindAt(board.cwd, name),
+      0
+    );
+    if (failure.length > 0) {
+      failures++;
+      if (firstFailure.length === 0) {
+        firstFailure = failure;
+      }
+    }
   }
-  startOperation(tasks, link ? "Create link" : "Duplicate");
+  if (board.mode === "cut" && failures === 0) {
+    for (let i = 0; i < board.names.length; i++) {
+      const failure = removePath(
+        joinPath(board.cwd, board.names[i]),
+        kindAt(board.cwd, board.names[i]),
+        0
+      );
+      if (failure.length > 0) {
+        failures++;
+        if (firstFailure.length === 0) {
+          firstFailure = failure;
+        }
+      }
+    }
+    clipboard.value = { mode: "", cwd: "", names: [] };
+  }
+  const refreshed = refreshTab(tab);
+  if (failures > 0) {
+    commit(refreshed, "Paste failed for " + failures + " items", firstFailure);
+    return;
+  }
+  commit(refreshed, "Pasted " + board.names.length + " items", "");
 }
 
 export function duplicateSelection(): void {
-  duplicateOrLink(false);
-}
-
-export function makeLink(): void {
-  duplicateOrLink(true);
-}
-
-export function openWith(): void {
+  const tab = currentTab();
   const entry = selectedEntry();
   if (entry === undefined) {
     return;
   }
-  const path = entryPath(currentTab(), entry);
-  const choice = chooseHandler({ op: "choose", path: path });
-  if (!choice.ok) {
-    if (choice.error !== "cancelled") {
-      error.value = choice.message;
-    }
+  let candidate = duplicateName(entry.name);
+  while (existsIn(tab.cwd, candidate)) {
+    candidate = duplicateName(candidate);
+  }
+  const failure = copyPath(
+    joinPath(tab.cwd, entry.name),
+    joinPath(tab.cwd, candidate),
+    entry.kind,
+    0
+  );
+  const refreshed = refreshTab(tab);
+  if (failure.length > 0) {
+    commit(refreshed, "Duplicate failed", failure);
     return;
   }
-  const result = desktopRequest({ op: "open", path: path, handler: choice.handler.id });
-  error.value = result.ok ? "" : result.message;
-}
-
-export function openTerminalHere(): void {
-  const entry = selectedEntry();
-  const tab = currentTab();
-  const path =
-    entry !== undefined && entry.kind === "dir" && firstSelected() >= 0
-      ? entryPath(tab, entry)
-      : tab.cwd;
-  const result = desktopRequest({ op: "terminal", path: path });
-  error.value = result.ok ? "" : result.message;
+  commit(refreshed, "Duplicated to " + candidate, "");
 }
 
 function duplicateName(name: string): string {
@@ -1411,87 +1043,51 @@ function duplicateName(name: string): string {
 
 // Search ---------------------------------------------------------------------
 
-function beginSearch(tab: Tab, query: string): Tab {
-  disposeTab(tab);
-  return withFields(tab, {
-    entries: [],
-    selected: [],
+export function runSearch(query: string): void {
+  const tab = currentTab();
+  const results: Entry[] = [];
+  const pending: string[] = [];
+  let head = 0;
+  let visited = 0;
+  pending.push(tab.cwd);
+  while (
+    head < pending.length &&
+    visited < SEARCH_DIR_LIMIT &&
+    results.length < SEARCH_RESULT_LIMIT
+  ) {
+    const at = pending[head];
+    head++;
+    visited++;
+    const listing = listDir(at, true);
+    if (!listing.ok) {
+      continue;
+    }
+    for (let i = 0; i < listing.entries.length; i++) {
+      const entry = listing.entries[i];
+      const path = joinPath(at, entry.name);
+      if (results.length < SEARCH_RESULT_LIMIT && containsText(entry.name, query)) {
+        const found: Entry = { name: entry.name, kind: entry.kind, size: entry.size };
+        found.path = path;
+        results.push(found);
+      }
+      if (entry.kind === "dir" && pending.length < SEARCH_DIR_LIMIT) {
+        pending.push(path);
+      }
+    }
+  }
+  const searched = withFields(tab, {
+    entries: results,
+    selected: results.map(() => false),
     focus: 0,
     anchor: -1,
     searching: true,
-    searchQuery: query,
-    search: {
-      pending: [tab.cwd],
-      head: 0,
-      cursor: 0,
-      limited: false,
-      skipped: 0,
-      failure: ""
-    }
+    searchQuery: query
   });
-}
-
-// A frame consumes at most one provider page. Navigation owns cursor disposal.
-function tickSearch(tab: Tab): Tab {
-  const search = tab.search;
-  if (search === undefined || search.head >= search.pending.length) {
-    return tab;
-  }
-  const at = search.pending[search.head];
-  const page =
-    search.cursor > 0
-      ? filesystem({ action: "next", handle: search.cursor })
-      : filesystem({ action: "list", path: at });
-  if (!page.ok) {
-    disposeTab(tab);
-    search.skipped++;
-    search.failure = page.message;
-    search.head++;
-    return withFields(tab, {});
-  }
-  search.cursor = page.cursor === undefined ? 0 : page.cursor;
-  const items: FileEntry[] = page.entries === undefined ? [] : page.entries;
-  const results = tab.entries.map((entry) => entry);
-  const selected = tab.selected.map((item) => item);
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
-    if (!tab.showHidden && item.name.charAt(0) === ".") {
-      continue;
-    }
-    const path = joinPath(at, item.name);
-    if (item.kind === "directory" && !item.link) {
-      if (search.pending.length < SEARCH_DIR_LIMIT) {
-        search.pending.push(path);
-      } else {
-        search.limited = true;
-      }
-    }
-    if (containsText(item.name, tab.searchQuery)) {
-      const entry = fileEntry(item);
-      entry.path = path;
-      results.push(entry);
-      selected.push(false);
-      if (results.length === SEARCH_RESULT_LIMIT) {
-        search.limited =
-          i + 1 < items.length ||
-          search.cursor > 0 ||
-          search.head + 1 < search.pending.length ||
-          search.limited;
-        disposeTab(tab);
-        search.head = search.pending.length;
-        break;
-      }
-    }
-  }
-  if (search.cursor === 0 && search.head < search.pending.length) {
-    search.head++;
-  }
-  return withFields(tab, { entries: results, selected: selected });
-}
-
-export function runSearch(query: string): void {
-  const searched = beginSearch(currentTab(), query);
-  commit(searched, listingMessage(searched), "");
+  commit(
+    searched,
+    "Search " + query + ": " + results.length + " results in " + tab.cwd,
+    ""
+  );
 }
 
 // Bookmarks -------------------------------------------------------------------
@@ -1500,26 +1096,31 @@ export function addBookmarks(): void {
   const tab = currentTab();
   const marks = bookmarks.value.map((item) => item);
   let added = 0;
-  if (selectionCount(tab.selected) === 0) {
-    if (marks.indexOf(tab.cwd) < 0) {
-      marks.push(tab.cwd);
-      added++;
-    }
+  const names = selectedNames();
+  if (names.length === 0) {
+    marks.push(tab.cwd);
+    added++;
   } else {
-    for (let i = 0; i < tab.entries.length; i++) {
-      const entry = tab.entries[i];
-      if (tab.selected[i] && entry.kind === "dir") {
-        const path = entryPath(tab, entry);
-        if (marks.indexOf(path) < 0) {
-          marks.push(path);
-          added++;
-        }
+    for (let i = 0; i < names.length; i++) {
+      const entry = selectedDirEntry(tab, names[i]);
+      if (entry !== null) {
+        marks.push(joinPath(tab.cwd, names[i]));
+        added++;
       }
     }
   }
   bookmarks.value = marks;
   saveBookmarks();
   status.value = "Added " + added + " bookmarks";
+}
+
+function selectedDirEntry(tab: Tab, name: string): string | null {
+  for (let i = 0; i < tab.entries.length; i++) {
+    if (tab.entries[i].name === name && tab.entries[i].kind === "dir") {
+      return name;
+    }
+  }
+  return null;
 }
 
 export function removeBookmark(index: number): void {
@@ -1557,7 +1158,9 @@ export function renameBookmark(index: number, value: string): void {
   if (index < 0 || index >= bookmarks.value.length) {
     return;
   }
-  bookmarkLabels.value[bookmarks.value[index]] = value;
+  const marks = bookmarks.value.map((item) => item);
+  marks[index] = value;
+  bookmarks.value = marks;
   saveBookmarks();
   status.value = "Renamed bookmark";
 }
@@ -1568,13 +1171,16 @@ const INPUT_DIALOGS = "location folder file rename search pattern bookmarkRename
 
 export function openDialog(next: Dialog): void {
   dialog.value = next;
-  if (INPUT_DIALOGS.indexOf(next.kind) >= 0) {
-    focus("explorer-dialog-input");
-  }
+  focus(
+    INPUT_DIALOGS.indexOf(next.kind + " ") >= 0
+      ? "explorer-dialog-input"
+      : "explorer-dialog"
+  );
 }
 
 export function closeDialog(): void {
   dialog.value = makeDialog("");
+  focus("explorer-view");
 }
 
 export function openContextMenu(x: number, y: number, index: number): void {
@@ -1602,12 +1208,6 @@ export function togglePathbar(): void {
 }
 
 export function quitWindow(): void {
-  if (running !== undefined) {
-    cancelFileJob(running);
-  }
-  for (let i = 0; i < tabs.value.length; i++) {
-    disposeTab(tabs.value[i]);
-  }
   close();
 }
 
@@ -1630,9 +1230,9 @@ export function openBookmarkRename(index: number): void {
   if (index < 0 || index >= bookmarks.value.length) {
     return;
   }
-  promptValue.value = bookmarkLabel(bookmarks.value[index], true);
+  promptValue.value = bookmarks.value[index];
   const next = makeDialog("bookmarkRename");
-  next.value = promptValue.value;
+  next.value = bookmarks.value[index];
   next.index = index;
   dialog.value = next;
   focus("explorer-dialog-input");
@@ -1662,26 +1262,14 @@ export function commitPrompt(value: string): void {
 }
 
 export function pendingCapabilities(): string[] {
-  const pending: string[] = [];
-  const caps = desktopCapabilities();
-  if (!caps.icons) {
-    pending.push("System icons");
-  }
-  if (!caps.thumbnails) {
-    pending.push("Thumbnails");
-  }
-  if (!caps.handlers) {
-    pending.push("Application handlers");
-  }
-  if (!caps.terminal) {
-    pending.push("Open Terminal here");
-  }
-  const fs = filesystem({ action: "capabilities" });
-  if (!fs.ok || !fs.trash) {
-    pending.push("Trash and restore");
-  }
-  if (!fs.ok || !fs.watch) {
-    pending.push("Watch folders");
-  }
+  const pending = [
+    "Trash and restore (needs a trash C module)",
+    "Operation undo/redo history",
+    "File watching for automatic reload",
+    "Thumbnails and binary image previews",
+    "MIME open-with delegation",
+    "Modified-time column (needs a stat capability)",
+    "Split view, tree sidebar and new windows"
+  ];
   return pending;
 }

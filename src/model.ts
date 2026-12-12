@@ -1,12 +1,9 @@
-import { filesystem, FileEntry } from "ziran/namespace/filesystem";
-import {
-  openDirectory,
-  closeDirectory,
-  tickDirectory,
-  Directory
-} from "ziran/namespace/directory";
+import { namespaceRequest } from "ziran/namespace/namespace";
 
-export type SortMode = "name" | "size" | "type" | "modified";
+// Model types and pure helpers for the Explorer port. Filesystem access goes
+// through the namespace C service; this layer only formats and filters.
+
+export type SortMode = "name" | "size" | "type";
 export type ViewMode = "icons" | "list" | "compact";
 export type Kind = "dir" | "file" | "other";
 
@@ -14,11 +11,6 @@ export type Entry = {
   name: string;
   kind: Kind;
   size: number;
-  id?: string;
-  revision?: string;
-  modified?: number;
-  link?: boolean;
-  original?: string;
   path?: string;
 };
 
@@ -28,6 +20,7 @@ export type ListResult = {
   error: string;
 };
 
+export const LIST_LIMIT = 4096;
 const TEXT_TYPES =
   ".txt .md .log .json .ts .tsx .js .jsx .c .h .css .html .xml .yaml .yml .toml .ini .conf .sh .lua .py .rs .go .java .sql .csv";
 const IMAGE_TYPES = ".png .jpg .jpeg .gif .webp .bmp .svg .tiff .avif .ico";
@@ -71,46 +64,23 @@ export function isHidden(name: string): boolean {
   return name.length > 0 && name.charAt(0) === ".";
 }
 
-export function fileEntry(item: FileEntry): Entry {
-  return {
-    name: item.name,
-    kind: item.kind === "directory" ? "dir" : item.kind === "file" ? "file" : "other",
-    size: item.size,
-    id: item.id,
-    revision: item.revision,
-    link: item.link,
-    modified: item.modified
-  };
-}
-
-export function directoryEntries(directory: Directory, trash: boolean): Entry[] {
-  const entries: Entry[] = [];
-  for (let i = 0; i < directory.entries.length; i++) {
-    const item = directory.entries[i];
-    const entry = fileEntry(item);
-    if (trash) {
-      const path = joinPath(directory.path, item.name);
-      const info = filesystem({ action: "trashInfo", path: path, expected: item.id });
-      entry.path = path;
-      if (info.ok && info.path !== undefined) {
-        entry.original = info.path;
-        entry.name = baseName(info.path);
-      }
-    }
-    entries.push(entry);
-  }
-  return entries;
-}
-
-// One-shot callers such as tree expansion release their cursor immediately.
 export function listDir(path: string, showHidden: boolean): ListResult {
-  const model = openDirectory(path, { hidden: showHidden });
-  while (model.loading) {
-    tickDirectory(model, 0);
+  const reply = namespaceRequest({ op: "list", path: path });
+  if (!reply.ok) {
+    return { ok: false, entries: [], error: reply.message };
   }
-  const entries = directoryEntries(model, false);
-  closeDirectory(model);
-  return { ok: model.error === "", entries: entries, error: model.error };
+  const raw = reply.entries === undefined ? [] : reply.entries;
+  const entries: Entry[] = [];
+  for (let i = 0; i < raw.length && entries.length < LIST_LIMIT; i++) {
+    const item = raw[i];
+    if (!showHidden && isHidden(item.name)) {
+      continue;
+    }
+    const kind: Kind =
+      item.kind === "directory" ? "dir" : item.kind === "file" ? "file" : "other";
+    entries.push({ name: item.name, kind: kind, size: item.size });
+  }
+  return { ok: true, entries: entries, error: "" };
 }
 
 export function toLower(text: string): string {
@@ -120,6 +90,103 @@ export function toLower(text: string): string {
     out += code >= 65 && code <= 90 ? String.fromCharCode(code + 32) : text.charAt(i);
   }
   return out;
+}
+
+export function compareText(a: string, b: string): number {
+  const lowA = toLower(a);
+  const lowB = toLower(b);
+  const shared = lowA.length < lowB.length ? lowA.length : lowB.length;
+  for (let i = 0; i < shared; i++) {
+    const left = lowA.charCodeAt(i);
+    const right = lowB.charCodeAt(i);
+    if (left !== right) {
+      return left < right ? -1 : 1;
+    }
+  }
+  if (lowA.length === lowB.length) {
+    return 0;
+  }
+  return lowA.length < lowB.length ? -1 : 1;
+}
+
+function compareEntries(a: Entry, b: Entry, mode: SortMode): number {
+  if (a.kind === "dir" && b.kind !== "dir") {
+    return -1;
+  }
+  if (a.kind !== "dir" && b.kind === "dir") {
+    return 1;
+  }
+  if (mode === "size") {
+    if (a.size !== b.size) {
+      return a.size < b.size ? -1 : 1;
+    }
+    return compareText(a.name, b.name);
+  }
+  if (mode === "type") {
+    const typeOrder = compareText(extension(a.name), extension(b.name));
+    if (typeOrder !== 0) {
+      return typeOrder;
+    }
+    return compareText(a.name, b.name);
+  }
+  return compareText(a.name, b.name);
+}
+
+function mergeSorted(
+  left: Entry[],
+  right: Entry[],
+  mode: SortMode,
+  reverse: boolean
+): Entry[] {
+  const out: Entry[] = [];
+  let at = 0;
+  let other = 0;
+  while (at < left.length && other < right.length) {
+    let order = compareEntries(left[at], right[other], mode);
+    if (reverse) {
+      order = -order;
+    }
+    if (order <= 0) {
+      out.push(left[at]);
+      at++;
+    } else {
+      out.push(right[other]);
+      other++;
+    }
+  }
+  while (at < left.length) {
+    out.push(left[at]);
+    at++;
+  }
+  while (other < right.length) {
+    out.push(right[other]);
+    other++;
+  }
+  return out;
+}
+
+export function sortEntries(
+  entries: Entry[],
+  mode: SortMode,
+  reverse: boolean
+): Entry[] {
+  let runs: Entry[][] = [];
+  for (let i = 0; i < entries.length; i++) {
+    const single: Entry[] = [];
+    single.push(entries[i]);
+    runs.push(single);
+  }
+  while (runs.length > 1) {
+    const merged: Entry[][] = [];
+    for (let i = 0; i + 1 < runs.length; i += 2) {
+      merged.push(mergeSorted(runs[i], runs[i + 1], mode, reverse));
+    }
+    if (runs.length % 2 === 1) {
+      merged.push(runs[runs.length - 1]);
+    }
+    runs = merged;
+  }
+  return runs.length === 1 ? runs[0] : [];
 }
 
 // fnmatch subset: `*`, `?` and character ranges, case-insensitive like GTK.
