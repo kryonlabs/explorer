@@ -10,14 +10,9 @@
     "lib": ["ES2022"],
     "types": [],
     "paths": {
-      "ziran/*": ["../../../modules/*"]
+      "ziran/*": ["./modules/ziran/*.zx.d.ts", "./modules/ziran/*"]
     }
   },
-  "include": [
-    "**/*.ts",
-    "**/*.tsx",
-    "../../../types/ziran-core.d.ts",
-    "../../../types/ziran.d.ts"
-  ],
+  "include": ["*.tsx", "src/**/*.ts", "src/**/*.tsx", "../../../types/**/*.d.ts"],
   "exclude": ["modules"]
 }
