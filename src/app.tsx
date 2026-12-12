@@ -1,4 +1,4 @@
-import { focus } from "ziran";
+import { bounds, focus, viewport } from "ziran";
 import type { Element, WheelEvent } from "ziran";
 import "ziran/mui/palette.css";
 import "ziran/mui/foundation.css";
@@ -11,7 +11,10 @@ import "ziran/mui/platform.css";
 import { systemTheme } from "ziran/mui/system";
 import { ContextMenuPanel, Dialogs } from "./dialogs";
 import { handleKey } from "./keys";
-import { changeZoom, reload } from "./store";
+import { changeZoom, reload, tickFilesystem } from "./store";
+import { activePane, activatePane, split, splitRatio, tickPanes } from "./navigation";
+import { tickArtwork } from "./artwork";
+import { tickDrops } from "./drag";
 import { FileView, MenuBar, SideBar, StatusBar, TabStrip, ToolBar } from "./views";
 
 // Screen composition: chrome (menubar, toolbar, tab strip), the places
@@ -30,13 +33,101 @@ function boot(): boolean {
   }
   booted = true;
   reload();
-  focus("explorer-view");
+  focus("explorer-files-0");
   return true;
 }
 
 function frame(time: number): boolean {
   const themeChanged = appearance.frame(time);
-  return themeChanged || boot();
+  const started = boot();
+  const filesystemChanged = tickFilesystem(time);
+  const panesChanged = tickPanes(time);
+  const artworkChanged = tickArtwork();
+  const dropsChanged = tickDrops();
+  return (
+    themeChanged ||
+    started ||
+    filesystemChanged ||
+    panesChanged ||
+    artworkChanged ||
+    dropsChanged
+  );
+}
+
+let draggingSplit = false;
+
+function Splitter(): Element {
+  return (
+    <div
+      className="explorer-splitter"
+      role="separator"
+      aria-label="Resize panes"
+      aria-orientation={viewport().width < 650 ? "horizontal" : "vertical"}
+      aria-valuenow={splitRatio.value}
+      aria-valuemin={25}
+      aria-valuemax={75}
+      tabIndex={0}
+      onPointerDown={() => {
+        draggingSplit = true;
+      }}
+      onPointerUp={() => {
+        draggingSplit = false;
+      }}
+      onPointerCancel={() => {
+        draggingSplit = false;
+      }}
+      onPointerMove={(event) => {
+        if (!draggingSplit) {
+          return false;
+        }
+        const box = bounds("explorer-panes");
+        if (box !== undefined) {
+          const value =
+            viewport().width < 650
+              ? (event.clientY - box.y) / box.height
+              : (event.clientX - box.x) / box.width;
+          splitRatio.value = Math.max(25, Math.min(75, Math.floor(value * 100)));
+        }
+        return true;
+      }}
+      onKeyDown={(event) => {
+        if (
+          event.key === "ArrowLeft" ||
+          event.key === "ArrowUp" ||
+          event.key === "ArrowRight" ||
+          event.key === "ArrowDown"
+        ) {
+          splitRatio.value = Math.max(
+            25,
+            Math.min(
+              75,
+              splitRatio.value +
+                (event.key === "ArrowLeft" || event.key === "ArrowUp" ? -5 : 5)
+            )
+          );
+          return true;
+        }
+        return false;
+      }}
+    />
+  );
+}
+
+function Pane(props: { index: number }): Element {
+  const percentage = props.index === 0 ? splitRatio.value : 100 - splitRatio.value;
+  return (
+    <div
+      className={
+        activePane.value === props.index ? "explorer-pane active" : "explorer-pane"
+      }
+      style={split.value ? "flex-basis:" + percentage + "%;" : "flex-basis:100%;"}
+      aria-label={"Pane " + (props.index + 1)}
+      onPointerDown={() => activatePane(props.index)}
+    >
+      <TabStrip pane={props.index} />
+      <FileView pane={props.index} />
+    </div>
+  );
 }
 
 function wheelZoom(event: WheelEvent): boolean {
@@ -60,10 +151,13 @@ export function App(): Element {
     >
       <MenuBar />
       <ToolBar />
-      <TabStrip />
       <div className="explorer-body">
         <SideBar />
-        <FileView />
+        <div id="explorer-panes" className="explorer-panes">
+          <Pane index={0} />
+          {split.value ? <Splitter /> : <div when={false} />}
+          {split.value ? <Pane index={1} /> : <div when={false} />}
+        </div>
       </div>
       <StatusBar />
       <Dialogs />

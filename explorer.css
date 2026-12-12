@@ -3,6 +3,7 @@
   flex-direction: column;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   background: var(--mui-surface);
   color: var(--mui-text);
   font-family: var(--mui-font-family);
@@ -119,6 +120,8 @@
   display: flex;
   flex-direction: row;
   flex-grow: 1;
+  flex-basis: 0;
+  align-items: stretch;
   min-height: 0;
 }
 
@@ -158,6 +161,7 @@
   display: flex;
   flex-direction: column;
   flex-grow: 1;
+  flex-basis: 0;
   min-width: 0;
   background: var(--mui-surface);
 }
@@ -197,6 +201,7 @@
 
 .explorer-rows {
   flex-grow: 1;
+  flex-basis: 0;
   min-height: 0;
   overflow: auto;
 }
@@ -352,4 +357,296 @@
   color: var(--mui-text);
   border: none;
   border-radius: 6px;
+}
+
+.explorer-panes {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  flex-basis: 0;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+}
+
+.explorer-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex-grow: 1;
+  flex-shrink: 1;
+  border-top: 2px solid transparent;
+}
+
+.explorer-pane.active {
+  border-top-color: var(--mui-primary-main);
+}
+
+.explorer-splitter {
+  width: 8px;
+  flex-shrink: 0;
+  background: var(--mui-surface-container);
+  cursor: col-resize;
+}
+
+.explorer-menubar,
+.explorer-toolbar,
+.explorer-tabstrip,
+.explorer-statusbar,
+.explorer-header {
+  flex-shrink: 0;
+}
+
+.explorer-menubar,
+.explorer-tabstrip {
+  overflow-x: auto;
+}
+
+.explorer-tab-label {
+  border: none;
+  background: transparent;
+  color: var(--mui-text);
+  padding: 4px;
+  white-space: nowrap;
+}
+
+.explorer-location {
+  overflow-x: auto;
+}
+
+.explorer-crumb,
+.explorer-tool {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.explorer-sidebar {
+  overflow: auto;
+  min-height: 0;
+}
+
+.explorer-fileview {
+  min-height: 0;
+}
+
+.explorer-rows {
+  width: 100%;
+}
+
+.explorer-grid-row {
+  gap: 0;
+  min-width: 0;
+}
+
+.explorer-row {
+  min-width: 0;
+  width: 100%;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border-radius: 4px;
+}
+
+.explorer-row.icon {
+  margin: 0;
+  padding: 8px 6px;
+  justify-content: center;
+}
+
+.explorer-row.compact {
+  padding: 4px 8px;
+}
+
+.explorer-row.icon .explorer-cell-name {
+  flex-direction: column;
+  width: 100%;
+  text-align: center;
+  gap: 6px;
+}
+
+.explorer-row.compact .explorer-cell-name {
+  width: 100%;
+}
+
+.explorer-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.explorer-row.icon .explorer-name {
+  width: 100%;
+  max-width: 100%;
+  text-align: center;
+}
+
+.explorer-cell-name,
+.explorer-header-cell.name {
+  width: 42%;
+  min-width: 0;
+}
+
+.explorer-cell-size,
+.explorer-header-cell.size {
+  width: 16%;
+  min-width: 0;
+}
+
+.explorer-cell-type,
+.explorer-header-cell.type {
+  width: 18%;
+  min-width: 0;
+  flex-grow: 0;
+  overflow: hidden;
+}
+
+.explorer-cell-modified,
+.explorer-header-cell.modified {
+  width: 24%;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mui-text-secondary);
+}
+
+.explorer-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.explorer-art img {
+  object-fit: contain;
+}
+
+.explorer-folder-glyph {
+  width: 85%;
+  height: 65%;
+  border-radius: 3px;
+  background: var(--mui-primary-container);
+  border-top: 4px solid var(--mui-primary-main);
+}
+
+.explorer-file-glyph {
+  width: 60%;
+  height: 85%;
+  background: var(--mui-surface-container);
+  border: 1px solid var(--mui-text-secondary);
+  border-radius: 2px;
+}
+
+.explorer-tree-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.explorer-tree-row .explorer-place {
+  min-width: 0;
+  padding-left: 4px;
+}
+
+.explorer-tree-toggle {
+  background: transparent;
+  color: var(--mui-text-secondary);
+  border: none;
+  width: 24px;
+  min-height: 28px;
+}
+
+.explorer-tree-error {
+  width: 100%;
+  color: var(--mui-error-main);
+  font-size: var(--mui-font-13);
+}
+
+.explorer-volumes {
+  display: flex;
+  flex-direction: column;
+}
+
+.explorer-preview-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.explorer-image {
+  object-fit: contain;
+}
+
+.explorer-image.fit {
+  max-width: 100%;
+  max-height: 480px;
+}
+
+.explorer button:focus-visible,
+.explorer [tabindex]:focus-visible {
+  outline: 2px solid var(--mui-primary-main);
+  outline-offset: -2px;
+}
+
+.explorer button:hover {
+  background: var(--mui-surface-container);
+}
+
+.explorer-status-path {
+  max-width: 35%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 650px) {
+  .explorer-panes {
+    flex-direction: column;
+  }
+
+  .explorer-splitter {
+    width: 100%;
+    height: 8px;
+    cursor: row-resize;
+  }
+
+  .explorer-sidebar {
+    width: 128px;
+  }
+
+  .explorer-tool {
+    padding: 6px;
+  }
+
+  .explorer-status-path {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .explorer-body {
+    flex-direction: column;
+  }
+
+  .explorer-sidebar {
+    flex-direction: row;
+    width: 100%;
+    max-height: 100px;
+    flex-wrap: wrap;
+  }
+
+  .explorer-place {
+    min-height: 36px;
+  }
+
+  .explorer-menubar {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+
+  .explorer-toolbar {
+    gap: 2px;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
 }
