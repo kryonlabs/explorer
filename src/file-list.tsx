@@ -15,7 +15,7 @@ import {
   tabs,
   ZOOM_LEVELS
 } from "./store";
-import { activatePane, activePane, paneTab } from "./navigation";
+import { activatePane, activePane, focusFiles, paneTab } from "./navigation";
 import { artwork, requestArtwork } from "./artwork";
 import { beginDrag, endDrag, moveDrag } from "./drag";
 
@@ -45,15 +45,46 @@ export function revealFocus(): void {
   focus(rowId(activePane.value, currentTab().focus));
 }
 
-let typed = "";
-let typedAt = 0;
-let frameTime = 0;
-let lastClickPath = "";
-let lastClickPane = -1;
-let lastClickTime = -1000;
+let typing = { tab: "", folder: "", search: "", prefix: "", at: 0 };
+let lastClick = { tab: "", path: "", pane: -1, at: -1000 };
+
+function selectByPrefix(key: string): void {
+  const tab = currentTab();
+  const now = Date.now();
+  const continuing =
+    typing.tab === tab.id &&
+    typing.folder === tab.cwd &&
+    typing.search === tab.searchQuery &&
+    now >= typing.at &&
+    now - typing.at <= 900;
+
+  // A repeated initial cycles through matches. Refining a prefix keeps the
+  // current item selected if it still matches, even after the list wraps.
+  const letter = toLower(key);
+  const cycle = !continuing || typing.prefix === "" || typing.prefix === letter;
+  const prefix = cycle ? letter : typing.prefix + letter;
+  typing = { tab: tab.id, folder: tab.cwd, search: tab.searchQuery, prefix, at: now };
+  const count = tab.entries.length;
+  const start = tab.focus + (cycle ? 1 : 0);
+  for (let step = 0; step < count; step++) {
+    const index = (start + step) % count;
+    if (toLower(tab.entries[index].name.slice(0, prefix.length)) === prefix) {
+      clickRow(index, false, false, false);
+      revealFocus();
+      return;
+    }
+  }
+}
 
 function listKey(pane: number, event: KeyEvent): boolean {
   activatePane(pane);
+  if (!event.altKey && !event.ctrlKey && event.key.length === 1 && event.key !== " ") {
+    selectByPrefix(event.key);
+    return true;
+  }
+  if (event.key !== "Shift") {
+    typing.prefix = "";
+  }
   const columns = fileColumns(pane);
   const box = bounds("explorer-files-" + pane);
   const page = Math.max(
@@ -65,7 +96,11 @@ function listKey(pane: number, event: KeyEvent): boolean {
     return false;
   }
   if (event.key === "Enter") {
-    activate(currentTab().focus);
+    const tab = currentTab();
+    activate(tab.focus);
+    if (tab.cwd !== currentTab().cwd) {
+      focusFiles();
+    }
     return true;
   }
   if (event.key === " ") {
@@ -98,20 +133,6 @@ function listKey(pane: number, event: KeyEvent): boolean {
       moveFocus(delta, event.shiftKey, false);
     }
     revealFocus();
-    return true;
-  }
-  if (!event.ctrlKey && event.key.length === 1 && event.key !== " ") {
-    typed = frameTime - typedAt > 900 ? event.key : typed + event.key;
-    typedAt = frameTime;
-    const tab = currentTab();
-    for (let step = 1; step <= tab.entries.length; step++) {
-      const index = (tab.focus + step) % tab.entries.length;
-      if (toLower(tab.entries[index].name).indexOf(toLower(typed)) === 0) {
-        clickRow(index, false, false, false);
-        revealFocus();
-        break;
-      }
-    }
     return true;
   }
   return false;
@@ -165,12 +186,20 @@ function releaseEntry(pane: number, index: number, event: PointerEvent): void {
     return;
   }
   activatePane(pane);
-  const path = entryPath(currentTab(), currentTab().entries[index]);
+  const tab = currentTab();
+  const entry = tab.entries[index];
+  if (entry === undefined) {
+    return;
+  }
+  const path = entryPath(tab, entry);
+  const now = Date.now();
   const repeat =
-    lastClickPane === pane && lastClickPath === path && frameTime - lastClickTime < 500;
-  lastClickPath = path;
-  lastClickPane = pane;
-  lastClickTime = repeat ? -1000 : frameTime;
+    lastClick.tab === tab.id &&
+    lastClick.pane === pane &&
+    lastClick.path === path &&
+    now >= lastClick.at &&
+    now - lastClick.at < 500;
+  lastClick = { tab: tab.id, path, pane, at: repeat ? -1000 : now };
   clickRow(index, event.ctrlKey, event.shiftKey, repeat);
   revealFocus();
 }
@@ -208,8 +237,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
         "px;" +
         (tab.viewMode === "list" ? "" : "width:" + 100 / fileColumns(props.pane) + "%;")
       }
-      onFrame={(time) => {
-        frameTime = time;
+      onFrame={() => {
         const box = bounds(rowId(props.pane, props.index));
         const area = bounds("explorer-files-" + props.pane);
         if (
@@ -329,7 +357,10 @@ export function FileList(props: { pane: number }): Element {
         aria-multiselectable="true"
         aria-busy={tab.directory !== undefined && tab.directory.loading}
         tabIndex={0}
-        onPointerDown={() => activatePane(pane)}
+        onPointerDown={() => {
+          typing.prefix = "";
+          activatePane(pane);
+        }}
         onFrame={() => {
           const box = bounds("explorer-files-" + pane);
           if (box === undefined || paneWidths.value[pane] === box.width) {

@@ -39,11 +39,31 @@ import { joinPath, toLower } from "./model";
 
 // Global keyboard dispatch, following the reference shortcut table.
 
-import { closePaneTab, newWindow, otherPane, toggleSplit } from "./navigation";
+import {
+  closePaneTab,
+  focusFiles,
+  newWindow,
+  otherPane,
+  toggleSplit
+} from "./navigation";
 import { imagePreview, previewSelection, stepPreview } from "./artwork";
 import { trashSelected, undo, redo, busy, cancelOperation } from "./store";
 
 export function handleKey(event: KeyEvent): boolean {
+  const previous = currentTab();
+  const handled = dispatchKey(event);
+  // The file list is keyed by tab and folder. Navigation replaces the node
+  // that received the shortcut, so send the next keystroke to its replacement.
+  if (
+    handled &&
+    (currentTab().id !== previous.id || currentTab().cwd !== previous.cwd)
+  ) {
+    focusFiles();
+  }
+  return handled;
+}
+
+function dispatchKey(event: KeyEvent): boolean {
   if (imagePreview.value !== "") {
     if (event.key === "Escape") {
       imagePreview.value = "";
