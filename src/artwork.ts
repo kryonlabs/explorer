@@ -22,8 +22,13 @@ type Artwork = {
   image?: ImageHandle;
   error: string;
   ready: boolean;
+  seen: number;
 };
-const cache = signal<Artwork[]>([]);
+const cache = signal<Record<string, Artwork>>({});
+let items: Artwork[] = [];
+let frame = 0;
+const RETAINED_ICONS = 96;
+const MAX_ARTWORK = 4096;
 export const imagePreview = signal("");
 export const imageRevision = signal("");
 export const previewScale = signal(100);
@@ -45,71 +50,96 @@ export function artwork(
   size: number,
   thumbnail: boolean
 ): Artwork | undefined {
-  const key = artworkKey(path, revision, size, thumbnail);
-  for (let i = 0; i < cache.value.length; i++) {
-    if (cache.value[i].key === key) {
-      return cache.value[i];
-    }
-  }
-  return undefined;
+  return cache.value[artworkKey(path, revision, size, thumbnail)];
 }
 
-// Called by visible controls after layout. Host requests run in the frame,
-// never in the row renderer, and the bounded cache owns every image handle.
+// A wide grid can show more than 96 files at once. Reserve a handle for the
+// open preview and apply the retention limit only to items outside the view.
 export function requestArtwork(
   path: string,
   revision: string,
   size: number,
   thumbnail: boolean
 ): void {
-  if (artwork(path, revision, size, thumbnail) !== undefined) {
+  const key = artworkKey(path, revision, size, thumbnail);
+  const existing = cache.value[key];
+  if (existing !== undefined) {
+    existing.seen = frame;
     return;
   }
-  const next = cache.value.map((item) => item);
-  if (next.length >= 96) {
-    const old = next[0];
-    if (old.image !== undefined) {
-      desktopRequest({ op: "release", image: old.image });
-    }
-    const kept: Artwork[] = [];
-    for (let i = 1; i < next.length; i++) {
-      kept.push(next[i]);
-    }
-    cache.value = kept;
+  if (items.length >= MAX_ARTWORK - (size === PREVIEW_SIZE ? 0 : 1)) {
+    return;
   }
-  const list = cache.value.map((item) => item);
-  list.push({
-    key: artworkKey(path, revision, size, thumbnail),
-    path: path,
-    size: size,
-    thumbnail: thumbnail,
+  const item: Artwork = {
+    key,
+    path,
+    size,
+    thumbnail,
     error: "",
-    ready: false
-  });
-  cache.value = list;
+    ready: false,
+    seen: frame
+  };
+  items.push(item);
+  cache.value[key] = item;
+}
+
+function releaseUnused(): void {
+  if (items.length <= RETAINED_ICONS) {
+    return;
+  }
+  let first = 0;
+  while (first < items.length && items[first].seen >= frame - 1) {
+    first++;
+  }
+  if (first === items.length) {
+    return;
+  }
+  const kept: Artwork[] = [];
+  const index: Record<string, Artwork> = {};
+  let excess = items.length - RETAINED_ICONS;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (excess > 0 && item.seen < frame - 1) {
+      if (item.image !== undefined) {
+        desktopRequest({ op: "release", image: item.image });
+      }
+      excess--;
+    } else {
+      kept.push(item);
+      index[item.key] = item;
+    }
+  }
+  items = kept;
+  cache.value = index;
 }
 
 export function tickArtwork(): boolean {
+  if (imagePreview.value !== "") {
+    requestArtwork(imagePreview.value, imageRevision.value, PREVIEW_SIZE, true);
+  }
+  releaseUnused();
+  frame++;
   let pending = false;
-  for (let i = 0; i < cache.value.length; i++) {
-    pending = pending || !cache.value[i].ready;
+  for (let i = 0; i < items.length; i++) {
+    if (!items[i].ready) {
+      pending = true;
+      break;
+    }
   }
   if (!pending) {
     return false;
   }
   const caps = desktopCapabilities();
-  let changed = false;
   let budget = 2;
-  const next = cache.value.map((item) => item);
-  for (let i = 0; i < next.length && budget > 0; i++) {
-    const item = next[i];
+  for (let i = 0; i < items.length && budget > 0; i++) {
+    const item = items[i];
     if (item.ready) {
       continue;
     }
+    item.ready = true;
     budget--;
-    changed = true;
     if ((item.thumbnail && !caps.thumbnails) || (!item.thumbnail && !caps.icons)) {
-      next[i] = { ...item, ready: true, error: "Artwork unavailable on this host" };
+      item.error = "Artwork unavailable on this host";
       continue;
     }
     const reply = desktopArtwork({
@@ -117,14 +147,13 @@ export function tickArtwork(): boolean {
       path: item.path,
       size: item.size
     });
-    next[i] = reply.ok
-      ? { ...item, ready: true, image: reply.image }
-      : { ...item, ready: true, error: reply.message };
+    if (reply.ok) {
+      item.image = reply.image;
+    } else {
+      item.error = reply.message;
+    }
   }
-  if (changed) {
-    cache.value = next;
-  }
-  return changed;
+  return true;
 }
 
 export function previewSelection(): void {

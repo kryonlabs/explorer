@@ -238,7 +238,11 @@ function EntryCell(props: { pane: number; index: number }): Element {
     >
       <span className="explorer-cell-name">
         <span
-          className="explorer-art"
+          className={
+            entry.kind === "file" && !thumbnail
+              ? "explorer-art document"
+              : "explorer-art"
+          }
           style={"width:" + size + "px;height:" + size + "px;"}
           aria-hidden="true"
         >

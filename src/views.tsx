@@ -607,7 +607,7 @@ export function SideBar(): Element {
   return (
     <div
       id="explorer-sidebar"
-      className="explorer-sidebar"
+      className={treeVisible.value ? "explorer-sidebar expanded" : "explorer-sidebar"}
       aria-label="Places and folders"
       when={sidebarVisible.value}
     >

@@ -516,6 +516,11 @@
   flex-shrink: 0;
 }
 
+.explorer-art.document {
+  background: var(--mui-divider);
+  border-radius: 5px;
+}
+
 .explorer-art img {
   object-fit: contain;
 }
@@ -631,8 +636,31 @@
   .explorer-sidebar {
     flex-direction: row;
     width: 100%;
-    max-height: 100px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    height: 52px;
+    align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  .explorer-sidebar.expanded {
+    height: 148px;
+    flex-direction: column;
+    align-items: stretch;
+    overflow-y: auto;
+  }
+
+  .explorer-sidebar .explorer-place-header,
+  .explorer-sidebar .explorer-place,
+  .explorer-sidebar .explorer-volumes {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .explorer-sidebar .explorer-place-header {
+    margin: 0 4px;
   }
 
   .explorer-place {
