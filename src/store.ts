@@ -1,5 +1,5 @@
 import { close, focus, parseJson, readData, signal, writeData } from "ziran";
-import { argv } from "ziran/process/command";
+import { argv, env } from "ziran/process/command";
 import { filesystem, FileEntry } from "ziran/namespace/filesystem";
 import {
   Directory,
@@ -131,14 +131,31 @@ function makeTab(cwd: string): Tab {
   };
 }
 
+// Only the desktop's full namespace uses host paths. In a restricted
+// namespace, Home and all places stay relative to the configured root.
+function homePath(): string {
+  if (env("ZX_NAMESPACE_ROOT") === "/") {
+    const path = env("HOME");
+    if (path !== null && path.charAt(0) === "/") {
+      return normalize(path);
+    }
+  }
+  return "/";
+}
+
+export const homeDirectory = homePath();
+
 function initialLocation(): string {
   const args = argv();
+  if (args.length === 2 && args[1].charAt(0) === "/") {
+    return normalize(args[1]);
+  }
   for (let i = 1; i + 1 < args.length; i++) {
     if (args[i] === "--location" && args[i + 1].charAt(0) === "/") {
       return normalize(args[i + 1]);
     }
   }
-  return "/";
+  return homeDirectory;
 }
 
 let trashFolder = "";
@@ -528,10 +545,10 @@ export function resolvePath(base: string, input: string): string {
     return base;
   }
   if (input === "~" || input === "~/") {
-    return "/";
+    return homeDirectory;
   }
   if (input.charAt(0) === "~" && input.charAt(1) === "/") {
-    return normalize("/" + input.slice(2));
+    return normalize(joinPath(homeDirectory, input.slice(2)));
   }
   if (input.charAt(0) === "/") {
     return normalize(input);
@@ -632,7 +649,7 @@ export function goUp(): void {
 }
 
 export function goHome(): void {
-  navigateTracked("/");
+  navigateTracked(homeDirectory);
 }
 
 // Tabs -----------------------------------------------------------------------

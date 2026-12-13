@@ -16,6 +16,7 @@ import {
   goBack,
   goForward,
   goHome,
+  homeDirectory,
   goUp,
   invertSelection,
   menuIndex,
@@ -42,7 +43,7 @@ import {
   openInfo,
   pathbarVisible
 } from "./store";
-import { baseName } from "./model";
+import { baseName, joinPath } from "./model";
 import { desktopCapabilities, desktopVolumes } from "ziran/desktop/desktop";
 import type { DesktopVolume } from "ziran/desktop/desktop";
 import { FileList } from "./file-list";
@@ -282,8 +283,10 @@ function goAction(id: string): void {
     goForward();
   } else if (id === "parent") {
     goUp();
-  } else if (id === "home" || id === "fileSystem") {
+  } else if (id === "home") {
     goHome();
+  } else if (id === "fileSystem") {
+    navigateTracked("/");
   } else if (id === "location") {
     openPrompt("location", currentTab().cwd);
   } else if (id === "search") {
@@ -348,7 +351,7 @@ export function aboutExplorer(): void {
   openInfo(
     "Explorer",
     hostLimitations([
-      "A Ziran file manager ported from the legacy Kryon Labs Explorer.",
+      "A portable file manager built with Ziran.",
       "Browse with tabs, independent split panes and the folder tree.",
       "F3 toggles split view; F6 focuses the other pane.",
       "Delete moves files to Trash; Shift+Delete asks to remove them permanently.",
@@ -559,13 +562,13 @@ export function TabStrip(props: { pane: number }): Element {
 }
 
 const PLACES = [
-  { name: "Home", path: "/" },
-  { name: "Desktop", path: "/Desktop" },
-  { name: "Documents", path: "/Documents" },
-  { name: "Downloads", path: "/Downloads" },
-  { name: "Music", path: "/Music" },
-  { name: "Pictures", path: "/Pictures" },
-  { name: "Videos", path: "/Videos" }
+  { name: "Home", path: homeDirectory },
+  { name: "Desktop", path: joinPath(homeDirectory, "Desktop") },
+  { name: "Documents", path: joinPath(homeDirectory, "Documents") },
+  { name: "Downloads", path: joinPath(homeDirectory, "Downloads") },
+  { name: "Music", path: joinPath(homeDirectory, "Music") },
+  { name: "Pictures", path: joinPath(homeDirectory, "Pictures") },
+  { name: "Videos", path: joinPath(homeDirectory, "Videos") }
 ];
 
 export function SideBar(): Element {

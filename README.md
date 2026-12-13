@@ -20,9 +20,11 @@ PATH="$PWD/node_modules/.bin:$PATH" python3 tools/check-installed-types.py apps/
 ZX_NAMESPACE_ROOT="$HOME" ./ziran run apps/kryon/explorer/build/explorer.zx -- --location /Downloads
 ```
 
-The initial location is a virtual path under `ZX_NAMESPACE_ROOT`. Omit
-`--location` to open the root. An explicit path never changes the root.
-For independent windows use the native application.
+Pass a directory as an absolute path or with `--location`. Paths are relative
+to the namespace exposed by `ZX_NAMESPACE_ROOT`. With `/` as the root,
+Explorer starts in `$HOME`. Places, Alt+Home and `~` use that same directory.
+In a restricted namespace they use the namespace root. File System always
+opens `/` within the namespace. Use the native app for independent windows.
 
 ```sh
 ./ziran build apps/kryon/explorer/explorer.tsx --target native -o apps/kryon/explorer/build/explorer
@@ -84,8 +86,7 @@ confirmation. Permanent removal cannot be undone.
 `explorer.tsx` declares the window. `src/app.tsx` composes the screen,
 `src/views.tsx` and `src/file-list.tsx` render it, and `explorer.css` handles
 layout and appearance. `src/store.ts` coordinates file jobs and tab state.
-`src/navigation.ts` manages split panes and window requests. The legacy
-reference is `legacy/kryonlabs/explorer` in the Projects workspace.
+`src/navigation.ts` manages split panes and window requests.
 
 ## License
 
