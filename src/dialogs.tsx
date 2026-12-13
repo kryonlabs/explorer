@@ -41,8 +41,20 @@ import {
   openWith,
   openTerminalHere
 } from "./store";
-import { newWindow } from "./navigation";
+import { focusFiles, newWindow } from "./navigation";
 // Modal dialogs, the preview overlay and the context menu.
+
+// A rename or navigation can replace the row that opened the dialog.
+// Keep subsequent shortcuts in the active pane even when that row is gone.
+function dismissDialog(): void {
+  closeDialog();
+  focusFiles();
+}
+
+function submitPrompt(): void {
+  commitPrompt(promptValue.value);
+  focusFiles();
+}
 
 function dialogTitle(): string {
   const current = dialog.value;
@@ -77,7 +89,7 @@ function PromptDialog(): Element {
       open={() => dialogTitle() !== ""}
       label={dialogTitle}
       width={() => 380}
-      onCancel={closeDialog}
+      onCancel={dismissDialog}
     >
       <DialogBody>
         <h2 className="explorer-modal-title">{dialogTitle()}</h2>
@@ -91,7 +103,7 @@ function PromptDialog(): Element {
           }}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
-              commitPrompt(promptValue.value);
+              submitPrompt();
               return true;
             }
             return false;
@@ -99,10 +111,10 @@ function PromptDialog(): Element {
         />
       </DialogBody>
       <DialogActions>
-        <button className="mui-outlined" onClick={() => closeDialog()}>
+        <button className="mui-outlined" onClick={dismissDialog}>
           Cancel
         </button>
-        <button className="mui-filled" onClick={() => commitPrompt(promptValue.value)}>
+        <button className="mui-filled" onClick={submitPrompt}>
           OK
         </button>
       </DialogActions>
@@ -125,7 +137,7 @@ function DeleteDialog(): Element {
       open={() => true}
       label={() => (current.title === "" ? "Delete permanently?" : current.title)}
       width={() => 420}
-      onCancel={closeDialog}
+      onCancel={dismissDialog}
     >
       <h2 className="explorer-modal-title">
         {current.title === "" ? "Delete permanently?" : current.title}
@@ -136,13 +148,13 @@ function DeleteDialog(): Element {
       {lines}
       <p className="explorer-modal-line" when={rest > 0}>{`and ${rest} more`}</p>
       <div className="explorer-dialog-actions">
-        <button className="mui-outlined" autoFocus={true} onClick={() => closeDialog()}>
+        <button className="mui-outlined" autoFocus={true} onClick={dismissDialog}>
           Cancel
         </button>
         <button
           className="mui-filled mui-error"
           onClick={() => {
-            closeDialog();
+            dismissDialog();
             confirmDelete(names);
           }}
         >
@@ -166,14 +178,14 @@ function InfoDialog(): Element {
       open={() => true}
       label={() => current.title}
       width={() => 480}
-      onCancel={closeDialog}
+      onCancel={dismissDialog}
     >
       <h2 className="explorer-modal-title">
         {current.kind === "info" ? current.title : ""}
       </h2>
       {body}
       <div className="explorer-dialog-actions">
-        <button className="mui-filled" onClick={() => closeDialog()}>
+        <button className="mui-filled" onClick={dismissDialog}>
           Close
         </button>
       </div>
@@ -190,7 +202,7 @@ function PreviewDialog(): Element {
       label={() => current.title}
       width={() => 700}
       scrollable
-      onCancel={closeDialog}
+      onCancel={dismissDialog}
     >
       <h2 className="explorer-modal-title">
         {current.kind === "preview" ? current.title : ""}
@@ -207,7 +219,7 @@ function PreviewDialog(): Element {
         </pre>
       </div>
       <div className="explorer-dialog-actions">
-        <button className="mui-filled" onClick={() => closeDialog()}>
+        <button className="mui-filled" onClick={dismissDialog}>
           Close
         </button>
       </div>
