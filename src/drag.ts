@@ -40,7 +40,7 @@ export function moveDrag(event: PointerEvent): boolean {
   pressed = false;
   activatePane(sourcePane);
   if (!currentTab().selected[sourceIndex]) {
-    clickRow(sourceIndex, false, false, false);
+    clickRow(sourceIndex, false, false);
   }
   const paths: string[] = [];
   const tab = currentTab();

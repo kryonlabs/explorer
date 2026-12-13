@@ -339,6 +339,11 @@ function contextItems(index: number): MenuEntry[] {
   }
   return [
     { id: "open", label: "Open" },
+    {
+      id: "terminal",
+      label: "Open Terminal here  F4",
+      disabled: entry.kind !== "dir" || !desktopCapabilities().terminal
+    },
     { id: "cut", label: "Cut", disabled: !canCopyFiles() },
     { id: "copy", label: "Copy", disabled: !canCopyFiles() },
     { id: "paste", label: "Paste", disabled: !canPasteFiles() },
@@ -395,10 +400,10 @@ function contextAction(id: string, index: number): void {
   } else if (id === "window") {
     newWindow(true);
   } else if (id === "terminal") {
-    openTerminalHere();
+    openTerminalHere(index);
   } else if (id === "properties") {
     if (index >= 0) {
-      clickRow(index, false, false, false);
+      clickRow(index, false, false);
     }
     showProperties();
   }

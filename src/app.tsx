@@ -122,7 +122,11 @@ function Pane(props: { index: number }): Element {
       }
       style={split.value ? "flex-basis:" + percentage + "%;" : "flex-basis:100%;"}
       aria-label={"Pane " + (props.index + 1)}
-      onPointerDown={() => activatePane(props.index)}
+      onPointerDown={() => {
+        activatePane(props.index);
+        // Let the pressed tab or file keep pointer capture until release.
+        return false;
+      }}
     >
       <TabStrip pane={props.index} />
       <FileView pane={props.index} />

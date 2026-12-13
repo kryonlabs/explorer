@@ -106,7 +106,7 @@ function fileItems(): MenuItem[] {
     { id: "openWith", label: "Open with…", disabled: !desktopCapabilities().handlers },
     {
       id: "terminal",
-      label: "Open Terminal here",
+      label: "Open Terminal here  F4",
       disabled: !desktopCapabilities().terminal
     },
     sep(),

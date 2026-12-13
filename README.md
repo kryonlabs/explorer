@@ -55,13 +55,18 @@ same HTTP path. Open `zx-runner.html?image=explorer.zx` there.
 | Cut, copy, paste | Ctrl+X, Ctrl+C, Ctrl+V |
 | Move to Trash, request permanent removal | Delete, Shift+Delete |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
-| Open, cycle or close a tab | Ctrl+T, Ctrl+Tab, Ctrl+W |
+| Open, cycle or close a tab | Ctrl+T, Ctrl+Tab or Ctrl+Page Up/Down, Ctrl+W |
+| Open Terminal in the selected folder or current directory | F4 |
 | Split the view, switch panes, open a window | F3, F6, Ctrl+N |
 | Change view, toggle sidebar, focus menus, open Help | Ctrl+1/2/3, F9, F10, F1 |
 
 Type the beginning of a name to select a file or folder. Press the same initial
 again to cycle through matches. A pause of more than 900 ms starts a new prefix.
 Switching tabs or panes also starts a new prefix.
+
+Hold Shift and use the arrows, Home, End or Page Up/Down to expand or shrink a
+range. Ctrl+arrows moves focus without changing the selection. Space toggles the
+focused item. Ctrl+Shift adds a range to the existing selection.
 
 Each tab owns a paged directory or search cursor. Search visits up to 512
 folders and reports at most 512 matches. The status bar indicates when

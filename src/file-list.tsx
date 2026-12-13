@@ -12,7 +12,6 @@ import {
   openContextMenu,
   setSortMode,
   spaceToggle,
-  tabs,
   ZOOM_LEVELS
 } from "./store";
 import { activatePane, activePane, focusFiles, paneTab } from "./navigation";
@@ -69,10 +68,19 @@ function selectByPrefix(key: string): void {
   for (let step = 0; step < count; step++) {
     const index = (start + step) % count;
     if (toLower(tab.entries[index].name.slice(0, prefix.length)) === prefix) {
-      clickRow(index, false, false, false);
+      clickRow(index, false, false);
       revealFocus();
       return;
     }
+  }
+}
+
+function openEntry(index: number): void {
+  const previous = currentTab();
+  activate(index);
+  // Opening a folder replaces the list, and an empty folder has no row to focus.
+  if (previous.cwd !== currentTab().cwd) {
+    focusFiles();
   }
 }
 
@@ -92,15 +100,14 @@ function listKey(pane: number, event: KeyEvent): boolean {
     Math.floor((box === undefined ? 300 : box.height) / rowHeight(pane)) * columns
   );
   let delta = 0;
-  if (event.altKey) {
+  if (
+    event.altKey ||
+    (event.ctrlKey && (event.key === "PageUp" || event.key === "PageDown"))
+  ) {
     return false;
   }
   if (event.key === "Enter") {
-    const tab = currentTab();
-    activate(tab.focus);
-    if (tab.cwd !== currentTab().cwd) {
-      focusFiles();
-    }
+    openEntry(currentTab().focus);
     return true;
   }
   if (event.key === " ") {
@@ -125,13 +132,7 @@ function listKey(pane: number, event: KeyEvent): boolean {
     delta = currentTab().entries.length;
   }
   if (delta !== 0) {
-    if (event.ctrlKey && !event.shiftKey) {
-      const tab = currentTab();
-      tab.focus = Math.max(0, Math.min(tab.entries.length - 1, tab.focus + delta));
-      tabs.value = tabs.value.map((item) => item);
-    } else {
-      moveFocus(delta, event.shiftKey, false);
-    }
+    moveFocus(delta, event.shiftKey, event.ctrlKey);
     revealFocus();
     return true;
   }
@@ -166,7 +167,7 @@ function selectEntry(pane: number, index: number, event: ClickEvent): boolean {
     return true;
   }
   activatePane(pane);
-  clickRow(index, event.ctrlKey, event.shiftKey, false);
+  clickRow(index, event.ctrlKey, event.shiftKey);
   revealFocus();
   return true;
 }
@@ -193,15 +194,21 @@ function releaseEntry(pane: number, index: number, event: PointerEvent): void {
   }
   const path = entryPath(tab, entry);
   const now = Date.now();
+  const plain = !event.ctrlKey && !event.shiftKey;
   const repeat =
+    plain &&
     lastClick.tab === tab.id &&
     lastClick.pane === pane &&
     lastClick.path === path &&
     now >= lastClick.at &&
     now - lastClick.at < 500;
-  lastClick = { tab: tab.id, path, pane, at: repeat ? -1000 : now };
-  clickRow(index, event.ctrlKey, event.shiftKey, repeat);
-  revealFocus();
+  lastClick = { tab: tab.id, path, pane, at: plain && !repeat ? now : -1000 };
+  if (repeat) {
+    openEntry(index);
+  } else {
+    clickRow(index, event.ctrlKey, event.shiftKey);
+    revealFocus();
+  }
 }
 
 function EntryCell(props: { pane: number; index: number }): Element {
@@ -258,7 +265,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
       onContextMenu={(event) => {
         activatePane(props.pane);
         if (!currentTab().selected[props.index]) {
-          clickRow(props.index, false, false, false);
+          clickRow(props.index, false, false);
         }
         openContextMenu(event.clientX, event.clientY, props.index);
         return true;
@@ -360,6 +367,7 @@ export function FileList(props: { pane: number }): Element {
         onPointerDown={() => {
           typing.prefix = "";
           activatePane(pane);
+          return false;
         }}
         onFrame={() => {
           const box = bounds("explorer-files-" + pane);

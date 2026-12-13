@@ -6,6 +6,9 @@ sequence = 1
 ui = true
 
 [dependencies]
+"ziran/clipboard" = "latest"
+"ziran/desktop" = "latest"
+"ziran/process" = "latest"
 "ziran/icons" = "latest"
 "ziran/mui" = "latest"
 "ziran/namespace" = "latest"

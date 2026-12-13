@@ -174,7 +174,7 @@ export function stepPreview(delta: number): void {
   const tab = currentTab();
   for (let i = tab.focus + delta; i >= 0 && i < tab.entries.length; i += delta) {
     if (entryType(tab.entries[i]) === "Image") {
-      clickRow(i, false, false, false);
+      clickRow(i, false, false);
       previewSelection();
       return;
     }

@@ -733,122 +733,45 @@ export function selectPattern(pattern: string): void {
   commit(next, "Select " + pattern + ": " + count + " items", "");
 }
 
-export function clickRow(
-  index: number,
-  ctrl: boolean,
-  shift: boolean,
-  open: boolean
-): void {
+export function clickRow(index: number, ctrl: boolean, shift: boolean): void {
   const tab = currentTab();
+  if (index < 0 || index >= tab.entries.length) {
+    return;
+  }
+  // The anchor stays put while Shift moves either edge of the range. After
+  // Escape or first focus, begin at the item that already has keyboard focus.
+  const anchor = shift ? (tab.anchor >= 0 ? tab.anchor : tab.focus) : index;
+  const from = Math.min(anchor, index);
+  const to = Math.max(anchor, index);
   const selected: boolean[] = [];
-  let anchor = tab.anchor;
-  if (shift && tab.anchor >= 0) {
-    for (let i = 0; i < tab.selected.length; i++) {
-      selected.push(false);
+  for (let i = 0; i < tab.entries.length; i++) {
+    const inRange = i >= from && i <= to;
+    if (ctrl && !shift) {
+      selected.push(i === index ? !tab.selected[i] : tab.selected[i]);
+    } else {
+      selected.push(inRange || (ctrl && tab.selected[i]));
     }
-    const from = tab.anchor < index ? tab.anchor : index;
-    const to = tab.anchor < index ? index : tab.anchor;
-    for (let i = from; i <= to; i++) {
-      selected[i] = true;
-    }
-  } else if (ctrl) {
-    for (let i = 0; i < tab.selected.length; i++) {
-      selected.push(tab.selected[i]);
-    }
-    selected[index] = !selected[index];
-    anchor = index;
-  } else {
-    for (let i = 0; i < tab.selected.length; i++) {
-      selected.push(false);
-    }
-    selected[index] = true;
-    anchor = index;
   }
   const next = selectionTab(tab, selected, index, anchor);
   commit(next, listingMessage(next), "");
-  if (open) {
-    activate(index);
-  }
 }
 
-export function moveFocus(delta: number, extend: boolean, toggle: boolean): void {
+export function moveFocus(delta: number, extend: boolean, ctrl: boolean): void {
   const tab = currentTab();
   if (tab.entries.length === 0) {
     return;
   }
-  let target = tab.focus + delta;
-  if (target < 0) {
-    target = 0;
-  }
-  if (target >= tab.entries.length) {
-    target = tab.entries.length - 1;
-  }
-  const selected = tab.entries.map(() => false as boolean);
-  for (let i = 0; i < tab.selected.length && i < selected.length; i++) {
-    selected[i] = tab.selected[i];
-  }
-  let anchor = tab.anchor;
-  if (extend && anchor >= 0) {
-    const from = anchor < target ? anchor : target;
-    const to = anchor < target ? target : anchor;
-    for (let i = from; i <= to; i++) {
-      selected[i] = true;
-    }
-  } else if (toggle) {
-    if (selected[target]) {
-      selected[target] = false;
-    } else {
-      selected[target] = true;
-    }
-    anchor = target;
-  } else {
-    for (let i = 0; i < selected.length; i++) {
-      selected[i] = false;
-    }
-    selected[target] = true;
-    anchor = target;
-  }
-  const next = selectionTab(tab, selected, target, anchor);
-  commit(next, listingMessage(next), "");
-}
-
-export function focusHome(): void {
-  moveTo(0);
-}
-
-export function focusEnd(): void {
-  moveTo(currentTab().entries.length - 1);
-}
-
-function moveTo(target: number): void {
-  const tab = currentTab();
-  if (tab.entries.length === 0) {
+  const target = Math.max(0, Math.min(tab.entries.length - 1, tab.focus + delta));
+  if (ctrl && !extend) {
+    const next = selectionTab(tab, tab.selected, target, target);
+    commit(next, listingMessage(next), "");
     return;
   }
-  const selected = tab.entries.map(() => false as boolean);
-  selected[target] = true;
-  const next = selectionTab(tab, selected, target, target);
-  commit(next, listingMessage(next), "");
+  clickRow(target, ctrl, extend);
 }
 
 export function spaceToggle(): void {
-  const tab = currentTab();
-  if (tab.entries.length === 0) {
-    return;
-  }
-  /* Selection arrays are rebuilt over the entries so index writes land. */
-  const selected = tab.entries.map(() => false as boolean);
-  for (let i = 0; i < tab.selected.length && i < selected.length; i++) {
-    selected[i] = tab.selected[i];
-  }
-  const current = selected[tab.focus];
-  if (current) {
-    selected[tab.focus] = false;
-  } else {
-    selected[tab.focus] = true;
-  }
-  const next = selectionTab(tab, selected, tab.focus, tab.focus);
-  commit(next, listingMessage(next), "");
+  clickRow(currentTab().focus, true, false);
 }
 
 export function firstSelected(): number {
@@ -1390,13 +1313,11 @@ export function openWith(): void {
   error.value = result.ok ? "" : result.message;
 }
 
-export function openTerminalHere(): void {
-  const entry = selectedEntry();
+export function openTerminalHere(index: number = firstSelected()): void {
   const tab = currentTab();
+  const entry = index >= 0 ? tab.entries[index] : undefined;
   const path =
-    entry !== undefined && entry.kind === "dir" && firstSelected() >= 0
-      ? entryPath(tab, entry)
-      : tab.cwd;
+    entry !== undefined && entry.kind === "dir" ? entryPath(tab, entry) : tab.cwd;
   const result = desktopRequest({ op: "terminal", path: path });
   error.value = result.ok ? "" : result.message;
 }

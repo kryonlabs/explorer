@@ -22,6 +22,7 @@ import {
   newTab,
   openInfo,
   openPrompt,
+  openTerminalHere,
   paste,
   quitWindow,
   reload,
@@ -132,6 +133,10 @@ function dispatchKey(event: KeyEvent): boolean {
   }
   if (key === "F2") {
     beginRename();
+    return true;
+  }
+  if (key === "F4") {
+    openTerminalHere();
     return true;
   }
   if (key === "F5") {
@@ -401,6 +406,7 @@ function openAbout(): void {
       "Sidebar: F9   Menubar: Ctrl+M   Reload: F5",
       "Tabs: Ctrl+T / W / Tab   Preview: Ctrl+P   Properties: Alt+Enter",
       "Split: F3   Other pane: F6   New window: Ctrl+N",
+      "Open Terminal here with F4 on supported desktops",
       "Menus: F10 / Alt+letter   Esc closes an editor, menu or dialog"
     ])
   );
