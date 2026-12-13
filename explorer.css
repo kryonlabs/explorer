@@ -550,6 +550,15 @@
 }
 
 .explorer-cell-size,
+.explorer-cell-type,
+.explorer-cell-modified,
+.explorer-header-cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.explorer-cell-size,
 .explorer-header-cell.size {
   width: 16%;
   min-width: 0;

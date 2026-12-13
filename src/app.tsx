@@ -13,6 +13,7 @@ import { ContextMenuPanel, Dialogs } from "./dialogs";
 import { handleKey } from "./keys";
 import { changeZoom, reload, tickFilesystem } from "./store";
 import { activePane, activatePane, split, splitRatio, tickPanes } from "./navigation";
+import { tickFileList } from "./file-list";
 import { tickArtwork } from "./artwork";
 import { tickDrops } from "./drag";
 import { FileView, MenuBar, SideBar, StatusBar, TabStrip, ToolBar } from "./views";
@@ -42,6 +43,8 @@ function frame(time: number): boolean {
   const started = boot();
   const filesystemChanged = tickFilesystem(time);
   const panesChanged = tickPanes(time);
+  const resized = tickFileList(0);
+  const secondResized = split.value && tickFileList(1);
   const artworkChanged = tickArtwork();
   const dropsChanged = tickDrops();
   return (
@@ -49,6 +52,8 @@ function frame(time: number): boolean {
     started ||
     filesystemChanged ||
     panesChanged ||
+    resized ||
+    secondResized ||
     artworkChanged ||
     dropsChanged
   );

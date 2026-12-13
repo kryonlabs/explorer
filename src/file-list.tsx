@@ -211,12 +211,52 @@ function releaseEntry(pane: number, index: number, event: PointerEvent): void {
   }
 }
 
+// Measure the pane and its scrolling list once, before the artwork queue
+// runs. The first directory page can then paint with its icons immediately.
+export function tickFileList(pane: number): boolean {
+  const area = bounds("explorer-files-" + pane);
+  if (area === undefined) {
+    return false;
+  }
+  const resized = paneWidths.value[pane] !== area.width;
+  if (resized) {
+    const widths = paneWidths.value.map((value) => value);
+    widths[pane] = area.width;
+    paneWidths.value = widths;
+  }
+  const tab = paneTab(pane);
+  if (tab.entries.length === 0 || area.height <= 0) {
+    return resized;
+  }
+  const list = bounds("explorer-list-" + pane);
+  const offset = list === undefined ? 0 : Math.max(0, area.y - list.y);
+  const height = rowHeight(pane);
+  const columns = fileColumns(pane);
+  const first = Math.floor(offset / height) * columns;
+  const end = Math.min(
+    tab.entries.length,
+    Math.ceil((offset + area.height) / height) * columns
+  );
+  const size = tab.viewMode === "icons" ? ZOOM_LEVELS[tab.zoom] : 20;
+  for (let i = first; i < end; i++) {
+    const entry = tab.entries[i];
+    requestArtwork(
+      entryPath(tab, entry),
+      entry.revision === undefined ? "" + entry.modified : entry.revision,
+      size,
+      tab.viewMode === "icons" && entryType(entry) === "Image"
+    );
+  }
+  return resized;
+}
+
 function EntryCell(props: { pane: number; index: number }): Element {
   const tab = paneTab(props.pane);
   const entry = tab.entries[props.index];
   const path = entryPath(tab, entry);
   const size = tab.viewMode === "icons" ? ZOOM_LEVELS[tab.zoom] : 20;
-  const thumbnail = tab.viewMode === "icons" && entryType(entry) === "Image";
+  const type = entryType(entry);
+  const thumbnail = tab.viewMode === "icons" && type === "Image";
   const revision = entry.revision === undefined ? "" + entry.modified : entry.revision;
   const image = artwork(path, revision, size, thumbnail);
   const mode =
@@ -226,6 +266,25 @@ function EntryCell(props: { pane: number; index: number }): Element {
     mode +
     (tab.selected[props.index] ? " selected" : "") +
     (tab.focus === props.index ? " focused" : "");
+  const details: Element[] = [];
+  if (tab.viewMode === "list") {
+    const modified = modifiedLabel(entry.modified);
+    details.push(
+      <span className="explorer-cell-size">
+        {entry.kind === "dir" ? "" : formatSize(entry.size)}
+      </span>
+    );
+    details.push(
+      <span className="explorer-cell-type" title={type}>
+        {type}
+      </span>
+    );
+    details.push(
+      <span className="explorer-cell-modified" title={modified}>
+        {paneWidths.value[props.pane] < 560 ? modified.slice(0, 10) : modified}
+      </span>
+    );
+  }
   return (
     <div
       id={rowId(props.pane, props.index)}
@@ -233,7 +292,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
       className={className}
       role="option"
       tabIndex={-1}
-      aria-label={entry.name + ", " + entryType(entry)}
+      aria-label={entry.name + ", " + type}
       aria-selected={tab.selected[props.index]}
       aria-posinset={props.index + 1}
       aria-setsize={tab.entries.length}
@@ -244,19 +303,6 @@ function EntryCell(props: { pane: number; index: number }): Element {
         "px;" +
         (tab.viewMode === "list" ? "" : "width:" + 100 / fileColumns(props.pane) + "%;")
       }
-      onFrame={() => {
-        const box = bounds(rowId(props.pane, props.index));
-        const area = bounds("explorer-files-" + props.pane);
-        if (
-          box !== undefined &&
-          area !== undefined &&
-          box.y + box.height >= area.y &&
-          box.y <= area.y + area.height
-        ) {
-          requestArtwork(path, revision, size, thumbnail);
-        }
-        return false;
-      }}
       onClick={(event) => selectEntry(props.pane, props.index, event)}
       onPointerDown={(event) => beginDrag(props.pane, props.index, event)}
       onPointerMove={moveDrag}
@@ -292,15 +338,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
           {entry.link ? " ↗" : ""}
         </span>
       </span>
-      <span className="explorer-cell-size" when={tab.viewMode === "list"}>
-        {entry.kind === "dir" ? "" : formatSize(entry.size)}
-      </span>
-      <span className="explorer-cell-type" when={tab.viewMode === "list"}>
-        {entryType(entry)}
-      </span>
-      <span className="explorer-cell-modified" when={tab.viewMode === "list"}>
-        {modifiedLabel(entry.modified)}
-      </span>
+      {details}
     </div>
   );
 }
@@ -312,7 +350,7 @@ export function FileList(props: { pane: number }): Element {
   const headers: Element[] = [];
   const modes: SortMode[] = ["name", "size", "type", "modified"];
   const labels = ["Name", "Size", "Type", "Modified"];
-  for (let i = 0; i < modes.length; i++) {
+  for (let i = 0; tab.viewMode === "list" && i < modes.length; i++) {
     const mode = modes[i];
     const column = i;
     headers.push(
@@ -364,16 +402,6 @@ export function FileList(props: { pane: number }): Element {
           typing.prefix = "";
           activatePane(pane);
           return false;
-        }}
-        onFrame={() => {
-          const box = bounds("explorer-files-" + pane);
-          if (box === undefined || paneWidths.value[pane] === box.width) {
-            return false;
-          }
-          const widths = paneWidths.value.map((value) => value);
-          widths[pane] = box.width;
-          paneWidths.value = widths;
-          return true;
         }}
         onKeyDown={(event) => listKey(pane, event)}
         onContextMenu={(event) => {

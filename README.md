@@ -23,8 +23,10 @@ ZX_NAMESPACE_ROOT="$HOME" ./ziran run apps/kryon/explorer/build/explorer.zx -- -
 Pass a directory as an absolute path or with `--location`. Paths are relative
 to the namespace exposed by `ZX_NAMESPACE_ROOT`. With `/` as the root,
 Explorer starts in `$HOME`. Places, Alt+Home and `~` use that same directory.
-In a restricted namespace they use the namespace root. File System always
-opens `/` within the namespace. Use the native app for independent windows.
+A host can set `ZX_NAMESPACE_HOME` to an absolute path inside a restricted
+namespace. Taiji uses `/home`. Without a configured home, a restricted
+namespace starts at its root. File System always opens `/` within the namespace.
+Use the native app for independent windows.
 
 ```sh
 ./ziran build apps/kryon/explorer/explorer.tsx --target native -o apps/kryon/explorer/build/explorer

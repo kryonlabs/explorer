@@ -118,10 +118,10 @@ export function tickArtwork(): boolean {
     requestArtwork(imagePreview.value, imageRevision.value, PREVIEW_SIZE, true);
   }
   releaseUnused();
-  frame++;
+  const visible = frame++;
   let pending = false;
   for (let i = 0; i < items.length; i++) {
-    if (!items[i].ready) {
+    if (!items[i].ready && items[i].seen === visible) {
       pending = true;
       break;
     }
@@ -133,13 +133,14 @@ export function tickArtwork(): boolean {
   // Bound UI work by time too. Cheap theme icons share a frame while slow
   // thumbnail decodes yield promptly to navigation and scrolling.
   const start = Date.now();
-  let budget = 24;
+  const limit = 64;
+  let budget = limit;
   for (let i = 0; i < items.length && budget > 0; i++) {
     const item = items[i];
-    if (item.ready) {
+    if (item.ready || item.seen !== visible) {
       continue;
     }
-    if (budget < 24 && Date.now() - start >= 5) {
+    if (budget < limit && Date.now() - start >= (item.thumbnail ? 5 : 10)) {
       break;
     }
     item.ready = true;
