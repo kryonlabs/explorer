@@ -3,6 +3,8 @@ import type { KeyEvent } from "ziran";
 import { hostLimitations } from "./capabilities";
 import {
   activate,
+  editingLocation,
+  editLocation,
   addBookmarks,
   askDelete,
   changeZoom,
@@ -65,6 +67,9 @@ export function handleKey(event: KeyEvent): boolean {
 }
 
 function dispatchKey(event: KeyEvent): boolean {
+  if (editingLocation.value) {
+    return false;
+  }
   if (imagePreview.value !== "") {
     if (event.key === "Escape") {
       imagePreview.value = "";
@@ -194,7 +199,7 @@ function handleAlt(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "d" || key === "D") {
-    openPrompt("location", currentTab().cwd);
+    editLocation();
     return true;
   }
   if (key === "f" || key === "F") {
@@ -302,7 +307,7 @@ function handleCtrl(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "l") {
-    openPrompt("location", currentTab().cwd);
+    editLocation();
     return true;
   }
   if (key === "f") {

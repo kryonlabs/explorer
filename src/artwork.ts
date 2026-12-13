@@ -130,11 +130,17 @@ export function tickArtwork(): boolean {
     return false;
   }
   const caps = desktopCapabilities();
-  let budget = 2;
+  // Bound UI work by time too. Cheap theme icons share a frame while slow
+  // thumbnail decodes yield promptly to navigation and scrolling.
+  const start = Date.now();
+  let budget = 24;
   for (let i = 0; i < items.length && budget > 0; i++) {
     const item = items[i];
     if (item.ready) {
       continue;
+    }
+    if (budget < 24 && Date.now() - start >= 5) {
+      break;
     }
     item.ready = true;
     budget--;

@@ -118,7 +118,9 @@ function Pane(props: { index: number }): Element {
   return (
     <div
       className={
-        activePane.value === props.index ? "explorer-pane active" : "explorer-pane"
+        split.value && activePane.value === props.index
+          ? "explorer-pane active"
+          : "explorer-pane"
       }
       style={split.value ? "flex-basis:" + percentage + "%;" : "flex-basis:100%;"}
       aria-label={"Pane " + (props.index + 1)}

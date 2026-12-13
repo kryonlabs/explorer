@@ -101,6 +101,7 @@ export function makeDialog(kind: string): Dialog {
 export type ContextMenu = { x: number; y: number; index: number } | null;
 
 export const ZOOM_LEVELS = [16, 22, 28, 34, 40, 48, 56, 64, 72, 84, 96, 112];
+const DEFAULT_ZOOM = 6;
 const HISTORY_LIMIT = 64;
 const SEARCH_RESULT_LIMIT = 512;
 const SEARCH_DIR_LIMIT = 512;
@@ -125,7 +126,7 @@ function makeTab(cwd: string): Tab {
     sortMode: "name",
     sortReverse: false,
     viewMode: "icons",
-    zoom: 3,
+    zoom: DEFAULT_ZOOM,
     searching: false,
     searchQuery: ""
   };
@@ -134,6 +135,10 @@ function makeTab(cwd: string): Tab {
 // Only the desktop's full namespace uses host paths. In a restricted
 // namespace, Home and all places stay relative to the configured root.
 function homePath(): string {
+  const guest = env("ZX_NAMESPACE_HOME");
+  if (guest !== null && guest.charAt(0) === "/") {
+    return normalize(guest);
+  }
   if (env("ZX_NAMESPACE_ROOT") === "/") {
     const path = env("HOME");
     if (path !== null && path.charAt(0) === "/") {
@@ -167,7 +172,16 @@ export const status = signal("Loading");
 export const error = signal("");
 export const sidebarVisible = signal(true);
 export const menubarVisible = signal(true);
-export const pathbarVisible = signal(true);
+export const pathbarVisible = signal(false);
+export const locationText = signal("");
+export const editingLocation = signal(false);
+
+export function editLocation(): void {
+  locationText.value = currentTab().cwd;
+  editingLocation.value = true;
+  focus("explorer-address");
+}
+
 export const menuIndex = signal(0);
 export const context = signal<ContextMenu>(null);
 const bookmarkLabels = signal<Record<string, string>>({});
@@ -496,13 +510,12 @@ function listingMessage(tab: Tab): string {
   } else if (tab.directory !== undefined && tab.directory.watchError !== "") {
     scope = " · Watch failed · " + tab.directory.watchError;
   }
+  const count = selectionCount(tab.selected);
   return (
     tab.entries.length +
     (tab.entries.length === 1 ? " item" : " items") +
     scope +
-    ", " +
-    selectionCount(tab.selected) +
-    " selected"
+    (count ? "   ·   " + count + " selected" : "")
   );
 }
 
@@ -924,7 +937,7 @@ export function toggleHidden(): void {
 
 export function changeZoom(direction: number): void {
   const tab = currentTab();
-  let level = direction === 0 ? 3 : tab.zoom + direction;
+  let level = direction === 0 ? DEFAULT_ZOOM : tab.zoom + direction;
   if (level < 0) {
     level = 0;
   }

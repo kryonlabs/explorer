@@ -27,13 +27,13 @@ export function fileColumns(pane: number): number {
   }
   const width = paneWidths.value[pane];
   const itemWidth =
-    tab.viewMode === "compact" ? 180 : Math.max(100, ZOOM_LEVELS[tab.zoom] + 44);
+    tab.viewMode === "compact" ? 180 : Math.max(104, ZOOM_LEVELS[tab.zoom] + 68);
   return Math.max(1, Math.floor(width / itemWidth));
 }
 
 function rowHeight(pane: number): number {
   const tab = paneTab(pane);
-  return tab.viewMode === "icons" ? ZOOM_LEVELS[tab.zoom] + 60 : 36;
+  return tab.viewMode === "icons" ? ZOOM_LEVELS[tab.zoom] + 44 : 28;
 }
 
 function rowId(pane: number, index: number): string {
@@ -273,11 +273,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
     >
       <span className="explorer-cell-name">
         <span
-          className={
-            entry.kind === "file" && !thumbnail
-              ? "explorer-art document"
-              : "explorer-art"
-          }
+          className="explorer-art"
           style={"width:" + size + "px;height:" + size + "px;"}
           aria-hidden="true"
         >

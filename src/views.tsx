@@ -1,4 +1,5 @@
 import { signal } from "ziran";
+import { filesystem } from "ziran/namespace/filesystem";
 import type { Element } from "ziran";
 import { Menu } from "ziran/mui/menu";
 import type { MenuItem } from "ziran/mui/menu";
@@ -12,6 +13,9 @@ import {
   closeTab,
   copySelection,
   currentTab,
+  editLocation,
+  editingLocation,
+  locationText,
   duplicateSelection,
   goBack,
   goForward,
@@ -51,6 +55,7 @@ import { DirectoryTree } from "./tree";
 import {
   activatePane,
   closePaneTab,
+  focusFiles,
   moveTabToOtherPane,
   newWindow,
   otherPane,
@@ -288,7 +293,7 @@ function goAction(id: string): void {
   } else if (id === "fileSystem") {
     navigateTracked("/");
   } else if (id === "location") {
-    openPrompt("location", currentTab().cwd);
+    editLocation();
   } else if (id === "search") {
     openPrompt("search", "");
   }
@@ -420,46 +425,123 @@ function toolIcon(id: string): number {
   return found === undefined ? 0 : found.id;
 }
 
+const homeIcon = toolIcon("home");
+const trashIcon = toolIcon("trash");
+
 export function ToolBar(): Element {
   const tab = currentTab();
-  const backIcon = toolIcon("backward");
-  const forwardIcon = toolIcon("forward");
-  const homeIcon = toolIcon("home");
   return (
-    <div className="explorer-toolbar">
+    <div className="explorer-toolbar" role="toolbar" aria-label="Navigation">
       <button
         className="explorer-tool"
         disabled={tab.back.length === 0}
         aria-label="Back"
+        title="Back (Alt+Left)"
         onClick={() => goBack()}
       >
-        <Icon id={() => backIcon} size={16} label={() => "Back"} />
+        ‹
       </button>
       <button
         className="explorer-tool"
         disabled={tab.forward.length === 0}
         aria-label="Forward"
+        title="Forward (Alt+Right)"
         onClick={() => goForward()}
       >
-        <Icon id={() => forwardIcon} size={16} label={() => "Forward"} />
+        ›
       </button>
-      <button className="explorer-tool" aria-label="Up" onClick={() => goUp()}>
-        Up
+      <button
+        className="explorer-tool up"
+        disabled={tab.cwd === "/"}
+        aria-label="Up"
+        title="Parent folder (Alt+Up)"
+        onClick={() => goUp()}
+      >
+        ↑
       </button>
-      <button className="explorer-tool" aria-label="Home" onClick={() => goHome()}>
-        <Icon id={() => homeIcon} size={16} label={() => "Home"} />
+      <button
+        className="explorer-tool home"
+        aria-label="Home"
+        title="Home (Alt+Home)"
+        onClick={() => goHome()}
+      >
+        <Icon id={() => homeIcon} size={24} label={() => "Home"} />
       </button>
-      <div className="explorer-location" when={pathbarVisible.value}>
+      <div
+        className="explorer-location"
+        when={pathbarVisible.value && !editingLocation.value}
+      >
         {crumbs(tab.cwd)}
       </div>
       <button
         className="explorer-location-flat"
-        when={!pathbarVisible.value}
-        onClick={() => openPrompt("location", tab.cwd)}
+        when={!pathbarVisible.value && !editingLocation.value}
+        title="Edit location (Ctrl+L)"
+        onClick={editLocation}
       >
-        {tab.cwd}
+        <span className="explorer-folder-small" aria-hidden="true" />
+        <span className="explorer-address-text">{tab.cwd}</span>
       </button>
-      <div className="explorer-grow" />
+      <input
+        id="explorer-address"
+        aria-label="Location"
+        className="explorer-address"
+        when={editingLocation.value}
+        value={locationText.value}
+        onInput={(text) => {
+          locationText.value = text;
+        }}
+        onBlur={() => {
+          editingLocation.value = false;
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" && event.key !== "Escape") {
+            return false;
+          }
+          if (event.key === "Enter" && locationText.value !== "") {
+            navigateTracked(locationText.value);
+          }
+          editingLocation.value = false;
+          focusFiles();
+          return true;
+        }}
+      />
+      <button
+        className="explorer-tool extra"
+        aria-label="Reload"
+        title="Reload (F5)"
+        onClick={() => reload()}
+      >
+        ↻
+      </button>
+      <button
+        className="explorer-tool search"
+        aria-label="Search"
+        title="Search (Ctrl+F)"
+        onClick={() => openPrompt("search", "")}
+      >
+        <span className="explorer-search-symbol">⌕</span>
+      </button>
+      <button
+        className={
+          tab.viewMode === "icons" ? "explorer-tool mode active" : "explorer-tool mode"
+        }
+        aria-label="Icons"
+        title="Icons (Ctrl+1)"
+        onClick={() => setViewMode("icons")}
+      >
+        ⊞
+      </button>
+      <button
+        className={
+          tab.viewMode === "list" ? "explorer-tool mode active" : "explorer-tool mode"
+        }
+        aria-label="Detailed list"
+        title="Detailed list (Ctrl+2)"
+        onClick={() => setViewMode("list")}
+      >
+        ☰
+      </button>
     </div>
   );
 }
@@ -543,6 +625,7 @@ export function TabStrip(props: { pane: number }): Element {
   return (
     <div
       className="explorer-tabstrip"
+      when={list.length > 1 || split.value}
       role="tablist"
       aria-label={"Pane " + (props.pane + 1) + " tabs"}
     >
@@ -571,9 +654,37 @@ const PLACES = [
   { name: "Videos", path: joinPath(homeDirectory, "Videos") }
 ];
 
+const availablePlaces = signal<boolean[]>([true]);
+let placesTime = -10000;
+
+function refreshPlaces(time: number): boolean {
+  if (time - placesTime < 5000) {
+    return false;
+  }
+  placesTime = time;
+  const next = [true];
+  let changed = false;
+  for (let i = 1; i < PLACES.length; i++) {
+    const result = filesystem({ action: "stat", path: PLACES[i].path });
+    const exists =
+      result.ok && result.entry !== undefined && result.entry.kind === "directory";
+    next.push(exists);
+    if (availablePlaces.value[i] !== exists) {
+      changed = true;
+    }
+  }
+  if (changed) {
+    availablePlaces.value = next;
+  }
+  return changed;
+}
+
 export function SideBar(): Element {
   const body: Element[] = [];
   for (let i = 0; i < PLACES.length; i++) {
+    if (!availablePlaces.value[i]) {
+      continue;
+    }
     const place = PLACES[i];
     body.push(
       <button
@@ -582,17 +693,23 @@ export function SideBar(): Element {
         }
         onClick={() => navigateTracked(place.path)}
       >
-        {place.name}
+        {i === 0 ? (
+          <Icon id={() => homeIcon} size={20} label={() => "Home"} />
+        ) : (
+          <span className="explorer-folder-small" aria-hidden="true" />
+        )}
+        <span>{place.name}</span>
       </button>
     );
   }
   body.push(
     <button
       className={isTrash() ? "explorer-place active" : "explorer-place"}
-      disabled={!hasTrash()}
+      when={hasTrash()}
       onClick={() => showTrash()}
     >
-      Trash
+      <Icon id={() => trashIcon} size={18} label={() => "Trash"} />
+      <span>Trash</span>
     </button>
   );
   const marks = bookmarks.value;
@@ -610,6 +727,7 @@ export function SideBar(): Element {
   return (
     <div
       id="explorer-sidebar"
+      onFrame={refreshPlaces}
       className={treeVisible.value ? "explorer-sidebar expanded" : "explorer-sidebar"}
       aria-label="Places and folders"
       when={sidebarVisible.value}
@@ -623,7 +741,8 @@ export function SideBar(): Element {
           treeVisible.value = !treeVisible.value;
         }}
       >
-        Folders {treeVisible.value ? "−" : "+"}
+        <span className="explorer-disclosure">{treeVisible.value ? "▾" : "▸"}</span>
+        <span>Folders</span>
       </button>
       <div when={treeVisible.value}>
         <DirectoryTree />
@@ -641,6 +760,9 @@ function Volumes(): Element {
   const items: Element[] = [];
   for (let i = 0; i < volumes.value.length; i++) {
     const volume = volumes.value[i];
+    if (volume.path === "/") {
+      continue;
+    }
     items.push(
       <button
         className="explorer-place"
@@ -655,10 +777,13 @@ function Volumes(): Element {
     <div
       className="explorer-volumes"
       onFrame={(time) => {
-        if (time - volumeTime < 5000 || !desktopCapabilities().volumes) {
+        if (time - volumeTime < 5000) {
           return false;
         }
         volumeTime = time;
+        if (!desktopCapabilities().volumes) {
+          return false;
+        }
         const result = desktopVolumes({ op: "volumes" });
         if (!result.ok) {
           volumeError.value = result.message;
@@ -677,9 +802,18 @@ function Volumes(): Element {
         return changed;
       }}
     >
-      <div className="explorer-place-header" when={items.length > 0}>
-        Devices
-      </div>
+      <div className="explorer-place-header">Devices</div>
+      <button
+        className={
+          currentTab().cwd === "/" && homeDirectory !== "/"
+            ? "explorer-place active"
+            : "explorer-place"
+        }
+        onClick={() => navigateTracked("/")}
+      >
+        <span className="explorer-drive" aria-hidden="true" />
+        <span>File System</span>
+      </button>
       {items}
       <p role="status" when={volumeError.value !== ""}>
         {volumeError.value}
