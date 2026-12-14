@@ -325,12 +325,16 @@ function EntryCell(props: { pane: number; index: number }): Element {
         >
           {image !== undefined && image.image !== undefined ? (
             <img src={image.image} width={size} height={size} />
+          ) : entry.kind === "dir" ? (
+            <span className="explorer-folder-glyph">
+              <span className="explorer-folder-tab" />
+              <span className="explorer-folder-front" />
+            </span>
           ) : (
-            <span
-              className={
-                entry.kind === "dir" ? "explorer-folder-glyph" : "explorer-file-glyph"
-              }
-            />
+            <span className="explorer-file-glyph">
+              <span className="explorer-file-line" />
+              <span className="explorer-file-line" />
+            </span>
           )}
         </span>
         <span className="explorer-name">
