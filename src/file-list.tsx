@@ -414,12 +414,14 @@ export function FileList(props: { pane: number }): Element {
           return true;
         }}
       >
-        <p className="explorer-empty" when={tab.entries.length === 0}>
-          {tab.directory !== undefined && tab.directory.loading
-            ? "Loading folder…"
-            : tab.searching
-              ? "No matching files"
-              : "No items"}
+        <p
+          className="explorer-empty"
+          when={
+            tab.entries.length === 0 &&
+            !(tab.directory !== undefined && tab.directory.loading)
+          }
+        >
+          {tab.searching ? "No matching files" : "No items"}
         </p>
         <VirtualList
           id={"explorer-list-" + pane}

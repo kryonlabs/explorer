@@ -168,7 +168,7 @@ export const tabs = signal<Tab[]>([makeTab(initialLocation())]);
 export const active = signal(0);
 export const clipboard = signal<Clipboard>({ mode: "", cwd: "", names: [] });
 export const dialog = signal<Dialog>(makeDialog(""));
-export const status = signal("Loading");
+export const status = signal("");
 export const error = signal("");
 export const sidebarVisible = signal(true);
 export const menubarVisible = signal(true);
@@ -492,6 +492,13 @@ export function selectionCount(selected: boolean[]): number {
 }
 
 function listingMessage(tab: Tab): string {
+  if (
+    tab.entries.length === 0 &&
+    tab.directory !== undefined &&
+    tab.directory.loading
+  ) {
+    return "";
+  }
   let scope = "";
   const search = tab.search;
   if (search !== undefined) {
@@ -505,8 +512,6 @@ function listingMessage(tab: Tab): string {
     }
   } else if (tab.directory !== undefined && tab.directory.error !== "") {
     scope = " · " + tab.directory.error;
-  } else if (tab.directory !== undefined && tab.directory.loading) {
-    scope = " · Loading…";
   } else if (tab.directory !== undefined && tab.directory.watchError !== "") {
     scope = " · Watch failed · " + tab.directory.watchError;
   }

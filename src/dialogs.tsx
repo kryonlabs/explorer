@@ -306,11 +306,9 @@ function ImagePreview(): Element {
             alt={imagePreview.value}
             style={previewFit.value ? "" : "width:" + previewScale.value + "%;"}
           />
-        ) : (
-          <p role="status">
-            {image === undefined || !image.ready ? "Loading preview…" : image.error}
-          </p>
-        )}
+        ) : image !== undefined && image.ready ? (
+          <p role="status">{image.error}</p>
+        ) : undefined}
       </DialogBody>
       <DialogActions>
         <button
