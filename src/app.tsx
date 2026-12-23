@@ -7,7 +7,6 @@ import "ziran/mui/controls.css";
 import "ziran/mui/selection.css";
 import "ziran/mui/surfaces.css";
 import "ziran/mui/navigation.css";
-import "ziran/mui/platform.css";
 import { systemTheme } from "ziran/mui/system";
 import { ContextMenuPanel, Dialogs } from "./dialogs";
 import { handleKey } from "./keys";
