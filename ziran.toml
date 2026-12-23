@@ -34,6 +34,7 @@ ui = true
 "ziran/host" = "../../ziran/modules/host"
 "ziran/i18n" = "../../ziran/modules/i18n"
 "ziran/icons" = "../../ziran/modules/icons"
+"ziran/javascript" = "../../ziran/modules/javascript"
 "ziran/json" = "../../ziran/modules/json"
 "ziran/math" = "../../ziran/modules/math"
 "ziran/mui" = "../../ziran/modules/mui"
