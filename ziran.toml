@@ -27,10 +27,12 @@ ui = true
 "ziran/websocket" = "9b17b6237e393ef12dd1b3c84b030b3ff00a07c5"
 
 [sources]
+"ziran/audio" = "../../ziran/modules/audio"
 "ziran/bytes" = "../../ziran/modules/bytes"
 "ziran/clipboard" = "../../ziran/modules/clipboard"
 "ziran/color" = "../../ziran/modules/color"
 "ziran/desktop" = "../../ziran/modules/desktop"
+"ziran/files" = "../../ziran/modules/files"
 "ziran/host" = "../../ziran/modules/host"
 "ziran/i18n" = "../../ziran/modules/i18n"
 "ziran/icons" = "../../ziran/modules/icons"
