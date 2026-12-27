@@ -13,11 +13,11 @@ checkout, restore the versions recorded in `ziran.lock` and check the
 installed interfaces before building.
 
 ```sh
-(cd ../kryon/explorer && ../../ziran/ziran install)
-PATH="$PWD/node_modules/.bin:$PATH" python3 tools/check-installed-types.py ../kryon/explorer/tsconfig.json
-./ziran check ../kryon/explorer/explorer.tsx
-./ziran build ../kryon/explorer/explorer.tsx --target zx -o ../kryon/explorer/build/explorer.zx
-ZX_NAMESPACE_ROOT="$HOME" ./ziran run ../kryon/explorer/build/explorer.zx -- --location /Downloads
+(cd ../../kryon/explorer && ../../ziran/ziran/ziran install)
+PATH="$PWD/node_modules/.bin:$PATH" python3 tools/check-installed-types.py ../../kryon/explorer/tsconfig.json
+./ziran check ../../kryon/explorer/explorer.tsx
+./ziran build ../../kryon/explorer/explorer.tsx --target zx -o ../../kryon/explorer/build/explorer.zx
+ZX_NAMESPACE_ROOT="$HOME" ./ziran run ../../kryon/explorer/build/explorer.zx -- --location /Downloads
 ```
 
 Pass a directory as an absolute path or with `--location`. Paths are relative
@@ -29,8 +29,8 @@ namespace starts at its root. File System always opens `/` within the namespace.
 Use the native app for independent windows.
 
 ```sh
-./ziran build ../kryon/explorer/explorer.tsx --target native -o ../kryon/explorer/build/explorer
-ZX_NAMESPACE_ROOT="$HOME" ../kryon/explorer/build/explorer
+./ziran build ../../kryon/explorer/explorer.tsx --target native -o ../../kryon/explorer/build/explorer
+ZX_NAMESPACE_ROOT="$HOME" ../../kryon/explorer/build/explorer
 ```
 
 With `ZX_NAMESPACE_ROOT=/` the Linux provider uses the user's desktop
@@ -43,7 +43,7 @@ root with the image as its provider profile. This selects the bindings
 from the app's locked packages.
 
 ```sh
-make runner-web RUNNER_PROFILE=../kryon/explorer/build/explorer.zx
+make runner-web RUNNER_PROFILE=../../kryon/explorer/build/explorer.zx
 ```
 
 Serve the runner files under `build/` and the unchanged `explorer.zx` at the
@@ -96,19 +96,19 @@ BSD 3-Clause. See [LICENSE](LICENSE).
 
 ## Install Explorer and Terminal on Linux
 
-Keep both repositories under `Projects/kryon`. From `Projects/ziran`, run
+Keep both repositories under `Projects/kryon`. From `Projects/ziran/ziran`, run
 
 ```sh
 set -e
 for name in explorer terminal; do
-    app=../kryon/$name
-    (cd "$app" && ../../ziran/ziran install)
+    app=../../kryon/$name
+    (cd "$app" && ../../ziran/ziran/ziran install)
     mkdir -p "$app/build"
     ./ziran build "$app/$name.tsx" --target zx -o "$app/build/$name.zx"
     ./ziran build "$app/build/$name.zx" --target native \
         --sdk-from "$app/$name.tsx" -o "$app/build/$name"
 done
-../kryon/explorer/install-desktop
+../../kryon/explorer/install-desktop
 ```
 
 The installer updates the `explorer` and `terminal` commands in `~/.local/bin`
