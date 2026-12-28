@@ -1,0 +1,132 @@
+// Exercise the actual listbox and cell handlers with a scrolled virtual list.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const ts = require("../../../ziran/ziran/node_modules/typescript");
+const signal = (value) => ({ value });
+const tabs = signal([]);
+const currentTab = () => tabs.value[0];
+const area = { x: 100, y: 100, width: 360, height: 300 };
+let drags = 0;
+const host = {
+  signal,
+  tabs,
+  active: signal(0),
+  activePane: signal(0),
+  currentTab,
+  paneTab: currentTab,
+  activatePane() {},
+  selectTab() {},
+  clearSelection() {
+    tabs.value = [
+      { ...currentTab(), selected: currentTab().selected.map(() => false) }
+    ];
+  },
+  bounds(id) {
+    if (id === "explorer-list-0") return { ...area, y: 72 };
+    if (id.startsWith("explorer-entry-")) return { ...area, height: 28 };
+    return area;
+  },
+  visibleColumns: () => [],
+  ZOOM_LEVELS: [52],
+  VirtualList: "virtual",
+  requestArtwork() {},
+  entryPath: (_, entry) => entry.name,
+  entryType: () => "File",
+  fileMark: () => ({}),
+  emblemText: () => "",
+  artwork() {},
+  beginDrag() {},
+  moveDrag() {
+    drags++;
+  },
+  endDrag: () => false
+};
+function load(name) {
+  const source = fs.readFileSync(`${__dirname}/../src/${name}`, "utf8");
+  const code = ts.transpileModule(source, {
+    fileName: name,
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.CommonJS,
+      jsx: ts.JsxEmit.React,
+      jsxFactory: "element"
+    }
+  }).outputText;
+  const exports = {};
+  const element = (type, props, ...children) => ({ type, ...props, children });
+  new Function("require", "exports", "element", code)(
+    (id) => (id === "./rubber-band" ? geometry : host),
+    exports,
+    element
+  );
+  return exports;
+}
+const geometry = load("rubber-band.ts");
+const view = load("file-list.tsx");
+const rows = () => view.FileList({ pane: 0 }).children[2];
+const event = (clientX, clientY, ctrlKey = false, shiftKey = false) => ({
+  button: 0,
+  clientX,
+  clientY,
+  ctrlKey,
+  shiftKey,
+  pointerType: "mouse"
+});
+function reset(viewMode) {
+  tabs.value = [
+    {
+      id: "one",
+      cwd: "/",
+      viewMode,
+      zoom: 0,
+      focus: 1,
+      anchor: 1,
+      entries: Array.from("abcde", (name) => ({ name })),
+      selected: [true, true, false, false, false]
+    }
+  ];
+  view.tickFileList(0);
+  return rows();
+}
+const check = (indices) =>
+  assert.deepEqual(
+    currentTab().selected,
+    Array.from("abcde", (_, i) => indices.includes(i))
+  );
+let box = reset("list");
+box.onPointerDown(event(250, 260));
+box.onPointerMove(event(250, 110));
+check([1, 2, 3, 4]);
+assert.equal(rows().children[2].when, true);
+box.onPointerUp(event(250, 140));
+check([2, 3, 4]);
+assert.equal(currentTab().focus, 2);
+assert.equal(rows().children[2].when, false);
+box = reset("compact");
+box.onPointerDown(event(130, 220, true));
+box.onPointerMove(event(450, 110, true));
+check([0, 1, 2, 3, 4]);
+box.onPointerMove(event(130, 110, true));
+check([0, 1, 2, 4]);
+box.onPointerCancel();
+check([0, 1]);
+box = reset("icons");
+box.onPointerDown(event(420, 300, false, true));
+box.onPointerMove(event(420, 120, false, true));
+check([0, 1, 2]);
+box.onPointerMove(event(240, 120, true));
+check([0, 2, 4]);
+box.onKeyDown({ key: "Escape" });
+check([0, 1]);
+box = reset("list");
+const cell = box.children[1].render(1).children[0][0];
+const row = cell.type(cell);
+row.onPointerDown(event(101, 115, true));
+row.onPointerMove(event(200, 140, true));
+row.onPointerUp(event(200, 140, true));
+check([0, 2]);
+assert.equal(drags, 0);
+row.onPointerDown(event(140, 115));
+row.onPointerMove(event(240, 140));
+assert.equal(drags, 1);
+console.log("Rubber-band selection passed");

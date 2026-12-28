@@ -12,6 +12,9 @@ import {
 import type { SortMode } from "./model";
 import {
   activate,
+  active,
+  tabs,
+  selectTab,
   clearSelection,
   clickRow,
   newTab,
@@ -29,6 +32,10 @@ import { singleClick } from "./preferences";
 import { artwork, requestArtwork } from "./artwork";
 import { beginDrag, endDrag, moveDrag } from "./drag";
 
+import { bandSelection, inCell } from "./rubber-band";
+import type { Point } from "./rubber-band";
+import type { Tab } from "./store";
+import "./rubber-band.css";
 import { ColumnEditor, columnLabel, configureColumns, visibleColumns } from "./columns";
 
 const paneWidths = signal<number[]>([0, 0]);
@@ -59,6 +66,131 @@ export function revealFocus(): void {
 
 let typing = { tab: "", folder: "", search: "", prefix: "", at: 0 };
 let lastClick = { tab: "", path: "", pane: -1, at: -1000 };
+
+type Band = {
+  pane: number;
+  tab: Tab;
+  start: Point;
+  dragging: boolean;
+};
+let band: Band | undefined;
+const outline = signal({ pane: -1, style: "" });
+
+function startBand(pane: number, index: number, event: PointerEvent): boolean {
+  if (event.button !== 0 || event.pointerType === "touch") return false;
+  const list = bounds("explorer-list-" + pane);
+  const tab = currentTab();
+  if (list === undefined || !tab.entries.length) return false;
+  if (index >= 0) {
+    const cell = bounds(rowId(pane, index));
+    if (
+      cell === undefined ||
+      inCell(
+        {
+          width: cell.width,
+          height: cell.height,
+          columns: fileColumns(pane),
+          icons: tab.viewMode === "icons"
+        },
+        event.clientX - cell.x,
+        event.clientY - cell.y
+      )
+    )
+      return false;
+  }
+  if (index < 0) lastClick.at = -1000;
+  band = {
+    pane,
+    tab,
+    dragging: false,
+    start: { x: event.clientX - list.x, y: event.clientY - list.y }
+  };
+  return true;
+}
+
+function applyBand(selected: boolean[], focus: number, anchor: number): void {
+  const list = tabs.value.map((tab) => tab);
+  list[active.value] = { ...currentTab(), selected, focus, anchor };
+  tabs.value = list;
+  selectTab(active.value);
+}
+
+function validBand(b: Band): boolean {
+  const tab = currentTab();
+  return (
+    activePane.value === b.pane &&
+    tab.id === b.tab.id &&
+    tab.cwd === b.tab.cwd &&
+    tab.entries === b.tab.entries &&
+    tab.viewMode === b.tab.viewMode &&
+    tab.zoom === b.tab.zoom
+  );
+}
+
+function finishBand(cancel: boolean): boolean {
+  const b = band;
+  if (b === undefined) return false;
+  band = undefined;
+  outline.value = { pane: -1, style: "" };
+  if (cancel && validBand(b)) applyBand(b.tab.selected, b.tab.focus, b.tab.anchor);
+  return b.dragging;
+}
+
+function moveBand(event: PointerEvent): boolean {
+  const b = band;
+  if (b === undefined) return false;
+  const area = bounds("explorer-files-" + b.pane);
+  const list = bounds("explorer-list-" + b.pane);
+  if (!validBand(b) || area === undefined || list === undefined) {
+    finishBand(false);
+    endDrag();
+    return true;
+  }
+  const end = {
+    x: Math.max(area.x, Math.min(event.clientX, area.x + area.width - 1)) - list.x,
+    y: Math.max(area.y, Math.min(event.clientY, area.y + area.height - 1)) - list.y
+  };
+  if (!b.dragging && Math.abs(end.x - b.start.x) + Math.abs(end.y - b.start.y) < 5)
+    return false;
+  lastClick.at = -1000;
+  b.dragging = true;
+  endDrag();
+  const columns = fileColumns(b.pane);
+  const result = bandSelection(
+    {
+      width: list.width / columns,
+      height: rowHeight(b.pane),
+      columns,
+      icons: b.tab.viewMode === "icons"
+    },
+    b.start,
+    end,
+    b.tab.selected,
+    event.ctrlKey,
+    event.shiftKey
+  );
+  const focus = result.focus < 0 ? b.tab.focus : result.focus;
+  applyBand(result.selected, focus, event.shiftKey ? b.tab.anchor : result.focus);
+  outline.value = {
+    pane: b.pane,
+    style:
+      "left:" +
+      result.left +
+      "px;top:" +
+      result.top +
+      "px;width:" +
+      result.width +
+      "px;height:" +
+      result.height +
+      "px;"
+  };
+  return true;
+}
+
+function cancelPointer(): void {
+  endDrag();
+  finishBand(true);
+}
 
 function selectByPrefix(key: string): void {
   const tab = currentTab();
@@ -98,6 +230,10 @@ function openEntry(index: number): void {
 }
 
 function listKey(pane: number, event: KeyEvent): boolean {
+  if (event.key === "Escape" && band !== undefined) {
+    cancelPointer();
+    return true;
+  }
   activatePane(pane);
   if (!event.altKey && !event.ctrlKey && event.key.length === 1 && event.key !== " ") {
     selectByPrefix(event.key);
@@ -210,6 +346,10 @@ function selectEntry(pane: number, index: number, event: ClickEvent): boolean {
 }
 
 function releaseEntry(pane: number, index: number, event: PointerEvent): void {
+  if (band !== undefined) {
+    moveBand(event);
+    if (finishBand(false)) return;
+  }
   const clicked = endDrag();
   if (event.button !== 1 && (!clicked || event.button !== 0)) {
     return;
@@ -399,12 +539,15 @@ function EntryCell(props: { pane: number; index: number }): Element {
       onPointerDown={(event) => {
         typing.prefix = "";
         activatePane(props.pane);
+        startBand(props.pane, props.index, event);
         beginDrag(props.pane, props.index, event);
         return true;
       }}
-      onPointerMove={moveDrag}
+      onPointerMove={(event) =>
+        band === undefined ? moveDrag(event) : moveBand(event)
+      }
       onPointerUp={(event) => releaseEntry(props.pane, props.index, event)}
-      onPointerCancel={endDrag}
+      onPointerCancel={cancelPointer}
       onContextMenu={(event) => {
         activatePane(props.pane);
         if (!currentTab().selected[props.index]) {
@@ -479,14 +622,18 @@ export function FileList(props: { pane: number }): Element {
         aria-busy={tab.directory !== undefined && tab.directory.loading}
         tabIndex={0}
         onPointerDown={(event) => {
-          if (event.button === 0 && !event.ctrlKey && !event.shiftKey) {
-            activatePane(pane);
-            clearSelection();
-          }
           typing.prefix = "";
           activatePane(pane);
-          return false;
+          const capture = startBand(pane, -1, event);
+          if (event.button === 0 && !event.ctrlKey && !event.shiftKey) clearSelection();
+          return capture;
         }}
+        onPointerMove={moveBand}
+        onPointerUp={(event) => {
+          moveBand(event);
+          finishBand(false);
+        }}
+        onPointerCancel={cancelPointer}
         onKeyDown={(event) => listKey(pane, event)}
         onContextMenu={(event) => {
           activatePane(pane);
@@ -527,6 +674,12 @@ export function FileList(props: { pane: number }): Element {
             }
             return <div className="explorer-grid-row">{cells}</div>;
           }}
+        />
+        <div
+          className="explorer-rubber-band"
+          aria-hidden="true"
+          when={outline.value.pane === pane}
+          style={outline.value.style}
         />
       </div>
     </div>

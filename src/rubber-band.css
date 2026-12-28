@@ -1,0 +1,10 @@
+.explorer-rows {
+  position: relative;
+}
+.explorer-rubber-band {
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 1px solid var(--mui-primary);
+  background: rgba(64, 128, 224, 0.18);
+}
