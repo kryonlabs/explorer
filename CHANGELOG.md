@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show creation dates where available, and show MIME type and default application in Properties.
 - Follow the active folder in the sidebar tree, watch expanded branches and drop files onto them.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.

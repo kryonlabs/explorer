@@ -6,7 +6,8 @@ work=$(mktemp -d)
 trap 'python3 -c "import shutil,sys; shutil.rmtree(sys.argv[1])" "$work"' EXIT
 export HOME="$work" XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_STATE_HOME="$work/state" ZX_NAMESPACE_ROOT=/ LC_ALL=C
 mkdir -p "$HOME/source" "$HOME/target"
-touch "$HOME/source/a.txt" "$HOME/source/z file.txt"
+echo text > "$HOME/source/a.txt"
+touch "$HOME/source/z file.txt"
 ../../ziran/ziran/tools/private-display dbus-run-session -- timeout 24 sh -ec '
   build/explorer "$HOME" & pid=$!
   sleep 1
@@ -30,7 +31,11 @@ touch "$HOME/source/a.txt" "$HOME/source/z file.txt"
   xdotool key Return sleep 1
   test -f "$HOME/source/confirmed.txt"
   test -f "$HOME/source/a.txt"
-  import -window "$win" png:- | convert - -resize 180% png:- | tesseract stdin stdout --psm 6 | grep -iq "Permissions"
+  info=$(import -window "$win" png:- | convert - -resize 180% png:- | tesseract stdin stdout --psm 6)
+  echo "$info"
+  echo "$info" | grep -iq Permissions
+  echo "$info" | grep -iq Created
+  echo "$info" | grep -iq text/plain
   xdotool key Escape ctrl+q
   wait "$pid"
 '

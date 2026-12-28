@@ -22,6 +22,7 @@ import {
   FileTask
 } from "ziran/namespace/operations";
 import {
+  desktopHandlers,
   desktopRequest,
   desktopCapabilities,
   recentFiles,
@@ -1460,6 +1461,19 @@ export function showProperties(explicit?: Entry[]): void {
       if (entry.uid !== undefined && entry.gid !== undefined)
         lines.push("Owner ID: " + entry.uid + " · Group ID: " + entry.gid);
       if (entry.links !== undefined) lines.push("Hard links: " + entry.links);
+      if (entry.kind === "file" && !entry.link && desktopCapabilities().handlers) {
+        const apps = desktopHandlers({ op: "handlers", path: entryPath(tab, entry) });
+        if (apps.ok) {
+          lines.push("MIME type: " + apps.mime);
+          for (let i = 0; i < apps.handlers.length; i++) {
+            if (apps.handlers[i].id === apps.defaultHandler) {
+              lines.push("Opens with: " + apps.handlers[i].name);
+              break;
+            }
+          }
+        }
+      }
+      if (entry.created) lines.push("Created: " + modifiedLabel(entry.created));
       if (entry.modified) lines.push("Modified: " + modifiedLabel(entry.modified));
       if (entry.accessed) lines.push("Accessed: " + modifiedLabel(entry.accessed));
       if (entry.changed) lines.push("Changed: " + modifiedLabel(entry.changed));

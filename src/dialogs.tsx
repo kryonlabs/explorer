@@ -553,6 +553,7 @@ function OtherDialogs(): Element {
       "size",
       "type",
       "modified",
+      "created",
       "accessed",
       "changed"
     ];
@@ -562,6 +563,7 @@ function OtherDialogs(): Element {
       "Size",
       "Type",
       "Modified",
+      "Created",
       "Accessed",
       "Changed",
       "Deleted"

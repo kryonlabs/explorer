@@ -14,6 +14,7 @@ export type SortMode =
   | "type"
   | "modified"
   | "deleted"
+  | "created"
   | "accessed"
   | "changed"
   | "extension"
@@ -38,6 +39,7 @@ export type Entry = {
   modified?: number;
   uid?: number;
   gid?: number;
+  created?: number;
   accessed?: number;
   changed?: number;
   links?: number;
@@ -107,6 +109,7 @@ export function fileEntry(item: FileEntry): Entry {
     mode: item.mode,
     uid: item.uid,
     gid: item.gid,
+    created: item.created,
     accessed: item.accessed,
     changed: item.changed,
     links: item.links,
@@ -393,6 +396,7 @@ function sortNumber(entry: Entry, mode: SortMode): number {
   if (mode === "group") return entry.gid || 0;
   if (mode === "links") return entry.links || 0;
   if (mode === "deleted") return entry.deleted || 0;
+  if (mode === "created") return entry.created || 0;
   if (mode === "accessed") return entry.accessed || 0;
   if (mode === "changed") return entry.changed || 0;
   if (mode === "modified") return entry.modified || 0;

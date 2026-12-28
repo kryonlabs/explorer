@@ -18,9 +18,10 @@ const labels = [
   "Accessed",
   "Changed",
   "Links",
-  "Deleted"
+  "Deleted",
+  "Created"
 ];
-const widths = [42, 16, 18, 24, 15, 20, 18, 32, 32, 14, 14, 24, 24, 10, 24];
+const widths = [42, 16, 18, 24, 15, 20, 18, 32, 32, 14, 14, 24, 24, 10, 24, 24];
 type Column = { id: number; visible: boolean; width: number };
 function defaults(): Column[] {
   const rows: Column[] = [];
@@ -36,6 +37,7 @@ function loadColumns(): Column[] {
     !Array.isArray(parsed.value) ||
     (parsed.value.length !== 9 &&
       parsed.value.length !== 14 &&
+      parsed.value.length !== 15 &&
       parsed.value.length !== labels.length)
   )
     return defaults();
