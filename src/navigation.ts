@@ -1,6 +1,6 @@
-import { transferRemote } from "./network";
+import { remoteCommand, transferRemote } from "./network";
 import { focus, signal } from "ziran";
-import { desktopCapabilities, desktopRequest } from "ziran/desktop/desktop";
+
 import {
   active,
   sidebarVisible,
@@ -11,7 +11,8 @@ import {
   rememberClosed,
   transferSelection,
   busy,
-  isTrash,
+  canOpenWindow,
+  launchFolderWindow,
   error,
   status,
   disposeTab,
@@ -172,16 +173,17 @@ export function tickPanes(time: number): boolean {
 }
 
 export function newWindow(fromSelection: boolean): void {
-  if (fromSelection) openSelectedFolders(true);
-  else openFolderWindow(currentTab().cwd);
+  if (fromSelection) {
+    if (!remoteCommand(activePane.value, "openWindow")) openSelectedFolders(true);
+  } else openFolderWindow(currentTab().cwd);
 }
 
 export function openFolderWindow(path: string): boolean {
-  if (!desktopCapabilities().newWindow || path.charAt(0) !== "/") {
+  if (!canOpenWindow(path)) {
     error.value = "This location cannot be opened in an independent window";
     return false;
   }
-  const result = desktopRequest({ op: "newWindow", path });
+  const result = launchFolderWindow(path);
   if (!result.ok) error.value = result.message;
   return result.ok;
 }
@@ -191,9 +193,7 @@ export function canDetach(): boolean {
     !busy.value &&
     (tabs.value.length > 1 || split.value) &&
     !currentTab().searching &&
-    !isTrash() &&
-    currentTab().cwd.charAt(0) === "/" &&
-    desktopCapabilities().newWindow
+    canOpenWindow(currentTab().cwd)
   );
 }
 

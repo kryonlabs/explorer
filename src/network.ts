@@ -329,7 +329,12 @@ export function remoteCommand(pane: number, command: string): boolean {
     markLocations(rows, command === "selectAll" ? "all" : command);
     return true;
   }
-  if (command === "bookmark" || command === "open" || command === "openTab") {
+  if (
+    command === "bookmark" ||
+    command === "open" ||
+    command === "openTab" ||
+    command === "openWindow"
+  ) {
     const items = selectedLocations(tab, rows);
     const folders = items.filter((item) => item.browse && !item.file);
     if (command === "bookmark") {
@@ -338,12 +343,21 @@ export function remoteCommand(pane: number, command: string): boolean {
         addFolderBookmarks(items.length ? folders.map((item) => item.uri) : [tab.cwd]);
     } else if (command === "open" && items.length === 1) openLocation(items[0]);
     else if (folders.length && folders.length === items.length) {
-      openRemoteTabs(folders, tab.cwd);
+      if (command === "openWindow")
+        openFolderBatch(
+          folders.map((item) => item.uri),
+          true
+        );
+      else openRemoteTabs(folders, tab.cwd);
     } else if (command === "open" && items.length && !folders.length) {
       const destination = userFolder("DOWNLOAD", "Downloads");
       if (destination) downloadFiles(items, destination);
       else error.value = "Enable the Downloads folder in desktop settings";
-    } else error.value = "Select folders to open in tabs";
+    } else
+      error.value =
+        command === "openWindow"
+          ? "Select folders to open in windows"
+          : "Select folders to open in tabs";
     return true;
   }
   if (command === "rename") {

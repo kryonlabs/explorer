@@ -47,6 +47,7 @@ import {
   bookmarkLabel,
   canReopen,
   chooseTemplate,
+  canOpenWindow,
   reopenTab,
   closeOtherTabs,
   copySelection,
@@ -171,7 +172,7 @@ function fileItems(): MenuItem[] {
     {
       id: "newWindow",
       label: shortcutLabel("New window", "Ctrl+N"),
-      disabled: !desktopCapabilities().newWindow
+      disabled: !canOpenWindow(currentTab().cwd)
     },
     {
       id: "reopen",

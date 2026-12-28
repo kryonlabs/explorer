@@ -802,4 +802,24 @@ assert.deepEqual(changes.at(-1), {
   directory: "/sub"
 });
 network.stopDiscovery();
+host.desktopCapabilities = () => ({
+  newWindow: true,
+  network: true,
+  recent: true,
+  devices: true
+});
+const openedLocations = [];
+host.desktopRequest = (r) => {
+  openedLocations.push(r);
+  return { ok: true };
+};
+navWindow.newWindow(false);
+assert.deepEqual(openedLocations.pop(), { op: "newWindow", uri: childFolder.uri });
+s.openFolderBatch([remote, s.NETWORK, s.RECENT, s.COMPUTER], true);
+assert.deepEqual(
+  openedLocations.map((r) => r.uri),
+  [remote, s.NETWORK, s.RECENT, s.COMPUTER]
+);
+s.openFolderBatch([remote, "dav://user:secret@test/"], true);
+assert.equal(openedLocations.length, 4);
 console.log("Explorer workflow checks passed");

@@ -109,6 +109,7 @@ import {
   jumpHistory,
   moveTab,
   closeOtherTabs,
+  canOpenWindow,
   reopenTab,
   canReopen
 } from "./store";
@@ -904,6 +905,11 @@ function remoteItems(): MenuEntry[] {
         id: "openTab",
         label: items.length === 1 ? "Open in new tab" : "Open in new tabs"
       });
+      menu.push({
+        id: "openWindow",
+        label: items.length === 1 ? "Open in new window" : "Open in new windows",
+        disabled: items.some((item) => !canOpenWindow(item.uri))
+      });
       menu.push({ id: "bookmark", label: "Add bookmark" });
     }
     menu.push({ id: "cut", label: "Cut", disabled: !canCopyFiles() });
@@ -1102,7 +1108,7 @@ function navigationItems(scope: string, index: number): MenuEntry[] {
       {
         id: "window",
         label: "Open in new window",
-        disabled: !desktopCapabilities().newWindow || currentTab().cwd.charAt(0) !== "/"
+        disabled: !canOpenWindow(currentTab().cwd)
       },
       { id: "detach", label: "Detach tab", disabled: !canDetach() },
       { id: "left", label: "Move tab left", disabled: active.value === 0 },
@@ -1123,8 +1129,7 @@ function navigationItems(scope: string, index: number): MenuEntry[] {
       {
         id: "window",
         label: "Open in new window",
-        disabled:
-          !desktopCapabilities().newWindow || bookmarks.value[index].charAt(0) !== "/"
+        disabled: !canOpenWindow(bookmarks.value[index])
       },
       { id: "rename", label: "Rename bookmark…" },
       { id: "up", label: "Move up", disabled: index === 0 },

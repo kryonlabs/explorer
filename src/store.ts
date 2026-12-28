@@ -1,6 +1,6 @@
 import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./expanded";
 import type { Branch } from "./expanded";
-import { gtkBookmarks, bookmarkAddress, userFolders } from "./locations";
+import { gtkBookmarks, serverAddress, bookmarkAddress, userFolders } from "./locations";
 import { toLower } from "./model";
 import { expandedName } from "./rename";
 import { close, focus, parseJson, readData, signal, writeData } from "ziran";
@@ -1124,15 +1124,27 @@ export function openSelectedFolders(windows: boolean): void {
   openFolderBatch(paths, windows);
 }
 
+export function canOpenWindow(path: string): boolean {
+  const caps = desktopCapabilities();
+  if (!caps.newWindow || !path) return false;
+  if (path.charAt(0) === "/") return true;
+  if (path === RECENT) return caps.recent;
+  if (path === COMPUTER) return caps.devices;
+  return caps.network && (path === NETWORK || serverAddress(path));
+}
+export function launchFolderWindow(path: string) {
+  if (isTrashPath(path)) return desktopRequest({ op: "newWindow", uri: "trash:///" });
+  return path.charAt(0) === "/"
+    ? desktopRequest({ op: "newWindow", path })
+    : desktopRequest({ op: "newWindow", uri: path });
+}
+
 export function openFolderBatch(paths: string[], windows: boolean): void {
   if (!paths.length) {
     error.value = "Select folders to open";
     return;
   }
-  if (
-    windows &&
-    (!desktopCapabilities().newWindow || paths.some((path) => path.charAt(0) !== "/"))
-  ) {
+  if (windows && paths.some((path) => !canOpenWindow(path))) {
     error.value = "These folders cannot be opened in independent windows";
     return;
   }
@@ -1290,7 +1302,7 @@ function launchItems(request: Dialog): void {
         : desktopRequest({ op: "open", path });
       if (!result.ok && !failure) failure = path + ": " + result.message;
     } else if (request.folderTarget === "window") {
-      const result = desktopRequest({ op: "newWindow", path });
+      const result = launchFolderWindow(path);
       if (!result.ok && !failure) failure = path + ": " + result.message;
     } else {
       if (!request.folderTarget && request.names.length === 1) navigateTracked(path);

@@ -157,7 +157,7 @@ Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Pla
 Edit → Preferences controls saved folder views. Explorer keeps up to 128 folder settings and the last 20 closed tabs for reopening during this session.
 Enable Reopen folder tabs and split panes to restore local folders in the same namespace on startup. Explicit launch paths take precedence. The session omits selections, search terms, Trash and virtual locations. Disabling this setting clears the saved session.
 Preferences also lets you change the date order, switch between decimal and binary sizes, sort names by case and hide thumbnails, emblems or highlighting without deleting file marks.
-Right-click a folder tab and choose Detach tab to move its folder into a new window. The original tab closes only after the desktop accepts the launch. Open in new window keeps both tabs.
+Right-click a folder tab and choose Detach tab to move its folder into a new window. The original tab closes only after the desktop accepts the launch. Open in new window keeps both tabs. You can also open mounted server folders and the Computer, Network, Recent and Trash views in separate windows.
 
 ## Local checks
 
