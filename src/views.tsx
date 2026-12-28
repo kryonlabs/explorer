@@ -1,7 +1,10 @@
+import { Network } from "./network-view";
 import { openMarks } from "./marks";
 import { Computer } from "./computer";
 import {
   COMPUTER,
+  NETWORK,
+  isNetwork,
   virtualName,
   RECENT,
   isRecent,
@@ -267,6 +270,11 @@ function goItems(): MenuItem[] {
     { id: "parent", label: "Parent  Alt+Up" },
     { id: "home", label: "Home  Alt+Home" },
     { id: "recent", label: "Recent", disabled: !desktopCapabilities().recent },
+    {
+      id: "network",
+      label: "Browse Network",
+      disabled: !desktopCapabilities().network
+    },
     { id: "computer", label: "Computer" },
     { id: "fileSystem", label: "File System" },
     sep(),
@@ -436,6 +444,8 @@ function goAction(id: string): void {
     goHome();
   } else if (id === "recent") {
     navigateTracked(RECENT);
+  } else if (id === "network") {
+    navigateTracked(NETWORK);
   } else if (id === "computer") {
     navigateTracked(COMPUTER);
   } else if (id === "fileSystem") {
@@ -1226,6 +1236,15 @@ function Volumes(): Element {
       </button>
       {items}
       <button
+        when={desktopCapabilities().network}
+        className={
+          isNetwork(currentTab().cwd) ? "explorer-place active" : "explorer-place"
+        }
+        onClick={() => navigateTracked(NETWORK)}
+      >
+        Browse Network
+      </button>
+      <button
         className="explorer-place"
         when={desktopCapabilities().devices}
         disabled={deviceBusy.value}
@@ -1272,6 +1291,7 @@ export function StatusBar(): Element {
 }
 
 export function FileView(props: { pane: number }): Element {
+  if (isNetwork(paneTab(props.pane).cwd)) return <Network pane={props.pane} />;
   if (paneTab(props.pane).cwd === COMPUTER) return <Computer pane={props.pane} />;
   return <FileList pane={props.pane} />;
 }

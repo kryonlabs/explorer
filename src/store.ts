@@ -404,8 +404,18 @@ function applyDirectory(tab: Tab, directory: Directory): Tab {
 
 const fileSupport = filesystem({ action: "capabilities" });
 
+export const NETWORK = "network:///";
+export const networkNames: Record<string, string> = {};
+export const networkRevision = signal(0);
+export function isNetwork(path: string): boolean {
+  return (
+    path === NETWORK ||
+    (path.indexOf("://") > 0 && typeof networkNames[path] === "string")
+  );
+}
 export const COMPUTER = "computer:///";
 export function virtualName(path: string): string {
+  if (isNetwork(path)) return path === NETWORK ? "Network" : networkNames[path];
   if (path === COMPUTER) return "Computer";
   if (path === RECENT) return "Recent";
   return "";
@@ -421,7 +431,7 @@ export function isRecent(): boolean {
 }
 
 export function refreshTab(tab: Tab): Tab {
-  if (tab.cwd === COMPUTER) {
+  if (tab.cwd === COMPUTER || isNetwork(tab.cwd)) {
     disposeTab(tab);
     refreshFailure = "";
     return {
@@ -533,7 +543,7 @@ export function selectionCount(selected: boolean[]): number {
 }
 
 function listingMessage(tab: Tab): string {
-  if (tab.cwd === COMPUTER) return "Computer";
+  if (tab.cwd === COMPUTER || isNetwork(tab.cwd)) return virtualName(tab.cwd);
   if (
     tab.entries.length === 0 &&
     tab.directory !== undefined &&
@@ -568,6 +578,7 @@ function listingMessage(tab: Tab): string {
 }
 
 export function reload(): void {
+  if (isNetwork(currentTab().cwd)) networkRevision.value++;
   const next = refreshTab(currentTab());
   commit(next, listingMessage(next), "");
 }
@@ -692,6 +703,10 @@ export function goForward(): void {
 }
 
 export function goUp(): void {
+  if (isNetwork(currentTab().cwd) && currentTab().cwd !== NETWORK) {
+    navigateTracked(NETWORK);
+    return;
+  }
   navigateTracked(
     virtualName(currentTab().cwd) ? homeDirectory : parentPath(currentTab().cwd)
   );

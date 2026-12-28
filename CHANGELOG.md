@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Discover network servers and shares in Browse Network, refresh or stop discovery.
 - Browse Computer for file systems, free space and removable devices.
 - Right-click Back or Forward to jump through history, or right-click tabs and bookmarks for actions.
 - Drag across empty space to select items, use Ctrl to toggle or Shift to add, and Escape to cancel.

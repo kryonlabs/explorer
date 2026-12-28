@@ -1,3 +1,4 @@
+import { tickNetwork } from "./network";
 import { startExplorer, tickStartup } from "./startup";
 import { MarksDialog } from "./marks";
 import { loadPreview, PreviewPane } from "./preview-pane";
@@ -53,6 +54,7 @@ function frame(time: number): boolean {
   const filesystemChanged = tickFilesystem(time);
   const selected = tickStartup();
   tickExtensions(time);
+  const networkChanged = tickNetwork();
   const devicesChanged = tickDevices(time);
   const panesChanged = tickPanes(time);
   const resized = tickFileList(0);
@@ -65,6 +67,7 @@ function frame(time: number): boolean {
     preferencesChanged ||
     selected ||
     filesystemChanged ||
+    networkChanged ||
     devicesChanged ||
     panesChanged ||
     resized ||
