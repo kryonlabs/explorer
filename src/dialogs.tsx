@@ -4,6 +4,7 @@ import { shortcutLabel } from "./shortcuts";
 import { enterLocation } from "./devices";
 import {
   remoteCommand,
+  deleteRemoteItems,
   networkRows,
   networkListing,
   selectedLocations,
@@ -461,7 +462,8 @@ function DeleteDialog(): Element {
           className="mui-filled mui-error"
           onClick={() => {
             dismissDialog();
-            confirmDelete(names);
+            if (current.remoteItems) deleteRemoteItems(current.remoteItems);
+            else confirmDelete(names);
           }}
         >
           Delete permanently
@@ -906,6 +908,7 @@ function remoteItems(): MenuEntry[] {
       menu.push({ id: "bookmark", label: "Add bookmark" });
     }
     menu.push({ id: "download", label: "Download" });
+    menu.push({ id: "delete", label: "Delete permanently…" });
     if (items.length === 1) {
       if (tab.search?.remote) menu.push({ id: "parent", label: "Open Item Location" });
       menu.push({ id: "rename", label: "Rename…" });

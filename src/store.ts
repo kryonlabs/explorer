@@ -120,6 +120,7 @@ export type Dialog = {
   replacement?: string;
   merge?: string;
   propertyItems?: Entry[];
+  remoteItems?: NetworkLocation[];
   folderTarget?: "tab" | "window";
   foldersOnly?: boolean;
   filesOnly?: boolean;

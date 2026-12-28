@@ -736,4 +736,37 @@ assert.deepEqual(network.selectedLocations(s.currentTab(), siblings), [
   textAt(childFolder.uri)
 ]);
 assert.equal(revealed, "network-item-0-" + siblings.findIndex((item) => item.file));
+const changes = [];
+host.desktopNetwork = (r) => {
+  changes.push(r);
+  return { ok: true, pending: r.op !== "pollNetwork", locations: [] };
+};
+network.remoteCommand(0, "delete");
+assert.equal(s.dialog.value.kind, "delete");
+assert.equal(changes.length, 0);
+s.closeDialog();
+assert.equal(changes.length, 0);
+network.transferRemote(0, remote, false);
+network.tickNetwork();
+network.transferRemote(0, remote, true);
+network.tickNetwork();
+network.remoteCommand(0, "delete");
+const snapshot = s.dialog.value.remoteItems;
+s.closeDialog();
+network.markLocations(siblings, "all");
+network.deleteRemoteItems(snapshot);
+network.tickNetwork();
+assert.deepEqual(
+  changes.filter((r) => r.op !== "pollNetwork"),
+  [
+    { op: "copyRemote", uri: textAt(childFolder.uri).uri, destination: remote },
+    { op: "moveRemote", uri: textAt(childFolder.uri).uri, destination: remote },
+    { op: "deleteRemote", uri: textAt(childFolder.uri).uri }
+  ]
+);
+for (let i = 0; i < 8; i++) network.tickNetwork(remote);
+assert.deepEqual(
+  changes.filter((r) => r.op === "browseMounted").map((r) => r.uri),
+  [childFolder.uri, remote]
+);
 console.log("Explorer workflow checks passed");

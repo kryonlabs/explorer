@@ -185,8 +185,13 @@ function fileItems(): MenuItem[] {
     { id: "bulk", label: "Bulk Rename…", disabled: isTrash() || busy.value },
     {
       id: "trash",
-      label: isRecent() ? "Remove from Recent  Delete" : "Move to Trash  Delete",
-      disabled: !isRecent() && (isTrash() || !hasTrash())
+      label: mountedParents[currentTab().cwd]
+        ? "Delete permanently…  Delete"
+        : isRecent()
+          ? "Remove from Recent  Delete"
+          : "Move to Trash  Delete",
+      disabled:
+        !mountedParents[currentTab().cwd] && !isRecent() && (isTrash() || !hasTrash())
     },
     { id: "restore", label: "Restore", disabled: !isTrash() || !hasTrash() },
     {

@@ -153,7 +153,7 @@ function dispatchKey(event: KeyEvent): boolean {
   }
   if (event.shiftKey) {
     if (key === "Delete") {
-      askDelete();
+      if (!remoteCommand(activePane.value, "delete")) askDelete();
       return true;
     }
     if (key === "Insert") {
@@ -210,7 +210,7 @@ function dispatchKey(event: KeyEvent): boolean {
     return true;
   }
   if (key === "Delete") {
-    trashSelected();
+    if (!remoteCommand(activePane.value, "delete")) trashSelected();
     return true;
   }
   if (key === "Backspace") {

@@ -42,7 +42,7 @@ import { enterLocation } from "./devices";
 
 export const networkAction = signal("");
 export const discovery = signal("");
-type Listing = { locations: NetworkLocation[]; message: string };
+type Listing = { locations: NetworkLocation[]; message: string; revision?: number };
 const cache = signal<Record<string, Listing>>({});
 const recentFolders: string[] = [];
 function remember(uri: string, listing: Listing): void {
@@ -256,6 +256,19 @@ export function remoteCommand(pane: number, command: string): boolean {
   const tab = currentTab();
   if (!mountedParents[tab.cwd]) return false;
   const rows = networkRows(pane, tab, networkListing(tab.cwd));
+  if (command === "delete" || command === "trash") {
+    const items = selectedLocations(tab, rows);
+    if (!items.length) {
+      error.value = "Select items to delete";
+      return true;
+    }
+    const next = makeDialog("delete");
+    next.title = "Delete from server permanently?";
+    next.names = items.map((item) => item.uri);
+    next.remoteItems = items;
+    openDialog(next);
+    return true;
+  }
   if (command === "download") {
     downloadFiles(selectedLocations(tab, rows), userFolder("DOWNLOAD", "Downloads"));
     return true;
@@ -332,6 +345,28 @@ export function remoteCommand(pane: number, command: string): boolean {
   }
   return false;
 }
+export function deleteRemoteItems(items: NetworkLocation[]): void {
+  const batch: Transfer[] = [];
+  for (const item of items)
+    batch.push({
+      request: { op: "deleteRemote", uri: item.uri },
+      success: "Deleted " + item.name
+    });
+  startTransfers(batch);
+}
+function transferOnServer(
+  items: NetworkLocation[],
+  destination: string,
+  move: boolean
+): void {
+  const batch: Transfer[] = [];
+  for (const item of items)
+    batch.push({
+      request: { op: move ? "moveRemote" : "copyRemote", uri: item.uri, destination },
+      success: (move ? "Moved " : "Copied ") + item.name
+    });
+  startTransfers(batch);
+}
 export function transferRemote(
   pane: number,
   destination: string,
@@ -341,7 +376,15 @@ export function transferRemote(
   const sourceRemote = !!mountedParents[tab.cwd];
   const targetRemote = !!mountedParents[destination];
   if (!sourceRemote && !targetRemote) return false;
-  if (move || (targetRemote && sourceRemote)) {
+  if (targetRemote && sourceRemote) {
+    transferOnServer(
+      selectedLocations(tab, networkRows(pane, tab, networkListing(tab.cwd))),
+      destination,
+      move
+    );
+    return true;
+  }
+  if (move) {
     error.value = "Copy files between a local folder and a server";
     return true;
   }
@@ -520,7 +563,17 @@ export function tickNetwork(otherPath: string = ""): boolean {
   const tab = currentTab();
   const results = tab.search?.remote;
   const path = tab.cwd;
-  const uri = isNetwork(path) ? path : isNetwork(otherPath) ? otherPath : "";
+  const primary = isNetwork(path) ? path : isNetwork(otherPath) ? otherPath : "";
+  const secondary =
+    !results &&
+    primary &&
+    primary !== otherPath &&
+    isNetwork(otherPath) &&
+    visited === primary &&
+    revision === networkRevision.value &&
+    networkListing(primary)?.revision === revision &&
+    networkListing(otherPath)?.revision !== revision;
+  const uri = secondary ? otherPath : primary;
   if (
     discovery.value &&
     (runningSearch !== results || (!results && discovery.value !== uri))
@@ -540,14 +593,16 @@ export function tickNetwork(otherPath: string = ""): boolean {
     visited = "";
     return false;
   }
-  const fresh = visited !== uri || revision !== networkRevision.value;
+  const fresh = secondary
+    ? discovery.value !== uri
+    : visited !== uri || revision !== networkRevision.value;
   if (!fresh && !discovery.value) return false;
   if (!desktopCapabilities().network) return false;
   if (fresh && discovery.value) {
     stopDiscovery();
     return true;
   }
-  visited = uri;
+  visited = primary;
   revision = networkRevision.value;
   const result = fresh
     ? desktopNetwork({
@@ -564,6 +619,7 @@ export function tickNetwork(otherPath: string = ""): boolean {
   const listing: Listing = result.ok
     ? { locations: result.locations, message: "" }
     : { locations: last ? last.locations : [], message: result.message };
+  listing.revision = revision;
   remember(uri, listing);
   if (reveal && reveal.tab === tab.id && reveal.parent === uri) {
     const target = reveal;
