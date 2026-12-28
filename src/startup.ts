@@ -16,6 +16,7 @@ import {
   context,
   menuIndex,
   showProperties,
+  revealPaths,
   virtualName,
   currentTab,
   entryPath,
@@ -79,14 +80,11 @@ export function startExplorer(): void {
 }
 
 let lastRequest = -100;
-let listening = false;
+let listening: boolean | undefined;
 export function tickManager(time: number): boolean {
   if (time - lastRequest < 100) return false;
   lastRequest = time;
-  if (!listening) {
-    listening = desktopCapabilities().fileManager;
-    if (!listening) return false;
-  }
+  if (listening === undefined) listening = desktopCapabilities().fileManager;
   if (
     pending.length ||
     busy.value ||
@@ -100,6 +98,16 @@ export function tickManager(time: number): boolean {
     imagePreview.value
   )
     return false;
+  if (revealPaths.value.length) {
+    const paths = revealPaths.value;
+    revealPaths.value = [];
+    const failure = error.value;
+    openArguments(paths, "ShowItems");
+    if (failure) error.value = failure;
+    focusFiles();
+    return true;
+  }
+  if (!listening) return false;
   const request = pollFileManager({ op: "pollFileManager" });
   if (!request.ok || !request.method) return false;
   openArguments(request.paths, request.method);

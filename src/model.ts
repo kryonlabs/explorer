@@ -7,7 +7,8 @@ import {
   Directory
 } from "ziran/namespace/directory";
 
-export type SortMode = "name" | "size" | "type" | "modified";
+export type SortMode =
+  "name" | "size" | "type" | "modified" | "deleted" | "accessed" | "changed";
 export type ViewMode = "icons" | "list" | "compact";
 export type Kind = "dir" | "file" | "other";
 
@@ -25,6 +26,7 @@ export type Entry = {
   changed?: number;
   links?: number;
   link?: boolean;
+  deleted?: number;
   original?: string;
   path?: string;
 };
@@ -111,6 +113,7 @@ export function directoryEntries(
       const info = filesystem({ action: "trashInfo", path: path, expected: item.id });
       entry.path = path;
       if (info.ok && info.path !== undefined) {
+        entry.deleted = info.deleted;
         entry.original = info.path;
         entry.name = baseName(info.path);
       }
@@ -348,9 +351,15 @@ export function sortedEntries(
         ? entry.kind === "dir"
           ? 0
           : entry.size
-        : mode === "modified"
-          ? entry.modified || 0
-          : 0
+        : mode === "deleted"
+          ? entry.deleted || 0
+          : mode === "accessed"
+            ? entry.accessed || 0
+            : mode === "changed"
+              ? entry.changed || 0
+              : mode === "modified"
+                ? entry.modified || 0
+                : 0
   }));
   const groupFolders = foldersFirst.value;
   rows.sort((a, b) => {

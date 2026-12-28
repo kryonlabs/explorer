@@ -439,8 +439,24 @@ function OtherDialogs(): Element {
   const current = dialog.value;
   if (current.kind === "sort") {
     const tab = currentTab();
-    const fields: SortMode[] = ["name", "size", "type", "modified"];
-    const labels = ["Name", "Size", "Type", "Modified"];
+    const fields: SortMode[] = [
+      "name",
+      "size",
+      "type",
+      "modified",
+      "accessed",
+      "changed"
+    ];
+    if (isTrash()) fields.push("deleted");
+    const labels = [
+      "Name",
+      "Size",
+      "Type",
+      "Modified",
+      "Accessed",
+      "Changed",
+      "Deleted"
+    ];
     return (
       <Dialog
         id="explorer-sort"
@@ -763,6 +779,8 @@ function contextAction(id: string, index: number): void {
     const entry = currentTab().entries[index];
     if (targets().length > 1) openBulkRenamer();
     else openPrompt("rename", entry === undefined ? "" : entry.name);
+  } else if (id === "restoreShow") {
+    restoreSelected(true);
   } else if (id === "delete") {
     if (isTrash()) {
       restoreSelected();
@@ -859,6 +877,8 @@ export function ContextMenuPanel(): Element {
     scope === "files" ? contextItems(index) : navigationItems(scope, index);
   const items: MenuEntry[] = [];
   if (standard.length) items.push(standard[0]);
+  if (scope === "files" && index >= 0 && isTrash())
+    items.push({ id: "restoreShow", label: "Restore and Show" });
   if (scope === "files" && state !== null && actions.value.length) {
     const selection = actionSelection(index);
     for (let i = 0; i < actions.value.length; i++) {

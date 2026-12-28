@@ -76,6 +76,9 @@ function valid(view: View): boolean {
     (view.sortMode === "name" ||
       view.sortMode === "type" ||
       view.sortMode === "modified" ||
+      view.sortMode === "deleted" ||
+      view.sortMode === "accessed" ||
+      view.sortMode === "changed" ||
       view.sortMode === "size") &&
     typeof view.sortReverse === "boolean" &&
     typeof view.showHidden === "boolean" &&

@@ -453,7 +453,12 @@ export function refreshTab(tab: Tab): Tab {
   }
   const directory = openDirectory(tab.cwd, {
     hidden: tab.showHidden || tab.cwd === trashFolder,
-    sort: tab.sortMode,
+    sort:
+      tab.sortMode === "deleted" ||
+      tab.sortMode === "accessed" ||
+      tab.sortMode === "changed"
+        ? "name"
+        : tab.sortMode,
     reverse: tab.sortReverse,
     watch: fileSupport.ok && fileSupport.watch === true
   });
@@ -1309,6 +1314,7 @@ export function showProperties(explicit?: Entry[]): void {
         });
         lines.push("Link target: " + (target.ok ? target.path : target.message));
       }
+      if (entry.deleted) lines.push("Deleted: " + modifiedLabel(entry.deleted));
       if (entry.original !== undefined) lines.push("Original path: " + entry.original);
       openInfo(entry.name, lines);
     }
@@ -1406,6 +1412,15 @@ function advanceOperation(): void {
   }
   running = undefined;
   busy.value = false;
+  if (revealRestore) {
+    revealRestore = false;
+    const paths: string[] = [];
+    for (let i = 0; i < job.results.length; i++) {
+      const outcome = job.results[i];
+      if (outcome.ok && outcome.destination) paths.push(outcome.destination);
+    }
+    revealPaths.value = paths;
+  }
   if (reversing !== undefined && job.committed === 0) {
     if (direction === "undo") {
       undoStack = historyWith(undoStack, reversing);
@@ -1664,9 +1679,14 @@ export function trashSelected(): void {
   startOperation(selectedTasks("trash"), "Move to Trash");
 }
 
-export function restoreSelected(): void {
-  if (isTrash()) {
-    startOperation(selectedTasks("restore"), "Restore");
+export const revealPaths = signal<string[]>([]);
+let revealRestore = false;
+export function restoreSelected(show = false): void {
+  if (isTrash() && !busy.value) {
+    const tasks = selectedTasks("restore");
+    if (!tasks.length) return;
+    revealRestore = show;
+    startOperation(tasks, "Restore");
   }
 }
 

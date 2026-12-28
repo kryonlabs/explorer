@@ -95,7 +95,7 @@ Properties measures folders recursively, including hidden contents. It skips lin
 Copy and move jobs transfer binary data in chunks. Choose Keep both to edit a conflicting name, Skip to omit that item, or Cancel to abandon the whole batch before it starts. A collision during transfer leaves the
 existing destination in place. Cancelling stops the remaining work and
 reports items already committed. Undo checks that the destination is still
-the item recorded by the job. Open Trash to restore items or empty it after
+the item recorded by the job. Open `trash:///` to see deletion dates, restore items, select them in their original folders with Restore and Show or empty it after
 confirmation. Permanent removal cannot be undone.
 
 ## Code map

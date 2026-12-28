@@ -492,10 +492,11 @@ function EntryCell(props: { pane: number; index: number }): Element {
     if (id === 10 && entry.gid !== undefined) text = "" + entry.gid;
     if (id === 11) text = modifiedLabel(entry.accessed);
     if (id === 12) text = modifiedLabel(entry.changed);
+    if (id === 14) text = modifiedLabel(entry.deleted);
     if (id === 13 && entry.links !== undefined) text = "" + entry.links;
     details.push(
       <span className="explorer-detail" style={style} title={text}>
-        {(id === 3 || id === 11 || id === 12) &&
+        {(id === 3 || id === 11 || id === 12 || id === 14) &&
         paneWidths.value[props.pane] * fields[i].width < 13500
           ? text.slice(0, 10)
           : text}
@@ -556,7 +557,14 @@ export function FileList(props: { pane: number }): Element {
   const fields = visibleColumns();
   for (let i = 0; tab.viewMode === "list" && i < fields.length; i++) {
     const field = fields[i];
-    const mode = modes[field.id === 6 ? 1 : field.id];
+    const mode: SortMode | undefined =
+      field.id === 11
+        ? "accessed"
+        : field.id === 12
+          ? "changed"
+          : field.id === 14
+            ? "deleted"
+            : modes[field.id === 6 ? 1 : field.id];
     const label = columnLabel(field.id);
     const sorted = mode === tab.sortMode;
     headers.push(

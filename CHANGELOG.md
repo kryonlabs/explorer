@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sort Trash by deletion date and use Restore and Show to select restored items in their original folders.
 - Handle local file and folder requests from other Linux applications while Explorer is open.
 - Discover network servers and shares in Browse Network, refresh or stop discovery.
 - Browse Computer for file systems, free space and removable devices.

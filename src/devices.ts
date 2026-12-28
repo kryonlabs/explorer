@@ -15,6 +15,7 @@ import type {
 import {
   busy,
   virtualName,
+  showTrash,
   currentTab,
   editLocation,
   error,
@@ -115,6 +116,10 @@ export function connectServer(): void {
 }
 
 export function enterLocation(path: string): void {
+  if (path === "trash:///") {
+    showTrash();
+    return;
+  }
   const scheme = path.indexOf("://");
   if (virtualName(path) || scheme <= 0 || path.indexOf("/") < scheme)
     navigateTracked(path);

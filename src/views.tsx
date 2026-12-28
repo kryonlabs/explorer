@@ -168,6 +168,11 @@ function fileItems(): MenuItem[] {
       disabled: !isRecent() && (isTrash() || !hasTrash())
     },
     { id: "restore", label: "Restore", disabled: !isTrash() || !hasTrash() },
+    {
+      id: "restoreShow",
+      label: "Restore and Show",
+      disabled: !isTrash() || !hasTrash()
+    },
     { id: "emptyTrash", label: "Empty Trash…", disabled: !isTrash() || !hasTrash() },
     {
       id: "defaultApp",
@@ -317,6 +322,8 @@ function fileAction(id: string): void {
     newWindow(false);
   } else if (id === "trash") {
     trashSelected();
+  } else if (id === "restoreShow") {
+    restoreSelected(true);
   } else if (id === "restore") {
     restoreSelected();
   } else if (id === "emptyTrash") {
