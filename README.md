@@ -187,3 +187,7 @@ recent local files. Delete removes a history entry and leaves the file intact.
 File → Emblems and highlighting applies colors and emblems to selected items.
 Explorer stores these marks per namespace. Hard links with the same file ID
 share marks.
+
+Opening a symbolic link follows its target inside the configured namespace.
+Properties shows the resolved path or the reason resolution failed. Renaming,
+copying and deleting a link still operate on the link itself.

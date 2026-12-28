@@ -958,6 +958,26 @@ export function activate(index: number): void {
   openItems(tab.selected[index] ? targets() : [tab.entries[index]], "");
 }
 
+function followLink(entry: Entry, path: string): Entry | undefined {
+  const result = filesystem({ action: "linkTarget", path, expected: entry.revision });
+  if (!result.ok || !result.entry || !result.path) {
+    error.value = path + ": " + (result.ok ? "No link target" : result.message);
+    return undefined;
+  }
+  const target = fileEntry(result.entry);
+  target.path = result.path;
+  return target;
+}
+
+export function openPath(path: string): void {
+  const info = filesystem({ action: "stat", path });
+  if (info.ok && info.entry && (info.entry.link || info.entry.kind === "file")) {
+    const item = fileEntry(info.entry);
+    item.path = path;
+    openItems([item], "");
+  } else navigateTracked(path);
+}
+
 function openItems(items: Entry[], handler: string): void {
   const tab = currentTab();
   const request = makeDialog("openMany");
@@ -965,8 +985,14 @@ function openItems(items: Entry[], handler: string): void {
   // Snapshot all paths before changing tabs. Files go to their handlers first.
   const folders: string[] = [];
   for (let i = 0; i < items.length; i++) {
-    const path = entryPath(tab, items[i]);
-    if (!handler && items[i].kind === "dir") folders.push(path);
+    let item = items[i];
+    if (item.link) {
+      const target = followLink(item, entryPath(tab, item));
+      if (!target) return;
+      item = target;
+    }
+    const path = entryPath(tab, item);
+    if (!handler && item.kind === "dir") folders.push(path);
     else request.names.push(path);
   }
   request.index = request.names.length;
@@ -1211,6 +1237,14 @@ export function showProperties(): void {
         "Path: " + entryPath(tab, entry)
       ];
       if (folders.length === 0) lines.push("Size: " + bytes + " bytes");
+      if (entry.link) {
+        const target = filesystem({
+          action: "linkTarget",
+          path: entryPath(tab, entry),
+          expected: entry.revision
+        });
+        lines.push("Link target: " + (target.ok ? target.path : target.message));
+      }
       if (entry.original !== undefined) lines.push("Original path: " + entry.original);
       openInfo(entry.name, lines);
     }
@@ -1886,7 +1920,9 @@ export function openWith(changeDefault: boolean = false): void {
   if (entry === undefined) {
     return;
   }
-  const path = entryPath(currentTab(), entry);
+  const item = entry.link ? followLink(entry, entryPath(currentTab(), entry)) : entry;
+  if (!item) return;
+  const path = entryPath(currentTab(), item);
   const choice = chooseHandler({ op: "choose", path: path });
   if (!choice.ok) {
     if (choice.error !== "cancelled") {

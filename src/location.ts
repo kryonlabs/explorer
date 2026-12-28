@@ -6,9 +6,13 @@ import {
   tickDirectory
 } from "ziran/namespace/directory";
 import type { Directory } from "ziran/namespace/directory";
-import { filesystem } from "ziran/namespace/filesystem";
-import { desktopRequest } from "ziran/desktop/desktop";
-import { currentTab, editingLocation, error, locationText, resolvePath } from "./store";
+import {
+  currentTab,
+  editingLocation,
+  openPath,
+  locationText,
+  resolvePath
+} from "./store";
 import { focusFiles } from "./navigation";
 import { enterLocation } from "./devices";
 import { lastOf } from "./model";
@@ -115,14 +119,7 @@ export function acceptLocation(text: string): void {
   editingLocation.value = false;
   if (text) {
     if (remote(text)) enterLocation(text);
-    else {
-      const path = resolvePath(currentTab().cwd, text);
-      const info = filesystem({ action: "stat", path });
-      if (info.ok && info.entry && info.entry.kind === "file") {
-        const result = desktopRequest({ op: "open", path });
-        error.value = result.ok ? "" : result.message;
-      } else enterLocation(path);
-    }
+    else openPath(resolvePath(currentTab().cwd, text));
   }
   focusFiles();
 }

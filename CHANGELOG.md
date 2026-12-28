@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Open symbolic links and inspect their resolved targets within the filesystem root.
 - Browse recent desktop files and remove history entries without deleting their files.
 - Customize text and background colors and apply multiple emblems to selections.
 - Toggle the preview pane with F12 to inspect images, small text files and permissions.
