@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 16 sh -ec '
   build/explorer /one /two & pid=$!
   sleep 1
   win=$(xdotool search --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" mousemove --window "$win" 245 84 click 3
+  xdotool windowfocus "$win" mousemove --window "$win" 205 91 click 3
   sleep .4
   xdotool key --delay 120 Home Down Down Return
   sleep 1
