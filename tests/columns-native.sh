@@ -2,7 +2,7 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 26 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   mkdir "$root/docs"
   touch "$root/docs/example.txt"
@@ -27,5 +27,23 @@ exec ../../ziran/ziran/tools/private-app timeout 26 sh -ec '
   launch
   set -- $(size)
   test $(($1/2)) -lt $((x+30))
+  before=$(($1/2))
+  xdotool mousemove --window "$win" 285 "$y" click 3 sleep .4
+  locate() {
+    import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i "$1" | head -1 | cut -f7,8
+  }
+  press() {
+    set -- $(locate "$1")
+    xdotool mousemove --window "$win" $(($1/2+8)) $(($2/2+6)) click 1 sleep .5
+  }
+  press Automatically
+  press Done
+  set -- $(size)
+  echo "Automatic size at $*"
+  test $(($1/2)) -gt $((before+35))
+  kill "$pid"; wait "$pid" || true
+  launch
+  set -- $(size)
+  test $(($1/2)) -gt $((before+35))
   kill "$pid"
 '

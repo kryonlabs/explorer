@@ -51,6 +51,9 @@ import type { Tab } from "./store";
 import "./rubber-band.css";
 import {
   Divider,
+  autoColumns,
+  fitColumns,
+  columnMeasure,
   ColumnEditor,
   columnLabel,
   configureColumns,
@@ -482,7 +485,7 @@ export function tickFileList(pane: number): boolean {
       thumbnails.value && tab.viewMode === "icons" && entryType(entry) === "Image"
     );
   }
-  return resized || hovered;
+  return fitColumns(pane, tab, first, end, size) || resized || hovered;
 }
 
 function EntryCell(props: { pane: number; index: number }): Element {
@@ -509,11 +512,24 @@ function EntryCell(props: { pane: number; index: number }): Element {
     (tab.selected[props.index] ? " selected" : "") +
     (tab.focus === props.index ? " focused" : "");
   const details: Element[] = [];
-  const fields = tab.viewMode === "list" ? visibleColumns() : [{ id: 0, width: 100 }];
+  const metrics: Element[] = [];
+  const fields =
+    tab.viewMode === "list"
+      ? visibleColumns(props.pane, paneWidths.value[props.pane])
+      : [{ id: 0, width: 100 }];
   for (let i = 0; i < fields.length; i++) {
     const id = fields[i].id;
     const style = "width:" + fields[i].width + "%;";
     if (id === 0) {
+      if (autoColumns.value && tab.viewMode === "list")
+        metrics.push(
+          columnMeasure(
+            props.pane,
+            props.index,
+            id,
+            entry.name + (entry.link ? " ↗" : "")
+          )
+        );
       details.push(
         <span
           className="explorer-cell-name"
@@ -604,6 +620,8 @@ function EntryCell(props: { pane: number; index: number }): Element {
     if (id === 15) text = modifiedLabel(entry.created);
     if (id === 14) text = modifiedLabel(entry.deleted);
     if (id === 13 && entry.links !== undefined) text = "" + entry.links;
+    if (autoColumns.value)
+      metrics.push(columnMeasure(props.pane, props.index, id, text));
     details.push(
       <span className="explorer-detail" style={style} title={text}>
         {(id === 3 || id === 11 || id === 12 || id === 14 || id === 15) &&
@@ -672,6 +690,14 @@ function EntryCell(props: { pane: number; index: number }): Element {
       }}
     >
       {details}
+      {metrics.length ? (
+        <div
+          style="position:absolute;width:0;height:0;overflow:hidden"
+          aria-hidden="true"
+        >
+          {metrics}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -699,7 +725,7 @@ export function FileList(props: { pane: number }): Element {
     "deleted",
     "created"
   ];
-  const fields = visibleColumns();
+  const fields = visibleColumns(pane, paneWidths.value[pane]);
   for (let i = 0; tab.viewMode === "list" && i < fields.length; i++) {
     const field = fields[i];
     const mode = modes[field.id];
@@ -724,7 +750,9 @@ export function FileList(props: { pane: number }): Element {
           {label}
           {sorted ? (tab.sortReverse ? " ↓" : " ↑") : ""}
         </button>
-        {i + 1 < fields.length ? <Divider pane={pane} id={field.id} /> : null}
+        {!autoColumns.value && i + 1 < fields.length ? (
+          <Divider pane={pane} id={field.id} />
+        ) : null}
       </div>
     );
   }

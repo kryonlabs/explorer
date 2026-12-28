@@ -1,6 +1,8 @@
 import { bounds, parseJson, readData, signal, writeData } from "ziran";
 import type { Element } from "ziran";
 import { activePane, focusFiles } from "./navigation";
+import { measureTextWidth } from "ziran/ui/text-width";
+import type { Tab } from "./store";
 import { setViewMode } from "./store";
 
 const labels = [
@@ -74,10 +76,82 @@ function save(rows: Column[]): void {
   layout.value = rows;
   writeData("explorer", "columns", JSON.stringify(rows));
 }
-export function visibleColumns(): Column[] {
+export const autoColumns = signal(
+  readData<string>("explorer", "autoColumns", "0") === "1"
+);
+const fitted = signal<number[][]>([[], []]);
+const measuredFolder = ["", ""];
+function setAutomatic(enabled: boolean): void {
+  autoColumns.value = enabled;
+  fitted.value = [[], []];
+  writeData("explorer", "autoColumns", enabled ? "1" : "0");
+}
+function measureId(pane: number, index: number, id: number): string {
+  return "explorer-width-" + pane + "-" + index + "-" + id;
+}
+export function columnMeasure(
+  pane: number,
+  index: number,
+  id: number,
+  text: string
+): Element {
+  return measureTextWidth(measureId(pane, index, id), () => text).measurements;
+}
+// Only measure rows already mounted by the virtual list. Keep the widest
+// value seen while scrolling, separately for the two panes.
+export function fitColumns(
+  pane: number,
+  tab: Tab,
+  first: number,
+  end: number,
+  icon: number
+): boolean {
+  if (!autoColumns.value || tab.viewMode !== "list") return false;
+  const folder = tab.id + ":" + tab.zoom + ":" + tab.cwd;
+  let changed = measuredFolder[pane] !== folder;
+  const widths = changed ? [] : fitted.value[pane].slice();
+  measuredFolder[pane] = folder;
+  for (const field of layout.value) {
+    if (!field.visible) continue;
+    let width = Math.max(widths[field.id] || 0, 36 + labels[field.id].length * 8);
+    for (let i = first; i < end; i++) {
+      const box = bounds(measureId(pane, i, field.id));
+      if (!box) continue;
+      const padding =
+        field.id === 0 ? icon + 48 + (tab.entries[i].depth || 0) * 16 : 18;
+      width = Math.max(width, Math.ceil(box.width) + padding);
+    }
+    if (widths[field.id] !== width) {
+      widths[field.id] = width;
+      changed = true;
+    }
+  }
+  if (changed) {
+    const next = fitted.value.slice();
+    next[pane] = widths;
+    fitted.value = next;
+  }
+  return changed;
+}
+export function visibleColumns(pane: number = 0, available: number = 0): Column[] {
   const result: Column[] = [];
   let total = 0;
   const rows = layout.value;
+  if (autoColumns.value && available > 20) {
+    const measured = fitted.value[pane];
+    const space = available - 20;
+    for (const row of rows) {
+      if (!row.visible) continue;
+      const width = Math.min(space * 0.7, measured[row.id] || 96);
+      result.push({ ...row, width });
+      total += width;
+    }
+    for (const row of result) {
+      if (row.id === 0 && total < space) row.width += space - total;
+      row.width = (row.width * 100) / Math.max(space, total);
+    }
+    return result;
+  }
   for (let i = 0; i < rows.length; i++) if (rows[i].visible) total += rows[i].width;
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
@@ -140,14 +214,14 @@ function ColumnOption(props: { index: number }): Element {
       </button>
       <button
         aria-label={"Narrow " + label}
-        disabled={!row.visible || row.width <= 6}
+        disabled={autoColumns.value || !row.visible || row.width <= 6}
         onClick={() => change(i, 0, -2)}
       >
         −
       </button>
       <button
         aria-label={"Widen " + label}
-        disabled={!row.visible || row.width >= 80}
+        disabled={autoColumns.value || !row.visible || row.width >= 80}
         onClick={() => change(i, 0, 2)}
       >
         +
@@ -173,9 +247,22 @@ export function ColumnEditor(props: { pane: number }): Element {
     >
       <div className="explorer-column-option">
         <span className="explorer-column-toggle">Columns</span>
-        <button onClick={() => save(defaults())}>Reset</button>
+        <button
+          onClick={() => {
+            setAutomatic(false);
+            save(defaults());
+          }}
+        >
+          Reset
+        </button>
         <button onClick={closeEditor}>Done</button>
       </div>
+      <button
+        aria-pressed={autoColumns.value}
+        onClick={() => setAutomatic(!autoColumns.value)}
+      >
+        {autoColumns.value ? "✓ " : ""}Automatically expand columns as needed
+      </button>
       {options}
     </div>
   );

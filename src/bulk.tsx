@@ -1,11 +1,11 @@
-import { signal } from "ziran";
+import { signal, localTime } from "ziran";
 import type { Element } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { currentTab, entryPath, isTrash, submitRenameNames, targets } from "./store";
 import { joinPath, parentPath } from "./model";
 import type { Entry } from "./model";
 import { focusFiles } from "./navigation";
-import { bulkName, renameRule, ruleProblem } from "./rename";
+import { dateText, bulkName, renameRule, ruleProblem } from "./rename";
 import type { RenameRule } from "./rename";
 
 export const bulkOpen = signal(false);
@@ -13,6 +13,7 @@ const rule = signal(renameRule("Number"));
 const problem = signal("");
 const page = signal(0);
 const pageSize = 5;
+let openedAt = 0;
 let items: Entry[] = [];
 let paths: string[] = [];
 
@@ -21,6 +22,7 @@ export function openBulkRenamer(initial?: Entry[]): void {
   const tab = currentTab();
   items = initial === undefined ? targets() : initial;
   if (!items.length) return;
+  openedAt = Math.floor(Date.now() / 1000);
   paths = items.map((item) => entryPath(tab, item));
   rule.value = renameRule("Number");
   problem.value = "";
@@ -51,12 +53,18 @@ function choices(
       </button>
     );
   }
-  return <div className="explorer-dialog-actions">{buttons}</div>;
+  return (
+    <div className="explorer-dialog-actions" style="flex-wrap:wrap">
+      {buttons}
+    </div>
+  );
 }
 function controls(r: RenameRule): Element {
   if (r.mode === "Case")
-    return choices(["Uppercase", "Lowercase", "Capitalize"], r.option, (option) =>
-      change({ ...r, option })
+    return choices(
+      ["Uppercase", "Lowercase", "Capitalize", "Title case"],
+      r.option,
+      (option) => change({ ...r, option })
     );
   const number = r.mode === "Number";
   const pattern = r.mode === "Pattern";
@@ -66,14 +74,19 @@ function controls(r: RenameRule): Element {
       ? "Pattern · {n} name · {N} upper · {l} lower · {#} number · {e} extension"
       : r.mode === "Replace"
         ? "Find (literal, case sensitive)"
-        : "Position (0 is the start)";
-  const second = number
-    ? "Minimum digits"
-    : r.mode === "Replace"
-      ? "Replace all with"
-      : r.mode === "Remove"
-        ? "Characters to remove"
-        : "Text to insert";
+        : r.fromEnd
+          ? "Position from end (0 is the end)"
+          : "Position (0 is the start)";
+  const second =
+    r.mode === "Date"
+      ? "Format · %Y %m %d %H %M %S"
+      : number
+        ? "Minimum digits"
+        : r.mode === "Replace"
+          ? "Replace all with"
+          : r.mode === "Remove"
+            ? "Characters to remove"
+            : "Text to insert";
   return (
     <div>
       <p className="explorer-modal-line">{first}</p>
@@ -89,6 +102,29 @@ function controls(r: RenameRule): Element {
           value={r.second}
           onInput={(second) => change({ ...r, second })}
         />
+      </div>
+      {r.mode === "Date"
+        ? choices(["Modified", "Created", "Accessed", "Current"], r.option, (option) =>
+            change({ ...r, option })
+          )
+        : null}
+      <div
+        className="explorer-dialog-actions"
+        when={r.mode === "Date" || r.mode === "Insert" || r.mode === "Remove"}
+      >
+        <button
+          aria-pressed={!!r.fromEnd}
+          onClick={() => change({ ...r, fromEnd: !r.fromEnd })}
+        >
+          {r.fromEnd ? "✓ " : ""}Count from end
+        </button>
+        <button
+          when={r.mode === "Insert"}
+          aria-pressed={!!r.overwrite}
+          onClick={() => change({ ...r, overwrite: !r.overwrite })}
+        >
+          {r.overwrite ? "✓ " : ""}Overwrite
+        </button>
       </div>
       <div when={number}>
         {choices(["Prefix", "Suffix", "Only"], r.option, (option) =>
@@ -109,7 +145,27 @@ export function BulkRenamer(): Element {
   if (!issue) {
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
-      const name = bulkName(item.name, item.kind === "dir", r, i);
+      let applied = r;
+      if (r.mode === "Date") {
+        const seconds =
+          r.option === "Current"
+            ? openedAt
+            : r.option === "Created"
+              ? item.created
+              : r.option === "Accessed"
+                ? item.accessed
+                : item.modified;
+        if (seconds === undefined) {
+          issue = r.option + " date unavailable for " + item.name;
+          break;
+        }
+        applied = {
+          ...r,
+          mode: "Insert",
+          second: dateText(r.second, localTime(seconds))
+        };
+      }
+      const name = bulkName(item.name, item.kind === "dir", applied, i);
       names.push(name);
       if (name !== item.name) changed++;
       const path = joinPath(parentPath(paths[i]), name);
@@ -133,7 +189,7 @@ export function BulkRenamer(): Element {
       <DialogBody>
         <h2 className="explorer-modal-title">Bulk rename</h2>
         {choices(
-          ["Number", "Case", "Insert", "Remove", "Replace", "Pattern"],
+          ["Number", "Case", "Insert", "Remove", "Replace", "Pattern", "Date"],
           r.mode,
           (mode) => change({ ...renameRule(mode), part: r.part })
         )}

@@ -34,9 +34,13 @@ export type RenameRule = {
   first: string;
   second: string;
   option: string;
+  fromEnd?: boolean;
+  overwrite?: boolean;
 };
 
 export function renameRule(mode: string): RenameRule {
+  if (mode === "Date")
+    return { mode, part: "Name", first: "0", second: "%Y-%m-%d-", option: "Modified" };
   return {
     mode,
     part: "Name",
@@ -59,6 +63,16 @@ function natural(value: string): boolean {
   return true;
 }
 export function ruleProblem(rule: RenameRule): string {
+  if (rule.mode === "Date") {
+    if (!natural(rule.first)) return "Enter a nonnegative position.";
+    if (!rule.second) return "Enter a date format.";
+    for (let i = 0; i < rule.second.length; i++) {
+      if (rule.second.charAt(i) !== "%") continue;
+      i++;
+      if (i === rule.second.length || "YymdHMS%".indexOf(rule.second.charAt(i)) < 0)
+        return "Unknown date format. Use %Y %y %m %d %H %M %S or %%.";
+    }
+  }
   if (rule.mode === "Replace" && !rule.first) return "Enter the text to find.";
   if (rule.mode === "Number" || rule.mode === "Remove" || rule.mode === "Insert") {
     if (!natural(rule.first))
@@ -69,6 +83,71 @@ export function ruleProblem(rule: RenameRule): string {
       return "Use at most 12 digits.";
   }
   return "";
+}
+function two(value: number): string {
+  return (value < 10 ? "0" : "") + value;
+}
+export function dateText(
+  pattern: string,
+  time: {
+    year: number;
+    month: number;
+    day: number;
+    hour: number;
+    minute: number;
+    second: number;
+  }
+): string {
+  let result = "";
+  for (let i = 0; i < pattern.length; i++) {
+    if (pattern.charAt(i) !== "%") {
+      result += pattern.charAt(i);
+      continue;
+    }
+    const code = pattern.charAt(++i);
+    if (code === "Y") result += time.year;
+    if (code === "y") result += two(time.year % 100);
+    if (code === "m") result += two(time.month);
+    if (code === "d") result += two(time.day);
+    if (code === "H") result += two(time.hour);
+    if (code === "M") result += two(time.minute);
+    if (code === "S") result += two(time.second);
+    if (code === "%") result += "%";
+  }
+  return result;
+}
+// Positions count Unicode code points. Never split a surrogate pair.
+function offset(
+  text: string,
+  start: number,
+  count: number,
+  backwards: boolean
+): number {
+  let i = start;
+  while (count > 0 && (backwards ? i > 0 : i < text.length)) {
+    const code = text.charCodeAt(backwards ? i - 1 : i);
+    i += backwards ? -1 : 1;
+    if (
+      backwards &&
+      code >= 56320 &&
+      code <= 57343 &&
+      i > 0 &&
+      text.charCodeAt(i - 1) >= 55296 &&
+      text.charCodeAt(i - 1) <= 56319
+    )
+      i--;
+    if (
+      !backwards &&
+      code >= 55296 &&
+      code <= 56319 &&
+      i < text.length &&
+      text.charCodeAt(i) >= 56320 &&
+      text.charCodeAt(i) <= 57343
+    )
+      i++;
+    count--;
+  }
+  return i;
 }
 function transform(text: string, rule: RenameRule, index: number): string {
   if (rule.mode === "Number") {
@@ -81,17 +160,32 @@ function transform(text: string, rule: RenameRule, index: number): string {
   if (rule.mode === "Case") {
     if (rule.option === "Uppercase") return text.toUpperCase();
     if (rule.option === "Lowercase") return text.toLowerCase();
+    if (rule.option === "Title case") {
+      let result = "";
+      let start = true;
+      for (let i = 0; i < text.length; i++) {
+        const c = text.charAt(i);
+        result += start ? c.toUpperCase() : c.toLowerCase();
+        start = " -_.".indexOf(c) >= 0;
+      }
+      return result;
+    }
     return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
   }
   if (rule.mode === "Replace")
     return rule.first ? text.split(rule.first).join(rule.second) : text;
-  const at = Number(rule.first);
-  return (
-    text.slice(0, at) +
-    (rule.mode === "Insert"
-      ? rule.second + text.slice(at)
-      : text.slice(at + Number(rule.second)))
-  );
+  const backwards = !!rule.fromEnd;
+  const at = offset(text, backwards ? text.length : 0, Number(rule.first), backwards);
+  if (rule.mode === "Remove") {
+    const other = offset(text, at, Number(rule.second), backwards);
+    return text.slice(0, Math.min(at, other)) + text.slice(Math.max(at, other));
+  }
+  let end = at;
+  if (rule.overwrite) {
+    for (let i = 0; i < rule.second.length; i = offset(rule.second, i, 1, false))
+      end = offset(text, end, 1, false);
+  }
+  return text.slice(0, at) + rule.second + text.slice(end);
 }
 export function bulkName(
   name: string,

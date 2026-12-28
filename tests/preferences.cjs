@@ -325,3 +325,17 @@ for (const mode of [
   assert.equal(display.model.sortedEntries(files, mode, false)[0].name, "z.dat", mode);
   assert.equal(display.model.sortedEntries(files, mode, true)[0].name, "a.zip", mode);
 }
+const sizing = boot();
+const fit = sizing.columns
+  .ColumnEditor({ pane: 0 })
+  .children.find((child) => child?.type === "button");
+fit.props.onClick();
+assert.equal(boot().columns.autoColumns.value, true);
+const tab = { ...sizing.store.currentTab(), viewMode: "list" };
+assert(sizing.columns.fitColumns(0, tab, 0, 1, 16));
+const automatic = sizing.columns.visibleColumns(0, 800);
+assert(automatic[0].width > 50);
+assert(Math.abs(automatic.reduce((sum, item) => sum + item.width, 0) - 100) < 0.001);
+assert(!sizing.columns.fitColumns(0, tab, 0, 1, 16));
+fit.props.onClick();
+assert.deepEqual(widths(boot().columns), [32, 26, 18, 24]);

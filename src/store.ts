@@ -1177,7 +1177,7 @@ export function askRun(index: number): void {
   dialog.value = request;
 }
 
-export function confirmRun(): void {
+export function confirmRun(inTerminal: boolean = false): void {
   const request = dialog.value;
   if (request.kind !== "execute") return;
   closeDialog();
@@ -1199,7 +1199,11 @@ export function confirmRun(): void {
       : info.message;
     return;
   }
-  const result = desktopRequest({ op: "action", path: parentPath(path), argv: [path] });
+  const folder = parentPath(path);
+  const argv = inTerminal
+    ? ["terminal", "--working-directory", folder, "--hold", "--execute", path]
+    : [path];
+  const result = desktopRequest({ op: "action", path: folder, argv });
   error.value = result.ok ? "" : result.message;
 }
 

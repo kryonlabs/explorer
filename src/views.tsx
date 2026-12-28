@@ -70,6 +70,7 @@ import {
   removeBookmark,
   error,
   selectAll,
+  clearSelection,
   selectTab,
   moveTab,
   setMenuIndex,
@@ -233,6 +234,7 @@ function editItems(): MenuItem[] {
       disabled: !split.value
     },
     { id: "selectAll", label: "Select all  Ctrl+A" },
+    { id: "unselect", label: "Unselect all  Escape" },
     { id: "duplicate", label: "Duplicate" },
     { id: "makeLink", label: "Make link", disabled: !desktopCapabilities().links },
     sep(),
@@ -401,6 +403,8 @@ function editAction(id: string): void {
     pasteHere();
   } else if (id === "copyPane" || id === "moveFiles") {
     transferToOtherPane(id === "moveFiles");
+  } else if (id === "unselect") {
+    clearSelection();
   } else if (id === "selectAll") {
     selectAll();
   } else if (id === "duplicate") {

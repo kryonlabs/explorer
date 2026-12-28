@@ -9,7 +9,7 @@
 - Drop files onto folder tabs, places, bookmarks and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
 - Pause and resume operations, queue transfers and review recent results in Edit → File operations.
 - Open local file addresses and import local GTK bookmarks with their labels.
-- Review executables and desktop launchers before running them, reject changes and edit launchers with Xfce.
+- Review programs before running them directly or in Terminal, and inspect and edit desktop launchers.
 - Detach a folder tab into its own window or open a bookmark in a separate window.
 - Choose date formats, binary sizes and case-sensitive sorting, and toggle thumbnails, emblems and highlighting.
 - Optionally reopen folder tabs, the focused pane and the split position on startup.
@@ -33,10 +33,10 @@
 - Merge folders during copies or moves, replace files with undo, skip conflicts or keep numbered copies in batches.
 - Choose hover selection delay, text beside icons, expandable folders and zoom in all three views.
 - Inspect recursive folder sizes including hidden files and see when a total is incomplete.
-- Bulk rename with numbering, case, insert, remove, replace and pattern modes. Preview changes before applying them.
+- Preview bulk renames with dates, numbering, title case, patterns and edits counted from either end.
 - Inspect selection totals, open folders in tabs and paste directly into folders.
 - Reopen closed tabs, drag tabs to reorder them or move them across panes, close other tabs and transfer files directly between split panes.
-- Drag to resize Details columns and sort by any column, including permissions, location and ownership.
+- Resize Details columns manually or automatically as you scroll, and sort by any column.
 - Remember folder views and layout, create documents from templates and choose default applications with confirmation.
 - Search by text or wildcard with case and diacritic controls in one folder or all subfolders without a 512-item cutoff.
 - Show local owner and group names, change groups with Ctrl+Shift+G and undo group or recursive permission changes.

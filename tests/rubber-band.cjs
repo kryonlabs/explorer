@@ -30,6 +30,8 @@ const host = {
     return area;
   },
   visibleColumns: () => [],
+  autoColumns: signal(false),
+  fitColumns: () => false,
   ZOOM_LEVELS: [52],
   iconSize: (tab) => (tab.viewMode === "icons" ? 52 : 20),
   beside: signal(false),

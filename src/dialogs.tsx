@@ -708,6 +708,19 @@ function OtherDialogs(): Element {
                 ? "Run"
                 : "Set default"}
           </button>
+          <button
+            when={
+              current.kind === "execute" &&
+              !current.note &&
+              desktopCapabilities().terminal
+            }
+            onClick={() => {
+              confirmRun(true);
+              focusFiles();
+            }}
+          >
+            Run in Terminal
+          </button>
         </DialogActions>
       </Dialog>
     );
