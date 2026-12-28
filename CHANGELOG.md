@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Drop files onto folder tabs, sidebar places, bookmarks and mounted volumes.
+- Drop files onto folder tabs, places, bookmarks and mounted volumes. Hold Shift to move inside a window.
 - Pause and resume operations, queue transfers and review recent results in Edit → File operations.
 - Open local file addresses and import local GTK bookmarks with their labels.
 - Run a selected executable after confirmation and reject files that changed during the prompt.

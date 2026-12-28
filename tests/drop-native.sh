@@ -19,5 +19,13 @@ exec ../../ziran/ziran/tools/private-app timeout 18 sh -ec '
   drag 290 91 two
   drag 50 207 three
   drag 50 119 .
+  xdotool mousemove --window "$win" 228 154 mousedown 1 sleep .12 mousemove --window "$win" 262 157 sleep .2 mousemove --window "$win" 290 91 sleep .2 keydown Shift_L sleep .1 mouseup 1 keyup Shift_L
+  sleep .5
+  xdotool key ctrl+a
+  xdotool type moved.txt
+  xdotool key Return
+  sleep .8
+  test ! -e "$root/one/file.txt"
+  cmp "$root/two/moved.txt" "$root/two/file.txt"
   kill "$pid"
 '
