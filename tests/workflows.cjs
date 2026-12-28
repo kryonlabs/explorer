@@ -348,6 +348,37 @@ navWindow.detachTab();
 assert.deepEqual(request, { op: "newWindow", path: "/sub" });
 assert.equal(s.tabs.value.length, 1);
 assert.equal(s.currentTab().cwd, "/");
+const oldRoot = tree["/"];
+tree["/"] = [file("Templates", "directory"), file("sub", "directory")];
+s.reload();
+s.selectAll();
+s.openSelectedFolders(false);
+assert.deepEqual(
+  s.tabs.value.map((t) => t.cwd),
+  ["/", "/Templates", "/sub"]
+);
+s.closeTab();
+s.closeTab();
+const windows = [];
+host.desktopRequest = (r) => {
+  windows.push(r);
+  return { ok: true };
+};
+navWindow.newWindow(true);
+assert.deepEqual(
+  windows.map((r) => r.path),
+  ["/Templates", "/sub"]
+);
+assert.ok(windows.every((r) => r.op === "newWindow"));
+s.openFolderBatch(Array(6).fill("/sub"), true);
+assert.equal(s.dialog.value.kind, "openMany");
+assert.equal(windows.length, 2);
+s.closeDialog();
+host.desktopRequest = (r) => {
+  request = r;
+  return { ok: true };
+};
+tree["/"] = oldRoot;
 const program = { ...file("my program;test"), mode: 0o700 };
 tree["/"] = [program];
 s.reload();

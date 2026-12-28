@@ -109,6 +109,7 @@ export type Dialog = {
   note: string;
   replacement?: string;
   merge?: string;
+  folderTarget?: "tab" | "window";
   foldersOnly?: boolean;
   filesOnly?: boolean;
   modes?: number[];
@@ -1098,6 +1099,40 @@ export function openPath(path: string): void {
   } else navigateTracked(path);
 }
 
+export function openSelectedFolders(windows: boolean): void {
+  const tab = currentTab();
+  const paths: string[] = [];
+  for (const entry of targets()) {
+    const path = entryPath(tab, entry);
+    const item = entry.link ? followLink(entry, path) : entry;
+    if (!item) return;
+    if (item.kind === "dir") paths.push(entryPath(tab, item));
+  }
+  openFolderBatch(paths, windows);
+}
+
+export function openFolderBatch(paths: string[], windows: boolean): void {
+  if (!paths.length) {
+    error.value = "Select folders to open";
+    return;
+  }
+  if (
+    windows &&
+    (!desktopCapabilities().newWindow || paths.some((path) => path.charAt(0) !== "/"))
+  ) {
+    error.value = "These folders cannot be opened in independent windows";
+    return;
+  }
+  const request = makeDialog("openMany");
+  request.names = paths;
+  request.folderTarget = windows ? "window" : "tab";
+  if (paths.length > 5) {
+    request.title = "Open " + paths.length + (windows ? " windows?" : " tabs?");
+    request.text = "Each selected folder will open separately.";
+    openDialog(request);
+  } else launchItems(request);
+}
+
 function openItems(items: Entry[], handler: string): void {
   const tab = currentTab();
   if (!handler && items.length === 1 && isLauncher(items[0])) {
@@ -1241,8 +1276,11 @@ function launchItems(request: Dialog): void {
         ? desktopRequest({ op: "open", path, handler: request.value })
         : desktopRequest({ op: "open", path });
       if (!result.ok && !failure) failure = path + ": " + result.message;
+    } else if (request.folderTarget === "window") {
+      const result = desktopRequest({ op: "newWindow", path });
+      if (!result.ok && !failure) failure = path + ": " + result.message;
     } else {
-      if (request.names.length === 1) navigateTracked(path);
+      if (!request.folderTarget && request.names.length === 1) navigateTracked(path);
       else newTab(path);
       if (error.value && !failure) failure = error.value;
     }

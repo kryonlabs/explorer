@@ -16,8 +16,7 @@ import {
   status,
   disposeTab,
   tickTab,
-  entryPath,
-  selectedEntry
+  openSelectedFolders
 } from "./store";
 import type { Tab } from "./store";
 
@@ -173,12 +172,8 @@ export function tickPanes(time: number): boolean {
 }
 
 export function newWindow(fromSelection: boolean): void {
-  const entry = selectedEntry();
-  const path =
-    fromSelection && entry !== undefined && entry.kind === "dir"
-      ? entryPath(currentTab(), entry)
-      : currentTab().cwd;
-  openFolderWindow(path);
+  if (fromSelection) openSelectedFolders(true);
+  else openFolderWindow(currentTab().cwd);
 }
 
 export function openFolderWindow(path: string): boolean {

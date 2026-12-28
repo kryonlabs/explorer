@@ -33,6 +33,7 @@ import {
   newTab,
   currentTab,
   entryPath,
+  openSelectedFolders,
   moveFocus,
   openContextMenu,
   setSortMode,
@@ -323,7 +324,8 @@ function listKey(pane: number, event: KeyEvent): boolean {
     entry !== undefined &&
     entry.kind === "dir"
   ) {
-    newTab(entryPath(tab, entry));
+    if (tab.selected[tab.focus]) openSelectedFolders(false);
+    else newTab(entryPath(tab, entry));
     focusFiles();
     return true;
   }

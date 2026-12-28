@@ -5,7 +5,7 @@ import type { NetworkRequest, NetworkLocation } from "ziran/desktop/desktop";
 import {
   currentTab,
   addFolderBookmarks,
-  newTab,
+  openFolderBatch,
   isTrashPath,
   entryPath,
   targets,
@@ -255,7 +255,7 @@ export function remoteCommand(pane: number, command: string): boolean {
         addFolderBookmarks(items.length ? folders.map((item) => item.uri) : [tab.cwd]);
     } else if (command === "open" && items.length === 1) openLocation(items[0]);
     else if (folders.length && folders.length === items.length) {
-      for (const folder of folders) openRemoteTab(folder, tab.cwd);
+      openRemoteTabs(folders, tab.cwd);
     } else if (command === "open" && items.length && !folders.length) {
       const destination = userFolder("DOWNLOAD", "Downloads");
       if (destination) downloadFiles(items, destination);
@@ -325,9 +325,17 @@ export function pasteHere(): void {
 }
 export function openRemoteTab(item: NetworkLocation, parent: string): void {
   if (!item.browse || item.file || !mountedParents[parent]) return;
-  networkNames[item.uri] = item.name;
-  mountedParents[item.uri] = parent;
-  newTab(item.uri);
+  openRemoteTabs([item], parent);
+}
+function openRemoteTabs(items: NetworkLocation[], parent: string): void {
+  for (const item of items) {
+    networkNames[item.uri] = item.name;
+    mountedParents[item.uri] = parent;
+  }
+  openFolderBatch(
+    items.map((item) => item.uri),
+    false
+  );
 }
 export function openLocation(item: NetworkLocation): void {
   if (item.file) {

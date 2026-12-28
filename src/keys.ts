@@ -34,7 +34,7 @@ import {
   invertSelection,
   menuIndex,
   newTab,
-  entryPath,
+  openSelectedFolders,
   reopenTab,
   moveTab,
   selectTab,
@@ -309,7 +309,7 @@ function handleCtrlShift(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "p") {
-    if (!remoteCommand(activePane.value, "openTab")) openTabFromSelection();
+    if (!remoteCommand(activePane.value, "openTab")) openSelectedFolders(false);
     return true;
   }
   if (key === "i") {
@@ -451,13 +451,6 @@ function beginRename(): void {
   const entry = selectedEntry();
   if (targets().length > 1) openBulkRenamer();
   else openPrompt("rename", entry === undefined ? "" : entry.name);
-}
-
-function openTabFromSelection(): void {
-  const entry = selectedEntry();
-  if (entry !== undefined && entry.kind === "dir") {
-    newTab(entryPath(currentTab(), entry));
-  }
 }
 
 function openWindowFromSelection(): void {

@@ -22,6 +22,7 @@ import { desktopRequest, desktopCapabilities } from "ziran/desktop/desktop";
 import { canCopyFiles, canPasteFiles, hasTrash } from "./capabilities";
 import {
   activate,
+  openSelectedFolders,
   askDelete,
   entryPath,
   newTab,
@@ -885,7 +886,7 @@ function contextItems(index: number): MenuEntry[] {
     {
       id: "window",
       label: "Open in new window",
-      disabled: !desktopCapabilities().newWindow
+      disabled: entry.kind !== "dir" || !desktopCapabilities().newWindow
     },
     {
       id: "delete",
@@ -980,7 +981,7 @@ function contextAction(id: string, index: number): void {
     if (entry === undefined || entry.kind !== "dir") return;
     const path = entryPath(tab, entry);
     if (id === "into") paste(path);
-    else newTab(path);
+    else openSelectedFolders(false);
   } else if (id === "cut") {
     copySelection(true);
   } else if (id === "copy") {

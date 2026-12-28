@@ -79,6 +79,7 @@ Choose Edit → Keyboard shortcuts to change a binding. Focus a field and press 
 | Move to Trash, request permanent removal | Delete, Shift+Delete |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
 | Open, cycle or close a tab | Ctrl+T, Ctrl+Tab or Ctrl+Page Up/Down, Ctrl+W |
+| Open selected folders in tabs or windows | Ctrl+Shift+P, Ctrl+Shift+O |
 | Reopen closed tab, move tab left or right, jump to tab | Ctrl+Shift+T, Ctrl+Shift+Page Up/Down, Alt+1…9 |
 | Open Terminal in the selected folder or current directory | F4 |
 | Split the view, switch panes, open a window | F3, F6, Ctrl+N |

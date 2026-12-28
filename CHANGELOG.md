@@ -25,7 +25,7 @@
 - Reveal items in their folders from Recent, search and expanded rows. Remove history entries without deleting files.
 - Customize text and background colors and apply multiple emblems to selections.
 - Toggle the preview pane with F12 to inspect images, small text files and permissions.
-- Open selected files together and open selected folders in separate tabs.
+- Open selected files together and selected folders in separate tabs or windows.
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
 - Complete paths in the location bar and customize toolbar buttons and their order.
 - Mount, unmount and eject devices, connect to servers and see free disk space.
