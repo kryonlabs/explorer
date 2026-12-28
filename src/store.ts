@@ -1599,7 +1599,12 @@ function prepareTransfer(tasks: FileTask[], move: boolean): void {
     ready: [],
     reserved: {},
     index: 0,
-    label: move ? "Move" : "Copy"
+    label:
+      tasks.length && tasks[0].action === "link"
+        ? "Create link"
+        : move
+          ? "Move"
+          : "Copy"
   };
   continueTransfer();
 }
@@ -1656,6 +1661,26 @@ export function pastePaths(paths: string[], cut: boolean, destination: string): 
     });
   }
   prepareTransfer(tasks, cut);
+}
+
+export function sendSelection(
+  items: Entry[],
+  paths: string[],
+  destination: string,
+  link: boolean
+): void {
+  if (items.length !== paths.length) return;
+  const tasks: FileTask[] = [];
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    tasks.push({
+      action: link ? "link" : "copy",
+      path: paths[i],
+      destination: joinPath(destination, item.name),
+      expected: item.revision
+    });
+  }
+  prepareTransfer(tasks, false);
 }
 
 export function transferSelection(destination: string, move: boolean): void {
@@ -1907,23 +1932,22 @@ export function runSearch(query: string): void {
 
 export function addBookmarks(): void {
   const tab = currentTab();
+  const folders: string[] = [];
+  if (selectionCount(tab.selected) === 0) folders.push(tab.cwd);
+  for (let i = 0; i < tab.entries.length; i++) {
+    const entry = tab.entries[i];
+    if (tab.selected[i] && entry.kind === "dir") folders.push(entryPath(tab, entry));
+  }
+  addFolderBookmarks(folders);
+}
+
+export function addFolderBookmarks(folders: string[]): void {
   const marks = bookmarks.value.map((item) => item);
   let added = 0;
-  if (selectionCount(tab.selected) === 0) {
-    if (marks.indexOf(tab.cwd) < 0) {
-      marks.push(tab.cwd);
+  for (let i = 0; i < folders.length; i++) {
+    if (marks.indexOf(folders[i]) < 0) {
+      marks.push(folders[i]);
       added++;
-    }
-  } else {
-    for (let i = 0; i < tab.entries.length; i++) {
-      const entry = tab.entries[i];
-      if (tab.selected[i] && entry.kind === "dir") {
-        const path = entryPath(tab, entry);
-        if (marks.indexOf(path) < 0) {
-          marks.push(path);
-          added++;
-        }
-      }
     }
   }
   bookmarks.value = marks;

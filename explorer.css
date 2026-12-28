@@ -819,3 +819,16 @@
   width: 26px;
   padding: 2px;
 }
+
+.explorer-free-space {
+  flex-shrink: 0;
+  min-width: 106px;
+  white-space: nowrap;
+  color: var(--mui-text-secondary);
+}
+
+@media (max-width: 650px) {
+  .explorer-free-space {
+    display: none;
+  }
+}

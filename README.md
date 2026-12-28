@@ -152,3 +152,22 @@ Select multiple files and press F2, or choose File → Bulk Rename. Choose Numbe
 Case, Insert, Remove, Replace or Pattern. You can target the name, extension or
 full filename. Check each page of proposed changes before selecting Rename.
 Explorer checks for collisions and verifies file revisions before applying changes.
+
+## Extensions and Send To
+
+Right-click a file or folder for Extension actions and Additional properties.
+Edit → Extension Settings shows installed preferences providers. File → Rename
+with Extension runs an installed renamer and previews the results in Explorer.
+Linux uses the system Thunarx 3 library and installed plugins. They run with the
+same permissions as Explorer. The host must expose the full filesystem.
+
+File → Send To offers bookmarks, mounted devices, desktop links, folder shortcuts
+and matching desktop handlers from the XDG `Thunar/sendto` directories.
+
+Use Tab to complete a path, then Up or Down to select a suggestion. Press Escape
+to dismiss it. Right-click the toolbar or choose View → Configure toolbar to hide,
+reorder or restore its buttons.
+
+After building `build/explorer`, run `sh tests/extensions-native.sh` on a Linux
+host with Thunarx and the image properties provider. The action, location and
+toolbar tests use the same executable and their own private displays.

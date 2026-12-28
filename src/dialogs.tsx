@@ -1,3 +1,4 @@
+import { ExtensionDialog, showExtensions } from "./extensions";
 import { openBulkRenamer } from "./bulk";
 import { targets } from "./store";
 import { actions, actionMatches, actionTarget, actionArgs } from "./actions";
@@ -278,6 +279,7 @@ function PreviewDialog(): Element {
 }
 
 function OtherDialogs(): Element {
+  if (dialog.value.kind === "extensions") return <ExtensionDialog />;
   const current = dialog.value;
   if (current.kind === "templates") {
     return (
@@ -509,7 +511,11 @@ function actionSelection(index: number): Target[] {
 }
 
 function contextAction(id: string, index: number): void {
-  if (id.indexOf("custom-") === 0) {
+  if (id === "sendTo") showExtensions("sendTo");
+  else if (id === "extensions")
+    showExtensions(index < 0 ? "folderActions" : "fileActions");
+  else if (id === "pages") showExtensions("propertyPages");
+  else if (id.indexOf("custom-") === 0) {
     const action = actions.value[Number(id.slice(7))];
     const items = actionSelection(index);
     if (!action || !actionMatches(action, items)) return;
@@ -591,7 +597,25 @@ export function ContextMenuPanel(): Element {
         items.push({ id: "custom-" + i, label: action.name });
     }
   }
-  for (let i = 1; i < standard.length; i++) items.push(standard[i]);
+  if (state !== null && !isTrash()) {
+    if (index >= 0) items.push({ id: "sendTo", label: "Send To…" });
+    if (desktopCapabilities().extensions) {
+      items.push({ id: "extensions", label: "Extension actions…" });
+      if (index >= 0) items.push({ id: "pages", label: "Additional properties…" });
+    }
+  }
+  for (let i = 1; i < standard.length; i++) {
+    const item = standard[i];
+    if (
+      item.disabled &&
+      (item.id === "parent" ||
+        item.id === "tab" ||
+        item.id === "into" ||
+        item.id === "terminal")
+    )
+      continue;
+    items.push(item);
+  }
   const body: Element[] = [];
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
@@ -644,7 +668,7 @@ export function ContextMenuPanel(): Element {
       position={position}
       open={() => context.value !== null}
       onClose={() => closeContextMenu()}
-      width={200}
+      width={240}
       className="explorer-menu"
     >
       <div role="menu" aria-label="File actions">

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
+- Complete paths in the location bar and customize toolbar buttons and their order.
 - Mount, unmount and eject devices, connect to servers and see free disk space.
 - Configure custom file actions with selection filters and literal filename arguments.
 - Keep both files under different names or skip conflicts when copying and moving.

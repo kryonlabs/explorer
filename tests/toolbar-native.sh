@@ -4,7 +4,7 @@ unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 15 sh -ec '
   mkdir -p "$ZX_NAMESPACE_ROOT/sub/deeper"
-  build/location-native --location /sub/deeper & pid=$!
+  build/explorer --location /sub/deeper & pid=$!
   sleep 1
   win=$(xdotool search --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win"
@@ -17,7 +17,7 @@ exec ../../ziran/ziran/tools/private-app timeout 15 sh -ec '
   click 612 586
   kill "$pid"
   wait "$pid" || true
-  build/location-native --location /sub/deeper & pid=$!
+  build/explorer --location /sub/deeper & pid=$!
   sleep 1
   win=$(xdotool search --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win"

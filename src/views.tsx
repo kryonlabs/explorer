@@ -1,3 +1,4 @@
+import { showExtensions } from "./extensions";
 import { toolbar } from "./toolbar";
 import { clearLocation, locationKey, tickLocation, updateLocation } from "./location";
 import { LocationList } from "./location-list";
@@ -150,7 +151,13 @@ function fileItems(): MenuItem[] {
       disabled: !desktopCapabilities().terminal
     },
     sep(),
-    { id: "preview", label: "Preview  Ctrl+P" }
+    { id: "preview", label: "Preview  Ctrl+P" },
+    { id: "sendTo", label: "Send To…", disabled: isTrash() || busy.value },
+    {
+      id: "renamers",
+      label: "Rename with Extension…",
+      disabled: !desktopCapabilities().extensions || isTrash() || busy.value
+    }
   ];
 }
 
@@ -183,6 +190,11 @@ function editItems(): MenuItem[] {
       label: "Configure Custom Actions…",
       disabled: !desktopCapabilities().actions
     },
+    {
+      id: "extensionSettings",
+      label: "Extension Settings…",
+      disabled: !desktopCapabilities().extensions
+    },
     { id: "preferences", label: "Preferences…" }
   ];
 }
@@ -198,6 +210,7 @@ function viewItems(): MenuItem[] {
       checked: tab.viewMode === "compact"
     },
     { id: "columns", label: "Configure columns…" },
+    { id: "toolbar", label: "Configure toolbar…" },
     { id: "hidden", label: "Show hidden files  Ctrl+H", checked: tab.showHidden },
     { id: "places", label: "Places  Ctrl+B", checked: sidebarVisible.value },
     { id: "tree", label: "Folder tree", checked: treeVisible.value },
@@ -287,6 +300,10 @@ function fileAction(id: string): void {
     else openPrompt("rename", focusedName());
   } else if (id === "bulk") {
     openBulkRenamer();
+  } else if (id === "sendTo") {
+    showExtensions("sendTo");
+  } else if (id === "renamers") {
+    showExtensions("renamers");
   } else if (id === "preview") {
     previewSelection();
   }
@@ -319,6 +336,8 @@ function editAction(id: string): void {
     duplicateSelection();
   } else if (id === "pattern") {
     openPrompt("pattern", "");
+  } else if (id === "extensionSettings") {
+    showExtensions("extensionSettings");
   } else if (id === "actions") {
     openActions();
   } else if (id === "preferences") {
@@ -335,6 +354,8 @@ function viewAction(id: string): void {
     otherPane();
   } else if (id === "movePane") {
     moveTabToOtherPane();
+  } else if (id === "toolbar") {
+    openToolbar();
   } else if (id === "columns") {
     configureColumns();
   } else if (id === "tree") {
@@ -1139,7 +1160,7 @@ export function StatusBar(): Element {
       <button className="explorer-tool" when={deviceBusy.value} onClick={cancelDevice}>
         Cancel device operation
       </button>
-      <span className="explorer-status-path">{freeSpace(currentTab().cwd)}</span>
+      <span className="explorer-free-space">{freeSpace(currentTab().cwd)}</span>
       <span className="explorer-status-path">{currentTab().cwd}</span>
     </div>
   );

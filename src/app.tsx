@@ -1,3 +1,4 @@
+import { tickExtensions } from "./extensions";
 import { BulkRenamer } from "./bulk";
 import { tickDevices } from "./devices";
 import { bounds, focus, viewport } from "ziran";
@@ -46,6 +47,7 @@ function frame(time: number): boolean {
   const started = boot();
   const preferencesChanged = tickPreferences();
   const filesystemChanged = tickFilesystem(time);
+  tickExtensions(time);
   const devicesChanged = tickDevices(time);
   const panesChanged = tickPanes(time);
   const resized = tickFileList(0);

@@ -1,3 +1,4 @@
+import { offerDrop } from "./extensions";
 import { bounds } from "ziran";
 import type { PointerEvent } from "ziran";
 import { fileCapabilities, readDrop, startDrag } from "ziran/clipboard/clipboard";
@@ -97,7 +98,8 @@ export function tickDrops(): boolean {
       }
     }
     activatePane(pane);
-    pastePaths(drop.paths, drop.action === "cut", destination);
+    if (!offerDrop(drop.paths, destination, drop.action === "cut"))
+      pastePaths(drop.paths, drop.action === "cut", destination);
     return true;
   }
   error.value = "Drop files onto a folder or a file pane";
