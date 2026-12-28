@@ -1,6 +1,6 @@
 import { focus, signal } from "ziran";
 import { desktopCapabilities, desktopNetwork } from "ziran/desktop/desktop";
-import { readFiles } from "ziran/clipboard/clipboard";
+import { readLocations, writeLocations } from "ziran/clipboard/clipboard";
 import type { NetworkRequest, NetworkLocation } from "ziran/desktop/desktop";
 import {
   currentTab,
@@ -18,7 +18,7 @@ import {
   promptValue,
   openDialog,
   closeDialog,
-  paste,
+  pastePaths,
   visitMounted,
   mountedParents,
   userFolder,
@@ -256,6 +256,15 @@ export function remoteCommand(pane: number, command: string): boolean {
   const tab = currentTab();
   if (!mountedParents[tab.cwd]) return false;
   const rows = networkRows(pane, tab, networkListing(tab.cwd));
+  if (command === "copy" || command === "cut") {
+    const paths = selectedLocations(tab, rows).map((item) => item.uri);
+    if (!paths.length) return true;
+    const result = writeLocations(paths, command === "cut" ? "cut" : "copy");
+    error.value = result.ok ? "" : result.message;
+    if (result.ok)
+      status.value = (command === "cut" ? "Cut " : "Copied ") + paths.length + " items";
+    return true;
+  }
   if (command === "delete" || command === "trash") {
     const items = selectedLocations(tab, rows);
     if (!items.length) {
@@ -408,26 +417,50 @@ export function transferRemote(
   }
   return true;
 }
-export function pasteHere(): void {
-  const uri = currentTab().cwd;
-  if (!mountedParents[uri]) {
-    paste();
-    return;
-  }
-  if (networkAction.value || discovery.value) {
-    error.value = "Finish the current network operation first";
-    return;
-  }
-  const data = readFiles();
+export function pasteHere(destination = currentTab().cwd): void {
+  const data = readLocations();
   if (!data.ok) {
     error.value = data.message;
     return;
   }
-  if (data.action === "cut" || !data.paths.length) {
-    error.value = "Copy local files to upload them";
+  const server = !!mountedParents[destination];
+  const cut = data.action === "cut";
+  const local = data.paths.filter((path) => path.charAt(0) === "/");
+  if (!server && local.length === data.paths.length) {
+    pastePaths(local, cut, destination);
     return;
   }
-  uploadFiles(uri, data.paths);
+  if (!server && (destination.charAt(0) !== "/" || isTrashPath(destination))) {
+    error.value = "Choose a local folder or a mounted server";
+    return;
+  }
+  if (cut && (!server || local.length)) {
+    error.value = "Use Copy to transfer items between this computer and a server";
+    return;
+  }
+  if (!server && local.length) {
+    error.value = "Paste local and remote selections separately";
+    return;
+  }
+  const batch: Transfer[] = [];
+  for (const path of data.paths) {
+    if (path.charAt(0) === "/")
+      batch.push({
+        request: { op: "upload", uri: destination, source: path },
+        success: "Uploaded " + path
+      });
+    else if (server)
+      batch.push({
+        request: { op: cut ? "moveRemote" : "copyRemote", uri: path, destination },
+        success: (cut ? "Moved " : "Copied ") + path
+      });
+    else
+      batch.push({
+        request: { op: "download", uri: path, directory: destination },
+        success: "Saved to " + destination
+      });
+  }
+  startTransfers(batch);
 }
 export function openRemoteTab(item: NetworkLocation, parent: string): void {
   if (!item.browse || item.file || !mountedParents[parent]) return;

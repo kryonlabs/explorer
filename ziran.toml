@@ -7,7 +7,7 @@ ui = true
 
 [dependencies]
 "ziran/bytes" = "c4f58ca2c8ae17dc8f2f0b802d8868a25685c79c"
-"ziran/clipboard" = "9d061ea45b32f6eaa82acea2d3a57ec664f4b123"
+"ziran/clipboard" = "d9c65e3176c3483359a1eae3cd102aefc0b0e32f"
 "ziran/color" = "81b2e49a0b96c761a0f6c72f8b55bca27c954efd"
 "ziran/desktop" = "9ba6793faf52961bbabce40b37ad2181ba708a98"
 "ziran/host" = "2d4d399c3be1ad5fda8ea8bc4ba0510643b5aed9"

@@ -352,11 +352,11 @@ function handleCtrl(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "c" || key === "Insert") {
-    copySelection(false);
+    if (!remoteCommand(activePane.value, "copy")) copySelection(false);
     return true;
   }
   if (key === "x") {
-    copySelection(true);
+    if (!remoteCommand(activePane.value, "cut")) copySelection(true);
     return true;
   }
   if (key === "v") {

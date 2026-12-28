@@ -30,7 +30,7 @@ import {
   chooseHandler
 } from "ziran/desktop/desktop";
 import type { NetworkLocation } from "ziran/desktop/desktop";
-import { readFiles, writeFiles } from "ziran/clipboard/clipboard";
+import { writeFiles } from "ziran/clipboard/clipboard";
 import {
   formatSize,
   searchKey,
@@ -2574,16 +2574,6 @@ export function transferSelection(destination: string, move: boolean): void {
     });
   }
   prepareTransfer(tasks, move);
-}
-
-export function paste(destination: string = currentTab().cwd): void {
-  if (!requireFolder(destination)) return;
-  const incoming = readFiles();
-  if (!incoming.ok) {
-    error.value = incoming.message;
-    return;
-  }
-  pastePaths(incoming.paths, incoming.action === "cut", destination);
 }
 
 function duplicateOrLink(link: boolean): void {

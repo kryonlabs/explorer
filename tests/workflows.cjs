@@ -769,4 +769,37 @@ assert.deepEqual(
   changes.filter((r) => r.op === "browseMounted").map((r) => r.uri),
   [childFolder.uri, remote]
 );
+let selection;
+host.writeLocations = (paths, action) => {
+  selection = { ok: true, paths, action };
+  return { ok: true };
+};
+host.readLocations = () => selection;
+s.runSearch("*.txt", false);
+host.desktopNetwork = (r) => ({ ok: true, locations: [textAt(childFolder.uri)] });
+finishRemoteSearch();
+network.remoteCommand(0, "selectAll");
+network.remoteCommand(0, "cut");
+assert.deepEqual(selection, {
+  ok: true,
+  paths: [textAt(childFolder.uri).uri],
+  action: "cut"
+});
+host.desktopNetwork = (r) => {
+  changes.push(r);
+  return { ok: true, pending: true };
+};
+network.pasteHere("/sub");
+assert.match(s.error.value, /Use Copy/);
+network.pasteHere(remote);
+assert.equal(changes.at(-1).op, "moveRemote");
+network.stopDiscovery();
+network.remoteCommand(0, "copy");
+network.pasteHere("/sub");
+assert.deepEqual(changes.at(-1), {
+  op: "download",
+  uri: textAt(childFolder.uri).uri,
+  directory: "/sub"
+});
+network.stopDiscovery();
 console.log("Explorer workflow checks passed");

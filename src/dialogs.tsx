@@ -76,7 +76,6 @@ import {
   currentTab,
   dialog,
   openPrompt,
-  paste,
   promptValue,
   reload,
   selectAll,
@@ -907,6 +906,8 @@ function remoteItems(): MenuEntry[] {
       });
       menu.push({ id: "bookmark", label: "Add bookmark" });
     }
+    menu.push({ id: "cut", label: "Cut", disabled: !canCopyFiles() });
+    menu.push({ id: "copy", label: "Copy", disabled: !canCopyFiles() });
     menu.push({ id: "download", label: "Download" });
     menu.push({ id: "delete", label: "Delete permanently…" });
     if (items.length === 1) {
@@ -1055,7 +1056,7 @@ function contextAction(id: string, index: number): void {
     const entry = tab.entries[index];
     if (entry === undefined || entry.kind !== "dir") return;
     const path = entryPath(tab, entry);
-    if (id === "into") paste(path);
+    if (id === "into") pasteHere(path);
     else openSelectedFolders(false);
   } else if (id === "cut") {
     copySelection(true);
