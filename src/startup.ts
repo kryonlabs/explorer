@@ -2,9 +2,20 @@ import { argv } from "ziran/process/command";
 import { filesystem } from "ziran/namespace/filesystem";
 import { baseName, fileEntry, parentPath } from "./model";
 import type { Entry } from "./model";
-import { openBulkRenamer } from "./bulk";
+import { desktopCapabilities, pollFileManager } from "ziran/desktop/desktop";
+import { focusFiles } from "./navigation";
+import { preferencesOpen } from "./preferences";
+import { marksOpen } from "./marks";
+import { imagePreview } from "./artwork";
+import { bulkOpen, openBulkRenamer } from "./bulk";
 import {
   active,
+  busy,
+  dialog,
+  editingLocation,
+  context,
+  menuIndex,
+  showProperties,
   virtualName,
   currentTab,
   entryPath,
@@ -64,14 +75,48 @@ export function tickStartup(): boolean {
 }
 
 export function startExplorer(): void {
-  const args = argv();
+  openArguments(argv(), "");
+}
+
+let lastRequest = -100;
+let listening = false;
+export function tickManager(time: number): boolean {
+  if (time - lastRequest < 100) return false;
+  lastRequest = time;
+  if (!listening) {
+    listening = desktopCapabilities().fileManager;
+    if (!listening) return false;
+  }
+  if (
+    pending.length ||
+    busy.value ||
+    dialog.value.kind ||
+    editingLocation.value ||
+    context.value ||
+    menuIndex.value ||
+    preferencesOpen.value ||
+    bulkOpen.value ||
+    marksOpen.value ||
+    imagePreview.value
+  )
+    return false;
+  const request = pollFileManager({ op: "pollFileManager" });
+  if (!request.ok || !request.method) return false;
+  openArguments(request.paths, request.method);
+  if (!dialog.value.kind) focusFiles();
+  return true;
+}
+
+function openArguments(args: string[], method: string): void {
+  const external = method !== "";
+  const first = external ? tabs.value.length : 0;
   const folders: Folder[] = [];
   const items: Entry[] = [];
-  let select = false;
+  let select = method === "ShowItems" || method === "ShowItemProperties";
   let bulk = false;
   let failure = "";
-  let literal = false;
-  for (let i = 1; i < args.length; i++) {
+  let literal = external;
+  for (let i = external ? 0 : 1; i < args.length; i++) {
     const word = args[i];
     if (!literal && word === "--") {
       literal = true;
@@ -119,10 +164,15 @@ export function startExplorer(): void {
       items.push(item);
     }
   }
-  if (!folders.length) reload();
+  if (method === "ShowItemProperties" && items.length) {
+    showProperties(items);
+    if (failure) error.value = failure;
+    return;
+  }
+  if (!folders.length && !external) reload();
   for (let i = 0; i < folders.length; i++) {
     const folder = folders[i];
-    if (i === 0) {
+    if (i === 0 && !external) {
       tabs.value = [{ ...currentTab(), cwd: folder.path }];
       reload();
     } else newTab(folder.path);
@@ -134,7 +184,7 @@ export function startExplorer(): void {
     folder.tab = currentTab().id;
     pending.push(folder);
   }
-  if (folders.length) selectTab(0);
+  if (folders.length) selectTab(first);
   tickStartup();
   if (failure) error.value = failure;
   else if (bulk && items.length) openBulkRenamer(items);

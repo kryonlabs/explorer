@@ -1251,10 +1251,10 @@ function tickProperties(): boolean {
   return true;
 }
 
-export function showProperties(): void {
+export function showProperties(explicit?: Entry[]): void {
   stopProperties();
   const tab = currentTab();
-  const index = firstSelected();
+  const index = explicit ? 0 : firstSelected();
   const folders: string[] = [];
   let files = 0;
   let bytes = 0;
@@ -1268,7 +1268,7 @@ export function showProperties(): void {
     if (virtualName(tab.cwd)) return;
     folders.push(tab.cwd);
   } else {
-    const items = targets();
+    const items = explicit || targets();
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       if (item.kind === "dir" && !item.link) folders.push(entryPath(tab, item));
@@ -1280,14 +1280,14 @@ export function showProperties(): void {
     if (items.length > 1) {
       const lines = ["Selected folders: " + folders.length];
       // Search results can contain both a folder and its descendants.
-      if (folders.length === 0 || tab.searching) {
+      if (folders.length === 0 || tab.searching || explicit) {
         lines.push("Files and other items: " + files);
         lines.push("File size excluding folder contents: " + bytes + " bytes");
       }
       openInfo(items.length + " selected items", lines);
-      if (tab.searching) return;
+      if (tab.searching || explicit) return;
     } else {
-      const entry = tab.entries[index];
+      const entry = items[0];
       const lines = [
         "Name: " + entry.name,
         "Type: " + (entry.link ? "Symbolic link" : entryType(entry)),

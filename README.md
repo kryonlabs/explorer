@@ -33,6 +33,8 @@ Use the native app for independent windows.
 ZX_NAMESPACE_ROOT="$HOME" ../../kryon/explorer/build/explorer
 ```
 
+With a full Linux root, a running Explorer accepts local `ShowFolders`, `ShowItems` and `ShowItemProperties` requests over `org.freedesktop.FileManager1` when the name is free. Requests wait for open prompts to close. Explorer leaves an existing session owner in place.
+
 With `ZX_NAMESPACE_ROOT=/` the Linux provider uses the user's desktop
 Trash. A restricted root keeps its own Trash. An installed Kryon `terminal`
 on `PATH` can open the selected directory. The browser uses its own

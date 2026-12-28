@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Handle local file and folder requests from other Linux applications while Explorer is open.
 - Discover network servers and shares in Browse Network, refresh or stop discovery.
 - Browse Computer for file systems, free space and removable devices.
 - Right-click Back or Forward to jump through history, or right-click tabs and bookmarks for actions.
