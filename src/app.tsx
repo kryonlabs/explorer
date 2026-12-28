@@ -1,3 +1,4 @@
+import { saveSession } from "./session";
 import { tickNetwork } from "./network";
 import { startExplorer, tickStartup, tickManager } from "./startup";
 import { MarksDialog } from "./marks";
@@ -43,13 +44,14 @@ function boot(): boolean {
   loadPreferences();
   loadPreview();
   startExplorer();
-  focus("explorer-files-0");
+  focus("explorer-files-" + activePane.value);
   return true;
 }
 
 function frame(time: number): boolean {
   const themeChanged = appearance.frame(time);
   const started = boot();
+  saveSession(time);
   const preferencesChanged = tickPreferences();
   const filesystemChanged = tickFilesystem(time);
   const selected = tickStartup();

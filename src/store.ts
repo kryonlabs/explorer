@@ -1627,8 +1627,12 @@ export function submitRenameNames(
   return "";
 }
 
+export function isTrashPath(path: string): boolean {
+  return path === trashFolder;
+}
+
 export function isTrash(): boolean {
-  return currentTab().cwd === trashFolder;
+  return isTrashPath(currentTab().cwd);
 }
 
 export function showTrash(): void {

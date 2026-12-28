@@ -139,6 +139,7 @@ File → Create from template copies a regular file from `~/Templates` to a new 
 Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Plain text matches anywhere in a name. Right-click a result to open its containing folder.
 
 Edit → Preferences controls saved folder views. Explorer keeps up to 128 folder settings and the last 20 closed tabs for reopening during this session.
+Enable Reopen folder tabs and split panes to restore local folders in the same namespace on startup. Explicit launch paths take precedence. The session omits selections, search terms, Trash and virtual locations. Disabling this setting clears the saved session.
 
 ## Local checks
 

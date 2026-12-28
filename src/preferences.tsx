@@ -1,3 +1,4 @@
+import { reopen, toggleSession } from "./session";
 import { editToolbar, ToolbarEditor, toolbarEditing } from "./toolbar-editor";
 import { loadToolbar } from "./toolbar";
 import { ActionManager, managing, manage } from "./actions-ui";
@@ -34,6 +35,7 @@ type View = {
 };
 type Folder = { path: string; view: View };
 type Settings = {
+  reopen: boolean;
   recursive: boolean;
   singleClick: boolean;
   foldersFirst: boolean;
@@ -101,6 +103,7 @@ function chromeKey(): string {
 }
 function save(): void {
   const settings: Settings = {
+    reopen: reopen.value,
     recursive: includeSubfolders.value,
     singleClick: singleClick.value,
     foldersFirst: foldersFirst.value,
@@ -124,6 +127,7 @@ export function loadPreferences(): void {
   if (parsed.ok && parsed.value && typeof parsed.value === "object") {
     const saved = parsed.value as Partial<Settings>;
     if (saved.defaults && valid(saved.defaults)) defaults = snapshot(saved.defaults);
+    reopen.value = saved.reopen === true;
     includeSubfolders.value = saved.recursive !== false;
     singleClick.value = saved.singleClick === true;
     foldersFirst.value = saved.foldersFirst !== false;
@@ -298,6 +302,15 @@ export function Preferences(): Element {
           onClick={toggleHidden}
         >
           {tab.showHidden ? "✓ " : ""}Show hidden files
+        </button>
+        <button
+          aria-pressed={reopen.value}
+          onClick={() => {
+            toggleSession();
+            save();
+          }}
+        >
+          {reopen.value ? "✓ " : ""}Reopen folder tabs and split panes
         </button>
         <button aria-pressed={foldersFirst.value} onClick={toggleFoldersFirst}>
           {foldersFirst.value ? "✓ " : ""}Sort folders before files

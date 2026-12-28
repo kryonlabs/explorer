@@ -1,3 +1,4 @@
+import { restoreSession } from "./session";
 import { argv } from "ziran/process/command";
 import { filesystem } from "ziran/namespace/filesystem";
 import { baseName, fileEntry, parentPath } from "./model";
@@ -76,7 +77,9 @@ export function tickStartup(): boolean {
 }
 
 export function startExplorer(): void {
-  openArguments(argv(), "");
+  const args = argv();
+  if (args.length <= 1 && restoreSession()) return;
+  openArguments(args, "");
 }
 
 let lastRequest = -100;

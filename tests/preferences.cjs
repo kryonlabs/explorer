@@ -94,7 +94,13 @@ function boot() {
     row.onPointerUp(event);
     row.onClick(event);
   }
-  return { store, nav: load("./navigation"), button, click };
+  return {
+    store,
+    session: load("./session"),
+    nav: load("./navigation"),
+    button,
+    click
+  };
 }
 const grouping = "Sort folders before files";
 const activation = "Open items with a single click";
@@ -150,3 +156,24 @@ assert.deepEqual(names(fresh.store.currentTab()), [
   "middle",
   "z.txt"
 ]);
+const option = "Reopen folder tabs and split panes";
+const window1 = boot();
+assert.equal(window1.button(option)["aria-pressed"], false);
+window1.button(option).onClick();
+window1.store.newTab("/middle");
+window1.nav.toggleSplit();
+window1.nav.activatePane(1);
+window1.store.newTab("/");
+window1.nav.splitRatio.value = 63;
+window1.session.saveSession(600);
+const window2 = boot();
+assert.equal(window2.session.restoreSession(), true);
+assert.equal(window2.nav.activePane.value, 1);
+assert.equal(window2.nav.splitRatio.value, 63);
+assert.equal(window2.nav.paneTab(0).cwd, "/middle");
+assert.equal(window2.nav.paneTab(1).cwd, "/");
+assert.equal(window2.nav.paneTabs(1).length, 2);
+data.session = JSON.stringify({ ...JSON.parse(data.session), root: "/other" });
+assert.equal(boot().session.restoreSession(), false);
+window2.button(option).onClick();
+assert.equal(data.session, "{}");
