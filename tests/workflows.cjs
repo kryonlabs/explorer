@@ -62,6 +62,14 @@ function load(name) {
 }
 const s = load("./store");
 s.reload();
+s.setSortMode("name", true);
+assert.deepEqual(
+  s.currentTab().entries.map((item) => item.name),
+  ["sub", "b.txt", "a.png"]
+);
+s.setSortMode("name", true);
+assert.equal(s.currentTab().sortReverse, true);
+s.setSortMode("name", false);
 const opened = [];
 const originalRequest = host.desktopRequest;
 host.desktopRequest = (r) => {

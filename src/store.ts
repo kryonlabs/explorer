@@ -1258,9 +1258,10 @@ export function setViewMode(mode: ViewMode): void {
   commit(next, "View: " + mode, "");
 }
 
-export function setSortMode(mode: SortMode): void {
+export function setSortMode(mode: SortMode, descending?: boolean): void {
   const tab = currentTab();
-  const reversed = tab.sortMode === mode ? !tab.sortReverse : false;
+  const reversed =
+    descending === undefined ? tab.sortMode === mode && !tab.sortReverse : descending;
   const changed = withFields(tab, { sortMode: mode, sortReverse: reversed });
   const next = tab.searching ? orderResults(changed) : refreshTab(changed);
   commit(next, "Sort: " + mode + (reversed ? " (reversed)" : ""), "");

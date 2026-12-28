@@ -40,10 +40,12 @@ type Settings = {
   defaults: View;
   sidebar: boolean;
   menubar: boolean;
+  statusbar: boolean;
   pathbar: boolean;
   tree: boolean;
 };
 export const preferencesOpen = signal(false);
+export const statusbarVisible = signal(true);
 export const singleClick = signal(false);
 const remember = signal(true);
 const limit = 128;
@@ -86,6 +88,7 @@ function chromeKey(): string {
     "" +
     sidebarVisible.value +
     menubarVisible.value +
+    statusbarVisible.value +
     pathbarVisible.value +
     treeVisible.value
   );
@@ -99,6 +102,7 @@ function save(): void {
     defaults,
     sidebar: sidebarVisible.value,
     menubar: menubarVisible.value,
+    statusbar: statusbarVisible.value,
     pathbar: pathbarVisible.value,
     tree: treeVisible.value
   };
@@ -118,6 +122,7 @@ export function loadPreferences(): void {
     remember.value = saved.remember !== false;
     sidebarVisible.value = saved.sidebar !== false;
     menubarVisible.value = saved.menubar !== false;
+    statusbarVisible.value = saved.statusbar !== false;
     pathbarVisible.value = saved.pathbar === true;
     treeVisible.value = saved.tree === true;
     if (Array.isArray(saved.folders)) {
@@ -146,6 +151,14 @@ function restore(tab: Tab, boot: boolean): boolean {
         view = folders[i].view;
         break;
       }
+  }
+  if (!view.showHidden && tab.showHidden) {
+    for (let i = 0; i < tab.entries.length; i++) {
+      if (tab.selected[i] && tab.entries[i].name.charAt(0) === ".") {
+        view = { ...view, showHidden: true };
+        break;
+      }
+    }
   }
   previous = view;
   const refresh =

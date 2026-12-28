@@ -1,5 +1,5 @@
 import { openMarks } from "./marks";
-import { RECENT, isRecent } from "./store";
+import { RECENT, isRecent, makeDialog, openDialog, toggleMenubar } from "./store";
 import { previewVisible, togglePreview } from "./preview-pane";
 import { showExtensions } from "./extensions";
 import { toolbar } from "./toolbar";
@@ -7,7 +7,12 @@ import { clearLocation, locationKey, tickLocation, updateLocation } from "./loca
 import { LocationList } from "./location-list";
 import { openBulkRenamer } from "./bulk";
 import { targets } from "./store";
-import { openActions, openPreferences, openToolbar } from "./preferences";
+import {
+  openActions,
+  openPreferences,
+  openToolbar,
+  statusbarVisible
+} from "./preferences";
 import { signal } from "ziran";
 import { filesystem } from "ziran/namespace/filesystem";
 import type { Element } from "ziran";
@@ -217,6 +222,7 @@ function viewItems(): MenuItem[] {
       label: "Compact List  Ctrl+3",
       checked: tab.viewMode === "compact"
     },
+    { id: "sort", label: "Sort by…" },
     { id: "columns", label: "Configure columns…" },
     { id: "toolbar", label: "Configure toolbar…" },
     { id: "hidden", label: "Show hidden files  Ctrl+H", checked: tab.showHidden },
@@ -228,6 +234,8 @@ function viewItems(): MenuItem[] {
     { id: "movePane", label: "Move tab to other pane", disabled: !split.value },
     sep(),
     { id: "reload", label: "Reload  F5" },
+    { id: "menubar", label: "Menu bar  Ctrl+M", checked: menubarVisible.value },
+    { id: "statusbar", label: "Status bar", checked: statusbarVisible.value },
     { id: "pathbar", label: "Pathbar", checked: pathbarVisible.value }
   ];
 }
@@ -368,6 +376,12 @@ function viewAction(id: string): void {
     moveTabToOtherPane();
   } else if (id === "toolbar") {
     openToolbar();
+  } else if (id === "sort") {
+    openDialog(makeDialog("sort"));
+  } else if (id === "menubar") {
+    toggleMenubar();
+  } else if (id === "statusbar") {
+    statusbarVisible.value = !statusbarVisible.value;
   } else if (id === "columns") {
     configureColumns();
   } else if (id === "previewPane") {
@@ -1168,7 +1182,12 @@ function Volumes(): Element {
 
 export function StatusBar(): Element {
   return (
-    <div className="explorer-statusbar">
+    <div
+      className="explorer-statusbar"
+      when={
+        statusbarVisible.value || busy.value || deviceBusy.value || error.value !== ""
+      }
+    >
       <span
         role="status"
         aria-live="polite"

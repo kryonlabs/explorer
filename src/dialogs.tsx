@@ -1,3 +1,5 @@
+import type { SortMode } from "./model";
+import { setSortMode } from "./store";
 import { openMarks } from "./marks";
 import { isRecent } from "./store";
 import { ExtensionDialog, showExtensions } from "./extensions";
@@ -348,6 +350,50 @@ function PreviewDialog(): Element {
 function OtherDialogs(): Element {
   if (dialog.value.kind === "extensions") return <ExtensionDialog />;
   const current = dialog.value;
+  if (current.kind === "sort") {
+    const tab = currentTab();
+    const fields: SortMode[] = ["name", "size", "type", "modified"];
+    const labels = ["Name", "Size", "Type", "Modified"];
+    return (
+      <Dialog
+        id="explorer-sort"
+        open={() => true}
+        label={() => "Sort by"}
+        width={() => 400}
+        onCancel={dismissDialog}
+      >
+        <DialogBody>
+          <h2 className="explorer-modal-title">Sort by</h2>
+          {fields.map((mode, i) => (
+            <button
+              autoFocus={tab.sortMode === mode}
+              aria-pressed={tab.sortMode === mode}
+              onClick={() => setSortMode(mode, tab.sortReverse)}
+            >
+              {(tab.sortMode === mode ? "✓ " : "") + labels[i]}
+            </button>
+          ))}
+          <div className="explorer-preview-tools">
+            <button
+              aria-pressed={!tab.sortReverse}
+              onClick={() => setSortMode(tab.sortMode, false)}
+            >
+              {tab.sortReverse ? "Ascending" : "✓ Ascending"}
+            </button>
+            <button
+              aria-pressed={tab.sortReverse}
+              onClick={() => setSortMode(tab.sortMode, true)}
+            >
+              {tab.sortReverse ? "✓ Descending" : "Descending"}
+            </button>
+          </div>
+        </DialogBody>
+        <DialogActions>
+          <button onClick={dismissDialog}>Done</button>
+        </DialogActions>
+      </Dialog>
+    );
+  }
   if (current.kind === "templates") {
     return (
       <Dialog

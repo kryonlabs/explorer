@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Choose sort direction in every view and remember status bar visibility.
 - Start with several folders, reveal files with --select or preview a batch with --bulk-rename.
 - Open symbolic links and inspect their resolved targets within the filesystem root.
 - Browse recent desktop files and remove history entries without deleting their files.
