@@ -1,3 +1,4 @@
+import { localBookmarks } from "./locations";
 import { toLower } from "./model";
 import { expandedName } from "./rename";
 import { close, focus, parseJson, readData, signal, writeData } from "ziran";
@@ -2365,6 +2366,33 @@ export function runSearch(query: string, recursive = includeSubfolders.value): v
 }
 
 // Bookmarks -------------------------------------------------------------------
+
+export function canImportBookmarks(): boolean {
+  return env("ZX_NAMESPACE_ROOT") === "/";
+}
+
+export function importBookmarks(): void {
+  if (!canImportBookmarks()) return;
+  const config = env("XDG_CONFIG_HOME");
+  const base =
+    config && config.charAt(0) === "/" ? config : joinPath(homeDirectory, ".config");
+  const path = joinPath(base, "gtk-3.0/bookmarks");
+  const result = filesystem({ action: "text", path });
+  if (!result.ok) {
+    error.value = path + ": " + result.message;
+    return;
+  }
+  const items = localBookmarks(result.text || "");
+  const folders: string[] = [];
+  for (let i = 0; i < items.length; i++) {
+    const folder = normalize(items[i].path);
+    if (bookmarks.value.indexOf(folder) >= 0 || folders.indexOf(folder) >= 0) continue;
+    folders.push(folder);
+    if (items[i].label) bookmarkLabels.value[folder] = items[i].label;
+  }
+  error.value = "";
+  addFolderBookmarks(folders);
+}
 
 export function addBookmarks(): void {
   const tab = currentTab();

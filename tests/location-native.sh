@@ -53,5 +53,8 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
   xdotool type ha
   xdotool key Return
   marker shared alpha
+  location file:///two%2Dwords
+  xdotool key Return
+  marker uri two-words
   kill "$pid"
 '

@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
+export HARMONY_DESKTOP_RECOVERY=0
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+export HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOME="$temp/config" XDG_STATE_HOME="$temp/state" ZX_NAMESPACE_ROOT="$temp/files"
+mkdir "$ZX_NAMESPACE_ROOT"
+../../ziran/ziran/tools/private-display timeout 18 sh -ec '
+  root="$ZX_NAMESPACE_ROOT"
+  mkdir -p "$XDG_CONFIG_HOME/gtk-3.0" "$root/target name"
+  printf "%s\n" "file://$root/target%20name SpecialFolder" "file://remote/tmp SkippedRemote" > "$XDG_CONFIG_HOME/gtk-3.0/bookmarks"
+  export ZX_NAMESPACE_ROOT=/
+  build/explorer "file://$root" & pid=$!
+  sleep 1
+  win=$(xdotool search --onlyvisible --name Explorer | head -1)
+  xdotool windowfocus "$win" key alt+b
+  sleep .4
+  row() {
+    import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep "$1" | head -1 | cut -f8
+  }
+  y=$(row Import)
+  test -n "$y"
+  xdotool mousemove --window "$win" 235 $((y/2+6)) click 1
+  sleep .4
+  y=$(row SpecialFolder)
+  test -n "$y"
+  xdotool mousemove --window "$win" 58 $((y/2+6)) click 1
+  sleep .4
+  xdotool key ctrl+shift+n sleep .3 key ctrl+a
+  xdotool type confirmed
+  xdotool key Return
+  sleep .5
+  test -d "$root/target name/confirmed"
+  kill "$pid"
+'

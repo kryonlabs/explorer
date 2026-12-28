@@ -35,6 +35,8 @@ import { iconNamed } from "ziran/icons/catalog";
 import {
   active,
   addBookmarks,
+  canImportBookmarks,
+  importBookmarks,
   bookmarks,
   bookmarkLabel,
   canReopen,
@@ -302,6 +304,8 @@ function bookmarkItems(): MenuItem[] {
   }
   items.push(sep());
   items.push({ id: "add", label: "Add bookmark  Ctrl+D" });
+  if (canImportBookmarks())
+    items.push({ id: "import", label: "Import local GTK bookmarks" });
   items.push({ id: "renameMark", label: "Rename bookmark", disabled: index < 0 });
   items.push({ id: "removeMark", label: "Remove bookmark", disabled: index < 0 });
   items.push({ id: "upMark", label: "Move bookmark up", disabled: index <= 0 });
@@ -467,6 +471,10 @@ function goAction(id: string): void {
 }
 
 function bookmarkAction(id: string): void {
+  if (id === "import") {
+    importBookmarks();
+    return;
+  }
   if (id === "add") {
     addBookmarks();
     return;

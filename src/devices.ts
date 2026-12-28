@@ -1,3 +1,4 @@
+import { localFilePath } from "./locations";
 import { signal } from "ziran";
 import {
   desktopCapabilities,
@@ -15,6 +16,7 @@ import type {
 import {
   busy,
   virtualName,
+  openPath,
   showTrash,
   currentTab,
   editLocation,
@@ -24,7 +26,7 @@ import {
   navigateTracked,
   status
 } from "./store";
-import { formatSize } from "./model";
+import { formatSize, toLower } from "./model";
 
 export const devices = signal<DesktopDevice[]>([]);
 export const volumes = signal<DesktopVolume[]>([]);
@@ -116,6 +118,12 @@ export function connectServer(): void {
 }
 
 export function enterLocation(path: string): void {
+  if (toLower(path.slice(0, 5)) === "file:") {
+    const local = localFilePath(path);
+    if (local) openPath(local);
+    else error.value = "Invalid local file address";
+    return;
+  }
   if (path === "trash:///") {
     showTrash();
     return;

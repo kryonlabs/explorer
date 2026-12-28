@@ -30,7 +30,10 @@ let pending = "";
 
 function remote(text: string): boolean {
   const scheme = text.indexOf("://");
-  return scheme > 0 && text.indexOf("/") > scheme;
+  return (
+    text.slice(0, 5).toLowerCase() === "file:" ||
+    (scheme > 0 && text.indexOf("/") > scheme)
+  );
 }
 export function clearLocation(): void {
   if (directory) closeDirectory(directory);

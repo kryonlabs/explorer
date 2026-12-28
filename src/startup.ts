@@ -1,7 +1,8 @@
+import { localFilePath } from "./locations";
 import { restoreSession } from "./session";
 import { argv } from "ziran/process/command";
 import { filesystem } from "ziran/namespace/filesystem";
-import { baseName, fileEntry, parentPath } from "./model";
+import { toLower, baseName, fileEntry, parentPath } from "./model";
 import type { Entry } from "./model";
 import { desktopCapabilities, pollFileManager } from "ziran/desktop/desktop";
 import { focusFiles } from "./navigation";
@@ -128,7 +129,14 @@ function openArguments(args: string[], method: string): void {
   let failure = "";
   let literal = external;
   for (let i = external ? 0 : 1; i < args.length; i++) {
-    const word = args[i];
+    let word = args[i];
+    if (toLower(word.slice(0, 5)) === "file:") {
+      word = localFilePath(word);
+      if (!word) {
+        failure = "Invalid local file address";
+        continue;
+      }
+    }
     if (!literal && word === "--") {
       literal = true;
       continue;

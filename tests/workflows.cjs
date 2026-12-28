@@ -367,3 +367,26 @@ program.mode = 0o600;
 s.reload();
 assert.equal(s.canRun(0), false);
 console.log("Explorer workflow checks passed");
+const uris = load("./locations");
+assert.equal(
+  uris.localFilePath("file://localhost/Users/a%20b/%23%C3%A9"),
+  "/Users/a b/#é"
+);
+for (const invalid of [
+  "file://server/home",
+  "file:///xx%00",
+  "file:///bad%",
+  "file:///foo%2fbar",
+  "file:///tmp?arg",
+  "smb://share"
+])
+  assert.equal(uris.localFilePath(invalid), "");
+assert.deepEqual(
+  uris.localBookmarks(
+    "file:///two%20words New label\r\nsmb://remote/share\nfile:///A\n"
+  ),
+  [
+    { path: "/two words", label: "New label" },
+    { path: "/A", label: "" }
+  ]
+);
