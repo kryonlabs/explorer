@@ -81,7 +81,8 @@ import {
   openInfo,
   pathbarVisible
 } from "./store";
-import { baseName, joinPath } from "./model";
+import { PLACES } from "./places";
+import { baseName } from "./model";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import {
   devices,
@@ -926,6 +927,7 @@ export function TabStrip(props: { pane: number }): Element {
     body.push(
       <div
         key={tab.id}
+        id={"explorer-tab-" + tab.id}
         className={
           index === paneActive(props.pane) ? "explorer-tab active" : "explorer-tab"
         }
@@ -997,16 +999,6 @@ export function TabStrip(props: { pane: number }): Element {
   );
 }
 
-const PLACES = [
-  { name: "Home", path: homeDirectory },
-  { name: "Desktop", path: joinPath(homeDirectory, "Desktop") },
-  { name: "Documents", path: joinPath(homeDirectory, "Documents") },
-  { name: "Downloads", path: joinPath(homeDirectory, "Downloads") },
-  { name: "Music", path: joinPath(homeDirectory, "Music") },
-  { name: "Pictures", path: joinPath(homeDirectory, "Pictures") },
-  { name: "Videos", path: joinPath(homeDirectory, "Videos") }
-];
-
 const availablePlaces = signal<boolean[]>([true]);
 let placesTime = -10000;
 
@@ -1041,6 +1033,7 @@ export function SideBar(): Element {
     const place = PLACES[i];
     body.push(
       <button
+        id={"explorer-place-" + i}
         className={
           currentTab().cwd === place.path ? "explorer-place active" : "explorer-place"
         }
@@ -1082,6 +1075,7 @@ export function SideBar(): Element {
       body.push(
         <button
           className="explorer-place"
+          id={"explorer-bookmark-" + i}
           title={mark}
           onContextMenu={(event) => {
             openContextMenu(event.clientX, event.clientY, i, "bookmark");
@@ -1130,6 +1124,7 @@ function Volumes(): Element {
       <div className="explorer-device">
         <button
           className="explorer-place"
+          id={"explorer-device-" + i}
           title={item.path || item.name}
           disabled={!item.path && !item.canMount}
           onContextMenu={() => {
@@ -1228,6 +1223,7 @@ function Volumes(): Element {
       items.push(
         <button
           className="explorer-place"
+          id={"explorer-volume-" + i}
           title={volume.path}
           onClick={() => navigateTracked(volume.path)}
         >
@@ -1239,6 +1235,7 @@ function Volumes(): Element {
     <div className="explorer-volumes">
       <div className="explorer-place-header">Devices</div>
       <button
+        id="explorer-root"
         className={
           currentTab().cwd === "/" && homeDirectory !== "/"
             ? "explorer-place active"

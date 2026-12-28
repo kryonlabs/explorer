@@ -2,8 +2,19 @@ import { offerDrop } from "./extensions";
 import { bounds } from "ziran";
 import type { PointerEvent } from "ziran";
 import { fileCapabilities, readDrop, startDrag } from "ziran/clipboard/clipboard";
-import { activatePane, paneTab, split } from "./navigation";
-import { clickRow, currentTab, entryPath, error, pastePaths } from "./store";
+import { PLACES } from "./places";
+import { devices, volumes } from "./devices";
+import { activatePane, paneTab, paneTabs, split } from "./navigation";
+import {
+  bookmarks,
+  isTrashPath,
+  sidebarVisible,
+  clickRow,
+  currentTab,
+  entryPath,
+  error,
+  pastePaths
+} from "./store";
 
 let initialized = false;
 let dragAvailable = false;
@@ -68,6 +79,27 @@ function inside(id: string, x: number, y: number): boolean {
   );
 }
 
+function sidebarTarget(x: number, y: number): string {
+  if (!sidebarVisible.value || !inside("explorer-sidebar", x, y)) return "";
+  if (inside("explorer-root", x, y)) return "/";
+  for (let i = 0; i < PLACES.length; i++)
+    if (inside("explorer-place-" + i, x, y)) return PLACES[i].path;
+  for (let i = 0; i < bookmarks.value.length; i++)
+    if (inside("explorer-bookmark-" + i, x, y)) return bookmarks.value[i];
+  for (let i = 0; i < devices.value.length; i++)
+    if (inside("explorer-device-" + i, x, y)) return devices.value[i].path;
+  for (let i = 0; i < volumes.value.length; i++)
+    if (inside("explorer-volume-" + i, x, y)) return volumes.value[i].path;
+  return "";
+}
+
+function deliver(paths: string[], destination: string, move: boolean): boolean {
+  if (destination.charAt(0) !== "/" || isTrashPath(destination)) {
+    error.value = "Drop files onto a writable folder";
+  } else if (!offerDrop(paths, destination, move)) pastePaths(paths, move, destination);
+  return true;
+}
+
 export function tickDrops(): boolean {
   if (!initialized) {
     const capabilities = fileCapabilities();
@@ -82,7 +114,14 @@ export function tickDrops(): boolean {
     }
     return false;
   }
+  const sidebar = sidebarTarget(drop.x, drop.y);
+  if (sidebar) return deliver(drop.paths, sidebar, drop.action === "cut");
   for (let pane = 0; pane < (split.value ? 2 : 1); pane++) {
+    const list = paneTabs(pane);
+    for (let i = 0; i < list.length; i++) {
+      if (inside("explorer-tab-" + list[i].id, drop.x, drop.y))
+        return deliver(drop.paths, list[i].cwd, drop.action === "cut");
+    }
     if (!inside("explorer-files-" + pane, drop.x, drop.y)) {
       continue;
     }
@@ -98,9 +137,7 @@ export function tickDrops(): boolean {
       }
     }
     activatePane(pane);
-    if (!offerDrop(drop.paths, destination, drop.action === "cut"))
-      pastePaths(drop.paths, drop.action === "cut", destination);
-    return true;
+    return deliver(drop.paths, destination, drop.action === "cut");
   }
   error.value = "Drop files onto a folder or a file pane";
   return true;
