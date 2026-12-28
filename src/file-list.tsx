@@ -1,11 +1,20 @@
 import { bounds, focus, localTime, signal } from "ziran";
 import type { ClickEvent, Element, KeyEvent, PointerEvent } from "ziran";
 import { VirtualList } from "ziran/ui/virtual-list";
-import { entryType, formatSize, toLower } from "./model";
+import {
+  entryType,
+  extension,
+  formatSize,
+  parentPath,
+  permissions,
+  toLower
+} from "./model";
 import type { SortMode } from "./model";
 import {
   activate,
+  clearSelection,
   clickRow,
+  newTab,
   currentTab,
   entryPath,
   moveFocus,
@@ -17,6 +26,9 @@ import {
 import { activatePane, activePane, focusFiles, paneTab } from "./navigation";
 import { artwork, requestArtwork } from "./artwork";
 import { beginDrag, endDrag, moveDrag } from "./drag";
+
+import { ColumnEditor, columnLabel, configureColumns, visibleColumns } from "./columns";
+export { configureColumns };
 
 const paneWidths = signal<number[]>([0, 0]);
 
@@ -106,12 +118,36 @@ function listKey(pane: number, event: KeyEvent): boolean {
   ) {
     return false;
   }
+  const tab = currentTab();
+  const entry = tab.entries[tab.focus];
+  if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+    const row = bounds(rowId(pane, tab.focus));
+    if (entry !== undefined && !tab.selected[tab.focus])
+      clickRow(tab.focus, false, false);
+    openContextMenu(
+      row === undefined ? 24 : row.x + 24,
+      row === undefined ? 24 : row.y + row.height,
+      entry === undefined ? -1 : tab.focus
+    );
+    return true;
+  }
+  if (
+    event.key === "Enter" &&
+    event.ctrlKey &&
+    entry !== undefined &&
+    entry.kind === "dir"
+  ) {
+    newTab(entryPath(tab, entry));
+    focusFiles();
+    return true;
+  }
   if (event.key === "Enter") {
     openEntry(currentTab().focus);
     return true;
   }
   if (event.key === " ") {
-    spaceToggle();
+    if (event.shiftKey) clickRow(tab.focus, event.ctrlKey, true);
+    else spaceToggle();
     return true;
   }
   if (event.key === "ArrowDown") {
@@ -173,7 +209,8 @@ function selectEntry(pane: number, index: number, event: ClickEvent): boolean {
 }
 
 function releaseEntry(pane: number, index: number, event: PointerEvent): void {
-  if (!endDrag() || event.button !== 0) {
+  const clicked = endDrag();
+  if (event.button !== 1 && (!clicked || event.button !== 0)) {
     return;
   }
   const box = bounds(rowId(pane, index));
@@ -193,6 +230,13 @@ function releaseEntry(pane: number, index: number, event: PointerEvent): void {
     return;
   }
   const path = entryPath(tab, entry);
+  if (event.button === 1) {
+    if (entry.kind === "dir") {
+      newTab(path);
+      focusFiles();
+    }
+    return;
+  }
   const now = Date.now();
   const plain = !event.ctrlKey && !event.shiftKey;
   const repeat =
@@ -267,21 +311,54 @@ function EntryCell(props: { pane: number; index: number }): Element {
     (tab.selected[props.index] ? " selected" : "") +
     (tab.focus === props.index ? " focused" : "");
   const details: Element[] = [];
-  if (tab.viewMode === "list") {
-    const modified = modifiedLabel(entry.modified);
+  const fields = tab.viewMode === "list" ? visibleColumns() : [{ id: 0, width: 100 }];
+  for (let i = 0; i < fields.length; i++) {
+    const id = fields[i].id;
+    const style = "width:" + fields[i].width + "%;";
+    if (id === 0) {
+      details.push(
+        <span className="explorer-cell-name" style={style}>
+          <span
+            className="explorer-art"
+            style={"width:" + size + "px;height:" + size + "px;"}
+            aria-hidden="true"
+          >
+            {image !== undefined && image.image !== undefined ? (
+              <img src={image.image} width={size} height={size} />
+            ) : entry.kind === "dir" ? (
+              <span className="explorer-folder-glyph">
+                <span className="explorer-folder-tab" />
+                <span className="explorer-folder-front" />
+              </span>
+            ) : (
+              <span className="explorer-file-glyph">
+                <span className="explorer-file-line" />
+                <span className="explorer-file-line" />
+              </span>
+            )}
+          </span>
+          <span className="explorer-name">
+            {entry.name}
+            {entry.link ? " ↗" : ""}
+          </span>
+        </span>
+      );
+      continue;
+    }
+    let text = "";
+    if (id === 1 && entry.kind !== "dir") text = formatSize(entry.size);
+    if (id === 2) text = type;
+    if (id === 3) text = modifiedLabel(entry.modified);
+    if (id === 4 && entry.kind !== "dir") text = extension(entry.name).slice(1);
+    if (id === 5) text = permissions(entry.mode);
+    if (id === 6 && entry.kind !== "dir") text = "" + entry.size;
+    if (id === 7) text = parentPath(path);
+    if (id === 8 && entry.original !== undefined) text = entry.original;
     details.push(
-      <span className="explorer-cell-size">
-        {entry.kind === "dir" ? "" : formatSize(entry.size)}
-      </span>
-    );
-    details.push(
-      <span className="explorer-cell-type" title={type}>
-        {type}
-      </span>
-    );
-    details.push(
-      <span className="explorer-cell-modified" title={modified}>
-        {paneWidths.value[props.pane] < 560 ? modified.slice(0, 10) : modified}
+      <span className="explorer-detail" style={style} title={text}>
+        {id === 3 && paneWidths.value[props.pane] * fields[i].width < 13500
+          ? text.slice(0, 10)
+          : text}
       </span>
     );
   }
@@ -304,7 +381,12 @@ function EntryCell(props: { pane: number; index: number }): Element {
         (tab.viewMode === "list" ? "" : "width:" + 100 / fileColumns(props.pane) + "%;")
       }
       onClick={(event) => selectEntry(props.pane, props.index, event)}
-      onPointerDown={(event) => beginDrag(props.pane, props.index, event)}
+      onPointerDown={(event) => {
+        typing.prefix = "";
+        activatePane(props.pane);
+        beginDrag(props.pane, props.index, event);
+        return true;
+      }}
       onPointerMove={moveDrag}
       onPointerUp={(event) => releaseEntry(props.pane, props.index, event)}
       onPointerCancel={endDrag}
@@ -317,31 +399,6 @@ function EntryCell(props: { pane: number; index: number }): Element {
         return true;
       }}
     >
-      <span className="explorer-cell-name">
-        <span
-          className="explorer-art"
-          style={"width:" + size + "px;height:" + size + "px;"}
-          aria-hidden="true"
-        >
-          {image !== undefined && image.image !== undefined ? (
-            <img src={image.image} width={size} height={size} />
-          ) : entry.kind === "dir" ? (
-            <span className="explorer-folder-glyph">
-              <span className="explorer-folder-tab" />
-              <span className="explorer-folder-front" />
-            </span>
-          ) : (
-            <span className="explorer-file-glyph">
-              <span className="explorer-file-line" />
-              <span className="explorer-file-line" />
-            </span>
-          )}
-        </span>
-        <span className="explorer-name">
-          {entry.name}
-          {entry.link ? " ↗" : ""}
-        </span>
-      </span>
       {details}
     </div>
   );
@@ -353,44 +410,48 @@ export function FileList(props: { pane: number }): Element {
   const columns = fileColumns(pane);
   const headers: Element[] = [];
   const modes: SortMode[] = ["name", "size", "type", "modified"];
-  const labels = ["Name", "Size", "Type", "Modified"];
-  for (let i = 0; tab.viewMode === "list" && i < modes.length; i++) {
-    const mode = modes[i];
-    const column = i;
+  const fields = visibleColumns();
+  for (let i = 0; tab.viewMode === "list" && i < fields.length; i++) {
+    const field = fields[i];
+    const mode = modes[field.id === 6 ? 1 : field.id];
+    const label = columnLabel(field.id);
+    const sorted = mode === tab.sortMode;
     headers.push(
       <button
-        className={"explorer-header-cell " + mode}
-        aria-pressed={tab.sortMode === mode}
+        className="explorer-header-cell"
+        style={"width:" + field.width + "%;"}
+        aria-pressed={sorted}
         aria-label={
-          "Sort by " +
-          labels[i] +
-          (tab.sortMode === mode
-            ? tab.sortReverse
-              ? ", descending"
-              : ", ascending"
-            : "")
+          mode === undefined
+            ? "Configure " + label
+            : "Sort by " +
+              label +
+              (sorted ? (tab.sortReverse ? ", descending" : ", ascending") : "")
         }
+        title={label + " · Right-click to configure columns"}
         onClick={() => {
           activatePane(pane);
-          if (column === 0) {
-            setSortMode("name");
-          } else if (column === 1) {
-            setSortMode("size");
-          } else if (column === 2) {
-            setSortMode("type");
-          } else {
-            setSortMode("modified");
-          }
+          if (mode === undefined) configureColumns();
+          else setSortMode(mode);
         }}
       >
-        {labels[i]}
-        {tab.sortMode === mode ? (tab.sortReverse ? " ↓" : " ↑") : ""}
+        {label}
+        {sorted ? (tab.sortReverse ? " ↓" : " ↑") : ""}
       </button>
     );
   }
   return (
     <div className="explorer-fileview">
-      <div className="explorer-header" when={tab.viewMode === "list"}>
+      <ColumnEditor pane={pane} />
+      <div
+        className="explorer-header"
+        when={tab.viewMode === "list"}
+        onContextMenu={() => {
+          activatePane(pane);
+          configureColumns();
+          return true;
+        }}
+      >
         {headers}
       </div>
       <div
@@ -402,7 +463,11 @@ export function FileList(props: { pane: number }): Element {
         aria-multiselectable="true"
         aria-busy={tab.directory !== undefined && tab.directory.loading}
         tabIndex={0}
-        onPointerDown={() => {
+        onPointerDown={(event) => {
+          if (event.button === 0 && !event.ctrlKey && !event.shiftKey) {
+            activatePane(pane);
+            clearSelection();
+          }
           typing.prefix = "";
           activatePane(pane);
           return false;

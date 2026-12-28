@@ -248,18 +248,6 @@
   border: none;
 }
 
-.explorer-header-cell.name {
-  width: 55%;
-}
-
-.explorer-header-cell.size {
-  width: 18%;
-}
-
-.explorer-header-cell.type {
-  flex-grow: 1;
-}
-
 .explorer-rows {
   flex-grow: 1;
   flex-basis: 0;
@@ -288,16 +276,6 @@
   align-items: center;
   gap: 8px;
   width: 55%;
-}
-
-.explorer-cell-size {
-  width: 18%;
-  color: var(--mui-text-secondary);
-}
-
-.explorer-cell-type {
-  flex-grow: 1;
-  color: var(--mui-text-secondary);
 }
 
 /* Icon and compact grids */
@@ -543,42 +521,18 @@
   text-align: center;
 }
 
-.explorer-cell-name,
-.explorer-header-cell.name {
-  width: 42%;
+.explorer-cell-name, .explorer-header-cell, .explorer-detail {
   min-width: 0;
-}
-
-.explorer-cell-size,
-.explorer-cell-type,
-.explorer-cell-modified,
-.explorer-header-cell {
+  box-sizing: border-box;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.explorer-cell-size,
-.explorer-header-cell.size {
-  width: 16%;
-  min-width: 0;
-}
-
-.explorer-cell-type,
-.explorer-header-cell.type {
-  width: 18%;
-  min-width: 0;
-  flex-grow: 0;
-  overflow: hidden;
-}
-
-.explorer-cell-modified,
-.explorer-header-cell.modified {
-  width: 24%;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--mui-text-secondary);
-}
+.explorer-detail { color: var(--mui-text-secondary); padding: 0 7px; }
+.explorer-column-editor { max-height: 55%; overflow: auto; background: var(--mui-surface); }
+.explorer-column-option { display: flex; flex-direction: row; align-items: center; gap: 3px; padding: 2px 8px; }
+.explorer-column-option button { min-width: 28px; padding: 3px 6px; }
+.explorer-column-toggle { flex-grow: 1; text-align: left; }
 
 .explorer-art {
   display: flex;

@@ -16,6 +16,7 @@ export type Entry = {
   size: number;
   id?: string;
   revision?: string;
+  mode?: number;
   modified?: number;
   link?: boolean;
   original?: string;
@@ -79,11 +80,17 @@ export function fileEntry(item: FileEntry): Entry {
     id: item.id,
     revision: item.revision,
     link: item.link,
+    mode: item.mode,
     modified: item.modified
   };
 }
 
-export function directoryEntries(directory: Directory, trash: boolean): Entry[] {
+export function directoryEntries(
+  directory: Directory,
+  trash: boolean,
+  sort?: SortMode,
+  reverse = false
+): Entry[] {
   const entries: Entry[] = [];
   for (let i = 0; i < directory.entries.length; i++) {
     const item = directory.entries[i];
@@ -99,7 +106,7 @@ export function directoryEntries(directory: Directory, trash: boolean): Entry[] 
     }
     entries.push(entry);
   }
-  return entries;
+  return sort === undefined ? entries : sortedEntries(entries, sort, reverse);
 }
 
 // One-shot callers such as tree expansion release their cursor immediately.
@@ -283,7 +290,7 @@ export function formatSize(size: number): string {
   if (size < 1000) {
     return Math.floor(size) + " bytes";
   }
-  const units = ["kB", "MB", "GB", "TB"];
+  const units = ["bytes", "kB", "MB", "GB", "TB"];
   let value = size;
   let unit = 0;
   while (value >= 1000 && unit < units.length - 1) {
@@ -291,6 +298,68 @@ export function formatSize(size: number): string {
     unit++;
   }
   const whole = Math.floor(value);
-  const tenth = Math.floor((value - whole) * 10);
+  const tenth = Math.floor(value * 10) - whole * 10;
   return whole + "." + tenth + " " + units[unit];
+}
+
+// Compare digit runs by significant length, even beyond integer precision.
+function naturalKey(name: string): string {
+  let key = "";
+  let i = 0;
+  while (i < name.length) {
+    const code = name.charCodeAt(i);
+    if (code < 48 || code > 57) {
+      key += name.charAt(i);
+      i++;
+      continue;
+    }
+    let start = i;
+    while (i < name.length && name.charCodeAt(i) >= 48 && name.charCodeAt(i) <= 57) i++;
+    while (start < i - 1 && name.charAt(start) === "0") start++;
+    key += "0" + String.fromCharCode(64 + i - start) + name.slice(start, i);
+  }
+  return key;
+}
+
+export function sortedEntries(
+  entries: Entry[],
+  mode: SortMode,
+  reverse: boolean
+): Entry[] {
+  const rows = entries.map((entry) => ({
+    entry,
+    name: naturalKey(toLower(entry.name)),
+    type: mode === "type" ? toLower(entryType(entry)) : "",
+    amount:
+      mode === "size"
+        ? entry.kind === "dir"
+          ? 0
+          : entry.size
+        : mode === "modified"
+          ? entry.modified || 0
+          : 0
+  }));
+  rows.sort((a, b) => {
+    if ((a.entry.kind === "dir") !== (b.entry.kind === "dir"))
+      return a.entry.kind === "dir" ? -1 : 1;
+    const direction = reverse ? -1 : 1;
+    if (a.amount !== b.amount) return (a.amount < b.amount ? -1 : 1) * direction;
+    if (a.type !== b.type) return (a.type < b.type ? -1 : 1) * direction;
+    if (a.name !== b.name) return (a.name < b.name ? -1 : 1) * direction;
+    if (a.entry.name === b.entry.name) return 0;
+    return (a.entry.name < b.entry.name ? -1 : 1) * direction;
+  });
+  return rows.map((row) => row.entry);
+}
+
+export function permissions(mode: number | undefined): string {
+  if (mode === undefined) return "";
+  let result = "";
+  for (let i = 0; i < 9; i++) {
+    const enabled = (mode & (256 >> i)) !== 0;
+    if (i % 3 === 2 && (mode & (2048 >> Math.floor(i / 3))) !== 0) {
+      result += i === 8 ? (enabled ? "t" : "T") : enabled ? "s" : "S";
+    } else result += enabled ? "rwx".charAt(i % 3) : "-";
+  }
+  return result;
 }
