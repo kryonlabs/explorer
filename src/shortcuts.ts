@@ -23,6 +23,7 @@ export const commands = [
   ["Ctrl+F", "Search"],
   ["Ctrl+L", "Edit location"],
   ["Ctrl+D", "Add bookmark"],
+  ["Ctrl+Shift+D", "Download from server"],
   ["Ctrl+O", "Open"],
   ["Ctrl+Shift+O", "Open in new window"],
   ["Ctrl+Shift+P", "Open in new tab"],

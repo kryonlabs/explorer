@@ -37,6 +37,9 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   click_row Documents
   click_row name.txt
   sleep 1
+  test "$(cat "$HOME/opened-uri")" = "${ZX_DAV}Documents/file%20name.txt"
+  test ! -e "$HOME/Downloads/file name.txt"
+  xdotool key ctrl+a sleep .4 key ctrl+shift+d sleep 1
   test -f "$HOME/Downloads/file name.txt"
   xdotool key alt+Up sleep .8 key ctrl+shift+n sleep .3 key ctrl+a
   xdotool type Incoming

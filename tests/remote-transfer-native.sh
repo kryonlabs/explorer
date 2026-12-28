@@ -34,7 +34,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   visit Documents
   xdotool key ctrl+s sleep .4 key ctrl+a
   xdotool type "*.txt"
-  xdotool key Return sleep .5 key ctrl+o sleep 1
+  xdotool key Return sleep .5 key ctrl+shift+d sleep 1
   test -f "$HOME/Downloads/file name.txt"
   xdotool key Escape sleep .3 key F6 sleep .3 key ctrl+2 sleep .6
   xdotool mousemove --window "$win" 245 154 mousedown 1 sleep .15 mousemove --window "$win" 275 157 sleep .2 mousemove --window "$win" 740 364 sleep .2 mousemove_relative 2 0 sleep .2 mouseup 1

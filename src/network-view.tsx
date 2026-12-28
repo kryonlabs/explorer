@@ -294,7 +294,7 @@ function NetworkRow(props: {
       </button>
       <span when={!split.value}>
         {item.file
-          ? "Save to Downloads · " + formatSize(item.size || 0)
+          ? "Open · " + formatSize(item.size || 0)
           : item.browse
             ? "Browse"
             : "Connect"}

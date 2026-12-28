@@ -40,6 +40,8 @@ import { Icon } from "ziran/icons/icon";
 import { iconNamed } from "ziran/icons/catalog";
 import {
   active,
+  activate,
+  openSelectedFolders,
   addBookmarks,
   canImportBookmarks,
   importBookmarks,
@@ -155,6 +157,18 @@ function sep(): MenuItem {
 }
 
 function fileItems(): MenuItem[] {
+  const mounted = !!mountedParents[currentTab().cwd];
+  const opening: MenuItem[] = [
+    { id: "open", label: shortcutLabel("Open", "Ctrl+O") },
+    { id: "openTab", label: shortcutLabel("Open in new tab", "Ctrl+Shift+P") },
+    {
+      id: "openWindow",
+      label: shortcutLabel("Open in new window", "Ctrl+Shift+O"),
+      disabled: !desktopCapabilities().newWindow
+    }
+  ];
+  if (mounted)
+    opening.push({ id: "download", label: shortcutLabel("Download", "Ctrl+Shift+D") });
   return [
     {
       id: "newFolder",
@@ -182,6 +196,8 @@ function fileItems(): MenuItem[] {
     { id: "closeOthers", label: "Close other tabs", disabled: tabs.value.length < 2 },
     { id: "closeTab", label: shortcutLabel("Close tab", "Ctrl+W") },
     sep(),
+    ...opening,
+    sep(),
     { id: "rename", label: shortcutLabel("Rename", "F2") },
     { id: "bulk", label: "Bulk Rename…", disabled: isTrash() || busy.value },
     {
@@ -204,9 +220,13 @@ function fileItems(): MenuItem[] {
     {
       id: "defaultApp",
       label: "Set default application…",
-      disabled: !desktopCapabilities().choose
+      disabled: mounted || !desktopCapabilities().choose
     },
-    { id: "openWith", label: "Open with…", disabled: !desktopCapabilities().handlers },
+    {
+      id: "openWith",
+      label: "Open with…",
+      disabled: mounted || !desktopCapabilities().choose
+    },
     {
       id: "terminal",
       label: shortcutLabel("Open Terminal here", "F4"),
@@ -389,7 +409,10 @@ function helpItems(): MenuItem[] {
 
 function fileAction(id: string): void {
   if (remoteCommand(activePane.value, id)) return;
-  if (id === "properties") {
+  if (id === "open") activate(currentTab().focus);
+  else if (id === "openTab") openSelectedFolders(false);
+  else if (id === "openWindow") newWindow(true);
+  else if (id === "properties") {
     showProperties();
   } else if (id === "newWindow") {
     newWindow(false);

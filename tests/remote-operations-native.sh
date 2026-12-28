@@ -33,5 +33,5 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   test ! -e "$HOME/share/Source/Batch"
   grep -qx sample "$HOME/share/Target/Batch/Notes/text"
   visit Documents
-  xdotool key ctrl+a sleep .3 key ctrl+o sleep 1
+  xdotool key ctrl+a sleep .3 key ctrl+shift+d sleep 1
 '

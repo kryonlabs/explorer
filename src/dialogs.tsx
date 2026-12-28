@@ -5,6 +5,7 @@ import { enterLocation } from "./devices";
 import {
   remoteCommand,
   deleteRemoteItems,
+  openDocuments,
   networkRows,
   networkListing,
   selectedLocations,
@@ -32,6 +33,7 @@ import { canCopyFiles, canPasteFiles, hasTrash } from "./capabilities";
 import {
   activate,
   openSelectedFolders,
+  openWithApplication,
   askDelete,
   entryPath,
   newTab,
@@ -763,7 +765,10 @@ function OtherDialogs(): Element {
           <button
             className="mui-filled"
             onClick={() => {
-              if (current.kind === "openMany") confirmOpen();
+              if (current.kind === "openMany" && current.remoteItems) {
+                closeDialog();
+                openDocuments(current.remoteItems, true);
+              } else if (current.kind === "openMany") confirmOpen();
               else if (current.kind === "execute") confirmRun();
               else confirmDefault();
               focusFiles();
@@ -899,6 +904,8 @@ function remoteItems(): MenuEntry[] {
     menu.push({ id: "paste", label: "Paste", disabled: !canPasteFiles() });
     menu.push({ id: "selectAll", label: "Select all" });
   } else {
+    if (!items.some((item) => !item.file))
+      menu.push({ id: "open", label: shortcutLabel("Open", "Ctrl+O") });
     if (!items.some((item) => !item.browse || item.file)) {
       if (items.length === 1) menu.push({ id: "open", label: "Open" });
       menu.push({
@@ -914,7 +921,7 @@ function remoteItems(): MenuEntry[] {
     }
     menu.push({ id: "cut", label: "Cut", disabled: !canCopyFiles() });
     menu.push({ id: "copy", label: "Copy", disabled: !canCopyFiles() });
-    menu.push({ id: "download", label: "Download" });
+    menu.push({ id: "download", label: shortcutLabel("Download", "Ctrl+Shift+D") });
     menu.push({ id: "delete", label: "Delete permanently…" });
     if (items.length === 1) {
       if (tab.search?.remote) menu.push({ id: "parent", label: "Open Item Location" });
@@ -1194,7 +1201,10 @@ export function ContextMenuPanel(): Element {
         ? contextItems(index)
         : navigationItems(scope, index);
   const items: MenuEntry[] = [];
-  if (standard.length) items.push(standard[0]);
+  const applications = state?.applications;
+  if (applications?.defaults)
+    items.push({ id: "open", label: "Open with " + applications.defaults });
+  else if (standard.length) items.push(standard[0]);
   const tab = currentTab();
   if (
     scope === "files" &&
@@ -1237,6 +1247,11 @@ export function ContextMenuPanel(): Element {
   }
   for (let i = 1; i < standard.length; i++) {
     const item = standard[i];
+    if (item.id === "openWith" && applications) {
+      for (const app of applications.alternatives)
+        items.push({ id: "app-" + app.id, label: "Open with " + app.name });
+      item.label = "Open with another application…";
+    }
     if (
       item.disabled &&
       (item.id === "tab" || item.id === "into" || item.id === "terminal")
@@ -1283,6 +1298,10 @@ export function ContextMenuPanel(): Element {
         }}
         onClick={() => {
           closeContextMenu();
+          if (applications && item.id.indexOf("app-") === 0) {
+            openWithApplication(applications.path, item.id.slice(4));
+            return;
+          }
           if (scope === "remote" && remoteCommand(activePane.value, item.id)) return;
           if (scope === "files" || scope === "remote") contextAction(item.id, index);
           else navigationAction(scope, index, item.id, i + 1);

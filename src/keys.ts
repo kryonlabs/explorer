@@ -315,6 +315,7 @@ function handleCtrlShift(event: KeyEvent, key: string): boolean {
     openWindowFromSelection();
     return true;
   }
+  if (key === "d") return remoteCommand(activePane.value, "download");
   if (key === "p") {
     if (!remoteCommand(activePane.value, "openTab")) openSelectedFolders(false);
     return true;

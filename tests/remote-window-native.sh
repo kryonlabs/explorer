@@ -16,5 +16,8 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   child=$(xdotool getwindowpid "$other")
   trap "kill $pid $child" EXIT
   xdotool windowfocus "$other" sleep 1.5 key ctrl+a sleep .4 key ctrl+o sleep 2
+  test "$(cat "$HOME/opened-uri")" = "${ZX_DAV}Documents/file%20name.txt"
+  test ! -e "$HOME/Downloads/file name.txt"
+  xdotool key ctrl+shift+d sleep 1
   cmp "$HOME/share/Documents/file name.txt" "$HOME/Downloads/file name.txt"
 '

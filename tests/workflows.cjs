@@ -168,6 +168,26 @@ assert.equal(s.selectedEntry().path, "/sub/a.png");
 s.transferSelection("/elsewhere", true);
 assert.equal(submitted[0].path, "/sub/a.png");
 assert.equal(submitted[0].destination, "/elsewhere/a.png");
+host.desktopCapabilities = () => ({ handlers: true });
+host.desktopHandlers = ({ path }) => {
+  assert.equal(path, "/sub/a.png");
+  return {
+    ok: true,
+    defaultHandler: "viewer",
+    handlers: [
+      { name: "Viewer", id: "viewer" },
+      { name: "Editor", id: "editor" }
+    ]
+  };
+};
+s.openContextMenu(10, 10, s.currentTab().focus);
+const applications = s.context.value.applications;
+s.closeContextMenu();
+assert.equal(applications.defaults, "Viewer");
+assert.deepEqual(applications.alternatives, [{ name: "Editor", id: "editor" }]);
+s.openWithApplication(applications.path, applications.alternatives[0].id);
+assert.deepEqual(request, { op: "open", path: "/sub/a.png", handler: "editor" });
+request = undefined;
 s.openWith(true);
 assert.equal(request, undefined);
 s.confirmDefault();
@@ -822,4 +842,24 @@ assert.deepEqual(
 );
 s.openFolderBatch([remote, "dav://user:secret@test/"], true);
 assert.equal(openedLocations.length, 4);
+const documents = Array.from({ length: 6 }, (_, i) => ({
+  ...sample[0],
+  uri: remote + i + ".txt"
+}));
+const sent = [];
+host.desktopNetwork = (r) => {
+  sent.push(r);
+  return { ok: true, pending: r.op === "openRemote", locations: [] };
+};
+network.openDocuments(documents);
+assert.equal(s.dialog.value.kind, "openMany");
+assert.equal(sent.length, 0);
+const pendingDocuments = s.dialog.value.remoteItems;
+s.closeDialog();
+network.openDocuments(pendingDocuments, true);
+for (const item of documents) network.tickNetwork();
+assert.deepEqual(
+  sent.filter((r) => r.op === "openRemote").map((r) => r.uri),
+  documents.map((item) => item.uri)
+);
 console.log("Explorer workflow checks passed");

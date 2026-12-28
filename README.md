@@ -104,6 +104,8 @@ one page per frame until the search finishes or you leave the results.
 Closing a tab releases its cursor and watch. Linux
 watches refresh a folder after changes. Use Refresh on hosts without watches.
 
+Right-click a single document to see its default application and up to three other registered handlers. Choose Open with another application for the full chooser.
+
 Open Properties with Alt+Enter to change permissions, group or the default application. With nothing selected, Properties describes the current folder. Ctrl+Shift+E changes permissions for selected files or folders. Enter an octal mode or toggle individual permissions. For files, toggle execution while preserving individual read and write permissions. Correct folder permissions restores owner read and entry access and lets group members and others enter only when they can read. With only folders selected, opt into recursion and set a separate file mode. This includes hidden files, skips links and supports undo. Removing read access can prevent undo on some hosts.
 
 Properties measures folders recursively, including hidden contents. It skips linked directories and marks incomplete totals. Close the dialog to stop measuring. Multiple search results show file sizes only to avoid counting nested selections twice.
@@ -176,7 +178,7 @@ Ctrl+F searches mounted servers by name using the same patterns and case setting
 
 Use Ctrl+C or Ctrl+X and Ctrl+V between server folders, or choose Edit → Copy to other pane. Use Copy when transferring between local and remote folders. Move to other pane requires native move support on the server. Delete asks for confirmation and permanently removes selected server items, including folder contents. These operations cannot be undone.
 
-When a GVfs backend has no local FUSE path, Explorer lists folders and regular files directly. Click a breadcrumb to return to an ancestor within the share. Ctrl+H toggles hidden files and Ctrl+S selects by pattern. Middle-click a folder to open it in a new tab. Ctrl+Shift+P opens selected folders in tabs. Ctrl+O opens selected folders or downloads selected files. Select a file to save it in Downloads. Copy local files or folders and press Ctrl+V in the mounted folder to upload them. Select remote files or folders and choose Download to save them in Downloads. Copies include hidden files and empty folders. Transfers stop at links or special files and leave completed files in place after cancellation or an error. Use Ctrl+Shift+N to make a folder or Rename to change an item’s name. Uploads require server support for moving a staged file into place. Existing names are preserved. This view skips links and supports up to 16,384 entries per folder.
+When a GVfs backend has no local FUSE path, Explorer lists folders and regular files directly. Click a breadcrumb to return to an ancestor within the share. Ctrl+H toggles hidden files and Ctrl+S selects by pattern. Middle-click a folder to open it in a new tab. Ctrl+Shift+P opens selected folders in tabs. Ctrl+O opens selected folders or sends documents to their default URI-capable applications. Use Ctrl+Shift+D to save a copy in Downloads. Copy local files or folders and press Ctrl+V in the mounted folder to upload them. Select remote files or folders and choose Download to save them in Downloads. Copies include hidden files and empty folders. Transfers stop at links or special files and leave completed files in place after cancellation or an error. Use Ctrl+Shift+N to make a folder or Rename to change an item’s name. Uploads require server support for moving a staged file into place. Existing names are preserved. This view skips links and supports up to 16,384 entries per folder.
 
 Right-click an executable file on the full Linux desktop and choose Run as program. Confirm only programs you trust. Explorer rechecks the file revision and launches it from its parent folder. Choose Run in Terminal to keep the output visible when the program exits. This action excludes symbolic links. Opening a `.desktop` application launcher separately shows the GIO command for confirmation. Explorer rejects a changed launcher and leaves its permissions alone. Choose Edit Launcher from the context menu when the Xfce launcher editor is installed.
 
@@ -221,7 +223,7 @@ Skip all leaves conflicting items alone. Keep both for all picks unused names,
 including numbered copies when several items share the same name.
 
 On a full Linux desktop, Places → Recent or `recent:///` opens the desktop’s
-recent local files. Choose Open Item Location in Recent, search results or expanded folders to reveal an item in its parent folder. Delete removes a history entry and leaves the file intact.
+recent local files. Successful opens update this list when desktop history is enabled. Choose Open Item Location in Recent, search results or expanded folders to reveal an item in its parent folder. Delete removes a history entry and leaves the file intact.
 File → Emblems and highlighting applies colors and emblems to selected items.
 Explorer stores these marks per namespace. Hard links with the same file ID
 share marks.

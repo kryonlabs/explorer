@@ -29,7 +29,7 @@ import {
   inspectLauncher,
   chooseHandler
 } from "ziran/desktop/desktop";
-import type { NetworkLocation } from "ziran/desktop/desktop";
+import type { NetworkLocation, DesktopHandler } from "ziran/desktop/desktop";
 import { writeFiles } from "ziran/clipboard/clipboard";
 import {
   formatSize,
@@ -142,12 +142,14 @@ export function makeDialog(kind: string): Dialog {
 
 export type ContextScope =
   "remote" | "files" | "tabs" | "back" | "forward" | "bookmark";
-export type ContextMenu = {
+export type ContextMenu = MenuState | null;
+type MenuState = {
   x: number;
   y: number;
   index: number;
   scope: ContextScope;
-} | null;
+  applications?: { path: string; defaults: string; alternatives: DesktopHandler[] };
+};
 
 export const ZOOM_LEVELS = [16, 22, 28, 34, 40, 48, 56, 64, 72, 84, 96, 112];
 const DEFAULT_ZOOM = 6;
@@ -2971,7 +2973,37 @@ export function openContextMenu(
   index: number,
   scope: ContextScope = "files"
 ): void {
-  context.value = { x, y, index, scope };
+  const menu: MenuState = { x, y, index, scope };
+  const tab = currentTab();
+  const item = tab.entries[index];
+  if (
+    scope === "files" &&
+    item &&
+    item.kind === "file" &&
+    !item.link &&
+    !isTrash() &&
+    !isLauncher(item) &&
+    desktopCapabilities().handlers &&
+    targets().length === 1
+  ) {
+    const path = entryPath(tab, item);
+    const apps = desktopHandlers({ op: "handlers", path });
+    if (apps.ok) {
+      const alternatives: DesktopHandler[] = [];
+      let defaults = "";
+      for (const app of apps.handlers) {
+        if (app.id === apps.defaultHandler) defaults = app.name;
+        else if (alternatives.length < 3) alternatives.push(app);
+      }
+      menu.applications = { path, defaults, alternatives };
+    }
+  }
+  context.value = menu;
+}
+
+export function openWithApplication(path: string, handler: string): void {
+  const result = desktopRequest({ op: "open", path, handler });
+  error.value = result.ok ? "" : result.message;
 }
 
 export function closeContextMenu(): void {

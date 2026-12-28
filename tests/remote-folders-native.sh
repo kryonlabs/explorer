@@ -28,5 +28,5 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool mousemove --window "$win" $(($1/2+5)) $(($2/2+6)) click 1 sleep 1.5
   diff -r "$HOME/source/Batch" "$HOME/received/Batch"
   visit "${ZX_DAV}Documents/"
-  xdotool key ctrl+a sleep .4 key ctrl+o sleep 1
+  xdotool key ctrl+a sleep .4 key ctrl+shift+d sleep 1
 '

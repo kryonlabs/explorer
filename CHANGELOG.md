@@ -2,8 +2,9 @@
 
 ## Unreleased
 
+- Open server documents in their default apps, download copies with Ctrl+Shift+D and record local opens in Recent when enabled.
 - Search mounted servers recursively, reveal matches in their folders and inspect selected remote files in Properties.
-- Show creation dates and MIME types, and change permissions, group or default application from Properties.
+- Suggest applications when you right-click a file. Show creation dates and MIME types and change permissions, group or default application from Properties.
 - Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), follow the active folder and drop files onto watched branches.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.

@@ -12,6 +12,6 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool type "*.txt"
   xdotool key Return sleep 1.5 key ctrl+a sleep .4 key alt+Return sleep .5
   import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null | grep -i "11 bytes"
-  xdotool key Escape sleep .4 key ctrl+o sleep 1.5
+  xdotool key Escape sleep .4 key ctrl+shift+d sleep 1.5
   cmp "$HOME/share/Documents/file name.txt" "$HOME/Downloads/file name.txt"
 '
