@@ -5,6 +5,7 @@ import type { Entry } from "./model";
 import { openBulkRenamer } from "./bulk";
 import {
   active,
+  virtualName,
   currentTab,
   entryPath,
   error,
@@ -89,6 +90,10 @@ export function startExplorer(): void {
       (word === "--location" || word === "--new-window" || word === "--new-tab")
     )
       continue;
+    if (virtualName(word)) {
+      folders.push({ path: word, wanted: {}, hidden: false, tab: "" });
+      continue;
+    }
     if (word.charAt(0) !== "/" && word.charAt(0) !== "~") continue;
     const path = resolvePath(homeDirectory, word);
     const result = filesystem({ action: "stat", path });

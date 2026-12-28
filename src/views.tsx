@@ -1,5 +1,14 @@
 import { openMarks } from "./marks";
-import { RECENT, isRecent, makeDialog, openDialog, toggleMenubar } from "./store";
+import { Computer } from "./computer";
+import {
+  COMPUTER,
+  virtualName,
+  RECENT,
+  isRecent,
+  makeDialog,
+  openDialog,
+  toggleMenubar
+} from "./store";
 import { previewVisible, togglePreview } from "./preview-pane";
 import { showExtensions } from "./extensions";
 import { toolbar } from "./toolbar";
@@ -91,6 +100,7 @@ import {
   otherPane,
   paneActive,
   paneTabs,
+  paneTab,
   split,
   toggleSplit,
   transferToOtherPane,
@@ -125,8 +135,12 @@ function sep(): MenuItem {
 
 function fileItems(): MenuItem[] {
   return [
-    { id: "newFolder", label: "New folder  Ctrl+Shift+N" },
-    { id: "newFile", label: "New file" },
+    {
+      id: "newFolder",
+      label: "New folder  Ctrl+Shift+N",
+      disabled: !!virtualName(currentTab().cwd)
+    },
+    { id: "newFile", label: "New file", disabled: !!virtualName(currentTab().cwd) },
     {
       id: "template",
       label: "Create from template…",
@@ -182,7 +196,11 @@ function editItems(): MenuItem[] {
     sep(),
     { id: "cut", label: "Cut  Ctrl+X", disabled: !canCopyFiles() },
     { id: "copy", label: "Copy  Ctrl+C", disabled: !canCopyFiles() },
-    { id: "paste", label: "Paste  Ctrl+V", disabled: !canPasteFiles() },
+    {
+      id: "paste",
+      label: "Paste  Ctrl+V",
+      disabled: !!virtualName(currentTab().cwd) || !canPasteFiles()
+    },
     {
       id: "copyPane",
       label: "Copy to other pane",
@@ -249,6 +267,7 @@ function goItems(): MenuItem[] {
     { id: "parent", label: "Parent  Alt+Up" },
     { id: "home", label: "Home  Alt+Home" },
     { id: "recent", label: "Recent", disabled: !desktopCapabilities().recent },
+    { id: "computer", label: "Computer" },
     { id: "fileSystem", label: "File System" },
     sep(),
     {
@@ -417,6 +436,8 @@ function goAction(id: string): void {
     goHome();
   } else if (id === "recent") {
     navigateTracked(RECENT);
+  } else if (id === "computer") {
+    navigateTracked(COMPUTER);
   } else if (id === "fileSystem") {
     navigateTracked("/");
   } else if (id === "connect") {
@@ -832,7 +853,7 @@ export function ToolBar(): Element {
 
 function crumbs(cwd: string): Element[] {
   const parts: Element[] = [];
-  if (cwd === RECENT) return [<span>Recent</span>];
+  if (virtualName(cwd)) return [<span>{virtualName(cwd)}</span>];
   parts.push(
     <button className="explorer-crumb" onClick={() => navigateTracked("/")}>
       /
@@ -904,7 +925,7 @@ export function TabStrip(props: { pane: number }): Element {
             return true;
           }}
         >
-          {tab.cwd === RECENT ? "Recent" : baseName(tab.cwd)}
+          {virtualName(tab.cwd) || baseName(tab.cwd)}
         </button>
         <button
           className="explorer-tab-close"
@@ -1195,6 +1216,14 @@ function Volumes(): Element {
         <span className="explorer-drive" aria-hidden="true" />
         <span>File System</span>
       </button>
+      <button
+        className={
+          currentTab().cwd === COMPUTER ? "explorer-place active" : "explorer-place"
+        }
+        onClick={() => navigateTracked(COMPUTER)}
+      >
+        Computer
+      </button>
       {items}
       <button
         className="explorer-place"
@@ -1243,5 +1272,6 @@ export function StatusBar(): Element {
 }
 
 export function FileView(props: { pane: number }): Element {
+  if (paneTab(props.pane).cwd === COMPUTER) return <Computer pane={props.pane} />;
   return <FileList pane={props.pane} />;
 }

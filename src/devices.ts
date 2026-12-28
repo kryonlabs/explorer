@@ -14,6 +14,7 @@ import type {
 } from "ziran/desktop/desktop";
 import {
   busy,
+  virtualName,
   currentTab,
   editLocation,
   error,
@@ -115,7 +116,7 @@ export function connectServer(): void {
 
 export function enterLocation(path: string): void {
   const scheme = path.indexOf("://");
-  if (path === "recent:///" || scheme <= 0 || path.indexOf("/") < scheme)
+  if (virtualName(path) || scheme <= 0 || path.indexOf("/") < scheme)
     navigateTracked(path);
   else if (!desktopCapabilities().devices)
     error.value = "Network connections require desktop filesystem access";

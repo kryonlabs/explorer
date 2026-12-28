@@ -404,12 +404,37 @@ function applyDirectory(tab: Tab, directory: Directory): Tab {
 
 const fileSupport = filesystem({ action: "capabilities" });
 
+export const COMPUTER = "computer:///";
+export function virtualName(path: string): string {
+  if (path === COMPUTER) return "Computer";
+  if (path === RECENT) return "Recent";
+  return "";
+}
+function requireFolder(path: string): boolean {
+  if (!virtualName(path)) return true;
+  error.value = "Open a folder before performing this action";
+  return false;
+}
 export const RECENT = "recent:///";
 export function isRecent(): boolean {
   return currentTab().cwd === RECENT;
 }
 
 export function refreshTab(tab: Tab): Tab {
+  if (tab.cwd === COMPUTER) {
+    disposeTab(tab);
+    refreshFailure = "";
+    return {
+      ...tab,
+      directory: undefined,
+      search: undefined,
+      searching: false,
+      entries: [],
+      selected: [],
+      anchor: -1,
+      focus: 0
+    };
+  }
   if (tab.cwd === RECENT) {
     refreshFailure = "";
     return beginSearch(tab, "");
@@ -508,6 +533,7 @@ export function selectionCount(selected: boolean[]): number {
 }
 
 function listingMessage(tab: Tab): string {
+  if (tab.cwd === COMPUTER) return "Computer";
   if (
     tab.entries.length === 0 &&
     tab.directory !== undefined &&
@@ -576,8 +602,8 @@ function normalize(path: string): string {
 }
 
 export function resolvePath(base: string, input: string): string {
-  if (input === RECENT) return RECENT;
-  if (base === RECENT) base = homeDirectory;
+  if (virtualName(input)) return input;
+  if (virtualName(base)) base = homeDirectory;
   if (input.length === 0) {
     return base;
   }
@@ -666,7 +692,9 @@ export function goForward(): void {
 }
 
 export function goUp(): void {
-  navigateTracked(isRecent() ? homeDirectory : parentPath(currentTab().cwd));
+  navigateTracked(
+    virtualName(currentTab().cwd) ? homeDirectory : parentPath(currentTab().cwd)
+  );
 }
 
 export function goHome(): void {
@@ -1186,6 +1214,7 @@ export function showProperties(): void {
         ? ["Path: " + tab.cwd]
         : ["Path: " + tab.cwd, "Visible items: " + tab.entries.length]
     );
+    if (virtualName(tab.cwd)) return;
     folders.push(tab.cwd);
   } else {
     const items = targets();
@@ -1892,6 +1921,7 @@ export function skipConflict(): void {
 }
 
 export function pastePaths(paths: string[], cut: boolean, destination: string): void {
+  if (!requireFolder(destination)) return;
   const tasks: FileTask[] = [];
   for (let i = 0; i < paths.length; i++) {
     const path = paths[i];
@@ -1929,6 +1959,7 @@ export function sendSelection(
 }
 
 export function transferSelection(destination: string, move: boolean): void {
+  if (!requireFolder(destination)) return;
   const items = targets();
   const tasks: FileTask[] = [];
   for (let i = 0; i < items.length; i++) {
@@ -1944,6 +1975,7 @@ export function transferSelection(destination: string, move: boolean): void {
 }
 
 export function paste(destination: string = currentTab().cwd): void {
+  if (!requireFolder(destination)) return;
   const incoming = readFiles();
   if (!incoming.ok) {
     error.value = incoming.message;
@@ -1978,6 +2010,7 @@ export function makeLink(): void {
 }
 
 export function chooseTemplate(): void {
+  if (!requireFolder(currentTab().cwd)) return;
   const path = joinPath(homeDirectory, "Templates");
   const listing = listDir(path, false);
   const next = makeDialog("templates");
@@ -2051,6 +2084,7 @@ export function openTerminalHere(index: number = firstSelected()): void {
   const entry = index >= 0 ? tab.entries[index] : undefined;
   const path =
     entry !== undefined && entry.kind === "dir" ? entryPath(tab, entry) : tab.cwd;
+  if (!requireFolder(path)) return;
   const result = desktopRequest({ op: "terminal", path: path });
   error.value = result.ok ? "" : result.message;
 }
@@ -2324,6 +2358,11 @@ export function openPrompt(
   kind: "location" | "folder" | "file" | "rename" | "search" | "pattern",
   initial: string
 ): void {
+  if (
+    (kind === "file" || kind === "folder" || (kind === "search" && !isRecent())) &&
+    !requireFolder(currentTab().cwd)
+  )
+    return;
   const next = makeDialog(kind);
   if (kind === "search" && currentTab().searching) initial = currentTab().searchQuery;
   if (kind === "rename") {

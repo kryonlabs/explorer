@@ -51,6 +51,8 @@ Keep the generated JavaScript, module, WebAssembly and ZX files together.
 
 ## Everyday commands
 
+Open `computer:///` from Go, the sidebar or the location bar to view file systems and mounted devices. Right-click Back or Forward to jump to an earlier location. Right-click a tab or bookmark for actions. Middle-click a tab to close it.
+
 | Task | Keys |
 | --- | --- |
 | Enter a location, go back or forward, go up | Ctrl+L, Alt+Left or Alt+Right, Alt+Up |
