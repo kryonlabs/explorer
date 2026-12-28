@@ -1,3 +1,4 @@
+import { tickDevices } from "./devices";
 import { bounds, focus, viewport } from "ziran";
 import type { Element, WheelEvent } from "ziran";
 import "ziran/mui/palette.css";
@@ -44,6 +45,7 @@ function frame(time: number): boolean {
   const started = boot();
   const preferencesChanged = tickPreferences();
   const filesystemChanged = tickFilesystem(time);
+  const devicesChanged = tickDevices(time);
   const panesChanged = tickPanes(time);
   const resized = tickFileList(0);
   const secondResized = split.value && tickFileList(1);
@@ -54,6 +56,7 @@ function frame(time: number): boolean {
     started ||
     preferencesChanged ||
     filesystemChanged ||
+    devicesChanged ||
     panesChanged ||
     resized ||
     secondResized ||

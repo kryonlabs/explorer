@@ -803,3 +803,19 @@
 .mui-platform-browser.explorer .explorer-location {
   border-radius: 8px;
 }
+
+.explorer-device {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.explorer .explorer-sidebar .explorer-device .explorer-place {
+  flex: 1;
+  min-width: 0;
+}
+
+.explorer-device .explorer-tool {
+  width: 26px;
+  padding: 2px;
+}

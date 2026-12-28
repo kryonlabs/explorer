@@ -137,3 +137,11 @@ Edit → Preferences controls saved folder views. Explorer keeps up to 128 folde
 
 Run `node --experimental-strip-types tests/rename.mjs` and `node tests/workflows.cjs` from this folder. The workflow tests exercise the TypeScript state transitions and requests with deterministic provider responses. Native provider and renderer checks require a current Ziran build.
 Run `sh tests/native.sh` after building the Linux executable to check real rename, undo, permission changes and copying with a name conflict on a private display.
+
+## Devices, servers and custom actions
+
+On Linux with `ZX_NAMESPACE_ROOT=/`, click an unmounted device to mount and open it. Right-click its name or use the options button for Mount, Unmount, Eject and Copy Here. The available commands depend on the device. Wait for unmount or eject to complete before disconnecting hardware.
+
+Go → Connect to Server opens the location bar. Enter an address such as `sftp://host/` or `smb://host/share` without a password. GIO uses the desktop authentication prompt. Browsing a remote mount requires its GVfs backend and GVfs FUSE integration. Cancel a pending connection from the status bar.
+
+Edit → Configure Custom Actions creates commands for the context menu. Filter by file type, semicolon-separated patterns and selection count. `%f`, `%d` and `%n` insert the first path, parent and filename. `%F`, `%D` and `%N` insert each value as a separate argument. `%%` inserts a percent sign. The executable receives the arguments directly, without shell interpretation.

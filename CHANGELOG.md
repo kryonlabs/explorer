@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mount, unmount and eject devices, connect to servers and see free disk space.
+- Configure custom file actions with selection filters and literal filename arguments.
 - Keep both files under different names or skip conflicts when copying and moving.
 - Inspect recursive folder sizes including hidden files and see when a total is incomplete.
 - Preview and rename multiple items together, inspect selection totals, open folders in tabs and paste directly into folders.

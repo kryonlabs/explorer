@@ -1,4 +1,4 @@
-import { openPreferences } from "./preferences";
+import { openActions, openPreferences } from "./preferences";
 import { signal } from "ziran";
 import { filesystem } from "ziran/namespace/filesystem";
 import type { Element } from "ziran";
@@ -48,12 +48,24 @@ import {
   toggleHidden,
   togglePathbar,
   toggleSidebar,
+  transferSelection,
   openInfo,
   pathbarVisible
 } from "./store";
 import { baseName, joinPath } from "./model";
-import { desktopCapabilities, desktopVolumes } from "ziran/desktop/desktop";
-import type { DesktopVolume } from "ziran/desktop/desktop";
+import { desktopCapabilities } from "ziran/desktop/desktop";
+import {
+  devices,
+  deviceError,
+  deviceBusy,
+  cancelDevice,
+  deviceMenu,
+  deviceAction,
+  connectServer,
+  enterLocation,
+  freeSpace,
+  volumes
+} from "./devices";
 import { configureColumns } from "./columns";
 import { FileList } from "./file-list";
 import { DirectoryTree } from "./tree";
@@ -162,6 +174,11 @@ function editItems(): MenuItem[] {
     sep(),
     { id: "pattern", label: "Select by pattern  Ctrl+S" },
     { id: "invert", label: "Invert selection  Ctrl+Shift+I" },
+    {
+      id: "actions",
+      label: "Configure Custom Actions…",
+      disabled: !desktopCapabilities().actions
+    },
     { id: "preferences", label: "Preferences…" }
   ];
 }
@@ -198,6 +215,11 @@ function goItems(): MenuItem[] {
     { id: "home", label: "Home  Alt+Home" },
     { id: "fileSystem", label: "File System" },
     sep(),
+    {
+      id: "connect",
+      label: "Connect to Server…",
+      disabled: !desktopCapabilities().devices || deviceBusy.value
+    },
     { id: "location", label: "Location  Ctrl+L" },
     { id: "search", label: "Search  Ctrl+F" }
   ];
@@ -290,6 +312,8 @@ function editAction(id: string): void {
     duplicateSelection();
   } else if (id === "pattern") {
     openPrompt("pattern", "");
+  } else if (id === "actions") {
+    openActions();
   } else if (id === "preferences") {
     openPreferences();
   } else if (id === "invert") {
@@ -336,6 +360,8 @@ function goAction(id: string): void {
     goHome();
   } else if (id === "fileSystem") {
     navigateTracked("/");
+  } else if (id === "connect") {
+    connectServer();
   } else if (id === "location") {
     editLocation();
   } else if (id === "search") {
@@ -543,7 +569,7 @@ export function ToolBar(): Element {
             return false;
           }
           if (event.key === "Enter" && locationText.value !== "") {
-            navigateTracked(locationText.value);
+            enterLocation(locationText.value);
           }
           editingLocation.value = false;
           focusFiles();
@@ -796,56 +822,121 @@ export function SideBar(): Element {
   );
 }
 
-const volumes = signal<DesktopVolume[]>([]);
-const volumeError = signal("");
-let volumeTime = -10000;
-
 function Volumes(): Element {
   const items: Element[] = [];
+  for (let i = 0; i < devices.value.length; i++) {
+    const item = devices.value[i];
+    items.push(
+      <div className="explorer-device">
+        <button
+          className="explorer-place"
+          title={item.path || item.name}
+          disabled={!item.path && !item.canMount}
+          onContextMenu={() => {
+            deviceMenu.value = item.id;
+            return true;
+          }}
+          onClick={() => {
+            deviceMenu.value = 0;
+            if (item.path) navigateTracked(item.path);
+            else deviceAction(item, "mount", true);
+          }}
+        >
+          <span className="explorer-drive" aria-hidden="true" />
+          <span>{item.name}</span>
+        </button>
+        <button
+          className="explorer-tool"
+          aria-label={"Options for " + item.name}
+          onClick={() => {
+            deviceMenu.value = deviceMenu.value === item.id ? 0 : item.id;
+          }}
+        >
+          …
+        </button>
+        <button
+          className="explorer-tool"
+          title="Eject"
+          aria-label={"Eject " + item.name}
+          when={item.canEject}
+          disabled={busy.value || deviceBusy.value}
+          onClick={() => deviceAction(item, "eject", false)}
+        >
+          ⏏
+        </button>
+      </div>
+    );
+    if (deviceMenu.value === item.id) {
+      items.push(
+        <div>
+          <button
+            className="explorer-place"
+            when={item.canMount}
+            disabled={deviceBusy.value}
+            onClick={() => deviceAction(item, "mount", false)}
+          >
+            Mount
+          </button>
+          <button
+            className="explorer-place"
+            when={item.canUnmount}
+            disabled={deviceBusy.value || busy.value}
+            onClick={() => deviceAction(item, "unmount", false)}
+          >
+            Unmount
+          </button>
+          <button
+            className="explorer-place"
+            when={item.canEject}
+            disabled={deviceBusy.value || busy.value}
+            onClick={() => deviceAction(item, "eject", false)}
+          >
+            Eject
+          </button>
+          <button
+            className="explorer-place"
+            when={item.path !== ""}
+            onClick={() => {
+              deviceMenu.value = 0;
+              newTab(item.path);
+            }}
+          >
+            Open in New Tab
+          </button>
+          <button
+            className="explorer-place"
+            when={item.path !== ""}
+            disabled={busy.value}
+            onClick={() => {
+              deviceMenu.value = 0;
+              transferSelection(item.path, false);
+            }}
+          >
+            Copy Here
+          </button>
+        </div>
+      );
+    }
+  }
   for (let i = 0; i < volumes.value.length; i++) {
     const volume = volumes.value[i];
-    if (volume.path === "/") {
-      continue;
+    let known = volume.path === "/";
+    for (let j = 0; j < devices.value.length; j++) {
+      if (devices.value[j].path === volume.path) known = true;
     }
-    items.push(
-      <button
-        className="explorer-place"
-        title={volume.path}
-        onClick={() => navigateTracked(volume.path)}
-      >
-        {volume.name}
-      </button>
-    );
+    if (!known)
+      items.push(
+        <button
+          className="explorer-place"
+          title={volume.path}
+          onClick={() => navigateTracked(volume.path)}
+        >
+          {volume.name}
+        </button>
+      );
   }
   return (
-    <div
-      className="explorer-volumes"
-      onFrame={(time) => {
-        if (time - volumeTime < 5000) {
-          return false;
-        }
-        volumeTime = time;
-        if (!desktopCapabilities().volumes) {
-          return false;
-        }
-        const result = desktopVolumes({ op: "volumes" });
-        if (!result.ok) {
-          volumeError.value = result.message;
-          return true;
-        }
-        let changed = result.volumes.length !== volumes.value.length;
-        for (let i = 0; !changed && i < result.volumes.length; i++) {
-          changed =
-            result.volumes[i].path !== volumes.value[i].path ||
-            result.volumes[i].name !== volumes.value[i].name;
-        }
-        if (changed) {
-          volumes.value = result.volumes;
-        }
-        volumeError.value = "";
-        return changed;
-      }}
-    >
+    <div className="explorer-volumes">
       <div className="explorer-place-header">Devices</div>
       <button
         className={
@@ -859,8 +950,16 @@ function Volumes(): Element {
         <span>File System</span>
       </button>
       {items}
-      <p role="status" when={volumeError.value !== ""}>
-        {volumeError.value}
+      <button
+        className="explorer-place"
+        when={desktopCapabilities().devices}
+        disabled={deviceBusy.value}
+        onClick={connectServer}
+      >
+        Connect to Server…
+      </button>
+      <p role="status" when={deviceError.value !== ""}>
+        {deviceError.value}
       </p>
     </div>
   );
@@ -883,6 +982,10 @@ export function StatusBar(): Element {
       >
         Cancel operation
       </button>
+      <button className="explorer-tool" when={deviceBusy.value} onClick={cancelDevice}>
+        Cancel device operation
+      </button>
+      <span className="explorer-status-path">{freeSpace(currentTab().cwd)}</span>
       <span className="explorer-status-path">{currentTab().cwd}</span>
     </div>
   );

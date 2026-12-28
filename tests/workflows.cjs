@@ -150,4 +150,36 @@ host.filesystem = () => ({ ok: false, message: "Denied" });
 s.showProperties();
 s.tickFilesystem(6);
 assert.ok(s.dialog.value.lines.includes("Partial size: 0 bytes"));
+const d = load("./devices");
+host.desktopCapabilities = () => ({ devices: true, volumes: true });
+host.desktopDevices = () => ({ ok: true, devices: [] });
+host.desktopVolumes = () => ({
+  ok: true,
+  volumes: [
+    { path: "/", free: 100 },
+    { path: "/disk", free: 200 }
+  ]
+});
+d.tickDevices(0);
+assert.equal(d.freeSpace("/disk/a"), "200 bytes free");
+assert.equal(d.freeSpace("/disk2"), "100 bytes free");
+let deviceRequests = [];
+host.desktopDevice = (r) => {
+  deviceRequests.push(r);
+  return { ok: true, pending: r.op === "connect", path: "/sub" };
+};
+s.closeDialog();
+d.enterLocation("smb://server/share");
+assert.equal(d.deviceBusy.value, true);
+d.cancelDevice();
+assert.equal(s.currentTab().cwd, "/");
+assert.equal(deviceRequests[1].op, "cancelDevice");
+d.enterLocation("sftp://server/");
+d.tickDevices(2);
+assert.equal(s.currentTab().cwd, "/sub");
+assert.equal(d.deviceBusy.value, false);
+d.enterLocation("sftp://server/");
+s.newTab("/");
+d.tickDevices(3);
+assert.equal(s.currentTab().cwd, "/");
 console.log("Explorer workflow checks passed");

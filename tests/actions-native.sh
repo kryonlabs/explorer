@@ -10,7 +10,7 @@ mkdir "$ZX_NAMESPACE_ROOT"
   root="$ZX_NAMESPACE_ROOT"
   echo example > "$root/two words.txt"
   export ZX_NAMESPACE_ROOT=/
-  build/actions-native --location "$root" & pid=$!
+  build/explorer --location "$root" & pid=$!
   sleep 1
   win=$(xdotool search --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win"
@@ -18,7 +18,6 @@ mkdir "$ZX_NAMESPACE_ROOT"
   xdotool key alt+e
   sleep .2
   click 76 396
-  click 350 460
   click 242 356
   click 240 187
   xdotool type CopyTest
@@ -28,7 +27,7 @@ mkdir "$ZX_NAMESPACE_ROOT"
   sleep .3
   kill "$pid"
   wait "$pid" || true
-  build/actions-native --location "$root" & pid=$!
+  build/explorer --location "$root" & pid=$!
   sleep 1
   win=$(xdotool search --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win"
