@@ -64,7 +64,20 @@ import {
   openWith,
   openTerminalHere
 } from "./store";
-import { focusFiles, newWindow } from "./navigation";
+import {
+  active,
+  tabs,
+  bookmarks,
+  moveBookmark,
+  removeBookmark,
+  openBookmarkRename,
+  jumpHistory,
+  moveTab,
+  closeOtherTabs,
+  reopenTab,
+  canReopen
+} from "./store";
+import { focusFiles, newWindow, closePaneTab, moveTabToOtherPane } from "./navigation";
 // Modal dialogs, the preview overlay and the context menu.
 
 // A rename or navigation can replace the row that opened the dialog.
@@ -711,16 +724,78 @@ function contextAction(id: string, index: number): void {
   }
 }
 
+function navigationItems(scope: string, index: number): MenuEntry[] {
+  if (scope === "tabs")
+    return [
+      { id: "new", label: "New tab" },
+      { id: "window", label: "Open in new window" },
+      { id: "left", label: "Move tab left", disabled: active.value === 0 },
+      {
+        id: "right",
+        label: "Move tab right",
+        disabled: active.value === tabs.value.length - 1
+      },
+      { id: "other", label: "Move to other pane" },
+      { id: "reopen", label: "Reopen closed tab", disabled: !canReopen() },
+      { id: "others", label: "Close other tabs", disabled: tabs.value.length < 2 },
+      { id: "close", label: "Close tab" }
+    ];
+  if (scope === "bookmark")
+    return [
+      { id: "open", label: "Open" },
+      { id: "new", label: "Open in new tab" },
+      { id: "rename", label: "Rename bookmark…" },
+      { id: "up", label: "Move up", disabled: index === 0 },
+      {
+        id: "down",
+        label: "Move down",
+        disabled: index === bookmarks.value.length - 1
+      },
+      { id: "remove", label: "Remove bookmark" }
+    ];
+  const paths = scope === "back" ? currentTab().back : currentTab().forward;
+  const items: MenuEntry[] = [];
+  for (let i = paths.length - 1; i >= 0; i--)
+    items.push({ id: "jump", label: paths[i] });
+  return items;
+}
+function navigationAction(
+  scope: string,
+  index: number,
+  id: string,
+  distance: number
+): void {
+  if (scope === "bookmark") {
+    if (id === "open") navigateTracked(bookmarks.value[index]);
+    else if (id === "new") newTab(bookmarks.value[index]);
+    else if (id === "rename") {
+      openBookmarkRename(index);
+      return;
+    } else if (id === "remove") removeBookmark(index);
+    else moveBookmark(index, id === "up" ? -1 : 1);
+  } else if (id === "jump") jumpHistory(scope === "back", distance);
+  else if (id === "new") newTab();
+  else if (id === "window") newWindow(false);
+  else if (id === "other") moveTabToOtherPane();
+  else if (id === "reopen") reopenTab();
+  else if (id === "others") closeOtherTabs();
+  else if (id === "close") closePaneTab();
+  else moveTab(id === "left" ? -1 : 1);
+  focusFiles();
+}
+
 export function ContextMenuPanel(): Element {
   const state = context.value;
   const position = () => {
     return { x: state === null ? 0 : state.x, y: state === null ? 0 : state.y };
   };
   const index = state === null ? -1 : state.index;
-  const standard = contextItems(index);
+  const scope = state === null ? "files" : state.scope;
+  const standard =
+    scope === "files" ? contextItems(index) : navigationItems(scope, index);
   const items: MenuEntry[] = [];
   if (standard.length) items.push(standard[0]);
-  if (state !== null && actions.value.length) {
+  if (scope === "files" && state !== null && actions.value.length) {
     const selection = actionSelection(index);
     for (let i = 0; i < actions.value.length; i++) {
       const action = actions.value[i];
@@ -728,7 +803,7 @@ export function ContextMenuPanel(): Element {
         items.push({ id: "custom-" + i, label: action.name });
     }
   }
-  if (state !== null && !isTrash()) {
+  if (scope === "files" && state !== null && !isTrash()) {
     if (index >= 0) items.push({ id: "sendTo", label: "Send To…" });
     if (desktopCapabilities().extensions) {
       items.push({ id: "extensions", label: "Extension actions…" });
@@ -786,7 +861,8 @@ export function ContextMenuPanel(): Element {
         }}
         onClick={() => {
           closeContextMenu();
-          contextAction(item.id, index);
+          if (scope === "files") contextAction(item.id, index);
+          else navigationAction(scope, index, item.id, i + 1);
         }}
       >
         {item.label}
@@ -802,7 +878,7 @@ export function ContextMenuPanel(): Element {
       width={240}
       className="explorer-menu"
     >
-      <div role="menu" aria-label="File actions">
+      <div role="menu" aria-label={scope === "files" ? "File actions" : "Navigation"}>
         {body}
       </div>
     </Popover>

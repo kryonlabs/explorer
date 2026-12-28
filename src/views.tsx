@@ -47,6 +47,7 @@ import {
   navigateTracked,
   newTab,
   openBookmarkRename,
+  openContextMenu,
   openPrompt,
   paste,
   reload,
@@ -564,6 +565,10 @@ function toolbarButton(id: string): Element {
         className="explorer-tool"
         disabled={tab.back.length === 0}
         aria-label="Back"
+        onContextMenu={(event) => {
+          openContextMenu(event.clientX, event.clientY, -1, "back");
+          return true;
+        }}
         title="Back (Alt+Left)"
         onClick={() => goBack()}
       >
@@ -576,6 +581,10 @@ function toolbarButton(id: string): Element {
         className="explorer-tool"
         disabled={tab.forward.length === 0}
         aria-label="Forward"
+        onContextMenu={(event) => {
+          openContextMenu(event.clientX, event.clientY, -1, "forward");
+          return true;
+        }}
         title="Forward (Alt+Right)"
         onClick={() => goForward()}
       >
@@ -873,6 +882,20 @@ export function TabStrip(props: { pane: number }): Element {
       >
         <button
           role="tab"
+          title={tab.cwd}
+          onContextMenu={(event) => {
+            activatePane(props.pane);
+            selectTab(index);
+            openContextMenu(event.clientX, event.clientY, index, "tabs");
+            return true;
+          }}
+          onPointerDown={(event) => {
+            if (event.button !== 1) return false;
+            activatePane(props.pane);
+            selectTab(index);
+            closePaneTab();
+            return true;
+          }}
           aria-selected={index === paneActive(props.pane)}
           className="explorer-tab-label"
           onClick={() => {
@@ -1003,7 +1026,15 @@ export function SideBar(): Element {
     for (let i = 0; i < marks.length; i++) {
       const mark = marks[i];
       body.push(
-        <button className="explorer-place" onClick={() => navigateTracked(mark)}>
+        <button
+          className="explorer-place"
+          title={mark}
+          onContextMenu={(event) => {
+            openContextMenu(event.clientX, event.clientY, i, "bookmark");
+            return true;
+          }}
+          onClick={() => navigateTracked(mark)}
+        >
           {bookmarkLabel(mark, true)}
         </button>
       );

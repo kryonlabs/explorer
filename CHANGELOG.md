@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Right-click Back or Forward to jump through history, or right-click tabs and bookmarks for actions.
 - Drag across empty space to select items, use Ctrl to toggle or Shift to add, and Escape to cancel.
 - Choose sort direction in every view and remember status bar visibility.
 - Start with several folders, reveal files with --select or preview a batch with --bulk-rename.

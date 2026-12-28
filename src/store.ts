@@ -105,7 +105,13 @@ export function makeDialog(kind: string): Dialog {
   };
 }
 
-export type ContextMenu = { x: number; y: number; index: number } | null;
+export type ContextScope = "files" | "tabs" | "back" | "forward" | "bookmark";
+export type ContextMenu = {
+  x: number;
+  y: number;
+  index: number;
+  scope: ContextScope;
+} | null;
 
 export const ZOOM_LEVELS = [16, 22, 28, 34, 40, 48, 56, 64, 72, 84, 96, 112];
 const DEFAULT_ZOOM = 6;
@@ -634,45 +640,29 @@ export function navigateTracked(path: string): void {
   navigate(path, true);
 }
 
-function historyTab(tab: Tab, cwd: string, back: string[], forward: string[]): void {
-  const next = movedTab(tab, cwd, back, forward);
+export function jumpHistory(previous: boolean, distance: number): void {
+  const tab = currentTab();
+  const source = previous ? tab.back : tab.forward;
+  const index = source.length - distance;
+  if (index < 0 || index >= source.length) return;
+  const keep: string[] = [];
+  for (let i = 0; i < index; i++) keep.push(source[i]);
+  const other = (previous ? tab.forward : tab.back).map((path) => path);
+  other.push(tab.cwd);
+  for (let i = source.length - 1; i > index; i--) other.push(source[i]);
+  const next = movedTab(
+    tab,
+    source[index],
+    previous ? keep : other,
+    previous ? other : keep
+  );
   commit(next, listingMessage(next), "");
 }
-
 export function goBack(): void {
-  const tab = currentTab();
-  if (tab.back.length === 0) {
-    return;
-  }
-  const target = tab.back[tab.back.length - 1];
-  const back: string[] = [];
-  for (let i = 0; i < tab.back.length - 1; i++) {
-    back.push(tab.back[i]);
-  }
-  const forward: string[] = [];
-  for (let i = 0; i < tab.forward.length; i++) {
-    forward.push(tab.forward[i]);
-  }
-  forward.push(tab.cwd);
-  historyTab(tab, target, back, forward);
+  jumpHistory(true, 1);
 }
-
 export function goForward(): void {
-  const tab = currentTab();
-  if (tab.forward.length === 0) {
-    return;
-  }
-  const target = tab.forward[tab.forward.length - 1];
-  const forward: string[] = [];
-  for (let i = 0; i < tab.forward.length - 1; i++) {
-    forward.push(tab.forward[i]);
-  }
-  const back: string[] = [];
-  for (let i = 0; i < tab.back.length; i++) {
-    back.push(tab.back[i]);
-  }
-  back.push(tab.cwd);
-  historyTab(tab, target, back, forward);
+  jumpHistory(false, 1);
 }
 
 export function goUp(): void {
@@ -2287,8 +2277,13 @@ export function closeDialog(): void {
   dialog.value = makeDialog("");
 }
 
-export function openContextMenu(x: number, y: number, index: number): void {
-  context.value = { x: x, y: y, index: index };
+export function openContextMenu(
+  x: number,
+  y: number,
+  index: number,
+  scope: ContextScope = "files"
+): void {
+  context.value = { x, y, index, scope };
 }
 
 export function closeContextMenu(): void {

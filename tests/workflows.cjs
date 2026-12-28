@@ -62,6 +62,18 @@ function load(name) {
 }
 const s = load("./store");
 s.reload();
+s.newTab("/");
+s.navigateTracked("/sub");
+s.navigateTracked("/Templates");
+s.jumpHistory(true, 2);
+assert.equal(s.currentTab().cwd, "/");
+assert.deepEqual(s.currentTab().forward, ["/Templates", "/sub"]);
+s.goForward();
+assert.equal(s.currentTab().cwd, "/sub");
+s.goBack();
+s.jumpHistory(false, 2);
+assert.deepEqual(s.currentTab().back, ["/", "/sub"]);
+s.closeTab();
 s.setSortMode("name", true);
 assert.deepEqual(
   s.currentTab().entries.map((item) => item.name),
