@@ -9,7 +9,20 @@ import {
 } from "ziran/namespace/directory";
 
 export type SortMode =
-  "name" | "size" | "type" | "modified" | "deleted" | "accessed" | "changed";
+  | "name"
+  | "size"
+  | "type"
+  | "modified"
+  | "deleted"
+  | "accessed"
+  | "changed"
+  | "extension"
+  | "permissions"
+  | "owner"
+  | "group"
+  | "links"
+  | "location"
+  | "original";
 export type ViewMode = "icons" | "list" | "compact";
 export type Kind = "dir" | "file" | "other";
 
@@ -373,6 +386,27 @@ function naturalKey(name: string): string {
 
 export const foldersFirst = signal(true);
 
+function sortNumber(entry: Entry, mode: SortMode): number {
+  if (mode === "size") return entry.kind === "dir" ? 0 : entry.size;
+  if (mode === "permissions") return (entry.mode || 0) & 4095;
+  if (mode === "owner") return entry.uid || 0;
+  if (mode === "group") return entry.gid || 0;
+  if (mode === "links") return entry.links || 0;
+  if (mode === "deleted") return entry.deleted || 0;
+  if (mode === "accessed") return entry.accessed || 0;
+  if (mode === "changed") return entry.changed || 0;
+  if (mode === "modified") return entry.modified || 0;
+  return 0;
+}
+function sortText(entry: Entry, mode: SortMode, sensitive: boolean): string {
+  let text = "";
+  if (mode === "type") text = entryType(entry);
+  if (mode === "extension" && entry.kind !== "dir") text = extension(entry.name);
+  if (mode === "location") text = parentPath(entry.path || "");
+  if (mode === "original") text = entry.original || "";
+  return text ? naturalKey(sensitive ? text : toLower(text)) : "";
+}
+
 export function sortedEntries(
   entries: Entry[],
   mode: SortMode,
@@ -382,21 +416,8 @@ export function sortedEntries(
   const rows = entries.map((entry) => ({
     entry,
     name: naturalKey(sensitive ? entry.name : toLower(entry.name)),
-    type: mode === "type" ? toLower(entryType(entry)) : "",
-    amount:
-      mode === "size"
-        ? entry.kind === "dir"
-          ? 0
-          : entry.size
-        : mode === "deleted"
-          ? entry.deleted || 0
-          : mode === "accessed"
-            ? entry.accessed || 0
-            : mode === "changed"
-              ? entry.changed || 0
-              : mode === "modified"
-                ? entry.modified || 0
-                : 0
+    type: sortText(entry, mode, sensitive),
+    amount: sortNumber(entry, mode)
   }));
   const groupFolders = foldersFirst.value;
   rows.sort((a, b) => {

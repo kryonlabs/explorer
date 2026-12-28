@@ -1,4 +1,4 @@
-import { parseJson, readData, signal, writeData } from "ziran";
+import { bounds, parseJson, readData, signal, writeData } from "ziran";
 import type { Element } from "ziran";
 import { activePane, focusFiles } from "./navigation";
 import { setViewMode } from "./store";
@@ -176,5 +176,77 @@ export function ColumnEditor(props: { pane: number }): Element {
       </div>
       {options}
     </div>
+  );
+}
+
+// Move just the two columns on either side of the divider. Keep the original
+// weights until release so cancelling a drag can restore the exact layout.
+let drag:
+  | { rows: Column[]; start: number; scale: number; left: number; right: number }
+  | undefined;
+function moveDivider(x: number): void {
+  if (!drag) return;
+  const { rows, start, scale, left, right } = drag;
+  const a = rows[left];
+  const b = rows[right];
+  const delta = Math.max(
+    6 - a.width,
+    b.width - 80,
+    Math.min(80 - a.width, b.width - 6, Math.round((x - start) * scale))
+  );
+  if (layout.value[left].width === a.width + delta) return;
+  const next = rows.map((row) => row);
+  next[left] = { ...a, width: a.width + delta };
+  next[right] = { ...b, width: b.width - delta };
+  layout.value = next;
+}
+export function Divider(props: { pane: number; id: number }): Element {
+  const rows = layout.value;
+  let left = -1;
+  let right = -1;
+  let total = 0;
+  for (let i = 0; i < rows.length; i++) {
+    if (!rows[i].visible) continue;
+    total += rows[i].width;
+    if (rows[i].id === props.id) left = i;
+    else if (left >= 0 && right < 0) right = i;
+  }
+  return (
+    <div
+      className="explorer-column-divider"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={"Resize " + columnLabel(props.id)}
+      title={"Resize " + columnLabel(props.id)}
+      onPointerDown={(event) => {
+        const area = bounds("explorer-files-" + props.pane);
+        if (event.button !== 0 || left < 0 || right < 0 || !area || area.width <= 20)
+          return false;
+        drag = {
+          rows,
+          left,
+          right,
+          start: event.clientX,
+          scale: total / (area.width - 20)
+        };
+        return true;
+      }}
+      onPointerMove={(event) => {
+        if (!drag) return false;
+        moveDivider(event.clientX);
+        return true;
+      }}
+      onPointerUp={(event) => {
+        if (!drag) return false;
+        moveDivider(event.clientX);
+        if (layout.value !== drag.rows) save(layout.value);
+        drag = undefined;
+        return true;
+      }}
+      onPointerCancel={() => {
+        if (drag) layout.value = drag.rows;
+        drag = undefined;
+      }}
+    />
   );
 }

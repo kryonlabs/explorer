@@ -49,7 +49,13 @@ import { bandSelection, inCell } from "./rubber-band";
 import type { Point } from "./rubber-band";
 import type { Tab } from "./store";
 import "./rubber-band.css";
-import { ColumnEditor, columnLabel, configureColumns, visibleColumns } from "./columns";
+import {
+  Divider,
+  ColumnEditor,
+  columnLabel,
+  configureColumns,
+  visibleColumns
+} from "./columns";
 
 const paneWidths = signal<number[]>([0, 0]);
 
@@ -674,42 +680,50 @@ export function FileList(props: { pane: number }): Element {
   const tab = paneTab(pane);
   const columns = fileColumns(pane);
   const headers: Element[] = [];
-  const modes: SortMode[] = ["name", "size", "type", "modified"];
+  const modes: SortMode[] = [
+    "name",
+    "size",
+    "type",
+    "modified",
+    "extension",
+    "permissions",
+    "size",
+    "location",
+    "original",
+    "owner",
+    "group",
+    "accessed",
+    "changed",
+    "links",
+    "deleted"
+  ];
   const fields = visibleColumns();
   for (let i = 0; tab.viewMode === "list" && i < fields.length; i++) {
     const field = fields[i];
-    const mode: SortMode | undefined =
-      field.id === 11
-        ? "accessed"
-        : field.id === 12
-          ? "changed"
-          : field.id === 14
-            ? "deleted"
-            : modes[field.id === 6 ? 1 : field.id];
+    const mode = modes[field.id];
     const label = columnLabel(field.id);
     const sorted = mode === tab.sortMode;
     headers.push(
-      <button
-        className="explorer-header-cell"
-        style={"width:" + field.width + "%;"}
-        aria-pressed={sorted}
-        aria-label={
-          mode === undefined
-            ? "Configure " + label
-            : "Sort by " +
-              label +
-              (sorted ? (tab.sortReverse ? ", descending" : ", ascending") : "")
-        }
-        title={label + " · Right-click to configure columns"}
-        onClick={() => {
-          activatePane(pane);
-          if (mode === undefined) configureColumns();
-          else setSortMode(mode);
-        }}
-      >
-        {label}
-        {sorted ? (tab.sortReverse ? " ↓" : " ↑") : ""}
-      </button>
+      <div className="explorer-heading" style={"width:" + field.width + "%;"}>
+        <button
+          className="explorer-header-cell"
+          aria-pressed={sorted}
+          aria-label={
+            "Sort by " +
+            label +
+            (sorted ? (tab.sortReverse ? ", descending" : ", ascending") : "")
+          }
+          title={label + " · Right-click to configure columns"}
+          onClick={() => {
+            activatePane(pane);
+            setSortMode(mode);
+          }}
+        >
+          {label}
+          {sorted ? (tab.sortReverse ? " ↓" : " ↑") : ""}
+        </button>
+        {i + 1 < fields.length ? <Divider pane={pane} id={field.id} /> : null}
+      </div>
     );
   }
   return (

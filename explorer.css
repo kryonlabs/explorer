@@ -241,7 +241,23 @@
   border-bottom: 1px solid var(--mui-surface-container);
 }
 
+.explorer-heading {
+  display: flex;
+  flex-direction: row;
+  min-width: 0;
+}
+.explorer-column-divider {
+  width: 7px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  border-right: 1px solid var(--mui-divider);
+}
+.explorer-column-divider:hover {
+  background: var(--mui-surface-container);
+}
 .explorer-header-cell {
+  flex-grow: 1;
+  flex-basis: 0;
   padding: 4px 8px;
   background: transparent;
   color: var(--mui-text-secondary);
@@ -682,7 +698,6 @@
 }
 .explorer .explorer-header button {
   text-align: left;
-  border-right: 1px solid var(--mui-divider);
 }
 
 .explorer-status-path {

@@ -45,7 +45,6 @@ function boot() {
     "./toolbar": { loadToolbar() {} },
     "./actions": { loadActions() {} },
     "./artwork": { artwork() {}, requestArtwork() {} },
-    "./columns": { visibleColumns: () => [] },
     "./extensions": {}
   };
   function load(name) {
@@ -99,6 +98,7 @@ function boot() {
     store,
     prefs,
     list,
+    columns: load("./columns"),
     model: load("./model"),
     session: load("./session"),
     nav: load("./navigation"),
@@ -279,4 +279,49 @@ assert.equal(
   app.list.tickFileList(0);
   assert.equal(s.currentTab().selected[2], true);
   Date.now = clock;
+}
+const columns = boot().columns;
+const divider = columns.Divider({ pane: 0, id: 0 }).props;
+const widths = (view) => view.visibleColumns().map((item) => item.width);
+divider.onPointerDown({ button: 0, clientX: 10 });
+divider.onPointerMove({ clientX: 60 });
+assert.deepEqual(widths(columns), [52, 6, 18, 24]);
+divider.onPointerCancel();
+assert.deepEqual(widths(columns), [42, 16, 18, 24]);
+divider.onPointerDown({ button: 0, clientX: 10 });
+divider.onPointerUp({ clientX: 2 });
+assert.deepEqual(widths(boot().columns), [32, 26, 18, 24]);
+const files = [
+  {
+    name: "a.zip",
+    kind: "file",
+    mode: 420,
+    uid: 12,
+    gid: 9,
+    links: 3,
+    path: "/z/a.zip",
+    original: "/z/item"
+  },
+  {
+    name: "z.dat",
+    kind: "file",
+    mode: 384,
+    uid: 4,
+    gid: 2,
+    links: 1,
+    path: "/a/z.dat",
+    original: "/a/item"
+  }
+];
+for (const mode of [
+  "extension",
+  "permissions",
+  "owner",
+  "group",
+  "location",
+  "links",
+  "original"
+]) {
+  assert.equal(display.model.sortedEntries(files, mode, false)[0].name, "z.dat", mode);
+  assert.equal(display.model.sortedEntries(files, mode, true)[0].name, "a.zip", mode);
 }

@@ -495,11 +495,9 @@ export function refreshTab(tab: Tab): Tab {
   const directory = openDirectory(tab.cwd, {
     hidden: tab.showHidden || tab.cwd === trashFolder,
     sort:
-      tab.sortMode === "deleted" ||
-      tab.sortMode === "accessed" ||
-      tab.sortMode === "changed"
-        ? "name"
-        : tab.sortMode,
+      tab.sortMode === "type" || tab.sortMode === "modified" || tab.sortMode === "size"
+        ? tab.sortMode
+        : "name",
     reverse: tab.sortReverse,
     watch: fileSupport.ok && fileSupport.watch === true
   });

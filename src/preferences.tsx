@@ -105,6 +105,13 @@ function valid(view: View): boolean {
       view.sortMode === "deleted" ||
       view.sortMode === "accessed" ||
       view.sortMode === "changed" ||
+      view.sortMode === "extension" ||
+      view.sortMode === "permissions" ||
+      view.sortMode === "owner" ||
+      view.sortMode === "group" ||
+      view.sortMode === "links" ||
+      view.sortMode === "location" ||
+      view.sortMode === "original" ||
       view.sortMode === "size") &&
     typeof view.sortReverse === "boolean" &&
     typeof view.showHidden === "boolean" &&
