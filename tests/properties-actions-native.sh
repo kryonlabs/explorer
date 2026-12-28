@@ -11,8 +11,12 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 1
   inspect() {
-    xdotool key alt+Return sleep .65 key Tab Return sleep .5 key ctrl+a
-    xdotool type "$1"
+    mode=$1
+    xdotool key alt+Return sleep .65
+    point=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i permissions | tail -1 | cut -f7,8)
+    set -- $point
+    xdotool mousemove --window "$win" $(($1/2+10)) $(($2/2+6)) click 1 sleep .5 key ctrl+a
+    xdotool type "$mode"
     xdotool key Return sleep .8
     stat -c "%a %n" "$root/folder" "$root/folder/child"
   }

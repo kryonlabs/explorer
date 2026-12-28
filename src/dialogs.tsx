@@ -897,7 +897,6 @@ function remoteItems(): MenuEntry[] {
     menu.push({ id: "paste", label: "Paste", disabled: !canPasteFiles() });
     menu.push({ id: "selectAll", label: "Select all" });
   } else {
-    if (!items.some((item) => !item.file)) menu.push({ id: "open", label: "Download" });
     if (!items.some((item) => !item.browse || item.file)) {
       if (items.length === 1) menu.push({ id: "open", label: "Open" });
       menu.push({
@@ -906,6 +905,7 @@ function remoteItems(): MenuEntry[] {
       });
       menu.push({ id: "bookmark", label: "Add bookmark" });
     }
+    menu.push({ id: "download", label: "Download" });
     if (items.length === 1) {
       if (tab.search?.remote) menu.push({ id: "parent", label: "Open Item Location" });
       menu.push({ id: "rename", label: "Rename…" });

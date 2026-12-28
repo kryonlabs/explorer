@@ -199,8 +199,8 @@ export function downloadFiles(items: NetworkLocation[], directory: string): void
   }
   const batch: Transfer[] = [];
   for (const item of items) {
-    if (!item.file) {
-      error.value = "Select files without folders to download";
+    if (!item.file && !item.browse) {
+      error.value = "Select files or folders on a mounted server";
       return;
     }
     batch.push({
@@ -256,6 +256,10 @@ export function remoteCommand(pane: number, command: string): boolean {
   const tab = currentTab();
   if (!mountedParents[tab.cwd]) return false;
   const rows = networkRows(pane, tab, networkListing(tab.cwd));
+  if (command === "download") {
+    downloadFiles(selectedLocations(tab, rows), userFolder("DOWNLOAD", "Downloads"));
+    return true;
+  }
   if (command === "parent") {
     const items = selectedLocations(tab, rows);
     if (items.length !== 1 || !tab.search?.remote) return true;
@@ -348,8 +352,10 @@ export function transferRemote(
     );
   else {
     const items = targets();
-    if (items.some((item) => item.kind !== "file")) {
-      error.value = "Select regular files to upload";
+    if (
+      items.some((item) => item.link || (item.kind !== "file" && item.kind !== "dir"))
+    ) {
+      error.value = "Select files or folders without links to upload";
       return true;
     }
     uploadFiles(
