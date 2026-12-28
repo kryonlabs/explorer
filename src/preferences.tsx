@@ -1,8 +1,10 @@
+import { loadShortcuts } from "./shortcuts";
+import { beginShortcuts, ShortcutEditor, editingShortcuts } from "./shortcut-editor";
 import { reopen, toggleSession } from "./session";
 import { editToolbar, ToolbarEditor, toolbarEditing } from "./toolbar-editor";
 import { loadToolbar } from "./toolbar";
 import { ActionManager, managing, manage } from "./actions-ui";
-import { loadActions } from "./actions";
+import { actions, loadActions } from "./actions";
 import { parseJson, readData, signal, writeData } from "ziran";
 import type { Element } from "ziran";
 import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
@@ -166,6 +168,7 @@ function save(): void {
 }
 export function loadPreferences(): void {
   loadActions();
+  loadShortcuts(actions.value);
   loadToolbar();
   defaults = snapshot(currentTab());
   const parsed = parseJson(readData("explorer", "preferences", "{}"));
@@ -274,6 +277,10 @@ export function tickPreferences(): boolean {
   save();
   return false;
 }
+export function openShortcuts(): void {
+  openPreferences();
+  beginShortcuts();
+}
 export function openToolbar(): void {
   managing.value = false;
   editToolbar();
@@ -292,6 +299,7 @@ export function openPreferences(): void {
 function closePreferences(): void {
   toolbarEditing.value = false;
   managing.value = false;
+  editingShortcuts.value = false;
   preferencesOpen.value = false;
   focusFiles();
 }
@@ -312,6 +320,7 @@ function reorderPanes(): void {
 }
 
 export function Preferences(): Element {
+  if (editingShortcuts.value) return <ShortcutEditor close={closePreferences} />;
   if (toolbarEditing.value) return <ToolbarEditor close={closePreferences} />;
   if (managing.value) return <ActionManager close={closePreferences} />;
   const tab = currentTab();

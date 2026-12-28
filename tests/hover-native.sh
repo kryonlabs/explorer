@@ -12,7 +12,9 @@ exec ../../ziran/ziran/tools/private-app timeout 26 sh -ec '
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" key --delay 180 ctrl+2 alt+e
   sleep .3
-  xdotool mousemove --window "$win" 81 450 click 1
+  y=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i Preferences | head -1 | cut -f8)
+  test -n "$y"
+  xdotool mousemove --window "$win" 81 $((y/2+6)) click 1
   setting() {
     sleep .5
     row=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i "$1" | head -1 | cut -f8)

@@ -17,7 +17,9 @@ mkdir "$ZX_NAMESPACE_ROOT"
   click() { xdotool mousemove --window "$win" "$1" "$2" click 1; sleep .2; }
   xdotool key alt+e
   sleep .2
-  click 76 396
+  y=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i Configure | head -1 | cut -f8)
+  test -n "$y"
+  click 76 $((y/2+6))
   click 242 356
   click 240 187
   xdotool type CopyTest

@@ -60,9 +60,13 @@ Ctrl+F searches recursively by default. Enable Match case or Match diacritics to
 
 Drag a tab label onto another tab to reorder it or across the divider to transfer it to the other pane. The tab keeps its history and selection.
 
+Open a server address such as `sftp://host/folder/` from the location bar or command line. Press Ctrl+D to save the folder. The Bookmarks menu can import GTK bookmarks with their labels. Omit passwords, queries and fragments from addresses.
+
 Open `computer:///` from Go, the sidebar or the location bar to view file systems and mounted devices. Right-click Back or Forward to jump to an earlier location. Right-click a tab or bookmark for actions. Middle-click a tab to close it.
 
-| Task | Keys |
+Choose Edit → Keyboard shortcuts to change a binding. Focus a field and press a function key or a Ctrl combination. Delete clears the binding. Explorer checks for conflicts with other commands and custom actions. Save applies your changes across restarts.
+
+| Task | Default keys |
 | --- | --- |
 | Enter a location, go back or forward, go up | Ctrl+L, Alt+Left or Alt+Right, Alt+Up |
 | Expand, enter or collapse a folder in Details view | Ctrl+2, then Right or Left |
@@ -70,6 +74,7 @@ Open `computer:///` from Go, the sidebar or the location bar to view file system
 | Create a folder, rename, preview, inspect properties | Ctrl+Shift+N, F2, Ctrl+P, Alt+Enter |
 | Change permissions for the selection | Ctrl+Shift+E |
 | Change the Linux group for the selection | Ctrl+Shift+G |
+| Select all, unselect all, invert selection | Ctrl+A, Ctrl+Shift+A, Ctrl+Shift+I |
 | Cut, copy, paste | Ctrl+X, Ctrl+C, Ctrl+V |
 | Move to Trash, request permanent removal | Delete, Shift+Delete |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
@@ -79,7 +84,7 @@ Open `computer:///` from Go, the sidebar or the location bar to view file system
 | Split the view, switch panes, open a window | F3, F6, Ctrl+N |
 | Change view, toggle sidebar, focus menus, open Help | Ctrl+1/2/3, F9, F10, F1 |
 
-Select multiple items and press F2 to preview a rename pattern. Use `{n}` for the name without its last extension, `{e}` for the extension including its dot and `{#}` for the sequence number. `{N}` and `{l}` change the name to upper or lower case. Folder names stay whole.
+Select multiple items and press F2 to open Bulk Rename. Use the arrows to change numbering order. Exclude removes an item from the batch without changing the file. Add copied files includes local files from the clipboard. In Replace, enable Regular expression to use capture groups such as `$1` and `$2` in the replacement. In Pattern, preview a rename before applying it. Use `{n}` for the name without its last extension, `{e}` for the extension including its dot and `{#}` for the sequence number. `{N}` and `{l}` change the name to upper or lower case. Folder names stay whole.
 
 Use View → Configure columns to show ownership IDs, access and change times, hard link counts and other details. In split view, Edit → Copy to other pane and Move to other pane leave the clipboard alone.
 

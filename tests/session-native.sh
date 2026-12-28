@@ -21,7 +21,9 @@ exec ../../ziran/ziran/tools/private-app timeout 26 sh -ec '
   sleep .5
   xdotool key alt+e
   sleep .3
-  xdotool mousemove --window "$win" 81 450 click 1
+  y=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i Preferences | head -1 | cut -f8)
+  test -n "$y"
+  xdotool mousemove --window "$win" 81 $((y/2+6)) click 1
   sleep .5
   row=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep Reopen | cut -f8)
   test -n "$row"

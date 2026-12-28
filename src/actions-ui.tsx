@@ -1,3 +1,4 @@
+import { activeOwner } from "./shortcuts";
 import { signal } from "ziran";
 import type { Element } from "ziran";
 import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
@@ -34,7 +35,10 @@ function edit(i: number): void {
   editing.value = i;
 }
 function save(): void {
-  problem.value = actionProblem(draft.value);
+  const owner = activeOwner(draft.value.shortcut || "");
+  problem.value = owner
+    ? "Shortcut already assigned to " + owner
+    : actionProblem(draft.value);
   if (problem.value) return;
   const list = actions.value.map((a) => a);
   for (let i = 0; i < list.length; i++)

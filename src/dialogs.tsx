@@ -1,3 +1,4 @@
+import { shortcutLabel } from "./shortcuts";
 import { enterLocation } from "./devices";
 import { newFolderHere, pasteHere, submitRemoteName } from "./network";
 import type { SortMode } from "./model";
@@ -855,7 +856,7 @@ function contextItems(index: number): MenuEntry[] {
     },
     {
       id: "terminal",
-      label: "Open Terminal here  F4",
+      label: shortcutLabel("Open Terminal here", "F4"),
       disabled: entry.kind !== "dir" || !desktopCapabilities().terminal
     },
     { id: "cut", label: "Cut", disabled: !canCopyFiles() },
@@ -885,7 +886,7 @@ function contextItems(index: number): MenuEntry[] {
     },
     {
       id: "changeGroup",
-      label: "Change group…  Ctrl+Shift+G",
+      label: shortcutLabel("Change group…", "Ctrl+Shift+G"),
       disabled: entry.link || entry.gid === undefined || isTrash()
     },
     { id: "marks", label: "Emblems and highlighting…" },

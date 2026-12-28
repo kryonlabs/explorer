@@ -1,3 +1,4 @@
+import { chord, resolveShortcut } from "./shortcuts";
 import { newFolderHere, pasteHere } from "./network";
 import { actionShortcut } from "./actions";
 import { runShortcut } from "./dialogs";
@@ -115,6 +116,23 @@ function dispatchKey(event: KeyEvent): boolean {
       return true;
     }
     return false;
+  }
+  const pressed = chord(event);
+  const command = resolveShortcut(pressed);
+  if (!command) {
+    runShortcut(pressed);
+    return true;
+  }
+  if (command !== pressed) {
+    const parts = command.split("+");
+    const key = parts[parts.length - 1];
+    event = {
+      ...event,
+      key,
+      ctrlKey: parts.indexOf("Ctrl") >= 0,
+      shiftKey: parts.indexOf("Shift") >= 0,
+      altKey: false
+    };
   }
   const key = event.key.length === 1 ? toLower(event.key) : event.key;
   if (event.ctrlKey && event.altKey)
@@ -262,6 +280,10 @@ function handleAlt(event: KeyEvent, key: string): boolean {
 function handleCtrlShift(event: KeyEvent, key: string): boolean {
   if (key === "Tab") {
     switchTab(-1);
+    return true;
+  }
+  if (key === "a") {
+    clearSelection();
     return true;
   }
   if (key === "g") {
@@ -442,7 +464,7 @@ function openWindowFromSelection(): void {
 
 function openAbout(): void {
   openInfo(
-    "Explorer help",
+    "Explorer help · default keys",
     hostLimitations([
       "Navigate: Alt+Left/Right, Backspace, Alt+Up/Home",
       "Location: Ctrl+L or Alt+D   Search: Ctrl+F",

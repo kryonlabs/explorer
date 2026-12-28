@@ -471,3 +471,27 @@ XDG_PICTURES_DIR="relative"
 const modelSearch = load("./model");
 assert.equal(modelSearch.searchMatches("[a-c]*.txt", "B.txt", true, false), true);
 assert.equal(modelSearch.searchMatches("[a-c]*.txt", "B.txt", true, true), false);
+const shortcuts = load("./shortcuts");
+for (const [id, name] of shortcuts.commands) {
+  assert(shortcuts.allowed(id), id);
+  assert.equal(shortcuts.shortcutOwner({}, id), name);
+}
+assert.equal(shortcuts.allowed("Ctrl+Q"), false);
+assert.equal(shortcuts.allowed("F10"), false);
+assert.equal(shortcuts.allowed("Ctrl+Alt+K"), true);
+const savedKeys = host.readData;
+host.readData = () => JSON.stringify({ F2: "F7", F3: "", "Ctrl+Shift+N": "Ctrl+K" });
+shortcuts.loadShortcuts();
+assert.equal(shortcuts.resolveShortcut("F2"), "");
+assert.equal(shortcuts.resolveShortcut("F7"), "F2");
+assert.equal(shortcuts.resolveShortcut("Ctrl+K"), "Ctrl+Shift+N");
+assert.equal(shortcuts.shortcutLabel("Rename", "F2"), "Rename  F7");
+assert.equal(shortcuts.resolveShortcut("F3"), "");
+host.readData = () => JSON.stringify({ F2: "F3" });
+shortcuts.loadShortcuts();
+assert.equal(shortcuts.resolveShortcut("F2"), "F2");
+host.readData = savedKeys;
+
+assert.deepEqual(shortcuts.withoutConflicts({}, [{ shortcut: "Ctrl+Shift+A" }]), {
+  "Ctrl+Shift+A": ""
+});

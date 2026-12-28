@@ -43,7 +43,7 @@ function boot() {
     "./toolbar-editor": { toolbarEditing: host.signal(false) },
     "./actions-ui": { managing: host.signal(false) },
     "./toolbar": { loadToolbar() {} },
-    "./actions": { loadActions() {} },
+    "./actions": { actions: host.signal([]), loadActions() {} },
     "./artwork": { artwork() {}, requestArtwork() {} },
     "./extensions": {}
   };
