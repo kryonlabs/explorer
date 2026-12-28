@@ -1,3 +1,5 @@
+import { openBulkRenamer } from "./bulk";
+import { targets } from "./store";
 import { openActions, openPreferences } from "./preferences";
 import { signal } from "ziran";
 import { filesystem } from "ziran/namespace/filesystem";
@@ -131,6 +133,7 @@ function fileItems(): MenuItem[] {
     { id: "closeTab", label: "Close tab  Ctrl+W" },
     sep(),
     { id: "rename", label: "Rename  F2" },
+    { id: "bulk", label: "Bulk Rename…", disabled: isTrash() || busy.value },
     { id: "trash", label: "Move to Trash  Delete", disabled: isTrash() || !hasTrash() },
     { id: "restore", label: "Restore", disabled: !isTrash() || !hasTrash() },
     { id: "emptyTrash", label: "Empty Trash…", disabled: !isTrash() || !hasTrash() },
@@ -279,7 +282,10 @@ function fileAction(id: string): void {
   } else if (id === "closeTab") {
     closePaneTab();
   } else if (id === "rename") {
-    openPrompt("rename", focusedName());
+    if (targets().length > 1) openBulkRenamer();
+    else openPrompt("rename", focusedName());
+  } else if (id === "bulk") {
+    openBulkRenamer();
   } else if (id === "preview") {
     previewSelection();
   }

@@ -145,3 +145,10 @@ On Linux with `ZX_NAMESPACE_ROOT=/`, click an unmounted device to mount and open
 Go → Connect to Server opens the location bar. Enter an address such as `sftp://host/` or `smb://host/share` without a password. GIO uses the desktop authentication prompt. Browsing a remote mount requires its GVfs backend and GVfs FUSE integration. Cancel a pending connection from the status bar.
 
 Edit → Configure Custom Actions creates commands for the context menu. Filter by file type, semicolon-separated patterns and selection count. `%f`, `%d` and `%n` insert the first path, parent and filename. `%F`, `%D` and `%N` insert each value as a separate argument. `%%` inserts a percent sign. The executable receives the arguments directly, without shell interpretation.
+
+## Bulk rename
+
+Select multiple files and press F2, or choose File → Bulk Rename. Choose Number,
+Case, Insert, Remove, Replace or Pattern. You can target the name, extension or
+full filename. Check each page of proposed changes before selecting Rename.
+Explorer checks for collisions and verifies file revisions before applying changes.

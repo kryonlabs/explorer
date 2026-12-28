@@ -1,3 +1,4 @@
+import { BulkRenamer } from "./bulk";
 import { tickDevices } from "./devices";
 import { bounds, focus, viewport } from "ziran";
 import type { Element, WheelEvent } from "ziran";
@@ -179,6 +180,7 @@ export function App(): Element {
       <StatusBar />
       <Dialogs />
       <Preferences />
+      <BulkRenamer />
       <ContextMenuPanel />
     </div>
   );

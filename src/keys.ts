@@ -1,3 +1,5 @@
+import { bulkOpen, openBulkRenamer } from "./bulk";
+import { targets } from "./store";
 import { preferencesOpen } from "./preferences";
 import { viewport } from "ziran";
 import type { KeyEvent } from "ziran";
@@ -73,7 +75,7 @@ export function handleKey(event: KeyEvent): boolean {
 }
 
 function dispatchKey(event: KeyEvent): boolean {
-  if (preferencesOpen.value || editingLocation.value) {
+  if (bulkOpen.value || preferencesOpen.value || editingLocation.value) {
     return false;
   }
   if (imagePreview.value !== "") {
@@ -401,7 +403,8 @@ function handleCtrl(event: KeyEvent, key: string): boolean {
 
 function beginRename(): void {
   const entry = selectedEntry();
-  openPrompt("rename", entry === undefined ? "" : entry.name);
+  if (targets().length > 1) openBulkRenamer();
+  else openPrompt("rename", entry === undefined ? "" : entry.name);
 }
 
 function openTabFromSelection(): void {

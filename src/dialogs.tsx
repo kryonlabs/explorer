@@ -1,3 +1,5 @@
+import { openBulkRenamer } from "./bulk";
+import { targets } from "./store";
 import { actions, actionMatches, actionTarget, actionArgs } from "./actions";
 import type { Target } from "./actions";
 import { error } from "./store";
@@ -547,7 +549,8 @@ function contextAction(id: string, index: number): void {
     copySelection(false);
   } else if (id === "rename") {
     const entry = currentTab().entries[index];
-    openPrompt("rename", entry === undefined ? "" : entry.name);
+    if (targets().length > 1) openBulkRenamer();
+    else openPrompt("rename", entry === undefined ? "" : entry.name);
   } else if (id === "delete") {
     if (isTrash()) {
       restoreSelected();
