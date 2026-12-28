@@ -31,6 +31,9 @@ import {
   mergeConflict,
   confirmDefault,
   confirmOpen,
+  canRun,
+  askRun,
+  confirmRun,
   permissionPreview,
   permissionSet,
   togglePermission,
@@ -531,7 +534,11 @@ function OtherDialogs(): Element {
       </Dialog>
     );
   }
-  if (current.kind === "defaultApp" || current.kind === "openMany") {
+  if (
+    current.kind === "execute" ||
+    current.kind === "defaultApp" ||
+    current.kind === "openMany"
+  ) {
     return (
       <Dialog
         id="explorer-default-app"
@@ -543,6 +550,11 @@ function OtherDialogs(): Element {
         <DialogBody>
           <h2 className="explorer-modal-title">{current.title}</h2>
           <p className="explorer-modal-line">{current.text}</p>
+          {current.kind === "execute" ? (
+            <p className="explorer-modal-line">
+              Only run programs you trust. This program can read and change your files.
+            </p>
+          ) : null}
         </DialogBody>
         <DialogActions>
           <button className="mui-outlined" autoFocus={true} onClick={dismissDialog}>
@@ -552,11 +564,16 @@ function OtherDialogs(): Element {
             className="mui-filled"
             onClick={() => {
               if (current.kind === "openMany") confirmOpen();
+              else if (current.kind === "execute") confirmRun();
               else confirmDefault();
               focusFiles();
             }}
           >
-            {current.kind === "openMany" ? "Open all" : "Set default"}
+            {current.kind === "openMany"
+              ? "Open all"
+              : current.kind === "execute"
+                ? "Run"
+                : "Set default"}
           </button>
         </DialogActions>
       </Dialog>
@@ -741,7 +758,8 @@ function actionSelection(index: number): Target[] {
 }
 
 function contextAction(id: string, index: number): void {
-  if (id === "sendTo") showExtensions("sendTo");
+  if (id === "run") askRun(index);
+  else if (id === "sendTo") showExtensions("sendTo");
   else if (id === "extensions")
     showExtensions(index < 0 ? "folderActions" : "fileActions");
   else if (id === "pages") showExtensions("propertyPages");
@@ -897,6 +915,8 @@ export function ContextMenuPanel(): Element {
     scope === "files" ? contextItems(index) : navigationItems(scope, index);
   const items: MenuEntry[] = [];
   if (standard.length) items.push(standard[0]);
+  if (scope === "files" && canRun(index))
+    items.push({ id: "run", label: "Run as program…" });
   if (scope === "files" && index >= 0 && isTrash())
     items.push({ id: "restoreShow", label: "Restore and Show" });
   if (scope === "files" && state !== null && actions.value.length) {

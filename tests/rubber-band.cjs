@@ -9,6 +9,9 @@ const area = { x: 100, y: 100, width: 360, height: 300 };
 let drags = 0;
 const host = {
   signal,
+  thumbnails: signal(true),
+  showHighlights: signal(true),
+  showEmblems: signal(true),
   tabs,
   active: signal(0),
   activePane: signal(0),

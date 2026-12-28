@@ -156,6 +156,8 @@ Go → Browse Network opens `network:///`. Explorer discovers network locations 
 
 Go → Connect to Server opens the location bar. Enter an address such as `sftp://host/` or `smb://host/share` without a password. GIO uses the desktop authentication prompt. Browsing a remote mount requires its GVfs backend and GVfs FUSE integration. Cancel a pending connection from the status bar.
 
+Right-click an executable file on the full Linux desktop and choose Run as program. Confirm only programs you trust. Explorer rechecks the file revision and launches it from its parent folder. This action excludes symbolic links and desktop launchers.
+
 Edit → Configure Custom Actions creates commands for the context menu. Filter by file type, semicolon-separated patterns and selection count. `%f`, `%d` and `%n` insert the first path, parent and filename. `%F`, `%D` and `%N` insert each value as a separate argument. `%%` inserts a percent sign. The executable receives the arguments directly, without shell interpretation.
 
 ## Bulk rename

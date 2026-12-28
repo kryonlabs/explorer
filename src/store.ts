@@ -1,3 +1,4 @@
+import { toLower } from "./model";
 import { expandedName } from "./rename";
 import { close, focus, parseJson, readData, signal, writeData } from "ziran";
 import { env } from "ziran/process/command";
@@ -1033,6 +1034,62 @@ function openItems(items: Entry[], handler: string): void {
     return;
   }
   launchItems(request);
+}
+
+function executable(item: Entry): boolean {
+  return (
+    item.kind === "file" &&
+    !item.link &&
+    item.mode !== undefined &&
+    (item.mode & 73) !== 0 &&
+    !!item.revision &&
+    toLower(item.name.slice(-8)) !== ".desktop"
+  );
+}
+
+export function canRun(index: number): boolean {
+  const tab = currentTab();
+  return (
+    index >= 0 &&
+    index < tab.entries.length &&
+    !busy.value &&
+    !isTrash() &&
+    selectionCount(tab.selected) <= 1 &&
+    executable(tab.entries[index]) &&
+    desktopCapabilities().actions
+  );
+}
+
+export function askRun(index: number): void {
+  if (!canRun(index)) return;
+  const tab = currentTab();
+  const item = tab.entries[index];
+  const request = makeDialog("execute");
+  request.title = "Run this program?";
+  request.text = entryPath(tab, item);
+  request.value = item.revision || "";
+  dialog.value = request;
+}
+
+export function confirmRun(): void {
+  const request = dialog.value;
+  if (request.kind !== "execute") return;
+  closeDialog();
+  const path = request.text;
+  const info = filesystem({ action: "stat", path });
+  if (
+    !info.ok ||
+    !info.entry ||
+    info.entry.revision !== request.value ||
+    !executable(fileEntry(info.entry))
+  ) {
+    error.value = info.ok
+      ? "The program changed. Select it again before running."
+      : info.message;
+    return;
+  }
+  const result = desktopRequest({ op: "action", path: parentPath(path), argv: [path] });
+  error.value = result.ok ? "" : result.message;
 }
 
 export function confirmOpen(): void {
