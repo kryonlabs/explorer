@@ -1351,7 +1351,7 @@ export function redo(): void {
   reverseLast(false);
 }
 
-function targets(): Entry[] {
+export function targets(): Entry[] {
   const tab = currentTab();
   const entries: Entry[] = [];
   for (let i = 0; i < tab.entries.length; i++) {
@@ -1411,17 +1411,33 @@ export function renamePreview(): string[] {
 }
 
 function submitRename(pattern: string): string {
-  if (busy.value) return "Wait for the current file operation to finish";
-  const tasks: FileTask[] = [];
-  const destinations: Record<string, boolean> = {};
+  const names: string[] = [];
   for (let i = 0; i < renameSources.length; i++) {
     const item = renameSources[i];
-    const name =
+    names.push(
       renameSources.length === 1
         ? pattern
-        : expandedName(pattern, item.name, item.kind === "dir", i + 1);
+        : expandedName(pattern, item.name, item.kind === "dir", i + 1)
+    );
+  }
+  return submitRenameNames(renameSources, dialog.value.names, names);
+}
+
+export function submitRenameNames(
+  items: Entry[],
+  paths: string[],
+  names: string[]
+): string {
+  if (busy.value) return "Wait for the current file operation to finish";
+  if (!items.length || items.length !== paths.length || items.length !== names.length)
+    return "Select items to rename";
+  const tasks: FileTask[] = [];
+  const destinations: Record<string, boolean> = {};
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const name = names[i];
     if (!validName(name)) return error.value;
-    const path = dialog.value.names[i];
+    const path = paths[i];
     const destination = joinPath(parentPath(path), name);
     if (destinations[destination]) return "Duplicate destination: " + name;
     destinations[destination] = true;
