@@ -1,3 +1,4 @@
+import { transform } from "ziran/text/standards";
 import { signal, localTime } from "ziran";
 import { filesystem, FileEntry } from "ziran/namespace/filesystem";
 import {
@@ -147,8 +148,9 @@ export function toLower(text: string): string {
 
 // fnmatch subset: `*`, `?` and character ranges, case-insensitive like GTK.
 export function matchPattern(pattern: string, name: string): boolean {
-  const lowPattern = toLower(pattern);
-  const lowName = toLower(name);
+  return glob(searchKey(pattern, true, false), searchKey(name, true, false));
+}
+function glob(lowPattern: string, lowName: string): boolean {
   let at = 0;
   let other = 0;
   let star = -1;
@@ -228,25 +230,47 @@ function matchRange(range: string, token: string): boolean {
   return negated ? !found : found;
 }
 
-export function containsText(haystack: string, needle: string): boolean {
-  const lowHay = toLower(haystack);
-  const lowNeedle = toLower(needle);
-  if (lowNeedle.length === 0) {
-    return true;
-  }
-  for (let at = 0; at + lowNeedle.length <= lowHay.length; at++) {
-    let matched = true;
-    for (let i = 0; i < lowNeedle.length; i++) {
-      if (lowHay.charAt(at + i) !== lowNeedle.charAt(i)) {
-        matched = false;
-        break;
-      }
+// The normalized search key never replaces the actual filename or path.
+export function searchKey(value: string, accents: boolean, sensitive: boolean): string {
+  let ascii = true;
+  for (let i = 0; i < value.length; i++)
+    if (value.charCodeAt(i) > 127) {
+      ascii = false;
+      break;
     }
-    if (matched) {
-      return true;
-    }
+  if (ascii) return sensitive ? value : toLower(value);
+  const folded = sensitive ? value : transform(value, 4);
+  if (accents) return transform(folded, 1);
+  const decomposed = transform(folded, 0);
+  let text = "";
+  for (let i = 0; i < decomposed.length; i++) {
+    const c = decomposed.charCodeAt(i);
+    if (
+      (c >= 0x300 && c <= 0x36f) ||
+      (c >= 0x1ab0 && c <= 0x1aff) ||
+      (c >= 0x1dc0 && c <= 0x1dff) ||
+      (c >= 0x20d0 && c <= 0x20ff) ||
+      (c >= 0xfe20 && c <= 0xfe2f)
+    )
+      continue;
+    text += decomposed.charAt(i);
   }
-  return false;
+  return transform(text, 1);
+}
+export function searchMatches(
+  query: string,
+  name: string,
+  accents: boolean,
+  sensitive: boolean
+): boolean {
+  const key = searchKey(name, accents, sensitive);
+  if (
+    query.indexOf("*") >= 0 ||
+    query.indexOf("?") >= 0 ||
+    (query.indexOf("[") >= 0 && query.indexOf("]") > query.indexOf("["))
+  )
+    return glob(query, key);
+  return key.indexOf(query) >= 0;
 }
 
 export function extension(name: string): string {

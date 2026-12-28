@@ -56,6 +56,9 @@ Keep the generated JavaScript, module, WebAssembly and ZX files together.
 
 ## Everyday commands
 
+Ctrl+F searches recursively by default. Enable Match case or Match diacritics to narrow matches. For example, `cafe` finds `CAFÉ` with both controls off. Search supports `*`, `?` and bracket ranges such as `[a-c]`.
+
+
 Drag a tab label onto another tab to reorder it or across the divider to transfer it to the other pane. The tab keeps its history and selection.
 
 Open `computer:///` from Go, the sidebar or the location bar to view file systems and mounted devices. Right-click Back or Forward to jump to an earlier location. Right-click a tab or bookmark for actions. Middle-click a tab to close it.

@@ -1,7 +1,7 @@
 import type { SortMode } from "./model";
 import { setSortMode } from "./store";
 import { openMarks } from "./marks";
-import { isRecent, includeSubfolders } from "./store";
+import { isRecent, includeSubfolders, matchAccents, matchCase } from "./store";
 import { ExtensionDialog, showExtensions } from "./extensions";
 import { openBulkRenamer } from "./bulk";
 import { targets } from "./store";
@@ -240,16 +240,36 @@ function PromptDialog(): Element {
             return false;
           }}
         />
-        <button
-          when={dialog.value.kind === "search" && !isRecent()}
-          aria-pressed={includeSubfolders.value}
-          onClick={() => {
-            includeSubfolders.value = !includeSubfolders.value;
-            focus("explorer-dialog-input");
-          }}
-        >
-          {includeSubfolders.value ? "✓ " : ""}Include subfolders
-        </button>
+        <div className="explorer-action-options" when={dialog.value.kind === "search"}>
+          <button
+            when={!isRecent()}
+            aria-pressed={includeSubfolders.value}
+            onClick={() => {
+              includeSubfolders.value = !includeSubfolders.value;
+              focus("explorer-dialog-input");
+            }}
+          >
+            {includeSubfolders.value ? "✓ " : ""}Include subfolders
+          </button>
+          <button
+            aria-pressed={matchCase.value}
+            onClick={() => {
+              matchCase.value = !matchCase.value;
+              focus("explorer-dialog-input");
+            }}
+          >
+            {matchCase.value ? "✓ " : ""}Match case
+          </button>
+          <button
+            aria-pressed={matchAccents.value}
+            onClick={() => {
+              matchAccents.value = !matchAccents.value;
+              focus("explorer-dialog-input");
+            }}
+          >
+            {matchAccents.value ? "✓ " : ""}Match diacritics
+          </button>
+        </div>
         <p className="explorer-modal-line" when={dialog.value.kind === "permissions"}>
           {permissionPreview()}
         </p>

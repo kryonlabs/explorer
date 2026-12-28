@@ -37,5 +37,5 @@
 - Reopen closed tabs, drag tabs to reorder them or move them across panes, close other tabs and transfer files directly between split panes.
 - Configure detail columns including ownership, timestamps and hard links, and sort filenames naturally.
 - Remember folder views and layout, create documents from templates and choose default applications with confirmation.
-- Search by text or wildcard in one folder or all subfolders without a 512-item cutoff.
+- Search by text or wildcard with case and diacritic controls in one folder or all subfolders without a 512-item cutoff.
 - Change permissions for selections or whole folders with separate file modes and undo.

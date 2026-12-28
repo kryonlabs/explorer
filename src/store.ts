@@ -30,7 +30,8 @@ import {
 import { readFiles, writeFiles } from "ziran/clipboard/clipboard";
 import {
   formatSize,
-  containsText,
+  searchKey,
+  searchMatches,
   permissions,
   modifiedLabel,
   sortedEntries,
@@ -54,6 +55,9 @@ import {
 // so all trimming and reordering rebuild arrays with explicit loops.
 
 type Search = {
+  query: string;
+  accents: boolean;
+  sensitive: boolean;
   pending: string[];
   head: number;
   cursor: number;
@@ -125,6 +129,8 @@ export const ZOOM_LEVELS = [16, 22, 28, 34, 40, 48, 56, 64, 72, 84, 96, 112];
 const DEFAULT_ZOOM = 6;
 const HISTORY_LIMIT = 64;
 export const includeSubfolders = signal(true);
+export const matchAccents = signal(false);
+export const matchCase = signal(false);
 
 let nextTabId = 0;
 // Both panes see local commits even on a host without a directory watch.
@@ -2419,6 +2425,9 @@ function beginSearch(tab: Tab, query: string): Tab {
     searching: true,
     searchQuery: query,
     search: {
+      accents: matchAccents.value,
+      sensitive: matchCase.value,
+      query: searchKey(query, matchAccents.value, matchCase.value),
       pending,
       head: 0,
       cursor: 0,
@@ -2462,13 +2471,15 @@ function tickSearch(tab: Tab): Tab {
     const entries = tab.entries;
     const selected = tab.selected;
     const limit = Math.min(search.head + 12, search.pending.length);
-    const query = tab.searchQuery;
-    const wildcard = query.indexOf("*") >= 0 || query.indexOf("?") >= 0;
+
     while (search.head < limit) {
       const path = search.pending[search.head++];
       const name = baseName(path);
       if (!tab.showHidden && name.charAt(0) === ".") continue;
-      if (query && !(wildcard ? matchPattern(query, name) : containsText(name, query)))
+      if (
+        search.query &&
+        !searchMatches(search.query, name, search.accents, search.sensitive)
+      )
         continue;
       const result = filesystem({ action: "stat", path });
       if (!result.ok || !result.entry) continue;
@@ -2498,8 +2509,7 @@ function tickSearch(tab: Tab): Tab {
   const items: FileEntry[] = page.entries === undefined ? [] : page.entries;
   // These arrays belong to this search. Append in place and publish a fresh tab
   // so scanning another page doesn't copy every previous result.
-  const query = tab.searchQuery;
-  const wildcard = query.indexOf("*") >= 0 || query.indexOf("?") >= 0;
+
   const results = tab.entries;
   const selected = tab.selected;
   for (let i = 0; i < items.length; i++) {
@@ -2510,7 +2520,7 @@ function tickSearch(tab: Tab): Tab {
     const path = joinPath(at, item.name);
     if (tab.recursive && item.kind === "directory" && !item.link)
       search.pending.push(path);
-    if (wildcard ? matchPattern(query, item.name) : containsText(item.name, query)) {
+    if (searchMatches(search.query, item.name, search.accents, search.sensitive)) {
       const entry = fileEntry(item);
       entry.path = path;
       results.push(entry);

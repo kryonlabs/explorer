@@ -10,6 +10,8 @@ import {
   active,
   currentTab,
   includeSubfolders,
+  matchAccents,
+  matchCase,
   menubarVisible,
   orderResults,
   pathbarVisible,
@@ -51,6 +53,8 @@ type Settings = {
   highlights: boolean;
   reopen: boolean;
   recursive: boolean;
+  matchAccents?: boolean;
+  matchCase?: boolean;
   singleClick: boolean;
   foldersFirst: boolean;
   remember: boolean;
@@ -112,7 +116,9 @@ function chromeKey(): string {
     statusbarVisible.value +
     pathbarVisible.value +
     treeVisible.value +
-    includeSubfolders.value
+    includeSubfolders.value +
+    matchAccents.value +
+    matchCase.value
   );
 }
 function save(): void {
@@ -125,6 +131,8 @@ function save(): void {
     highlights: showHighlights.value,
     reopen: reopen.value,
     recursive: includeSubfolders.value,
+    matchCase: matchCase.value,
+    matchAccents: matchAccents.value,
     singleClick: singleClick.value,
     foldersFirst: foldersFirst.value,
     remember: remember.value,
@@ -155,6 +163,8 @@ export function loadPreferences(): void {
     showHighlights.value = saved.highlights !== false;
     reopen.value = saved.reopen === true;
     includeSubfolders.value = saved.recursive !== false;
+    matchCase.value = saved.matchCase === true;
+    matchAccents.value = saved.matchAccents === true;
     singleClick.value = saved.singleClick === true;
     foldersFirst.value = saved.foldersFirst !== false;
     remember.value = saved.remember !== false;

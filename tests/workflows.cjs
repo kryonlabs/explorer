@@ -455,3 +455,6 @@ XDG_PICTURES_DIR="relative"
     XDG_VIDEOS_DIR: '/home/user/escaped"quote'
   }
 );
+const modelSearch = load("./model");
+assert.equal(modelSearch.searchMatches("[a-c]*.txt", "B.txt", true, false), true);
+assert.equal(modelSearch.searchMatches("[a-c]*.txt", "B.txt", true, true), false);
