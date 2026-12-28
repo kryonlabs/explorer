@@ -300,15 +300,25 @@ export function isTextEntry(entry: Entry): boolean {
   return entry.kind === "file" && inTypeList(entry, TEXT_TYPES);
 }
 
+export const binarySizes = signal(false);
+export const caseSensitive = signal(false);
+export const dateFormat = signal(0);
+export const thumbnails = signal(true);
+export const showEmblems = signal(true);
+export const showHighlights = signal(true);
+
 export function formatSize(size: number): string {
-  if (size < 1000) {
+  const base = binarySizes.value ? 1024 : 1000;
+  if (size < base) {
     return Math.floor(size) + " bytes";
   }
-  const units = ["bytes", "kB", "MB", "GB", "TB"];
+  const units = binarySizes.value
+    ? ["bytes", "KiB", "MiB", "GiB", "TiB", "PiB"]
+    : ["bytes", "kB", "MB", "GB", "TB", "PB"];
   let value = size;
   let unit = 0;
-  while (value >= 1000 && unit < units.length - 1) {
-    value = value / 1000;
+  while (value >= base && unit < units.length - 1) {
+    value = value / base;
     unit++;
   }
   const whole = Math.floor(value);
@@ -342,9 +352,10 @@ export function sortedEntries(
   mode: SortMode,
   reverse: boolean
 ): Entry[] {
+  const sensitive = caseSensitive.value;
   const rows = entries.map((entry) => ({
     entry,
-    name: naturalKey(toLower(entry.name)),
+    name: naturalKey(sensitive ? entry.name : toLower(entry.name)),
     type: mode === "type" ? toLower(entryType(entry)) : "",
     amount:
       mode === "size"
@@ -392,17 +403,15 @@ export function modifiedLabel(seconds: number | undefined): string {
     return "";
   }
   const value = localTime(seconds);
-  return (
-    value.year +
-    "-" +
-    twoDigits(value.month) +
-    "-" +
-    twoDigits(value.day) +
-    " " +
-    twoDigits(value.hour) +
-    ":" +
-    twoDigits(value.minute)
-  );
+  const month = twoDigits(value.month);
+  const day = twoDigits(value.day);
+  const date =
+    dateFormat.value === 1
+      ? day + "/" + month + "/" + value.year
+      : dateFormat.value === 2
+        ? month + "/" + day + "/" + value.year
+        : value.year + "-" + month + "-" + day;
+  return date + " " + twoDigits(value.hour) + ":" + twoDigits(value.minute);
 }
 
 function twoDigits(value: number): string {

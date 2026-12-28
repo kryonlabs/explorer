@@ -81,7 +81,15 @@ import {
   reopenTab,
   canReopen
 } from "./store";
-import { focusFiles, newWindow, closePaneTab, moveTabToOtherPane } from "./navigation";
+import {
+  focusFiles,
+  canDetach,
+  detachTab,
+  openFolderWindow,
+  newWindow,
+  closePaneTab,
+  moveTabToOtherPane
+} from "./navigation";
 // Modal dialogs, the preview overlay and the context menu.
 
 // A rename or navigation can replace the row that opened the dialog.
@@ -810,7 +818,12 @@ function navigationItems(scope: string, index: number): MenuEntry[] {
   if (scope === "tabs")
     return [
       { id: "new", label: "New tab" },
-      { id: "window", label: "Open in new window" },
+      {
+        id: "window",
+        label: "Open in new window",
+        disabled: !desktopCapabilities().newWindow || currentTab().cwd.charAt(0) !== "/"
+      },
+      { id: "detach", label: "Detach tab", disabled: !canDetach() },
       { id: "left", label: "Move tab left", disabled: active.value === 0 },
       {
         id: "right",
@@ -826,6 +839,11 @@ function navigationItems(scope: string, index: number): MenuEntry[] {
     return [
       { id: "open", label: "Open" },
       { id: "new", label: "Open in new tab" },
+      {
+        id: "window",
+        label: "Open in new window",
+        disabled: !desktopCapabilities().newWindow
+      },
       { id: "rename", label: "Rename bookmark…" },
       { id: "up", label: "Move up", disabled: index === 0 },
       {
@@ -850,6 +868,7 @@ function navigationAction(
   if (scope === "bookmark") {
     if (id === "open") navigateTracked(bookmarks.value[index]);
     else if (id === "new") newTab(bookmarks.value[index]);
+    else if (id === "window") openFolderWindow(bookmarks.value[index]);
     else if (id === "rename") {
       openBookmarkRename(index);
       return;
@@ -858,6 +877,7 @@ function navigationAction(
   } else if (id === "jump") jumpHistory(scope === "back", distance);
   else if (id === "new") newTab();
   else if (id === "window") newWindow(false);
+  else if (id === "detach") detachTab();
   else if (id === "other") moveTabToOtherPane();
   else if (id === "reopen") reopenTab();
   else if (id === "others") closeOtherTabs();

@@ -13,6 +13,7 @@ const tree = {
 const opened = [];
 const data = { preferences: '{"remember":false}' };
 const host = {
+  localTime: () => ({ year: 2026, month: 12, day: 4, hour: 7, minute: 9 }),
   signal: (value) => ({ value }),
   env: () => null,
   argv: () => [],
@@ -96,6 +97,7 @@ function boot() {
   }
   return {
     store,
+    model: load("./model"),
     session: load("./session"),
     nav: load("./navigation"),
     button,
@@ -177,3 +179,25 @@ data.session = JSON.stringify({ ...JSON.parse(data.session), root: "/other" });
 assert.equal(boot().session.restoreSession(), false);
 window2.button(option).onClick();
 assert.equal(data.session, "{}");
+const display = boot();
+const sample = [{ name: "a" }, { name: "Z" }];
+assert.equal(display.model.formatSize(1024), "1.0 kB");
+assert.equal(display.model.sortedEntries(sample, "name", false)[0].name, "a");
+for (const label of [
+  "Sort names case-sensitively",
+  "Show sizes in binary units (KiB, MiB)",
+  "Show file highlighting",
+  "Show image thumbnails",
+  "Show emblems",
+  "YYYY-MM-DD"
+])
+  display.button(label).onClick();
+const saved = boot().model;
+assert.equal(saved.formatSize(1024), "1.0 KiB");
+assert.equal(saved.formatSize(1023), "1023 bytes");
+assert.equal(saved.sortedEntries(sample, "name", false)[0].name, "Z");
+assert.equal(saved.modifiedLabel(1), "04/12/2026 07:09");
+assert.equal(
+  saved.showHighlights.value || saved.showEmblems.value || saved.thumbnails.value,
+  false
+);

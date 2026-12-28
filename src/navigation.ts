@@ -8,6 +8,8 @@ import {
   closeTab,
   rememberClosed,
   transferSelection,
+  busy,
+  isTrash,
   error,
   status,
   disposeTab,
@@ -164,19 +166,37 @@ export function tickPanes(time: number): boolean {
 }
 
 export function newWindow(fromSelection: boolean): void {
-  if (!desktopCapabilities().newWindow) {
-    error.value = "This host does not support independent windows";
-    return;
-  }
   const entry = selectedEntry();
   const path =
     fromSelection && entry !== undefined && entry.kind === "dir"
       ? entryPath(currentTab(), entry)
       : currentTab().cwd;
-  const result = desktopRequest({ op: "newWindow", path: path });
-  if (!result.ok) {
-    error.value = result.message;
+  openFolderWindow(path);
+}
+
+export function openFolderWindow(path: string): boolean {
+  if (!desktopCapabilities().newWindow || path.charAt(0) !== "/") {
+    error.value = "This location cannot be opened in an independent window";
+    return false;
   }
+  const result = desktopRequest({ op: "newWindow", path });
+  if (!result.ok) error.value = result.message;
+  return result.ok;
+}
+
+export function canDetach(): boolean {
+  return (
+    !busy.value &&
+    (tabs.value.length > 1 || split.value) &&
+    !currentTab().searching &&
+    !isTrash() &&
+    currentTab().cwd.charAt(0) === "/" &&
+    desktopCapabilities().newWindow
+  );
+}
+
+export function detachTab(): void {
+  if (canDetach() && openFolderWindow(currentTab().cwd)) closePaneTab();
 }
 
 export function transferToOtherPane(move: boolean): void {

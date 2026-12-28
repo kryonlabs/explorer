@@ -23,7 +23,15 @@ import {
 } from "./store";
 import type { Tab } from "./store";
 import { activatePane, activePane, focusFiles, split, treeVisible } from "./navigation";
-import { foldersFirst } from "./model";
+import {
+  binarySizes,
+  caseSensitive,
+  dateFormat,
+  thumbnails,
+  showEmblems,
+  showHighlights,
+  foldersFirst
+} from "./model";
 import type { SortMode, ViewMode } from "./model";
 
 type View = {
@@ -35,6 +43,12 @@ type View = {
 };
 type Folder = { path: string; view: View };
 type Settings = {
+  binary: boolean;
+  sensitive: boolean;
+  date: number;
+  thumbnails: boolean;
+  emblems: boolean;
+  highlights: boolean;
   reopen: boolean;
   recursive: boolean;
   singleClick: boolean;
@@ -103,6 +117,12 @@ function chromeKey(): string {
 }
 function save(): void {
   const settings: Settings = {
+    binary: binarySizes.value,
+    sensitive: caseSensitive.value,
+    date: dateFormat.value,
+    thumbnails: thumbnails.value,
+    emblems: showEmblems.value,
+    highlights: showHighlights.value,
     reopen: reopen.value,
     recursive: includeSubfolders.value,
     singleClick: singleClick.value,
@@ -127,6 +147,12 @@ export function loadPreferences(): void {
   if (parsed.ok && parsed.value && typeof parsed.value === "object") {
     const saved = parsed.value as Partial<Settings>;
     if (saved.defaults && valid(saved.defaults)) defaults = snapshot(saved.defaults);
+    binarySizes.value = saved.binary === true;
+    caseSensitive.value = saved.sensitive === true;
+    dateFormat.value = saved.date === 1 ? 1 : saved.date === 2 ? 2 : 0;
+    thumbnails.value = saved.thumbnails !== false;
+    showEmblems.value = saved.emblems !== false;
+    showHighlights.value = saved.highlights !== false;
     reopen.value = saved.reopen === true;
     includeSubfolders.value = saved.recursive !== false;
     singleClick.value = saved.singleClick === true;
@@ -233,6 +259,9 @@ function closePreferences(): void {
 }
 function toggleFoldersFirst(): void {
   foldersFirst.value = !foldersFirst.value;
+  reorderPanes();
+}
+function reorderPanes(): void {
   // Reorder snapshots in place without replacing directory or search cursors.
   const pane = activePane.value;
   tabs.value = tabs.value.map((tab) => orderResults(tab));
@@ -351,6 +380,64 @@ export function Preferences(): Element {
           }}
         >
           Clear saved folder views
+        </button>
+        <button
+          aria-pressed={caseSensitive.value}
+          onClick={() => {
+            caseSensitive.value = !caseSensitive.value;
+            reorderPanes();
+          }}
+        >
+          {caseSensitive.value ? "✓ " : ""}Sort names case-sensitively
+        </button>
+        <button
+          aria-pressed={binarySizes.value}
+          onClick={() => {
+            binarySizes.value = !binarySizes.value;
+            save();
+          }}
+        >
+          {binarySizes.value ? "✓ " : ""}Show sizes in binary units (KiB, MiB)
+        </button>
+        <button
+          onClick={() => {
+            dateFormat.value = (dateFormat.value + 1) % 3;
+            save();
+          }}
+        >
+          Date format ·{" "}
+          {dateFormat.value === 1
+            ? "DD/MM/YYYY"
+            : dateFormat.value === 2
+              ? "MM/DD/YYYY"
+              : "YYYY-MM-DD"}
+        </button>
+        <button
+          aria-pressed={thumbnails.value}
+          onClick={() => {
+            thumbnails.value = !thumbnails.value;
+            save();
+          }}
+        >
+          {thumbnails.value ? "✓ " : ""}Show image thumbnails
+        </button>
+        <button
+          aria-pressed={showEmblems.value}
+          onClick={() => {
+            showEmblems.value = !showEmblems.value;
+            save();
+          }}
+        >
+          {showEmblems.value ? "✓ " : ""}Show emblems
+        </button>
+        <button
+          aria-pressed={showHighlights.value}
+          onClick={() => {
+            showHighlights.value = !showHighlights.value;
+            save();
+          }}
+        >
+          {showHighlights.value ? "✓ " : ""}Show file highlighting
         </button>
         <button onClick={openToolbar}>Configure toolbar…</button>
         <button onClick={openActions}>Configure custom actions…</button>

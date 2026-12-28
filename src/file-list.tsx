@@ -2,6 +2,9 @@ import { bounds, focus, signal } from "ziran";
 import type { ClickEvent, Element, KeyEvent, PointerEvent } from "ziran";
 import { VirtualList } from "ziran/ui/virtual-list";
 import {
+  thumbnails,
+  showEmblems,
+  showHighlights,
   entryType,
   modifiedLabel,
   extension,
@@ -410,7 +413,7 @@ export function tickFileList(pane: number): boolean {
       entryPath(tab, entry),
       entry.revision === undefined ? "" + entry.modified : entry.revision,
       size,
-      tab.viewMode === "icons" && entryType(entry) === "Image"
+      thumbnails.value && tab.viewMode === "icons" && entryType(entry) === "Image"
     );
   }
   return resized;
@@ -421,10 +424,11 @@ function EntryCell(props: { pane: number; index: number }): Element {
   const entry = tab.entries[props.index];
   const path = entryPath(tab, entry);
   const mark = fileMark(entry, path);
-  const badges = emblemText(mark.emblems, false);
+  const emblems = showEmblems.value ? mark.emblems : 0;
+  const badges = emblemText(emblems, false);
   const size = tab.viewMode === "icons" ? ZOOM_LEVELS[tab.zoom] : 20;
   const type = entryType(entry);
-  const thumbnail = tab.viewMode === "icons" && type === "Image";
+  const thumbnail = thumbnails.value && tab.viewMode === "icons" && type === "Image";
   const revision = entry.revision === undefined ? "" + entry.modified : entry.revision;
   const image = artwork(path, revision, size, thumbnail);
   const mode =
@@ -443,7 +447,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
       details.push(
         <span className="explorer-cell-name" style={style}>
           <span
-            className={mark.emblems ? "explorer-art marked" : "explorer-art"}
+            className={emblems ? "explorer-art marked" : "explorer-art"}
             style={
               "width:" +
               Math.max(size, badges.length * 12) +
@@ -466,11 +470,13 @@ function EntryCell(props: { pane: number; index: number }): Element {
                 <span className="explorer-file-line" />
               </span>
             )}
-            {mark.emblems ? <span className="explorer-emblems">{badges}</span> : null}
+            {emblems ? <span className="explorer-emblems">{badges}</span> : null}
           </span>
           <span
             className="explorer-name"
-            style={markStyle(mark.foreground, mark.background)}
+            style={
+              showHighlights.value ? markStyle(mark.foreground, mark.background) : ""
+            }
           >
             {entry.name}
             {entry.link ? " ↗" : ""}
@@ -510,7 +516,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
       className={className}
       role="option"
       tabIndex={-1}
-      aria-label={entry.name + ", " + type + emblemText(mark.emblems, true)}
+      aria-label={entry.name + ", " + type + emblemText(emblems, true)}
       aria-selected={tab.selected[props.index]}
       aria-posinset={props.index + 1}
       aria-setsize={tab.entries.length}

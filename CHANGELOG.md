@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Detach a folder tab into its own window or open a bookmark in a separate window.
+- Choose date formats, binary sizes and case-sensitive sorting, and toggle thumbnails, emblems and highlighting.
 - Optionally reopen folder tabs, the focused pane and the split position on startup.
 - Sort Trash by deletion date and use Restore and Show to select restored items in their original folders.
 - Handle local file and folder requests from other Linux applications while Explorer is open.
