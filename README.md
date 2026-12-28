@@ -60,9 +60,14 @@ same HTTP path. Open `zx-runner.html?image=explorer.zx` there.
 | Move to Trash, request permanent removal | Delete, Shift+Delete |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
 | Open, cycle or close a tab | Ctrl+T, Ctrl+Tab or Ctrl+Page Up/Down, Ctrl+W |
+| Reopen closed tab, move tab left or right, jump to tab | Ctrl+Shift+T, Ctrl+Shift+Page Up/Down, Alt+1…9 |
 | Open Terminal in the selected folder or current directory | F4 |
 | Split the view, switch panes, open a window | F3, F6, Ctrl+N |
 | Change view, toggle sidebar, focus menus, open Help | Ctrl+1/2/3, F9, F10, F1 |
+
+Select multiple items and press F2 to preview a rename pattern. Use `{n}` for the name without its last extension, `{e}` for the extension including its dot and `{#}` for the sequence number. `{N}` and `{l}` change the name to upper or lower case. Folder names stay whole.
+
+Use View → Configure columns to customize the detailed list. In split view, Edit → Copy to other pane and Move to other pane leave the clipboard alone.
 
 Type the beginning of a name to select a file or folder. Press the same initial
 again to cycle through matches. A pause of more than 900 ms starts a new prefix.

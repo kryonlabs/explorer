@@ -6,6 +6,8 @@ import {
   currentTab,
   newTab,
   closeTab,
+  rememberClosed,
+  transferSelection,
   error,
   status,
   disposeTab,
@@ -96,6 +98,7 @@ export function toggleSplit(): void {
 
 export function closePaneTab(): void {
   if (tabs.value.length === 1 && split.value) {
+    rememberClosed(currentTab());
     disposeTab(currentTab());
     load(parked.value);
     parked.value = { tabs: [], active: 0, status: "", error: "" };
@@ -174,4 +177,14 @@ export function newWindow(fromSelection: boolean): void {
   if (!result.ok) {
     error.value = result.message;
   }
+}
+
+export function transferToOtherPane(move: boolean): void {
+  if (!split.value) return;
+  const destination = paneTab(1 - activePane.value).cwd;
+  if (destination === currentTab().cwd && !currentTab().searching) {
+    error.value = "Choose a different folder in the other pane";
+    return;
+  }
+  transferSelection(destination, move);
 }

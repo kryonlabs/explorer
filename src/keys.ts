@@ -22,6 +22,10 @@ import {
   invertSelection,
   menuIndex,
   newTab,
+  entryPath,
+  reopenTab,
+  moveTab,
+  selectTab,
   openInfo,
   openPrompt,
   openTerminalHere,
@@ -38,7 +42,7 @@ import {
   toggleMenubar,
   toggleSidebar
 } from "./store";
-import { joinPath, toLower } from "./model";
+import { toLower } from "./model";
 
 // Global keyboard dispatch, following the reference shortcut table.
 
@@ -178,6 +182,10 @@ function dispatchKey(event: KeyEvent): boolean {
 }
 
 function handleAlt(event: KeyEvent, key: string): boolean {
+  if (key.length === 1 && key >= "1" && key <= "9") {
+    selectTab(key.charCodeAt(0) - 49);
+    return true;
+  }
   if (key === "Enter") {
     showProperties();
     return true;
@@ -258,8 +266,12 @@ function handleCtrlShift(event: KeyEvent, key: string): boolean {
     quitWindow();
     return true;
   }
+  if (key === "PageUp" || key === "PageDown") {
+    moveTab(key === "PageUp" ? -1 : 1);
+    return true;
+  }
   if (key === "t") {
-    switchTab(-1);
+    reopenTab();
     return true;
   }
   return false;
@@ -389,7 +401,7 @@ function beginRename(): void {
 function openTabFromSelection(): void {
   const entry = selectedEntry();
   if (entry !== undefined && entry.kind === "dir") {
-    newTab(joinPath(currentTab().cwd, entry.name));
+    newTab(entryPath(currentTab(), entry));
   }
 }
 

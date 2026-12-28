@@ -10,7 +10,9 @@ import {
   addBookmarks,
   bookmarks,
   bookmarkLabel,
-  closeTab,
+  canReopen,
+  reopenTab,
+  closeOtherTabs,
   copySelection,
   currentTab,
   editLocation,
@@ -50,7 +52,7 @@ import {
 import { baseName, joinPath } from "./model";
 import { desktopCapabilities, desktopVolumes } from "ziran/desktop/desktop";
 import type { DesktopVolume } from "ziran/desktop/desktop";
-import { FileList } from "./file-list";
+import { FileList, configureColumns } from "./file-list";
 import { DirectoryTree } from "./tree";
 import {
   activatePane,
@@ -63,6 +65,7 @@ import {
   paneTabs,
   split,
   toggleSplit,
+  transferToOtherPane,
   treeVisible
 } from "./navigation";
 import { previewSelection } from "./artwork";
@@ -103,6 +106,8 @@ function fileItems(): MenuItem[] {
       label: "New window  Ctrl+N",
       disabled: !desktopCapabilities().newWindow
     },
+    { id: "reopen", label: "Reopen closed tab  Ctrl+Shift+T", disabled: !canReopen() },
+    { id: "closeOthers", label: "Close other tabs", disabled: tabs.value.length < 2 },
     { id: "closeTab", label: "Close tab  Ctrl+W" },
     sep(),
     { id: "rename", label: "Rename  F2" },
@@ -128,6 +133,16 @@ function editItems(): MenuItem[] {
     { id: "cut", label: "Cut  Ctrl+X", disabled: !canCopyFiles() },
     { id: "copy", label: "Copy  Ctrl+C", disabled: !canCopyFiles() },
     { id: "paste", label: "Paste  Ctrl+V", disabled: !canPasteFiles() },
+    {
+      id: "copyPane",
+      label: "Copy to other pane",
+      disabled: !split.value || busy.value
+    },
+    {
+      id: "moveFiles",
+      label: "Move to other pane",
+      disabled: !split.value || busy.value
+    },
     { id: "selectAll", label: "Select all  Ctrl+A" },
     { id: "duplicate", label: "Duplicate" },
     { id: "makeLink", label: "Make link", disabled: !desktopCapabilities().links },
@@ -147,6 +162,7 @@ function viewItems(): MenuItem[] {
       label: "Compact List  Ctrl+3",
       checked: tab.viewMode === "compact"
     },
+    { id: "columns", label: "Configure columns…" },
     { id: "hidden", label: "Show hidden files  Ctrl+H", checked: tab.showHidden },
     { id: "places", label: "Places  Ctrl+B", checked: sidebarVisible.value },
     { id: "tree", label: "Folder tree", checked: treeVisible.value },
@@ -216,6 +232,10 @@ function fileAction(id: string): void {
     openPrompt("file", "New file");
   } else if (id === "newTab") {
     newTab();
+  } else if (id === "reopen") {
+    reopenTab();
+  } else if (id === "closeOthers") {
+    closeOtherTabs();
   } else if (id === "closeTab") {
     closePaneTab();
   } else if (id === "rename") {
@@ -244,6 +264,8 @@ function editAction(id: string): void {
     copySelection(false);
   } else if (id === "paste") {
     paste();
+  } else if (id === "copyPane" || id === "moveFiles") {
+    transferToOtherPane(id === "moveFiles");
   } else if (id === "selectAll") {
     selectAll();
   } else if (id === "duplicate") {
@@ -262,6 +284,8 @@ function viewAction(id: string): void {
     otherPane();
   } else if (id === "movePane") {
     moveTabToOtherPane();
+  } else if (id === "columns") {
+    configureColumns();
   } else if (id === "tree") {
     treeVisible.value = !treeVisible.value;
   } else if (id === "icons") {

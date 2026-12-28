@@ -322,7 +322,12 @@ function selectionKey(entry: Entry): string {
 }
 
 function applyDirectory(tab: Tab, directory: Directory): Tab {
-  const entries = directoryEntries(directory, tab.cwd === trashFolder);
+  const entries = directoryEntries(
+    directory,
+    tab.cwd === trashFolder,
+    tab.sortMode,
+    tab.sortReverse
+  );
   const kept: Record<string, boolean> = {};
   const names: Record<string, boolean> = {};
   const relevant: Record<string, boolean> = {};
@@ -673,8 +678,79 @@ export function goHome(): void {
 
 // Tabs -----------------------------------------------------------------------
 
+const closedTabs = signal<Tab[]>([]);
+
+export function rememberClosed(tab: Tab): void {
+  // Save navigation state without retaining a watch, search cursor or listing.
+  const saved = makeTab(tab.cwd);
+  saved.back = tab.back;
+  saved.forward = tab.forward;
+  saved.showHidden = tab.showHidden;
+  saved.sortMode = tab.sortMode;
+  saved.sortReverse = tab.sortReverse;
+  saved.viewMode = tab.viewMode;
+  saved.zoom = tab.zoom;
+  saved.searchQuery = tab.searching ? tab.searchQuery : "";
+  const recent = [saved];
+  for (let i = 0; i < Math.min(19, closedTabs.value.length); i++)
+    recent.push(closedTabs.value[i]);
+  closedTabs.value = recent;
+}
+
+export function canReopen(): boolean {
+  return closedTabs.value.length > 0;
+}
+
+export function reopenTab(): void {
+  const recent = closedTabs.value;
+  if (!recent.length) return;
+  const remaining: Tab[] = [];
+  for (let i = 1; i < recent.length; i++) remaining.push(recent[i]);
+  closedTabs.value = remaining;
+  const saved = recent[0];
+  const query = saved.searchQuery;
+  const count = tabs.value.length;
+  appendTab(refreshTab(saved));
+  if (tabs.value.length > count && query !== "") runSearch(query);
+}
+
+export function closeOtherTabs(): void {
+  const keep = currentTab();
+  const list = tabs.value;
+  for (let i = 0; i < list.length; i++) {
+    if (i !== active.value) {
+      rememberClosed(list[i]);
+      disposeTab(list[i]);
+    }
+  }
+  active.value = 0;
+  tabs.value = [keep];
+  status.value = listingMessage(keep);
+}
+
+export function moveTab(delta: number): void {
+  const from = active.value;
+  const to = from + delta;
+  if (to < 0 || to >= tabs.value.length) return;
+  const list = tabs.value.map((tab) => tab);
+  list[from] = list[to];
+  list[to] = currentTab();
+  tabs.value = list;
+  active.value = to;
+}
+
 export function newTab(path?: string): void {
-  const fresh = refreshTab(makeTab(path === undefined ? currentTab().cwd : path));
+  const source = currentTab();
+  const fresh = makeTab(path === undefined ? source.cwd : path);
+  fresh.showHidden = source.showHidden;
+  fresh.sortMode = source.sortMode;
+  fresh.sortReverse = source.sortReverse;
+  fresh.viewMode = source.viewMode;
+  fresh.zoom = source.zoom;
+  appendTab(refreshTab(fresh));
+}
+
+function appendTab(fresh: Tab): void {
   if (refreshFailure !== "") {
     error.value = refreshFailure;
     refreshFailure = "";
@@ -693,6 +769,7 @@ export function closeTab(): void {
     quitWindow();
     return;
   }
+  rememberClosed(currentTab());
   disposeTab(currentTab());
   const list: Tab[] = [];
   for (let i = 0; i < tabs.value.length; i++) {
