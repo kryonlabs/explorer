@@ -29,6 +29,7 @@ import {
   inspectLauncher,
   chooseHandler
 } from "ziran/desktop/desktop";
+import type { NetworkLocation } from "ziran/desktop/desktop";
 import { readFiles, writeFiles } from "ziran/clipboard/clipboard";
 import {
   formatSize,
@@ -56,7 +57,16 @@ import {
 // stay the single source of truth. The ZX array runtime exposes push and map,
 // so all trimming and reordering rebuild arrays with explicit loops.
 
+export type RemoteResults = {
+  locations: NetworkLocation[];
+  message: string;
+  parents: Record<string, string>;
+  names: Record<string, string>;
+  revision: number;
+};
+
 type Search = {
+  remote?: RemoteResults;
   query: string;
   accents: boolean;
   sensitive: boolean;
@@ -553,7 +563,7 @@ export function refreshTab(tab: Tab): Tab {
 function refreshAfterJob(tab: Tab): Tab {
   const next = withFields(tab, {});
   next.seenChanges = fileChanges;
-  if (next.searching) {
+  if (next.searching && !next.search?.remote) {
     return beginSearch(next, next.searchQuery);
   }
   const directory = next.directory;
@@ -573,7 +583,7 @@ export function tickTab(tab: Tab, time: number): Tab {
   }
   const directory = tab.directory;
   if (tab.searching) {
-    return tickSearch(tab);
+    return tab.search?.remote ? tab : tickSearch(tab);
   }
   const changed = tickBranches(tab, time);
   if (directory === undefined || (!tickDirectory(directory, time) && !changed)) {
@@ -2716,6 +2726,15 @@ function beginSearch(tab: Tab, query: string): Tab {
       accents: matchAccents.value,
       sensitive: matchCase.value,
       query: searchKey(query, matchAccents.value, matchCase.value),
+      remote: mountedParents[tab.cwd]
+        ? {
+            locations: [],
+            message: "",
+            parents: {},
+            names: {},
+            revision: networkRevision.value
+          }
+        : undefined,
       pending,
       head: 0,
       cursor: 0,
@@ -2824,6 +2843,7 @@ function tickSearch(tab: Tab): Tab {
 
 export function runSearch(query: string, recursive = includeSubfolders.value): void {
   const searched = beginSearch(withFields(currentTab(), { recursive }), query);
+  if (searched.search?.remote) searched.remote = undefined;
   commit(searched, listingMessage(searched), "");
 }
 
@@ -2989,7 +3009,9 @@ export function openPrompt(
   initial: string
 ): void {
   if (
-    (kind === "file" || kind === "folder" || (kind === "search" && !isRecent())) &&
+    (kind === "file" ||
+      kind === "folder" ||
+      (kind === "search" && !isRecent() && !mountedParents[currentTab().cwd])) &&
     !requireFolder(currentTab().cwd)
   )
     return;

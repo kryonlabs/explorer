@@ -229,7 +229,7 @@ function handleAlt(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "Enter") {
-    showProperties();
+    if (!remoteCommand(activePane.value, "properties")) showProperties();
     return true;
   }
   if (key === "ArrowLeft") {

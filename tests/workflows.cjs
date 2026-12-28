@@ -17,6 +17,10 @@ let submitted = [];
 let request;
 const host = {
   signal: (value) => ({ value }),
+  transform: (value, mode) =>
+    mode === 4
+      ? value.toLowerCase().replaceAll("ß", "ss")
+      : value.normalize(mode === 0 ? "NFD" : "NFC"),
   env: () => null,
   argv: () => [],
   focus: () => {},
@@ -489,7 +493,6 @@ assert.equal(s.dialog.value.text, "/to/beta");
 assert.equal(jobs.length, 1);
 s.skipConflict();
 assert.equal(s.queued.value.length, 0);
-console.log("Explorer workflow checks passed");
 const { userFolders } = load("./locations");
 assert.deepEqual(
   userFolders(
@@ -612,3 +615,95 @@ assert.deepEqual(writtenMarks, {
   items: ["dav://files/Team%20space/", "/b"],
   labels: { "dav://files/Team%20space/": "Shared folder", "/b": "Local folder" }
 });
+
+// A mounted search must never pass server URIs to local directory functions.
+host.desktopCapabilities = () => ({ network: true });
+host.filesystem = () => assert.fail("local filesystem during server search");
+const browsed = [];
+let pendingUri = "";
+let cancelledSearches = 0;
+const deepFolder = { name: "Deep", uri: childFolder.uri + "Deep/", browse: true };
+const textAt = (parent) => ({
+  name: "CAFÉ-Straße.txt",
+  uri: parent + "1.txt",
+  file: true,
+  size: 12
+});
+const contents = {
+  [remote]: [
+    childFolder,
+    textAt(remote),
+    { name: ".hidden", browse: true, uri: remote + ".hidden/" },
+    { name: "Private", browse: true, uri: remote + "Private/" }
+  ],
+  [childFolder.uri]: [
+    textAt(childFolder.uri),
+    deepFolder,
+    { name: "cycle", browse: true, uri: remote }
+  ],
+  [deepFolder.uri]: []
+};
+host.desktopNetwork = (r) => {
+  if (r.op === "cancelNetwork") {
+    cancelledSearches++;
+    pendingUri = "";
+    return { ok: true, pending: false };
+  }
+  if (r.op === "browseMounted") {
+    assert.equal(pendingUri, "");
+    browsed.push(r.uri);
+    pendingUri = r.uri;
+    return { ok: true, pending: true };
+  }
+  assert.equal(r.op, "pollNetwork");
+  assert.ok(pendingUri);
+  const locations = contents[pendingUri];
+  pendingUri = "";
+  return locations ? { ok: true, locations } : { ok: false, message: "Denied" };
+};
+s.visitMounted(remote, "Test");
+s.currentTab().showHidden = false;
+s.includeSubfolders.value = true;
+s.matchAccents.value = false;
+s.matchCase.value = false;
+s.openPrompt("search", "");
+assert.equal(s.dialog.value.kind, "search");
+s.commitPrompt("cafe-strasse.*");
+function finishRemoteSearch() {
+  for (let i = 0; i < 12; i++) {
+    s.tickTab(s.currentTab(), i);
+    network.tickNetwork();
+  }
+  return network.networkRows(0, s.currentTab());
+}
+assert.equal(finishRemoteSearch().length, 2);
+assert.deepEqual(browsed, [
+  remote,
+  childFolder.uri,
+  remote + "Private/",
+  deepFolder.uri
+]);
+assert.match(s.currentTab().search.remote.message, /Denied/);
+network.remoteCommand(0, "selectAll");
+network.remoteCommand(0, "properties");
+assert.match(s.dialog.value.lines.join(" "), /24 bytes/);
+s.closeDialog();
+s.runSearch("*.txt", false);
+assert.deepEqual(finishRemoteSearch(), [textAt(remote)]);
+s.runSearch("unused", true);
+network.tickNetwork();
+network.stopRemoteSearch();
+assert.equal(finishRemoteSearch().length, 0);
+assert.equal(cancelledSearches, 1);
+assert.equal(browsed.length, 6);
+s.runSearch("old", true);
+network.tickNetwork();
+s.runSearch("Deep", true);
+assert.deepEqual(finishRemoteSearch(), [deepFolder]);
+assert.equal(cancelledSearches, 2);
+network.openLocation(deepFolder);
+s.goUp();
+assert.equal(s.currentTab().cwd, childFolder.uri);
+s.goUp();
+assert.equal(s.currentTab().cwd, remote);
+console.log("Explorer workflow checks passed");

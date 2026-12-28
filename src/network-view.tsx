@@ -20,6 +20,7 @@ import {
   networkRows,
   openLocation,
   openRemoteTab,
+  stopRemoteSearch,
   stopDiscovery
 } from "./network";
 function navigateRows(pane: number, rows: NetworkLocation[], event: KeyEvent): boolean {
@@ -61,7 +62,9 @@ function navigateRows(pane: number, rows: NetworkLocation[], event: KeyEvent): b
 export function Network(props: { pane: number }): Element {
   const tab = paneTab(props.pane);
   const path = tab.cwd;
-  const listing = networkListing(path);
+  const search = tab.search;
+  const results = search?.remote;
+  const listing = results || networkListing(path);
   const mounted = !!mountedParents[path];
   const working = !!networkAction.value || !!discovery.value;
   const available = desktopCapabilities().network;
@@ -79,7 +82,11 @@ export function Network(props: { pane: number }): Element {
       aria-label="Network"
       onKeyDown={(event) => navigateRows(props.pane, rows, event)}
     >
-      <h2>{virtualName(path)}</h2>
+      <h2>
+        {results
+          ? tab.searchQuery + " · " + rows.length + " matches"
+          : virtualName(path)}
+      </h2>
       <div className="explorer-storage-row">
         <button
           when={!mounted}
@@ -92,7 +99,9 @@ export function Network(props: { pane: number }): Element {
           Connect to Server…
         </button>
         <button
-          when={available && !networkAction.value && discovery.value !== path}
+          when={
+            !results && available && !networkAction.value && discovery.value !== path
+          }
           onClick={() => {
             activatePane(props.pane);
             reload();
@@ -123,7 +132,25 @@ export function Network(props: { pane: number }): Element {
         <button when={!!networkAction.value} onClick={stopDiscovery}>
           Cancel operation
         </button>
-        <button when={discovery.value === path} onClick={stopDiscovery}>
+        <button
+          when={!!results && !!search && search.head < search.pending.length}
+          onClick={() => {
+            activatePane(props.pane);
+            stopRemoteSearch();
+          }}
+        >
+          Stop search
+        </button>
+        <button
+          when={!!results}
+          onClick={() => {
+            activatePane(props.pane);
+            reload();
+          }}
+        >
+          Close search
+        </button>
+        <button when={!results && discovery.value === path} onClick={stopDiscovery}>
           Stop discovery
         </button>
       </div>
@@ -173,10 +200,18 @@ export function Network(props: { pane: number }): Element {
       <p when={!!listing && !!listing.message}>{listing ? listing.message : ""}</p>
       <p
         when={
-          !!listing && !listing.message && rows.length === 0 && discovery.value !== path
+          !!listing &&
+          !listing.message &&
+          rows.length === 0 &&
+          discovery.value !== path &&
+          (!search || search.head >= search.pending.length)
         }
       >
-        {mountedParents[path] ? "This folder is empty." : "No network locations found."}
+        {results
+          ? "No matching items."
+          : mountedParents[path]
+            ? "This folder is empty."
+            : "No network locations found."}
       </p>
     </div>
   );
@@ -242,7 +277,7 @@ function NetworkRow(props: {
           else openLocation(item);
         }}
       >
-        {item.name}
+        {resultLabel(props.pane, item)}
       </button>
       <span when={!split.value}>
         {item.file
@@ -263,4 +298,17 @@ function NetworkRow(props: {
       </button>
     </div>
   );
+}
+
+function resultLabel(pane: number, item: NetworkLocation): string {
+  const tab = paneTab(pane);
+  const results = tab.search?.remote;
+  if (!results) return item.name;
+  let name = item.name;
+  let parent = results.parents[item.uri];
+  while (parent && parent !== tab.cwd && results.names[parent]) {
+    name = results.names[parent] + "/" + name;
+    parent = results.parents[parent];
+  }
+  return name;
 }

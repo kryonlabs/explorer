@@ -4,6 +4,8 @@ import { readFiles } from "ziran/clipboard/clipboard";
 import type { NetworkRequest, NetworkLocation } from "ziran/desktop/desktop";
 import {
   currentTab,
+  openInfo,
+  runSearch,
   addFolderBookmarks,
   openFolderBatch,
   isTrashPath,
@@ -27,9 +29,15 @@ import {
   navigateTracked,
   networkNames
 } from "./store";
-import { matchPattern, sortedEntries, foldersFirst, caseSensitive } from "./model";
+import {
+  searchMatches,
+  matchPattern,
+  sortedEntries,
+  foldersFirst,
+  caseSensitive
+} from "./model";
 import type { Entry } from "./model";
-import type { Tab } from "./store";
+import type { Tab, RemoteResults } from "./store";
 import { enterLocation } from "./devices";
 
 export const networkAction = signal("");
@@ -52,6 +60,7 @@ export function networkRows(
   tab: Tab,
   listing?: Listing
 ): NetworkLocation[] {
+  listing = tab.search?.remote || listing;
   if (!listing) return [];
   if (!mountedParents[tab.cwd]) return listing.locations;
   const key =
@@ -63,7 +72,9 @@ export function networkRows(
     ":" +
     foldersFirst.value +
     ":" +
-    caseSensitive.value;
+    caseSensitive.value +
+    ":" +
+    listing.locations.length;
   const last = sorted[pane];
   if (last && last.source === listing && last.key === key) return last.rows;
   const entries: Entry[] = [];
@@ -92,6 +103,7 @@ export function networkListing(uri: string): Listing | undefined {
 type Transfer = { request: NetworkRequest; success: string };
 let transfers: Transfer[] = [];
 let position = 0;
+let changesServer = false;
 function beginRemote(request: NetworkRequest, success: string): boolean {
   if (discovery.value || networkAction.value) {
     error.value = "Finish the current network operation first";
@@ -103,6 +115,7 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
     return false;
   }
   error.value = "";
+  changesServer = request.op !== "download";
   networkAction.value = success;
   return true;
 }
@@ -242,6 +255,38 @@ export function remoteCommand(pane: number, command: string): boolean {
   const tab = currentTab();
   if (!mountedParents[tab.cwd]) return false;
   const rows = networkRows(pane, tab, networkListing(tab.cwd));
+  if (command === "properties") {
+    const items = selectedLocations(tab, rows);
+    if (!items.length) {
+      openInfo("Folder properties", [
+        "Location: " + tab.cwd,
+        "Visible items: " + rows.length
+      ]);
+    } else if (items.length === 1) {
+      const item = items[0];
+      const lines = [
+        "Type: " + (item.file ? "File" : "Folder"),
+        "Location: " + item.uri
+      ];
+      if (item.size !== undefined && item.file)
+        lines.push("Size: " + item.size + " bytes");
+      openInfo(item.name, lines);
+    } else {
+      let files = 0;
+      let bytes = 0;
+      for (const item of items)
+        if (item.file) {
+          files++;
+          bytes += item.size || 0;
+        }
+      openInfo(items.length + " selected items", [
+        "Folders: " + (items.length - files),
+        "Files: " + files,
+        "Size excluding folder contents: " + bytes + " bytes"
+      ]);
+    }
+    return true;
+  }
   if (command === "selectAll" || command === "invert" || command === "unselect") {
     markLocations(rows, command === "selectAll" ? "all" : command);
     return true;
@@ -330,7 +375,7 @@ export function openRemoteTab(item: NetworkLocation, parent: string): void {
 function openRemoteTabs(items: NetworkLocation[], parent: string): void {
   for (const item of items) {
     networkNames[item.uri] = item.name;
-    mountedParents[item.uri] = parent;
+    mountedParents[item.uri] = resultParent(item, parent);
   }
   openFolderBatch(
     items.map((item) => item.uri),
@@ -347,21 +392,95 @@ export function openLocation(item: NetworkLocation): void {
     }
     downloadFiles([item], directory);
   } else if (item.browse && mountedParents[currentTab().cwd]) {
-    visitMounted(item.uri, item.name, currentTab().cwd);
+    visitMounted(item.uri, item.name, resultParent(item, currentTab().cwd));
   } else if (item.browse) {
     networkNames[item.uri] = item.name;
     navigateTracked(item.uri);
   } else enterLocation(item.uri);
 }
+// Promote only the ancestors of opened matches to navigation history.
+function resultParent(item: NetworkLocation, root: string): string {
+  const results = currentTab().search?.remote;
+  if (!results || !results.parents[item.uri]) return root;
+  let at = results.parents[item.uri];
+  while (at !== root && results.parents[at]) {
+    mountedParents[at] = results.parents[at];
+    networkNames[at] = results.names[at];
+    at = results.parents[at];
+  }
+  return results.parents[item.uri];
+}
+
+let runningSearch: RemoteResults | undefined;
+export function stopRemoteSearch(): void {
+  const search = currentTab().search;
+  if (!search?.remote) return;
+  if (runningSearch === search.remote) stopDiscovery();
+  search.head = search.pending.length;
+  search.remote.message = "Search stopped. Results may be incomplete.";
+}
+
+function searchMounted(tab: Tab, results: RemoteResults): boolean {
+  const search = tab.search;
+  if (!search) return false;
+  if (results.revision !== networkRevision.value) {
+    runSearch(tab.searchQuery, tab.recursive);
+    return true;
+  }
+  if (search.head >= search.pending.length) return false;
+  const folder = search.pending[search.head];
+  const reply = discovery.value
+    ? desktopNetwork({ op: "pollNetwork" })
+    : desktopNetwork({ op: "browseMounted", uri: folder });
+  if (reply.ok && reply.pending) {
+    const started = !discovery.value;
+    runningSearch = results;
+    discovery.value = folder;
+    return started;
+  }
+  runningSearch = undefined;
+  discovery.value = "";
+  search.head++;
+  if (!reply.ok) {
+    search.skipped++;
+    results.message = search.skipped + " folders skipped. " + reply.message;
+    return true;
+  }
+  for (const item of reply.locations) {
+    if (
+      (!tab.showHidden && item.name.charAt(0) === ".") ||
+      item.uri === tab.cwd ||
+      results.parents[item.uri]
+    )
+      continue;
+    const recurse = tab.recursive && item.browse && !item.file;
+    const match = searchMatches(
+      search.query,
+      item.name,
+      search.accents,
+      search.sensitive
+    );
+    if (!match && !recurse) continue;
+    results.parents[item.uri] = folder;
+    if (recurse) {
+      results.names[item.uri] = item.name;
+      search.pending.push(item.uri);
+    }
+    if (match) results.locations.push(item);
+  }
+  return true;
+}
+
 export function stopDiscovery(): void {
   if (networkAction.value) {
     desktopNetwork({ op: "cancelNetwork" });
     networkAction.value = "";
     transfers = [];
-    networkRevision.value++;
+    if (changesServer) networkRevision.value++;
     return;
   }
   if (!discovery.value || cancelling) return;
+  runningSearch = undefined;
   const reply = desktopNetwork({ op: "cancelNetwork" });
   cancelling = reply.ok && reply.pending;
   if (!cancelling) discovery.value = "";
@@ -376,18 +495,28 @@ export function tickNetwork(otherPath: string = ""): boolean {
       transfers = [];
     }
     networkAction.value = "";
-    networkRevision.value++;
+    if (changesServer) networkRevision.value++;
     if (transfers.length) nextTransfer();
     return true;
   }
-  const path = currentTab().cwd;
+  const tab = currentTab();
+  const results = tab.search?.remote;
+  const path = tab.cwd;
   const uri = isNetwork(path) ? path : isNetwork(otherPath) ? otherPath : "";
-  if (discovery.value && discovery.value !== uri) stopDiscovery();
+  if (
+    discovery.value &&
+    (runningSearch !== results || (!results && discovery.value !== uri))
+  )
+    stopDiscovery();
   if (cancelling) {
     const state = desktopNetwork({ op: "pollNetwork" });
     if (state.ok && state.pending) return false;
     cancelling = false;
     discovery.value = "";
+  }
+  if (results) {
+    visited = "";
+    return searchMounted(tab, results);
   }
   if (!uri) {
     visited = "";
