@@ -1,8 +1,9 @@
-import { bounds, focus, localTime, signal } from "ziran";
+import { bounds, focus, signal } from "ziran";
 import type { ClickEvent, Element, KeyEvent, PointerEvent } from "ziran";
 import { VirtualList } from "ziran/ui/virtual-list";
 import {
   entryType,
+  modifiedLabel,
   extension,
   formatSize,
   parentPath,
@@ -312,28 +313,6 @@ function listKey(pane: number, event: KeyEvent): boolean {
   return false;
 }
 
-export function modifiedLabel(seconds: number | undefined): string {
-  if (seconds === undefined || seconds <= 0) {
-    return "";
-  }
-  const value = localTime(seconds);
-  return (
-    value.year +
-    "-" +
-    twoDigits(value.month) +
-    "-" +
-    twoDigits(value.day) +
-    " " +
-    twoDigits(value.hour) +
-    ":" +
-    twoDigits(value.minute)
-  );
-}
-
-function twoDigits(value: number): string {
-  return value < 10 ? "0" + value : "" + value;
-}
-
 function selectEntry(pane: number, index: number, event: ClickEvent): boolean {
   // Captured pointer taps are handled on release; detail zero is keyboard activation.
   if (event.detail !== 0) {
@@ -509,9 +488,15 @@ function EntryCell(props: { pane: number; index: number }): Element {
     if (id === 6 && entry.kind !== "dir") text = "" + entry.size;
     if (id === 7) text = parentPath(path);
     if (id === 8 && entry.original !== undefined) text = entry.original;
+    if (id === 9 && entry.uid !== undefined) text = "" + entry.uid;
+    if (id === 10 && entry.gid !== undefined) text = "" + entry.gid;
+    if (id === 11) text = modifiedLabel(entry.accessed);
+    if (id === 12) text = modifiedLabel(entry.changed);
+    if (id === 13 && entry.links !== undefined) text = "" + entry.links;
     details.push(
       <span className="explorer-detail" style={style} title={text}>
-        {id === 3 && paneWidths.value[props.pane] * fields[i].width < 13500
+        {(id === 3 || id === 11 || id === 12) &&
+        paneWidths.value[props.pane] * fields[i].width < 13500
           ? text.slice(0, 10)
           : text}
       </span>

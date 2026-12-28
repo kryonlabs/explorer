@@ -58,7 +58,7 @@ Open `computer:///` from Go, the sidebar or the location bar to view file system
 | Enter a location, go back or forward, go up | Ctrl+L, Alt+Left or Alt+Right, Alt+Up |
 | Show hidden files, refresh, search, cancel | Ctrl+H, F5, Ctrl+F, Escape |
 | Create a folder, rename, preview, inspect properties | Ctrl+Shift+N, F2, Ctrl+P, Alt+Enter |
-| Change permissions on one file or folder | Ctrl+Shift+E |
+| Change permissions for the selection | Ctrl+Shift+E |
 | Cut, copy, paste | Ctrl+X, Ctrl+C, Ctrl+V |
 | Move to Trash, request permanent removal | Delete, Shift+Delete |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
@@ -70,7 +70,7 @@ Open `computer:///` from Go, the sidebar or the location bar to view file system
 
 Select multiple items and press F2 to preview a rename pattern. Use `{n}` for the name without its last extension, `{e}` for the extension including its dot and `{#}` for the sequence number. `{N}` and `{l}` change the name to upper or lower case. Folder names stay whole.
 
-Use View → Configure columns to customize the detailed list. In split view, Edit → Copy to other pane and Move to other pane leave the clipboard alone.
+Use View → Configure columns to show ownership IDs, access and change times, hard link counts and other details. In split view, Edit → Copy to other pane and Move to other pane leave the clipboard alone.
 
 Type the beginning of a name to select a file or folder. Press the same initial
 again to cycle through matches. A pause of more than 900 ms starts a new prefix.
@@ -85,6 +85,8 @@ to search only the current directory. Explorer remembers this choice and reads
 one page per frame until the search finishes or you leave the results.
 Closing a tab releases its cursor and watch. Linux
 watches refresh a folder after changes. Use Refresh on hosts without watches.
+
+Ctrl+Shift+E changes permissions for selected files or folders. Enter an octal mode or toggle individual permissions. With only folders selected, opt into recursion and set a separate file mode. This includes hidden files, skips links and supports undo. Removing read access can prevent undo on some hosts.
 
 Properties measures folders recursively, including hidden contents. It skips linked directories and marks incomplete totals. Close the dialog to stop measuring. Multiple search results show file sizes only to avoid counting nested selections twice.
 

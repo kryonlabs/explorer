@@ -32,6 +32,10 @@ import {
   confirmDefault,
   confirmOpen,
   permissionPreview,
+  permissionSet,
+  togglePermission,
+  recursivePermissions,
+  childMode,
   editPermissions,
   nameDocument,
   navigateTracked,
@@ -123,13 +127,72 @@ function dialogTitle(): string {
   return "";
 }
 
+function PermissionControls(): Element {
+  const rows: Element[] = [];
+  if (dialog.value.kind === "permissions") {
+    const labels = ["Owner", "Group", "Others"];
+    const actions = ["Read", "Write", "Execute"];
+    for (let i = 0; i < 3; i++) {
+      const buttons: Element[] = [];
+      for (let j = 0; j < 3; j++) {
+        const bit = 1 << (8 - i * 3 - j);
+        buttons.push(
+          <button
+            disabled={promptValue.value.length !== 3}
+            aria-pressed={permissionSet(bit)}
+            aria-label={labels[i] + " " + actions[j]}
+            onClick={() => togglePermission(bit)}
+          >
+            {permissionSet(bit) ? "✓ " : ""}
+            {actions[j]}
+          </button>
+        );
+      }
+      rows.push(
+        <div className="explorer-preview-tools">
+          <span>{labels[i]}</span>
+          {buttons}
+        </div>
+      );
+    }
+  }
+  return (
+    <div when={dialog.value.kind === "permissions"}>
+      {rows}
+      <button
+        when={!!dialog.value.foldersOnly}
+        aria-pressed={recursivePermissions.value}
+        onClick={() => {
+          recursivePermissions.value = !recursivePermissions.value;
+        }}
+      >
+        {recursivePermissions.value ? "✓ " : ""}Apply to contents including hidden files
+      </button>
+      <div when={!!dialog.value.foldersOnly && recursivePermissions.value}>
+        <p className="explorer-modal-line">File mode for all enclosed files</p>
+        <input
+          aria-label="Enclosed file permissions"
+          value={childMode.value}
+          onInput={(value) => {
+            childMode.value = value;
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 function PromptDialog(): Element {
   return (
     <Dialog
       id="explorer-dialog"
       open={() => dialogTitle() !== ""}
       label={dialogTitle}
-      width={() => (dialog.value.kind === "conflict" ? 490 : 380)}
+      width={() =>
+        dialog.value.kind === "conflict" || dialog.value.kind === "permissions"
+          ? 490
+          : 380
+      }
       onCancel={dismissDialog}
     >
       <DialogBody>
@@ -171,6 +234,7 @@ function PromptDialog(): Element {
         <p className="explorer-modal-line" when={dialog.value.kind === "permissions"}>
           {permissionPreview()}
         </p>
+        <PermissionControls />
         <p className="explorer-modal-note" when={dialog.value.kind === "permissions"}>
           Read 4 · Write 2 · Execute 1. Removing read access can prevent reopening this
           item.

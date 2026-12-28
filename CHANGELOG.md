@@ -23,7 +23,7 @@
 - Bulk rename with numbering, case, insert, remove, replace and pattern modes. Preview changes before applying them.
 - Inspect selection totals, open folders in tabs and paste directly into folders.
 - Reopen closed tabs, reorder tabs, close other tabs and transfer files directly between split panes.
-- Choose and arrange detail columns, sort numbered filenames naturally and sort by displayed file type.
+- Configure detail columns including ownership, timestamps and hard links, and sort filenames naturally.
 - Remember folder views and layout, create documents from templates and choose default applications with confirmation.
 - Search by text or wildcard in one folder or all subfolders without a 512-item cutoff.
-- Change file and folder permissions with a live owner, group and others preview.
+- Change permissions for selections or whole folders with separate file modes and undo.

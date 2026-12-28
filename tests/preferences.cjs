@@ -52,10 +52,7 @@ function boot() {
     if (name.startsWith("ziran")) return host;
     if (modules[name]) return modules[name];
     const path = `${__dirname}/../src/${name}.ts`;
-    const source = fs.readFileSync(
-      fs.existsSync(path) ? path : path + "x",
-      "utf8"
-    );
+    const source = fs.readFileSync(fs.existsSync(path) ? path : path + "x", "utf8");
     const js = ts.transpileModule(source, {
       fileName: name + ".tsx",
       compilerOptions: {
@@ -87,7 +84,9 @@ function boot() {
   }
   function click(index, options = {}) {
     const rows = list.FileList({ pane: 0 }).children.at(-1);
-    const cell = rows.children.at(-1).props.render(index).children[0];
+    const cell = rows.children
+      .find((child) => typeof child?.props?.render === "function")
+      .props.render(index).children[0];
     const row = cell.type(cell.props).props;
     const event = { button: 0, clientX: 5, clientY: 5, detail: 1, ...options };
     row.onPointerDown(event);
@@ -112,31 +111,16 @@ nav.toggleSplit();
 store.runSearch("*");
 store.tickFilesystem(1);
 store.tickFilesystem(2);
-assert.deepEqual(names(store.currentTab()), [
-  "middle",
-  "a.txt",
-  "a.txt",
-  "z.txt"
-]);
+assert.deepEqual(names(store.currentTab()), ["middle", "a.txt", "a.txt", "z.txt"]);
 store.clickRow(2, false, false);
 button(grouping).onClick();
 assert.deepEqual(names(nav.paneTab(1)), ["a.txt", "middle", "z.txt"]);
-assert.deepEqual(names(store.currentTab()), [
-  "a.txt",
-  "a.txt",
-  "middle",
-  "z.txt"
-]);
+assert.deepEqual(names(store.currentTab()), ["a.txt", "a.txt", "middle", "z.txt"]);
 assert.equal(store.selectedEntry().path, "/middle/a.txt");
 assert.equal(store.currentTab().focus, 1);
 assert.equal(store.currentTab().anchor, 1);
 store.setSortMode("name");
-assert.deepEqual(names(store.currentTab()), [
-  "z.txt",
-  "middle",
-  "a.txt",
-  "a.txt"
-]);
+assert.deepEqual(names(store.currentTab()), ["z.txt", "middle", "a.txt", "a.txt"]);
 button(activation).onClick();
 const fresh = boot();
 assert.equal(fresh.button(activation)["aria-pressed"], true);

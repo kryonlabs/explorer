@@ -12,9 +12,14 @@ const labels = [
   "Permissions",
   "Size in bytes",
   "Location",
-  "Original path"
+  "Original path",
+  "Owner ID",
+  "Group ID",
+  "Accessed",
+  "Changed",
+  "Links"
 ];
-const widths = [42, 16, 18, 24, 15, 20, 18, 32, 32];
+const widths = [42, 16, 18, 24, 15, 20, 18, 32, 32, 14, 14, 24, 24, 10];
 type Column = { id: number; visible: boolean; width: number };
 function defaults(): Column[] {
   const rows: Column[] = [];
@@ -28,7 +33,7 @@ function loadColumns(): Column[] {
   if (
     !parsed.ok ||
     !Array.isArray(parsed.value) ||
-    parsed.value.length !== labels.length
+    (parsed.value.length !== 9 && parsed.value.length !== labels.length)
   )
     return defaults();
   const rows = parsed.value as Column[];
@@ -49,6 +54,9 @@ function loadColumns(): Column[] {
       return defaults();
     seen.push(row.id);
   }
+  const initial = defaults();
+  for (let i = 0; i < initial.length; i++)
+    if (seen.indexOf(i) < 0) rows.push(initial[i]);
   return rows;
 }
 const layout = signal(loadColumns());

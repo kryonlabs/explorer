@@ -27,6 +27,7 @@ import { readFiles, writeFiles } from "ziran/clipboard/clipboard";
 import {
   containsText,
   permissions,
+  modifiedLabel,
   sortedEntries,
   entryType,
   lastOf,
@@ -90,6 +91,7 @@ export type Dialog = {
   note: string;
   replacement?: string;
   merge?: string;
+  foldersOnly?: boolean;
 };
 
 export function makeDialog(kind: string): Dialog {
@@ -1088,23 +1090,53 @@ export function openInfo(title: string, lines: string[]): void {
   dialog.value = next;
 }
 
+export const recursivePermissions = signal(false);
+export const childMode = signal("644");
+function digits(mode: number): string {
+  return "" + ((mode >> 6) & 7) + ((mode >> 3) & 7) + (mode & 7);
+}
 export function editPermissions(): void {
   const items = targets();
-  if (items.length !== 1 || isTrash()) {
-    error.value = "Select one file or folder outside Trash";
-    return;
-  }
-  const item = items[0];
-  if (item.link || item.kind === "other" || item.mode === undefined || !item.revision) {
-    error.value = "Permissions are unavailable for this item";
+  if (!items.length || isTrash() || busy.value) {
+    error.value = "Select files or folders outside Trash when transfers finish";
     return;
   }
   const next = makeDialog("permissions");
-  next.text = entryPath(currentTab(), item);
-  next.value = item.revision;
-  promptValue.value =
-    "" + ((item.mode >> 6) & 7) + ((item.mode >> 3) & 7) + (item.mode & 7);
+  next.foldersOnly = true;
+  let initial = "";
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (
+      item.link ||
+      item.kind === "other" ||
+      item.mode === undefined ||
+      !item.revision
+    ) {
+      error.value = "Permissions are unavailable for " + item.name;
+      return;
+    }
+    if (item.kind !== "dir") next.foldersOnly = false;
+    next.names.push(entryPath(currentTab(), item));
+    next.lines.push(item.revision);
+    if (i === 0) initial = digits(item.mode);
+    else if (initial !== digits(item.mode)) initial = "";
+  }
+  next.text =
+    items.length === 1
+      ? next.names[0]
+      : items.length + " items · Apply the same mode to all";
+  recursivePermissions.value = false;
+  childMode.value = "644";
+  promptValue.value = initial;
   openDialog(next);
+}
+export function permissionSet(bit: number): boolean {
+  const value = permissionMode(promptValue.value);
+  return value >= 0 && (value & bit) !== 0;
+}
+export function togglePermission(bit: number): void {
+  const value = permissionMode(promptValue.value);
+  if (value >= 0) promptValue.value = digits(value ^ bit);
 }
 
 function permissionMode(value: string): number {
@@ -1135,25 +1167,29 @@ export function permissionPreview(): string {
 
 function applyPermissions(current: Dialog, value: string): void {
   const mode = permissionMode(value);
-  if (mode < 0) return;
-  const result = filesystem({
-    action: "chmod",
-    path: current.text,
-    expected: current.value,
-    mode: mode
-  });
-  if (!result.ok) {
-    const retry = makeDialog("permissions");
-    retry.text = current.text;
-    retry.value = current.value;
-    retry.note = result.message;
-    openDialog(retry);
+  const recursive = current.foldersOnly && recursivePermissions.value;
+  const files = permissionMode(childMode.value);
+  if (mode < 0 || (recursive && files < 0)) {
+    dialog.value = { ...current, note: "Enter three digits from 0 to 7 for each mode" };
     return;
   }
+  if (busy.value) {
+    error.value = "Wait for the active operation to finish";
+    return;
+  }
+  const tasks: FileTask[] = [];
+  for (let i = 0; i < current.names.length; i++) {
+    const task: FileTask = {
+      action: "chmod",
+      path: current.names[i],
+      expected: current.lines[i],
+      mode
+    };
+    if (recursive) task.fileMode = files;
+    tasks.push(task);
+  }
   closeDialog();
-  fileChanges++;
-  status.value = "Permissions changed to " + value;
-  error.value = "";
+  startOperation(tasks, "Change permissions");
 }
 
 type Measurement = {
@@ -1259,6 +1295,12 @@ export function showProperties(): void {
         "Path: " + entryPath(tab, entry)
       ];
       if (folders.length === 0) lines.push("Size: " + bytes + " bytes");
+      if (entry.uid !== undefined && entry.gid !== undefined)
+        lines.push("Owner ID: " + entry.uid + " · Group ID: " + entry.gid);
+      if (entry.links !== undefined) lines.push("Hard links: " + entry.links);
+      if (entry.modified) lines.push("Modified: " + modifiedLabel(entry.modified));
+      if (entry.accessed) lines.push("Accessed: " + modifiedLabel(entry.accessed));
+      if (entry.changed) lines.push("Changed: " + modifiedLabel(entry.changed));
       if (entry.link) {
         const target = filesystem({
           action: "linkTarget",

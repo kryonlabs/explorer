@@ -1,4 +1,4 @@
-import { signal } from "ziran";
+import { signal, localTime } from "ziran";
 import { filesystem, FileEntry } from "ziran/namespace/filesystem";
 import {
   openDirectory,
@@ -19,6 +19,11 @@ export type Entry = {
   revision?: string;
   mode?: number;
   modified?: number;
+  uid?: number;
+  gid?: number;
+  accessed?: number;
+  changed?: number;
+  links?: number;
   link?: boolean;
   original?: string;
   path?: string;
@@ -82,6 +87,11 @@ export function fileEntry(item: FileEntry): Entry {
     revision: item.revision,
     link: item.link,
     mode: item.mode,
+    uid: item.uid,
+    gid: item.gid,
+    accessed: item.accessed,
+    changed: item.changed,
+    links: item.links,
     modified: item.modified
   };
 }
@@ -366,4 +376,26 @@ export function permissions(mode: number | undefined): string {
     } else result += enabled ? "rwx".charAt(i % 3) : "-";
   }
   return result;
+}
+
+export function modifiedLabel(seconds: number | undefined): string {
+  if (seconds === undefined || seconds <= 0) {
+    return "";
+  }
+  const value = localTime(seconds);
+  return (
+    value.year +
+    "-" +
+    twoDigits(value.month) +
+    "-" +
+    twoDigits(value.day) +
+    " " +
+    twoDigits(value.hour) +
+    ":" +
+    twoDigits(value.minute)
+  );
+}
+
+function twoDigits(value: number): string {
+  return value < 10 ? "0" + value : "" + value;
 }
