@@ -1,3 +1,5 @@
+import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./expanded";
+import type { Branch } from "./expanded";
 import { localBookmarks } from "./locations";
 import { toLower } from "./model";
 import { expandedName } from "./rename";
@@ -60,6 +62,7 @@ type Search = {
 };
 
 export type Tab = {
+  branches?: Branch[];
   id: string;
   seenChanges: number;
   directory?: Directory;
@@ -284,6 +287,7 @@ type TabFields = {
 function withFields(tab: Tab, fields: TabFields): Tab {
   return {
     id: tab.id,
+    branches: tab.branches,
     seenChanges: tab.seenChanges,
     search:
       fields.searching === false
@@ -314,6 +318,7 @@ function withFields(tab: Tab, fields: TabFields): Tab {
 // Listing ------------------------------------------------------------------
 
 export function disposeTab(tab: Tab): void {
+  closeBranches(tab);
   if (tab.search !== undefined && tab.search.cursor > 0) {
     filesystem({ action: "close", handle: tab.search.cursor });
     tab.search.cursor = 0;
@@ -324,15 +329,13 @@ export function disposeTab(tab: Tab): void {
 }
 
 function selectionKey(entry: Entry): string {
-  return entry.id === undefined ? entry.name : entry.id;
+  return entry.id === undefined ? (entry.path ?? entry.name) : entry.id;
 }
 
 function applyDirectory(tab: Tab, directory: Directory): Tab {
-  const entries = directoryEntries(
-    directory,
-    tab.cwd === trashFolder,
-    tab.sortMode,
-    tab.sortReverse
+  const entries = expandedRows(
+    tab,
+    directoryEntries(directory, tab.cwd === trashFolder, tab.sortMode, tab.sortReverse)
   );
   const kept: Record<string, boolean> = {};
   const names: Record<string, boolean> = {};
@@ -348,7 +351,7 @@ function applyDirectory(tab: Tab, directory: Directory): Tab {
     relevant[id] = true;
     if (tab.selected[i]) {
       kept[id] = true;
-      names[id + "/" + entry.name] = true;
+      names[id + "/" + entryPath(tab, entry)] = true;
     }
   }
   // Only selected, focused and anchored identities can need disambiguation.
@@ -378,13 +381,16 @@ function applyDirectory(tab: Tab, directory: Directory): Tab {
   for (let i = 0; i < entries.length; i++) {
     const id = selectionKey(entries[i]);
     selected.push(
-      duplicates[id] ? names[id + "/" + entries[i].name] === true : kept[id] === true
+      duplicates[id]
+        ? names[id + "/" + entryPath(tab, entries[i])] === true
+        : kept[id] === true
     );
     if (
       tab.focus >= 0 &&
       tab.focus < tab.entries.length &&
       id === selectionKey(tab.entries[tab.focus]) &&
-      (!duplicates[id] || tab.entries[tab.focus].name === entries[i].name)
+      (!duplicates[id] ||
+        entryPath(tab, tab.entries[tab.focus]) === entryPath(tab, entries[i]))
     ) {
       focusRow = i;
     }
@@ -392,7 +398,8 @@ function applyDirectory(tab: Tab, directory: Directory): Tab {
       tab.anchor >= 0 &&
       tab.anchor < tab.entries.length &&
       id === selectionKey(tab.entries[tab.anchor]) &&
-      (!duplicates[id] || tab.entries[tab.anchor].name === entries[i].name)
+      (!duplicates[id] ||
+        entryPath(tab, tab.entries[tab.anchor]) === entryPath(tab, entries[i]))
     ) {
       anchor = i;
     }
@@ -470,7 +477,15 @@ export function refreshTab(tab: Tab): Tab {
     closeDirectory(directory);
     return tab;
   }
-  disposeTab(tab);
+  if (
+    tab.directory &&
+    !tab.searching &&
+    tab.directory.path === tab.cwd &&
+    tab.branches?.length
+  ) {
+    closeDirectory(tab.directory);
+    refreshBranches(tab, fileSupport.ok && fileSupport.watch === true);
+  } else disposeTab(tab);
   // Keep a complete snapshot until the last page arrives. Otherwise a
   // selection outside the first page disappears on Reload or a sort change.
   if (directory.loading && !tab.searching && tab.entries.length > 0) {
@@ -487,6 +502,7 @@ function refreshAfterJob(tab: Tab): Tab {
   }
   const directory = next.directory;
   if (directory !== undefined && !directory.closed) {
+    refreshBranches(next, fileSupport.ok && fileSupport.watch === true);
     refreshDirectory(directory);
     if (directory.error === "" && !directory.loading) {
       return applyDirectory(next, directory);
@@ -503,7 +519,8 @@ export function tickTab(tab: Tab, time: number): Tab {
   if (tab.searching) {
     return tickSearch(tab);
   }
-  if (directory === undefined || !tickDirectory(directory, time)) {
+  const changed = tickBranches(tab, time);
+  if (directory === undefined || (!tickDirectory(directory, time) && !changed)) {
     return tab;
   }
   if (directory.error !== "") {
@@ -1405,8 +1422,50 @@ export function showProperties(explicit?: Entry[]): void {
 
 // View settings ------------------------------------------------------------------
 
+export function canExpand(tab: Tab, entry: Entry): boolean {
+  return (
+    tab.viewMode === "list" &&
+    !tab.searching &&
+    tab.directory !== undefined &&
+    !virtualName(tab.cwd) &&
+    tab.cwd !== trashFolder &&
+    entry.kind === "dir" &&
+    !entry.link
+  );
+}
+export function toggleExpanded(index: number): void {
+  const tab = currentTab();
+  const entry = tab.entries[index];
+  if (!entry || !tab.directory || !canExpand(tab, entry)) return;
+  const path = entryPath(tab, entry);
+  const branches = tab.branches ?? [];
+  const next: Branch[] = [];
+  for (let i = 0; i < branches.length; i++) {
+    const branch = branches[i];
+    if (branch.directory.path === path) closeDirectory(branch.directory);
+    else next.push(branch);
+  }
+  if (!entry.expanded) {
+    const directory = openDirectory(path, {
+      hidden: tab.showHidden,
+      watch: fileSupport.ok && fileSupport.watch === true
+    });
+    if (directory.error) {
+      error.value = directory.error;
+      closeDirectory(directory);
+      return;
+    }
+    next.push({ directory, id: entry.id, hidden: tab.showHidden });
+  }
+  const changed = applyDirectory({ ...tab, branches: next }, tab.directory);
+  commit(changed, listingMessage(changed), "");
+}
 export function setViewMode(mode: ViewMode): void {
-  const next = withFields(currentTab(), { viewMode: mode });
+  let next = withFields(currentTab(), { viewMode: mode });
+  if (mode !== "list" && next.directory && next.branches?.length) {
+    closeBranches(next);
+    next = applyDirectory(next, next.directory);
+  }
   commit(next, "View: " + mode, "");
 }
 
@@ -2341,6 +2400,7 @@ function beginSearch(tab: Tab, query: string): Tab {
 
 // Recursive results may have identical basenames. Keep focus and selection by path.
 export function orderResults(tab: Tab): Tab {
+  if (tab.directory && tab.branches?.length) return applyDirectory(tab, tab.directory);
   const entries = sortedEntries(tab.entries, tab.sortMode, tab.sortReverse);
   const selected: boolean[] = [];
   const marked: Record<string, boolean> = {};

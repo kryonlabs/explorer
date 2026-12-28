@@ -879,3 +879,15 @@
     height: 180px;
   }
 }
+
+.explorer-row-toggle, .explorer-indent {
+  width: 16px;
+  height: 22px;
+  padding: 0;
+  flex-shrink: 0;
+  background: transparent;
+  border: 0;
+}
+.explorer-row-toggle:hover {
+  background: var(--mui-primary-container);
+}

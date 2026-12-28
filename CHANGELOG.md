@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Expand nested folders in Details view with the arrow keys or disclosure buttons.
 - Drop files onto folder tabs, places, bookmarks and mounted volumes. Hold Shift to move inside a window.
 - Pause and resume operations, queue transfers and review recent results in Edit → File operations.
 - Open local file addresses and import local GTK bookmarks with their labels.

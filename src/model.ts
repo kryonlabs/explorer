@@ -13,6 +13,8 @@ export type ViewMode = "icons" | "list" | "compact";
 export type Kind = "dir" | "file" | "other";
 
 export type Entry = {
+  depth?: number;
+  expanded?: boolean;
   name: string;
   kind: Kind;
   size: number;

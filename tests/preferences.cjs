@@ -201,3 +201,39 @@ assert.equal(
   saved.showHighlights.value || saved.showEmblems.value || saved.thumbnails.value,
   false
 );
+
+// Repeated names and hard links in separate branches must remain distinct.
+{
+  const s = boot().store;
+  s.setViewMode("list");
+  tree["/"][2].id = tree["/middle"][0].id = "shared";
+  tree["/middle"].push({ name: "inner", kind: "directory" });
+  tree["/middle/inner"] = [];
+  host.refreshDirectory = () => {};
+  host.closeDirectory = (dir) => {
+    dir.closed = true;
+  };
+  s.reload();
+  const index = (name) => s.currentTab().entries.findIndex((e) => e.name === name);
+  s.toggleExpanded(index("middle"));
+  s.toggleExpanded(index("inner"));
+  const nested = s.currentTab().branches[1].directory;
+  s.clickRow(
+    s.currentTab().entries.findIndex((e) => e.path === "/middle/a.txt"),
+    false,
+    false
+  );
+  s.setSortMode("name", true);
+  const tab = s.currentTab();
+  assert.deepEqual(
+    tab.entries.filter((_, i) => tab.selected[i]).map((e) => e.path),
+    ["/middle/a.txt"]
+  );
+  s.toggleExpanded(index("middle"));
+  assert.equal(nested.closed, true);
+  assert.equal(s.currentTab().branches.length, 0);
+  assert.equal(s.currentTab().entries.length, 3);
+  s.toggleExpanded(index("middle"));
+  s.setViewMode("icons");
+  assert.equal(s.currentTab().entries.length, 3);
+}

@@ -15,6 +15,8 @@ import {
 } from "./model";
 import type { SortMode } from "./model";
 import {
+  canExpand,
+  toggleExpanded,
   activate,
   active,
   tabs,
@@ -291,6 +293,29 @@ function listKey(pane: number, event: KeyEvent): boolean {
     else spaceToggle();
     return true;
   }
+  if (entry && tab.viewMode === "list" && !event.ctrlKey && !event.shiftKey) {
+    if (event.key === "ArrowRight" && canExpand(tab, entry)) {
+      if (!entry.expanded) toggleExpanded(tab.focus);
+      else if ((tab.entries[tab.focus + 1]?.depth ?? 0) > (entry.depth ?? 0)) {
+        moveFocus(1, false, false);
+        revealFocus();
+      }
+      return true;
+    }
+    if (event.key === "ArrowLeft") {
+      if (entry.expanded) {
+        toggleExpanded(tab.focus);
+        return true;
+      }
+      if (entry.depth) {
+        let index = tab.focus - 1;
+        while (index > 0 && (tab.entries[index].depth ?? 0) >= entry.depth) index--;
+        moveFocus(index - tab.focus, false, false);
+        revealFocus();
+        return true;
+      }
+    }
+  }
   if (event.key === "ArrowDown") {
     delta = columns;
   } else if (event.key === "ArrowUp") {
@@ -445,7 +470,40 @@ function EntryCell(props: { pane: number; index: number }): Element {
     const style = "width:" + fields[i].width + "%;";
     if (id === 0) {
       details.push(
-        <span className="explorer-cell-name" style={style}>
+        <span
+          className="explorer-cell-name"
+          style={
+            style + (entry.depth ? "padding-left:" + entry.depth * 16 + "px;" : "")
+          }
+        >
+          {canExpand(tab, entry) ? (
+            <button
+              className="explorer-row-toggle"
+              aria-label={(entry.expanded ? "Collapse " : "Expand ") + entry.name}
+              aria-expanded={entry.expanded === true}
+              tabIndex={-1}
+              onPointerDown={() => true}
+              onPointerUp={(event) => {
+                if (event.button === 0) {
+                  activatePane(props.pane);
+                  toggleExpanded(props.index);
+                  focusFiles();
+                }
+                return true;
+              }}
+              onClick={(event) => {
+                if (event.detail > 0) return true;
+                activatePane(props.pane);
+                toggleExpanded(props.index);
+                focusFiles();
+                return true;
+              }}
+            >
+              {entry.expanded ? "▾" : "▸"}
+            </button>
+          ) : tab.viewMode === "list" ? (
+            <span className="explorer-indent" />
+          ) : null}
           <span
             className={emblems ? "explorer-art marked" : "explorer-art"}
             style={
