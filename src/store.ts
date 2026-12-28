@@ -25,6 +25,9 @@ import {
 import { readFiles, writeFiles } from "ziran/clipboard/clipboard";
 import {
   containsText,
+  permissions,
+  sortedEntries,
+  entryType,
   lastOf,
   Entry,
   joinPath,
@@ -1003,13 +1006,14 @@ export function showProperties(): void {
     return;
   }
   const entry = tab.entries[index];
-  const kindLabel =
-    entry.kind === "dir" ? "Folder" : entry.kind === "file" ? "File" : "Special";
+  const kindLabel = entryType(entry);
   openInfo(entry.name, [
     "Name: " + entry.name,
     "Type: " + (entry.link ? "Symbolic link" : kindLabel),
     "Size: " + entry.size + " bytes",
-    "Path: " + entryPath(tab, entry)
+    "Permissions: " + permissions(entry.mode),
+    "Path: " + entryPath(tab, entry),
+    entry.original === undefined ? "" : "Original path: " + entry.original
   ]);
 }
 
@@ -1023,13 +1027,17 @@ export function setViewMode(mode: ViewMode): void {
 export function setSortMode(mode: SortMode): void {
   const tab = currentTab();
   const reversed = tab.sortMode === mode ? !tab.sortReverse : false;
-  const next = refreshTab(withFields(tab, { sortMode: mode, sortReverse: reversed }));
+  const changed = withFields(tab, { sortMode: mode, sortReverse: reversed });
+  const next = tab.searching ? orderResults(changed) : refreshTab(changed);
   commit(next, "Sort: " + mode + (reversed ? " (reversed)" : ""), "");
 }
 
 export function toggleHidden(): void {
   const tab = currentTab();
-  const next = refreshTab(withFields(tab, { showHidden: !tab.showHidden }));
+  const changed = withFields(tab, { showHidden: !tab.showHidden });
+  const next = tab.searching
+    ? beginSearch(changed, tab.searchQuery)
+    : refreshTab(changed);
   commit(next, (next.showHidden ? "Showing" : "Hiding") + " hidden files", "");
 }
 
@@ -1469,7 +1477,37 @@ export function makeLink(): void {
   duplicateOrLink(true);
 }
 
-export function openWith(): void {
+export function chooseTemplate(): void {
+  const path = joinPath(homeDirectory, "Templates");
+  const listing = listDir(path, false);
+  const next = makeDialog("templates");
+  for (let i = 0; i < listing.entries.length; i++) {
+    const item = listing.entries[i];
+    if (item.kind !== "file" || item.link) continue;
+    next.names.push(item.name);
+    next.lines.push(item.revision || "");
+  }
+  if (!listing.ok || next.names.length === 0) {
+    openInfo("Document templates", [
+      "Add a file to " + path + " to use it as a template.",
+      listing.error
+    ]);
+    return;
+  }
+  dialog.value = next;
+}
+
+export function nameDocument(index: number): void {
+  const templates = dialog.value;
+  if (templates.kind !== "templates" || templates.names[index] === undefined) return;
+  const next = makeDialog("document");
+  next.value = joinPath(joinPath(homeDirectory, "Templates"), templates.names[index]);
+  next.text = templates.lines[index];
+  promptValue.value = templates.names[index];
+  openDialog(next);
+}
+
+export function openWith(changeDefault: boolean = false): void {
   const entry = selectedEntry();
   if (entry === undefined) {
     return;
@@ -1482,8 +1520,29 @@ export function openWith(): void {
     }
     return;
   }
+  if (changeDefault) {
+    const next = makeDialog("defaultApp");
+    next.title = "Always open files of this type with " + choice.handler.name + "?";
+    next.text = path;
+    next.value = choice.handler.id;
+    dialog.value = next;
+    return;
+  }
   const result = desktopRequest({ op: "open", path: path, handler: choice.handler.id });
   error.value = result.ok ? "" : result.message;
+}
+
+export function confirmDefault(): void {
+  const current = dialog.value;
+  if (current.kind !== "defaultApp") return;
+  closeDialog();
+  const result = desktopRequest({
+    op: "setDefault",
+    path: current.text,
+    handler: current.value
+  });
+  error.value = result.ok ? "" : result.message;
+  if (result.ok) status.value = "Default application changed";
 }
 
 export function openTerminalHere(index: number = firstSelected()): void {
@@ -1525,6 +1584,29 @@ function beginSearch(tab: Tab, query: string): Tab {
   });
 }
 
+// Recursive results may have identical basenames. Keep focus and selection by path.
+function orderResults(tab: Tab): Tab {
+  const entries = sortedEntries(tab.entries, tab.sortMode, tab.sortReverse);
+  const selected: boolean[] = [];
+  const marked: Record<string, boolean> = {};
+  for (let i = 0; i < tab.entries.length; i++) {
+    if (tab.selected[i]) marked[entryPath(tab, tab.entries[i])] = true;
+  }
+  let row = 0;
+  let anchor = -1;
+  for (let i = 0; i < entries.length; i++) {
+    selected.push(marked[entryPath(tab, entries[i])] === true);
+    if (entries[i] === tab.entries[tab.focus]) row = i;
+    if (entries[i] === tab.entries[tab.anchor]) anchor = i;
+  }
+  return withFields(tab, {
+    entries: entries,
+    selected: selected,
+    focus: row,
+    anchor: anchor
+  });
+}
+
 // A frame consumes at most one provider page. Navigation owns cursor disposal.
 function tickSearch(tab: Tab): Tab {
   const search = tab.search;
@@ -1560,7 +1642,9 @@ function tickSearch(tab: Tab): Tab {
         search.limited = true;
       }
     }
-    if (containsText(item.name, tab.searchQuery)) {
+    const query = tab.searchQuery;
+    const wildcard = query.indexOf("*") >= 0 || query.indexOf("?") >= 0;
+    if (wildcard ? matchPattern(query, item.name) : containsText(item.name, query)) {
       const entry = fileEntry(item);
       entry.path = path;
       results.push(entry);
@@ -1580,7 +1664,8 @@ function tickSearch(tab: Tab): Tab {
   if (search.cursor === 0 && search.head < search.pending.length) {
     search.head++;
   }
-  return withFields(tab, { entries: results, selected: selected });
+  const next = withFields(tab, { entries: results, selected: selected });
+  return search.head >= search.pending.length ? orderResults(next) : next;
 }
 
 export function runSearch(query: string): void {
@@ -1658,7 +1743,8 @@ export function renameBookmark(index: number, value: string): void {
 
 // Dialog helpers ---------------------------------------------------------------
 
-const INPUT_DIALOGS = "location folder file rename search pattern bookmarkRename";
+const INPUT_DIALOGS =
+  "location folder file document rename search pattern bookmarkRename";
 
 export function openDialog(next: Dialog): void {
   dialog.value = next;
@@ -1762,6 +1848,18 @@ export function commitPrompt(value: string): void {
     createFolder(value);
   } else if (current.kind === "file") {
     createFile(value);
+  } else if (current.kind === "document" && validName(value)) {
+    startOperation(
+      [
+        {
+          action: "copy",
+          path: current.value,
+          destination: joinPath(currentTab().cwd, value),
+          expected: current.text
+        }
+      ],
+      "Create document"
+    );
   } else if (current.kind === "search") {
     runSearch(value);
   } else if (current.kind === "pattern") {

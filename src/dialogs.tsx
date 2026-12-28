@@ -1,3 +1,4 @@
+import { parentPath } from "./model";
 import { focus } from "ziran";
 import type { Element } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
@@ -14,6 +15,9 @@ import {
   closeDialog,
   commitPrompt,
   confirmDelete,
+  confirmDefault,
+  nameDocument,
+  navigateTracked,
   context,
   copySelection,
   currentTab,
@@ -66,6 +70,7 @@ function dialogTitle(): string {
   if (current.kind === "folder") {
     return "New folder";
   }
+  if (current.kind === "document") return "Create document";
   if (current.kind === "file") {
     return "New file";
   }
@@ -239,6 +244,62 @@ function PreviewDialog(): Element {
 
 function OtherDialogs(): Element {
   const current = dialog.value;
+  if (current.kind === "templates") {
+    return (
+      <Dialog
+        id="explorer-templates"
+        open={() => true}
+        label={() => "Choose a template"}
+        width={() => 420}
+        scrollable
+        onCancel={dismissDialog}
+      >
+        <DialogBody>
+          <h2 className="explorer-modal-title">Choose a template</h2>
+          {current.names.map((name, index) => (
+            <button className="explorer-menu-item" onClick={() => nameDocument(index)}>
+              {name}
+            </button>
+          ))}
+        </DialogBody>
+        <DialogActions>
+          <button className="mui-outlined" onClick={dismissDialog}>
+            Cancel
+          </button>
+        </DialogActions>
+      </Dialog>
+    );
+  }
+  if (current.kind === "defaultApp") {
+    return (
+      <Dialog
+        id="explorer-default-app"
+        open={() => true}
+        label={() => current.title}
+        width={() => 440}
+        onCancel={dismissDialog}
+      >
+        <DialogBody>
+          <h2 className="explorer-modal-title">{current.title}</h2>
+          <p className="explorer-modal-line">{current.text}</p>
+        </DialogBody>
+        <DialogActions>
+          <button className="mui-outlined" autoFocus={true} onClick={dismissDialog}>
+            Cancel
+          </button>
+          <button
+            className="mui-filled"
+            onClick={() => {
+              confirmDefault();
+              focusFiles();
+            }}
+          >
+            Set default
+          </button>
+        </DialogActions>
+      </Dialog>
+    );
+  }
   if (current.kind === "delete") {
     return <DeleteDialog />;
   }
@@ -359,6 +420,7 @@ function contextItems(index: number): MenuEntry[] {
   }
   return [
     { id: "open", label: "Open" },
+    { id: "parent", label: "Open containing folder", disabled: !tab.searching },
     { id: "tab", label: "Open in new tab", disabled: entry.kind !== "dir" },
     {
       id: "into",
@@ -404,6 +466,10 @@ function contextAction(id: string, index: number): void {
     reload();
   } else if (id === "open") {
     activate(index);
+  } else if (id === "parent") {
+    const tab = currentTab();
+    if (tab.searching && tab.entries[index])
+      navigateTracked(parentPath(entryPath(tab, tab.entries[index])));
   } else if (id === "into" || id === "tab") {
     const tab = currentTab();
     const entry = tab.entries[index];

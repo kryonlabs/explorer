@@ -121,3 +121,15 @@ and their desktop entries. Explorer opens your home directory and makes the
 local filesystem available. To restrict file browsing, set `ZX_NAMESPACE_ROOT`
 when launching Explorer. Press F4 to open Terminal in the selected directory.
 Local shells require a host with PTY and drawing support.
+
+## Templates, search and preferences
+
+File → Create from template copies a regular file from `~/Templates` to a new name in the current directory. File → Set default application asks for confirmation before changing the desktop association.
+
+Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Plain text matches anywhere in a name. Right-click a result to open its containing folder.
+
+Edit → Preferences controls saved folder views. Explorer keeps up to 128 folder settings and the last 20 closed tabs for reopening during this session.
+
+## Local checks
+
+Run `node --experimental-strip-types tests/rename.mjs` and `node tests/workflows.cjs` from this folder. The workflow tests exercise the TypeScript state transitions and requests with deterministic provider responses. Native provider and renderer checks require a current Ziran build.

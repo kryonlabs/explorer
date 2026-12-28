@@ -1,0 +1,115 @@
+// Run the app state machine with deterministic, synchronous provider responses.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const ts = require("../../../ziran/ziran/node_modules/typescript");
+const file = (name, kind = "file") => ({
+  name,
+  kind,
+  revision: "rev-" + name,
+  size: 4
+});
+const tree = {
+  "/": [file("b.txt"), file("a.png"), file("sub", "directory")],
+  "/sub": [file("a.png")],
+  "/Templates": [file("note.md")]
+};
+let submitted = [];
+let request;
+const host = {
+  signal: (value) => ({ value }),
+  env: () => null,
+  argv: () => [],
+  focus: () => {},
+  readData: (_, key, value) => value,
+  parseJson: (text) => ({ ok: true, value: JSON.parse(text) }),
+  filesystem: ({ action, path }) =>
+    action === "stat" ? { ok: path === "/taken" } : { ok: true, entries: tree[path] },
+  openDirectory: (path) => ({
+    path,
+    entries: tree[path],
+    loading: false,
+    error: "",
+    watchError: ""
+  }),
+  closeDirectory: (d) => {
+    d.closed = true;
+  },
+  startFileJob: (tasks) => {
+    submitted = tasks;
+    return { status: "done", committed: 0, results: [], inverse: [] };
+  },
+  stepFileJob: () => {},
+  chooseHandler: () => ({ ok: true, handler: { name: "Viewer", id: "viewer" } }),
+  desktopRequest: (r) => {
+    request = r;
+    return { ok: true };
+  }
+};
+const modules = {};
+function load(name) {
+  if (name.startsWith("ziran")) return host;
+  if (modules[name]) return modules[name];
+  const source = fs.readFileSync(`${__dirname}/../src/${name}.ts`, "utf8");
+  const js = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+  }).outputText;
+  const exports = (modules[name] = {});
+  new Function("require", "exports", js)(load, exports);
+  return exports;
+}
+const s = load("./store");
+s.reload();
+s.newTab("/sub");
+s.navigateTracked("/");
+s.setViewMode("compact");
+s.closeTab();
+s.reopenTab();
+assert.deepEqual(s.currentTab().back, ["/sub"]);
+assert.equal(s.currentTab().viewMode, "compact");
+s.moveTab(-1);
+assert.equal(s.active.value, 0);
+s.closeOtherTabs();
+assert.equal(s.tabs.value.length, 1);
+s.runSearch("*.png");
+s.tickFilesystem(1);
+s.tickFilesystem(2);
+assert.deepEqual(
+  s.currentTab().entries.map((e) => e.path),
+  ["/a.png", "/sub/a.png"]
+);
+s.clickRow(1, false, false);
+s.setSortMode("name");
+assert.equal(s.selectedEntry().path, "/sub/a.png");
+s.transferSelection("/elsewhere", true);
+assert.equal(submitted[0].path, "/sub/a.png");
+assert.equal(submitted[0].destination, "/elsewhere/a.png");
+s.openWith(true);
+assert.equal(request, undefined);
+s.confirmDefault();
+assert.deepEqual(request, { op: "setDefault", path: "/sub/a.png", handler: "viewer" });
+s.reload();
+s.chooseTemplate();
+s.nameDocument(0);
+s.commitPrompt("report.md");
+assert.deepEqual(submitted, [
+  {
+    action: "copy",
+    path: "/Templates/note.md",
+    destination: "/report.md",
+    expected: "rev-note.md"
+  }
+]);
+s.selectAll();
+s.openPrompt("rename", "");
+submitted = [];
+s.commitPrompt("taken");
+assert.equal(submitted.length, 0);
+assert.equal(s.dialog.value.kind, "rename");
+s.commitPrompt("same");
+assert.equal(submitted.length, 0);
+s.commitPrompt("item-{#}{e}");
+assert.deepEqual(
+  submitted.map((t) => t.destination),
+  ["/item-1", "/item-2.txt", "/item-3.png"]
+);
+console.log("Explorer workflow checks passed");

@@ -1,3 +1,4 @@
+import { openPreferences } from "./preferences";
 import { signal } from "ziran";
 import { filesystem } from "ziran/namespace/filesystem";
 import type { Element } from "ziran";
@@ -11,6 +12,7 @@ import {
   bookmarks,
   bookmarkLabel,
   canReopen,
+  chooseTemplate,
   reopenTab,
   closeOtherTabs,
   copySelection,
@@ -99,6 +101,11 @@ function fileItems(): MenuItem[] {
   return [
     { id: "newFolder", label: "New folder  Ctrl+Shift+N" },
     { id: "newFile", label: "New file" },
+    {
+      id: "template",
+      label: "Create from template…",
+      disabled: isTrash() || busy.value
+    },
     sep(),
     { id: "newTab", label: "New tab  Ctrl+T" },
     {
@@ -114,6 +121,11 @@ function fileItems(): MenuItem[] {
     { id: "trash", label: "Move to Trash  Delete", disabled: isTrash() || !hasTrash() },
     { id: "restore", label: "Restore", disabled: !isTrash() || !hasTrash() },
     { id: "emptyTrash", label: "Empty Trash…", disabled: !isTrash() || !hasTrash() },
+    {
+      id: "defaultApp",
+      label: "Set default application…",
+      disabled: !desktopCapabilities().choose
+    },
     { id: "openWith", label: "Open with…", disabled: !desktopCapabilities().handlers },
     {
       id: "terminal",
@@ -148,7 +160,8 @@ function editItems(): MenuItem[] {
     { id: "makeLink", label: "Make link", disabled: !desktopCapabilities().links },
     sep(),
     { id: "pattern", label: "Select by pattern  Ctrl+S" },
-    { id: "invert", label: "Invert selection  Ctrl+Shift+I" }
+    { id: "invert", label: "Invert selection  Ctrl+Shift+I" },
+    { id: "preferences", label: "Preferences…" }
   ];
 }
 
@@ -222,6 +235,10 @@ function fileAction(id: string): void {
     restoreSelected();
   } else if (id === "emptyTrash") {
     emptyTrash();
+  } else if (id === "template") {
+    chooseTemplate();
+  } else if (id === "defaultApp") {
+    openWith(true);
   } else if (id === "openWith") {
     openWith();
   } else if (id === "terminal") {
@@ -272,6 +289,8 @@ function editAction(id: string): void {
     duplicateSelection();
   } else if (id === "pattern") {
     openPrompt("pattern", "");
+  } else if (id === "preferences") {
+    openPreferences();
   } else if (id === "invert") {
     invertSelection();
   }
