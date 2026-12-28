@@ -8,7 +8,8 @@
 - Complete paths in the location bar and customize toolbar buttons and their order.
 - Mount, unmount and eject devices, connect to servers and see free disk space.
 - Configure custom file actions with selection filters and literal filename arguments.
-- Keep both files under different names or skip conflicts when copying and moving.
+- Skip conflicts or keep numbered copies for one item or a whole transfer.
+- Choose single-click opening and whether folders sort before files.
 - Inspect recursive folder sizes including hidden files and see when a total is incomplete.
 - Bulk rename with numbering, case, insert, remove, replace and pattern modes. Preview changes before applying them.
 - Inspect selection totals, open folders in tabs and paste directly into folders.

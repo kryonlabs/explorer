@@ -1628,6 +1628,8 @@ type Transfer = {
   tasks: FileTask[];
   ready: FileTask[];
   reserved: Record<string, boolean>;
+  policy: string;
+  numbers: Record<string, number>;
   index: number;
   label: string;
 };
@@ -1639,6 +1641,8 @@ function prepareTransfer(tasks: FileTask[], move: boolean): void {
     tasks: tasks,
     ready: [],
     reserved: {},
+    policy: "",
+    numbers: {},
     index: 0,
     label:
       tasks.length && tasks[0].action === "link"
@@ -1647,6 +1651,34 @@ function prepareTransfer(tasks: FileTask[], move: boolean): void {
           ? "Move"
           : "Copy"
   };
+  continueTransfer();
+}
+
+function availableCopy(batch: Transfer, path: string): string {
+  const folder = parentPath(path);
+  const name = baseName(path);
+  let number = batch.numbers[path] || 1;
+  // Remember the next suffix for repeated basenames in recursive selections.
+  for (let attempt = 0; attempt < 256; attempt++) {
+    const candidate = joinPath(folder, duplicateName(name, number++));
+    if (
+      !batch.reserved[candidate] &&
+      !filesystem({ action: "stat", path: candidate }).ok
+    ) {
+      batch.numbers[path] = number;
+      return candidate;
+    }
+  }
+  return "";
+}
+
+export function applyConflicts(keep: boolean): void {
+  if (!pendingTransfer || dialog.value.kind !== "conflict") return;
+  pendingTransfer.policy = keep ? "keep" : "skip";
+  if (keep && dialog.value.value) {
+    // Use the suggestion already reserved for the current prompt.
+    pendingTransfer.tasks[pendingTransfer.index].destination = dialog.value.value;
+  }
   continueTransfer();
 }
 
@@ -1665,9 +1697,21 @@ function continueTransfer(): void {
       batch.reserved[destination] ||
       filesystem({ action: "stat", path: destination }).ok
     ) {
+      if (batch.policy === "skip") {
+        batch.index++;
+        continue;
+      }
+      const proposed = availableCopy(batch, destination);
+      if (batch.policy === "keep" && proposed) {
+        task.destination = proposed;
+        continue;
+      }
+      batch.policy = "";
       const next = makeDialog("conflict");
       next.text = destination;
-      promptValue.value = duplicateName(baseName(destination));
+      next.index = batch.tasks.length - batch.index;
+      next.value = proposed;
+      promptValue.value = proposed ? baseName(proposed) : "";
       openDialog(next);
       return;
     }
@@ -1849,12 +1893,13 @@ export function openTerminalHere(index: number = firstSelected()): void {
   error.value = result.ok ? "" : result.message;
 }
 
-function duplicateName(name: string): string {
+function duplicateName(name: string, number = 1): string {
+  const suffix = number === 1 ? " copy" : " copy " + number;
   const cut = lastOf(name, ".");
   if (cut <= 0) {
-    return name + " copy";
+    return name + suffix;
   }
-  return name.slice(0, cut) + " copy" + name.slice(cut);
+  return name.slice(0, cut) + suffix + name.slice(cut);
 }
 
 // Search ---------------------------------------------------------------------
@@ -1918,7 +1963,9 @@ function tickSearch(tab: Tab): Tab {
     search.skipped++;
     search.failure = page.message;
     search.head++;
-    return search.head >= search.pending.length ? orderResults(tab) : withFields(tab, {});
+    return search.head >= search.pending.length
+      ? orderResults(tab)
+      : withFields(tab, {});
   }
   search.cursor = page.cursor === undefined ? 0 : page.cursor;
   const items: FileEntry[] = page.entries === undefined ? [] : page.entries;
@@ -2130,6 +2177,8 @@ export function commitPrompt(value: string): void {
     if (!validName(value)) {
       const retry = makeDialog("conflict");
       retry.text = current.text;
+      retry.value = current.value;
+      retry.index = current.index;
       retry.note = error.value;
       openDialog(retry);
       return;

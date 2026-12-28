@@ -176,3 +176,8 @@ View → Preview pane (F12) follows the active selection and remembers its visib
 It reads up to 2,048 characters from recognized text files no larger than 64 KiB.
 Ctrl+O opens selected files with their handlers and folders in separate tabs.
 Opening more than five items asks for confirmation.
+
+Preferences also controls single-click opening and whether folders appear before
+files. Those choices apply to searches and to both panes. For a batch transfer,
+Skip all leaves conflicting items alone. Keep both for all picks unused names,
+including numbered copies when several items share the same name.

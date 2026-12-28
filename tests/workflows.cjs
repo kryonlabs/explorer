@@ -164,6 +164,19 @@ assert.deepEqual(
   ["/new.txt", "/new copy.txt"]
 );
 submitted = [];
+s.pastePaths(["/one/taken", "/two/taken", "/three/taken", "/four/file"], false, "/");
+s.applyConflicts(true);
+assert.deepEqual(
+  submitted.map((t) => t.destination),
+  ["/taken copy", "/taken copy 2", "/taken copy 3", "/file"]
+);
+s.pastePaths(["/one/taken", "/two/taken", "/three/file"], false, "/");
+s.applyConflicts(false);
+assert.deepEqual(
+  submitted.map((t) => t.destination),
+  ["/file"]
+);
+submitted = [];
 s.pastePaths(["/one/a", "/two/taken"], true, "/");
 s.closeDialog();
 assert.equal(submitted.length, 0);

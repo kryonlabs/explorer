@@ -22,6 +22,7 @@ import {
   commitPrompt,
   confirmDelete,
   skipConflict,
+  applyConflicts,
   confirmDefault,
   confirmOpen,
   permissionPreview,
@@ -145,6 +146,30 @@ function PromptDialog(): Element {
           Read 4 · Write 2 · Execute 1. Removing read access can prevent reopening this
           item.
         </p>
+        <div
+          className="explorer-preview-tools"
+          when={dialog.value.kind === "conflict" && dialog.value.index > 1}
+        >
+          <button
+            className="mui-outlined"
+            onClick={() => {
+              applyConflicts(false);
+              if (!dialog.value.kind) focusFiles();
+            }}
+          >
+            Skip all
+          </button>
+          <button
+            className="mui-outlined"
+            disabled={!dialog.value.value}
+            onClick={() => {
+              applyConflicts(true);
+              if (!dialog.value.kind) focusFiles();
+            }}
+          >
+            Keep both for all
+          </button>
+        </div>
         {renamePreview().map((line) => (
           <div className="explorer-modal-line">{line}</div>
         ))}
