@@ -262,6 +262,18 @@ s.showProperties();
 s.tickFilesystem(3);
 s.tickFilesystem(4);
 assert.ok(s.dialog.value.lines.includes("Size: 20 bytes"));
+s.showProperties([
+  { ...file("sub"), kind: "dir", path: "/sub", mode: 0o750 },
+  { ...file("a.png"), path: "/sub/a.png", mode: 0o640 }
+]);
+s.tickFilesystem(4);
+assert.ok(s.dialog.value.lines.includes("Size: 12 bytes"));
+assert.ok(s.dialog.value.lines.includes("Files and other items: 3"));
+const inspected = s.dialog.value.propertyItems;
+s.closeDialog();
+s.editPermissions(inspected);
+assert.deepEqual(s.dialog.value.names, ["/sub", "/sub/a.png"]);
+s.closeDialog();
 let closed = 0;
 host.filesystem = ({ action, handle }) => {
   if (action === "close") closed = handle;

@@ -465,6 +465,7 @@ function DeleteDialog(): Element {
 
 function InfoDialog(): Element {
   const current = dialog.value;
+  const items = current.propertyItems || [];
   const lines = current.kind === "info" ? current.lines : [];
   const body: Element[] = [];
   for (let i = 0; i < lines.length; i++) {
@@ -475,7 +476,8 @@ function InfoDialog(): Element {
       id="explorer-info"
       open={() => true}
       label={() => current.title}
-      width={() => 480}
+      scrollable={true}
+      width={() => 520}
       onCancel={dismissDialog}
     >
       <h2 className="explorer-modal-title">
@@ -483,7 +485,41 @@ function InfoDialog(): Element {
       </h2>
       {body}
       <div className="explorer-dialog-actions">
-        <button className="mui-filled" onClick={dismissDialog}>
+        <button
+          when={items.length > 0 && items[0].mode !== undefined}
+          disabled={busy.value}
+          onClick={() => {
+            closeDialog();
+            editPermissions(items);
+          }}
+        >
+          Permissions…
+        </button>
+        <button
+          when={items.length > 0 && items[0].gid !== undefined}
+          disabled={busy.value}
+          onClick={() => {
+            closeDialog();
+            editGroup(items);
+          }}
+        >
+          Group…
+        </button>
+        <button
+          when={
+            items.length === 1 &&
+            items[0].kind === "file" &&
+            desktopCapabilities().handlers
+          }
+          onClick={() => {
+            closeDialog();
+            openWith(true, items[0]);
+            if (!dialog.value.kind) focusFiles();
+          }}
+        >
+          Default app…
+        </button>
+        <button autoFocus={true} className="mui-filled" onClick={dismissDialog}>
           Close
         </button>
       </div>

@@ -104,7 +104,7 @@ one page per frame until the search finishes or you leave the results.
 Closing a tab releases its cursor and watch. Linux
 watches refresh a folder after changes. Use Refresh on hosts without watches.
 
-Ctrl+Shift+E changes permissions for selected files or folders. Enter an octal mode or toggle individual permissions. For files, toggle execution while preserving individual read and write permissions. Correct folder permissions restores owner read and entry access and lets group members and others enter only when they can read. With only folders selected, opt into recursion and set a separate file mode. This includes hidden files, skips links and supports undo. Removing read access can prevent undo on some hosts.
+Open Properties with Alt+Enter to change permissions, group or the default application. With nothing selected, Properties describes the current folder. Ctrl+Shift+E changes permissions for selected files or folders. Enter an octal mode or toggle individual permissions. For files, toggle execution while preserving individual read and write permissions. Correct folder permissions restores owner read and entry access and lets group members and others enter only when they can read. With only folders selected, opt into recursion and set a separate file mode. This includes hidden files, skips links and supports undo. Removing read access can prevent undo on some hosts.
 
 Properties measures folders recursively, including hidden contents. It skips linked directories and marks incomplete totals. Close the dialog to stop measuring. Multiple search results show file sizes only to avoid counting nested selections twice.
 

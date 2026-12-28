@@ -109,6 +109,7 @@ export type Dialog = {
   note: string;
   replacement?: string;
   merge?: string;
+  propertyItems?: Entry[];
   folderTarget?: "tab" | "window";
   foldersOnly?: boolean;
   filesOnly?: boolean;
@@ -1329,8 +1330,8 @@ function digits(mode: number): string {
   return "" + ((mode >> 6) & 7) + ((mode >> 3) & 7) + (mode & 7);
 }
 export const groupChoices = signal<{ gid: number; name?: string }[]>([]);
-export function editGroup(): void {
-  const items = targets();
+export function editGroup(explicit?: Entry[]): void {
+  const items = explicit || targets();
   if (!items.length || isTrash() || busy.value) {
     error.value = "Select files or folders outside Trash when transfers finish";
     return;
@@ -1392,8 +1393,8 @@ function changeGroup(current: Dialog, value: string): void {
   closeDialog();
   startOperation(tasks, "Change group");
 }
-export function editPermissions(): void {
-  const items = targets();
+export function editPermissions(explicit?: Entry[]): void {
+  const items = explicit || targets();
   if (!items.length || isTrash() || busy.value) {
     error.value = "Select files or folders outside Trash when transfers finish";
     return;
@@ -1589,7 +1590,7 @@ function tickProperties(): boolean {
   lines.push((scan.skipped > 0 ? "Partial size: " : "Size: ") + scan.bytes + " bytes");
   if (scan.skipped > 0) lines.push("Folders skipped or incomplete: " + scan.skipped);
   measurement = undefined;
-  openInfo(scan.owner.title, lines);
+  dialog.value = { ...scan.owner, lines };
   return true;
 }
 
@@ -1597,10 +1598,20 @@ export function showProperties(explicit?: Entry[]): void {
   stopProperties();
   const tab = currentTab();
   const index = explicit ? 0 : firstSelected();
+  let items = explicit || (index < 0 ? [] : targets());
+  if (index < 0 && !virtualName(tab.cwd) && !isTrash()) {
+    const info = filesystem({ action: "stat", path: tab.cwd });
+    if (info.ok && info.entry && info.entry.kind === "directory") {
+      const folder = fileEntry(info.entry);
+      folder.name = baseName(tab.cwd);
+      folder.path = tab.cwd;
+      items = [folder];
+    }
+  }
   const folders: string[] = [];
   let files = 0;
   let bytes = 0;
-  if (index < 0) {
+  if (!items.length) {
     openInfo(
       "Folder properties",
       tab.searching
@@ -1610,24 +1621,33 @@ export function showProperties(explicit?: Entry[]): void {
     if (virtualName(tab.cwd)) return;
     folders.push(tab.cwd);
   } else {
-    const items = explicit || targets();
+    const selectedFolders: Record<string, boolean> = {};
+    for (const item of items) {
+      if (item.kind === "dir" && !item.link)
+        selectedFolders[entryPath(tab, item)] = true;
+    }
+    let selectedCount = 0;
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
-      if (item.kind === "dir" && !item.link) folders.push(entryPath(tab, item));
+      if (item.kind === "dir" && !item.link) selectedCount++;
+      // Expanded rows and search results can include descendants of a selected folder.
+      const path = entryPath(tab, item);
+      let parent = parentPath(path);
+      while (parent !== "/" && !selectedFolders[parent]) parent = parentPath(parent);
+      if (path !== "/" && selectedFolders[parent]) continue;
+      if (item.kind === "dir" && !item.link) folders.push(path);
       else {
         files++;
         bytes += item.size;
       }
     }
     if (items.length > 1) {
-      const lines = ["Selected folders: " + folders.length];
-      // Search results can contain both a folder and its descendants.
-      if (folders.length === 0 || tab.searching || explicit) {
+      const lines = ["Selected folders: " + selectedCount];
+      if (folders.length === 0) {
         lines.push("Files and other items: " + files);
-        lines.push("File size excluding folder contents: " + bytes + " bytes");
+        lines.push("Size: " + bytes + " bytes");
       }
       openInfo(items.length + " selected items", lines);
-      if (tab.searching || explicit) return;
     } else {
       const entry = items[0];
       const lines = [
@@ -1671,8 +1691,27 @@ export function showProperties(explicit?: Entry[]): void {
       }
       if (entry.deleted) lines.push("Deleted: " + modifiedLabel(entry.deleted));
       if (entry.original !== undefined) lines.push("Original path: " + entry.original);
-      openInfo(entry.name, lines);
+      if (index < 0 && !tab.searching)
+        lines.push("Visible items: " + tab.entries.length);
+      openInfo(index < 0 ? "Folder properties" : entry.name, lines);
     }
+  }
+  if (
+    !isTrash() &&
+    items.length &&
+    !items.some(
+      (item) =>
+        item.link ||
+        item.kind === "other" ||
+        !item.revision ||
+        entryPath(tab, item) === "/" ||
+        isTrashPath(entryPath(tab, item))
+    )
+  ) {
+    dialog.value = {
+      ...dialog.value,
+      propertyItems: items.map((item) => ({ ...item, path: entryPath(tab, item) }))
+    };
   }
   if (folders.length > 0) {
     measurement = {
@@ -2597,8 +2636,8 @@ export function nameDocument(index: number): void {
   openDialog(next);
 }
 
-export function openWith(changeDefault: boolean = false): void {
-  const entry = selectedEntry();
+export function openWith(changeDefault: boolean = false, explicit?: Entry): void {
+  const entry = explicit || selectedEntry();
   if (entry === undefined) {
     return;
   }

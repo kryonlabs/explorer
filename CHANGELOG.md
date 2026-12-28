@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Show creation dates where available, and show MIME type and default application in Properties.
+- Show creation dates and MIME types, and change permissions, group or default application from Properties.
 - Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), follow the active folder and drop files onto watched branches.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.
@@ -32,7 +32,7 @@
 - Edit keyboard shortcuts and configure custom actions with selection filters and literal filename arguments.
 - Merge folders during copies or moves, replace files with undo, skip conflicts or keep numbered copies in batches.
 - Choose hover selection delay, text beside icons, expandable folders and zoom in all three views.
-- Inspect recursive folder sizes including hidden files and see when a total is incomplete.
+- Inspect recursive folder sizes without counting selected descendants twice, and see when a total is incomplete.
 - Reorder, add and exclude files in Bulk Rename and preview numbering, dates, case changes and regular expressions.
 - Inspect selection totals, open folders in tabs and paste directly into folders.
 - Reopen closed tabs, drag tabs to reorder them or move them across panes, close other tabs and transfer files directly between split panes.
