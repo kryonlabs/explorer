@@ -24,6 +24,7 @@ import {
   ZOOM_LEVELS
 } from "./store";
 import { activatePane, activePane, focusFiles, paneTab } from "./navigation";
+import { emblemText, fileMark, markStyle } from "./marks";
 import { singleClick } from "./preferences";
 import { artwork, requestArtwork } from "./artwork";
 import { beginDrag, endDrag, moveDrag } from "./drag";
@@ -300,6 +301,8 @@ function EntryCell(props: { pane: number; index: number }): Element {
   const tab = paneTab(props.pane);
   const entry = tab.entries[props.index];
   const path = entryPath(tab, entry);
+  const mark = fileMark(entry, path);
+  const badges = emblemText(mark.emblems, false);
   const size = tab.viewMode === "icons" ? ZOOM_LEVELS[tab.zoom] : 20;
   const type = entryType(entry);
   const thumbnail = tab.viewMode === "icons" && type === "Image";
@@ -321,8 +324,14 @@ function EntryCell(props: { pane: number; index: number }): Element {
       details.push(
         <span className="explorer-cell-name" style={style}>
           <span
-            className="explorer-art"
-            style={"width:" + size + "px;height:" + size + "px;"}
+            className={mark.emblems ? "explorer-art marked" : "explorer-art"}
+            style={
+              "width:" +
+              Math.max(size, badges.length * 12) +
+              "px;height:" +
+              size +
+              "px;"
+            }
             aria-hidden="true"
           >
             {image !== undefined && image.image !== undefined ? (
@@ -338,8 +347,12 @@ function EntryCell(props: { pane: number; index: number }): Element {
                 <span className="explorer-file-line" />
               </span>
             )}
+            {mark.emblems ? <span className="explorer-emblems">{badges}</span> : null}
           </span>
-          <span className="explorer-name">
+          <span
+            className="explorer-name"
+            style={markStyle(mark.foreground, mark.background)}
+          >
             {entry.name}
             {entry.link ? " ↗" : ""}
           </span>
@@ -371,7 +384,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
       className={className}
       role="option"
       tabIndex={-1}
-      aria-label={entry.name + ", " + type}
+      aria-label={entry.name + ", " + type + emblemText(mark.emblems, true)}
       aria-selected={tab.selected[props.index]}
       aria-posinset={props.index + 1}
       aria-setsize={tab.entries.length}

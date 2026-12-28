@@ -1,0 +1,42 @@
+.explorer-mark-options {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.explorer-mark-options input { width: 104px; }
+.explorer-mark-options .explorer-swatch {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 1px solid var(--mui-text-secondary);
+  border-radius: 5px;
+}
+.explorer-mark-options .explorer-swatch[aria-pressed="true"] {
+  border: 3px solid var(--mui-text);
+}
+.explorer-mark-preview {
+  padding: 8px;
+  margin: 0 0 10px 0;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.explorer-art.marked { position: relative; }
+.explorer-emblems {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: #21477a;
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 0 2px;
+  font-size: 11px;
+  font-weight: bold;
+  white-space: nowrap;
+}

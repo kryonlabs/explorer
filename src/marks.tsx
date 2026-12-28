@@ -1,0 +1,241 @@
+import { parseJson, readData, signal, writeData } from "ziran";
+import type { Element } from "ziran";
+import { filesystem } from "ziran/namespace/filesystem";
+import { env } from "ziran/process/command";
+import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
+import { currentTab, entryPath, selectionCount, targetIndex } from "./store";
+import { focusFiles } from "./navigation";
+import type { Entry } from "./model";
+import "./marks.css";
+
+type Mark = { key: string; foreground: string; background: string; emblems: number };
+const symbols = ["★", "✓", "♥", "!"];
+const labels = ["Favorite", "Done", "Loved", "Important"];
+const palette = ["#1e293b", "#ffffff", "#b42318", "#176b43", "#2456aa", "#ffe49a"];
+const blank: Mark = { key: "", foreground: "", background: "", emblems: 0 };
+const root = filesystem({ action: "stat", path: "/" });
+const scope = JSON.stringify([
+  env("ZX_NAMESPACE_ROOT"),
+  root.ok && root.entry ? root.entry.id : ""
+]);
+
+// Device/inode IDs survive renames and are shared by hard links. Use the
+// full virtual path for providers without IDs, including recursive searches.
+function identity(entry: Entry, path: string): string {
+  return scope + (entry.id ? "i:" + entry.id : "p:" + path);
+}
+function validColor(color: string): boolean {
+  if (color === "") return true;
+  if (typeof color !== "string" || color.length !== 7 || color.charAt(0) !== "#")
+    return false;
+  for (let i = 1; i < 7; i++)
+    if ("0123456789abcdefABCDEF".indexOf(color.charAt(i)) < 0) return false;
+  return true;
+}
+function readMarks(): Mark[] {
+  const parsed = parseJson(readData("explorer", "marks", "[]"));
+  const rows: Mark[] = [];
+  if (!parsed.ok || !Array.isArray(parsed.value)) return rows;
+  const items = parsed.value as Mark[];
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (
+      item &&
+      typeof item.key === "string" &&
+      item.key.charAt(0) === "[" &&
+      validColor(item.foreground) &&
+      validColor(item.background) &&
+      typeof item.emblems === "number" &&
+      (item.emblems & 15) === item.emblems
+    )
+      rows.push(item);
+  }
+  return rows;
+}
+function indexMarks(rows: Mark[]): Record<string, Mark> {
+  const index: Record<string, Mark> = {};
+  for (let i = 0; i < rows.length; i++) index[rows[i].key] = rows[i];
+  return index;
+}
+const marks = signal(indexMarks(readMarks()));
+export function fileMark(entry: Entry, path: string): Mark {
+  return marks.value[identity(entry, path)] || blank;
+}
+export function markStyle(foreground: string, background: string): string {
+  return (
+    (foreground ? "color:" + foreground + ";" : "") +
+    (background ? "background:" + background + ";" : "")
+  );
+}
+export function emblemText(bits: number, accessible: boolean): string {
+  let text = "";
+  for (let i = 0; i < symbols.length; i++)
+    if (bits & (1 << i)) text += accessible ? ", " + labels[i] : symbols[i];
+  return text;
+}
+
+export const marksOpen = signal(false);
+const foreground = signal("");
+const background = signal("");
+const emblems = signal(0);
+const mixed = signal(0);
+const keepText = signal(false);
+const keepFill = signal(false);
+const caption = signal("");
+let targets: string[] = [];
+export function openMarks(): void {
+  const tab = currentTab();
+  const count = selectionCount(tab.selected);
+  const focus = targetIndex();
+  if (focus < 0) return;
+  marks.value = indexMarks(readMarks());
+  targets = [];
+  const first = tab.entries[focus];
+  const initial = fileMark(first, entryPath(tab, first));
+  let differentText = false;
+  let differentFill = false;
+  let differentBits = 0;
+  for (let i = 0; i < tab.entries.length; i++) {
+    if (count ? !tab.selected[i] : i !== focus) continue;
+    const entry = tab.entries[i];
+    const key = identity(entry, entryPath(tab, entry));
+    targets.push(key);
+    const mark = marks.value[key] || blank;
+    if (mark.foreground !== initial.foreground) differentText = true;
+    if (mark.background !== initial.background) differentFill = true;
+    differentBits |= mark.emblems ^ initial.emblems;
+  }
+  caption.value = count > 1 ? count + " items" : first.name;
+  keepText.value = differentText;
+  keepFill.value = differentFill;
+  foreground.value = differentText ? "" : initial.foreground;
+  background.value = differentFill ? "" : initial.background;
+  mixed.value = differentBits;
+  emblems.value = initial.emblems & ~differentBits;
+  marksOpen.value = true;
+}
+function closeMarks(): void {
+  targets = [];
+  marksOpen.value = false;
+  focusFiles();
+}
+function apply(): void {
+  if (!validColor(foreground.value) || !validColor(background.value)) return;
+  const rows = readMarks();
+  const previous = indexMarks(rows);
+  const changed: Record<string, boolean> = {};
+  const next: Mark[] = [];
+  for (let i = 0; i < targets.length; i++) {
+    const key = targets[i];
+    if (changed[key]) continue;
+    changed[key] = true;
+    const old = previous[key] || blank;
+    const text = keepText.value ? old.foreground : foreground.value;
+    const fill = keepFill.value ? old.background : background.value;
+    const bits = (old.emblems & mixed.value) | emblems.value;
+    if (text || fill || bits)
+      next.push({ key, foreground: text, background: fill, emblems: bits });
+  }
+  for (let i = 0; i < rows.length; i++) if (!changed[rows[i].key]) next.push(rows[i]);
+  writeData("explorer", "marks", JSON.stringify(next));
+  marks.value = indexMarks(next);
+  closeMarks();
+}
+function colorRow(text: boolean): Element {
+  const color = text ? foreground : background;
+  const keep = text ? keepText : keepFill;
+  const label = text ? "Foreground" : "Background";
+  function choose(value: string): void {
+    keep.value = false;
+    color.value = value;
+  }
+  const choices = palette.map((value) => (
+    <button
+      className="explorer-swatch"
+      aria-label={label + " " + value}
+      title={value}
+      aria-pressed={color.value === value}
+      style={"background:" + value + ";"}
+      onClick={() => choose(value)}
+    />
+  ));
+  return (
+    <div>
+      <p className="explorer-modal-line">
+        {label}
+        {keep.value ? " · Mixed (unchanged)" : ""}
+      </p>
+      <div className="explorer-mark-options">
+        <input aria-label={label} value={color.value} onInput={choose} />
+        {choices}
+        <button onClick={() => choose("")}>Default</button>
+      </div>
+    </div>
+  );
+}
+export function MarksDialog(): Element {
+  const valid = validColor(foreground.value) && validColor(background.value);
+  const options = labels.map((label, i) => {
+    const bit = 1 << i;
+    return (
+      <button
+        aria-pressed={(emblems.value & bit) !== 0}
+        onClick={() => {
+          mixed.value &= ~bit;
+          emblems.value ^= bit;
+        }}
+      >
+        {mixed.value & bit ? "– " : emblems.value & bit ? "✓ " : ""}
+        {symbols[i]} {label}
+      </button>
+    );
+  });
+  return (
+    <Dialog
+      id="explorer-marks"
+      open={() => marksOpen.value}
+      label={() => "Highlights and emblems"}
+      width={() => 490}
+      onCancel={closeMarks}
+      scrollable={true}
+    >
+      <DialogBody>
+        <h2 className="explorer-modal-title">Highlights and emblems</h2>
+        <p
+          className="explorer-mark-preview"
+          style={valid ? markStyle(foreground.value, background.value) : ""}
+        >
+          {emblemText(emblems.value, false)} {caption.value}
+        </p>
+        <p className="explorer-modal-note">Choose a color or enter #RRGGBB.</p>
+        {colorRow(true)}
+        {colorRow(false)}
+        <p className="explorer-modal-line">
+          Emblems{mixed.value ? " · – indicates mixed selection" : ""}
+        </p>
+        <div className="explorer-mark-options">{options}</div>
+        <p when={!valid} role="alert">
+          Enter six hexadecimal digits after # or choose Default.
+        </p>
+      </DialogBody>
+      <DialogActions>
+        <button
+          onClick={() => {
+            foreground.value = "";
+            background.value = "";
+            keepText.value = false;
+            keepFill.value = false;
+            mixed.value = 0;
+            emblems.value = 0;
+          }}
+        >
+          Clear all
+        </button>
+        <button onClick={closeMarks}>Cancel</button>
+        <button disabled={!valid} onClick={apply}>
+          Apply
+        </button>
+      </DialogActions>
+    </Dialog>
+  );
+}
