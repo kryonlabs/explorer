@@ -1,0 +1,45 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const ts = require("../../../ziran/ziran/node_modules/typescript");
+let data = "[]";
+const host = {
+  signal: (value) => ({ value }),
+  parseJson: (text) => ({ ok: true, value: JSON.parse(text) }),
+  readData: () => data,
+  writeData: (ns, key, text) => {
+    assert.equal(ns, "explorer");
+    assert.equal(key, "toolbar");
+    data = text;
+  }
+};
+const source = fs.readFileSync(`${__dirname}/../src/toolbar.ts`, "utf8");
+const t = {};
+new Function(
+  "require",
+  "exports",
+  ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+  }).outputText
+)(() => host, t);
+const original = t.toolbarDefaults();
+let next = t.changeTool(original, 0, 0);
+next = t.changeTool(next, 4, -1);
+next = t.changeTool(next, 9, 0);
+assert.equal(next[0].visible, false);
+assert.equal(next[3].id, "Location");
+assert.equal(next[9].visible, true);
+assert.deepEqual(t.toolbar.value, original);
+t.saveToolbar(next);
+t.toolbar.value = [];
+t.loadToolbar();
+assert.deepEqual(t.toolbar.value, next);
+data = JSON.stringify([
+  null,
+  { id: "Unknown", visible: true },
+  { id: "Location", visible: false },
+  { id: "Location", visible: true }
+]);
+t.loadToolbar();
+assert.deepEqual(t.toolbar.value[0], { id: "Location", visible: true });
+assert.equal(t.toolbar.value.length, original.length);
+assert.deepEqual(t.changeTool(t.toolbar.value, 0, 0), t.toolbar.value);

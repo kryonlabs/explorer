@@ -1,3 +1,5 @@
+import { editToolbar, ToolbarEditor, toolbarEditing } from "./toolbar-editor";
+import { loadToolbar } from "./toolbar";
 import { ActionManager, managing, manage } from "./actions-ui";
 import { loadActions } from "./actions";
 import { parseJson, readData, signal, writeData } from "ziran";
@@ -98,6 +100,7 @@ function save(): void {
 }
 export function loadPreferences(): void {
   loadActions();
+  loadToolbar();
   defaults = snapshot(currentTab());
   const parsed = parseJson(readData("explorer", "preferences", "{}"));
   if (parsed.ok && parsed.value && typeof parsed.value === "object") {
@@ -173,20 +176,29 @@ export function tickPreferences(): boolean {
   save();
   return false;
 }
+export function openToolbar(): void {
+  managing.value = false;
+  editToolbar();
+  preferencesOpen.value = true;
+}
 export function openActions(): void {
+  toolbarEditing.value = false;
   manage();
   preferencesOpen.value = true;
 }
 export function openPreferences(): void {
+  toolbarEditing.value = false;
   managing.value = false;
   preferencesOpen.value = true;
 }
 function closePreferences(): void {
+  toolbarEditing.value = false;
   managing.value = false;
   preferencesOpen.value = false;
   focusFiles();
 }
 export function Preferences(): Element {
+  if (toolbarEditing.value) return <ToolbarEditor close={closePreferences} />;
   if (managing.value) return <ActionManager close={closePreferences} />;
   const tab = currentTab();
   return (
@@ -272,6 +284,7 @@ export function Preferences(): Element {
         >
           Clear saved folder views
         </button>
+        <button onClick={openToolbar}>Configure toolbar…</button>
         <button onClick={openActions}>Configure custom actions…</button>
       </DialogBody>
       <DialogActions>

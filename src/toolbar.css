@@ -1,0 +1,30 @@
+.explorer-tool-row {
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+.explorer-tool-row .explorer-tool-toggle {
+  flex: 1;
+  text-align: left;
+}
+.explorer .explorer-toolbar .explorer-suggestion {
+  width: 100%;
+  text-align: left;
+  padding: 6px 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.explorer .explorer-toolbar .explorer-suggestion.active {
+  background: var(--mui-primary-main);
+  color: var(--mui-primary-contrast);
+}
+.explorer-suggestions {
+  display: flex;
+  flex-direction: column;
+  background: var(--mui-surface-raised);
+  border: 1px solid var(--mui-divider);
+  border-radius: 5px;
+  padding: 3px;
+}

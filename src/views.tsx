@@ -1,6 +1,9 @@
+import { toolbar } from "./toolbar";
+import { clearLocation, locationKey, tickLocation, updateLocation } from "./location";
+import { LocationList } from "./location-list";
 import { openBulkRenamer } from "./bulk";
 import { targets } from "./store";
-import { openActions, openPreferences } from "./preferences";
+import { openActions, openPreferences, openToolbar } from "./preferences";
 import { signal } from "ziran";
 import { filesystem } from "ziran/namespace/filesystem";
 import type { Element } from "ziran";
@@ -64,7 +67,6 @@ import {
   deviceMenu,
   deviceAction,
   connectServer,
-  enterLocation,
   freeSpace,
   volumes
 } from "./devices";
@@ -74,7 +76,6 @@ import { DirectoryTree } from "./tree";
 import {
   activatePane,
   closePaneTab,
-  focusFiles,
   moveTabToOtherPane,
   newWindow,
   otherPane,
@@ -504,10 +505,10 @@ function toolIcon(id: string): number {
 const homeIcon = toolIcon("home");
 const trashIcon = toolIcon("trash");
 
-export function ToolBar(): Element {
+function toolbarButton(id: string): Element {
   const tab = currentTab();
-  return (
-    <div className="explorer-toolbar" role="toolbar" aria-label="Navigation">
+  if (id === "Back")
+    return (
       <button
         className="explorer-tool"
         disabled={tab.back.length === 0}
@@ -517,6 +518,9 @@ export function ToolBar(): Element {
       >
         ‹
       </button>
+    );
+  if (id === "Forward")
+    return (
       <button
         className="explorer-tool"
         disabled={tab.forward.length === 0}
@@ -526,6 +530,9 @@ export function ToolBar(): Element {
       >
         ›
       </button>
+    );
+  if (id === "Up")
+    return (
       <button
         className="explorer-tool up"
         disabled={tab.cwd === "/"}
@@ -535,6 +542,9 @@ export function ToolBar(): Element {
       >
         ↑
       </button>
+    );
+  if (id === "Home")
+    return (
       <button
         className="explorer-tool home"
         aria-label="Home"
@@ -543,6 +553,189 @@ export function ToolBar(): Element {
       >
         <Icon id={() => homeIcon} size={24} label={() => "Home"} />
       </button>
+    );
+  if (id === "Reload")
+    return (
+      <button
+        className="explorer-tool extra"
+        aria-label="Reload"
+        title="Reload (F5)"
+        onClick={() => reload()}
+      >
+        ↻
+      </button>
+    );
+  if (id === "Search")
+    return (
+      <button
+        className="explorer-tool search"
+        aria-label="Search"
+        title="Search (Ctrl+F)"
+        onClick={() => openPrompt("search", "")}
+      >
+        <span className="explorer-search-symbol">⌕</span>
+      </button>
+    );
+  if (id === "Icons")
+    return (
+      <button
+        className={
+          tab.viewMode === "icons" ? "explorer-tool mode active" : "explorer-tool mode"
+        }
+        aria-label="Icons"
+        title="Icons (Ctrl+1)"
+        onClick={() => setViewMode("icons")}
+      >
+        ⊞
+      </button>
+    );
+  if (id === "Detailed list")
+    return (
+      <button
+        className={
+          tab.viewMode === "list" ? "explorer-tool mode active" : "explorer-tool mode"
+        }
+        aria-label="Detailed list"
+        title="Detailed list (Ctrl+2)"
+        onClick={() => setViewMode("list")}
+      >
+        ☰
+      </button>
+    );
+  if (id === "Compact")
+    return (
+      <button
+        className={
+          tab.viewMode === "compact"
+            ? "explorer-tool mode active"
+            : "explorer-tool mode"
+        }
+        aria-label={id}
+        title={id}
+        onClick={() => setViewMode("compact")}
+      >
+        ▤
+      </button>
+    );
+  if (id === "New tab")
+    return (
+      <button
+        className="explorer-tool extra"
+        aria-label={id}
+        title={id}
+        onClick={() => newTab()}
+      >
+        +
+      </button>
+    );
+  if (id === "New folder")
+    return (
+      <button
+        className="explorer-tool extra"
+        aria-label={id}
+        title={id}
+        disabled={isTrash()}
+        onClick={() => openPrompt("folder", "New Folder")}
+      >
+        ⊕
+      </button>
+    );
+  if (id === "Split view")
+    return (
+      <button
+        className="explorer-tool extra"
+        aria-label={id}
+        title={id}
+        aria-pressed={split.value}
+        onClick={toggleSplit}
+      >
+        ◫
+      </button>
+    );
+  if (id === "Hidden files")
+    return (
+      <button
+        className="explorer-tool extra"
+        aria-label={id}
+        title={id}
+        aria-pressed={tab.showHidden}
+        disabled={tab.searching}
+        onClick={toggleHidden}
+      >
+        ◉
+      </button>
+    );
+  if (id === "Terminal")
+    return (
+      <button
+        className="explorer-tool extra"
+        aria-label={id}
+        title={id}
+        disabled={!desktopCapabilities().terminal}
+        onClick={() => openTerminalHere(-1)}
+      >
+        &gt;_
+      </button>
+    );
+  if (id === "Undo")
+    return (
+      <button
+        className="explorer-tool extra"
+        aria-label={id}
+        title={id}
+        disabled={!canUndo.value || busy.value}
+        onClick={undo}
+      >
+        ↶
+      </button>
+    );
+  if (id === "Redo")
+    return (
+      <button
+        className="explorer-tool extra"
+        aria-label={id}
+        title={id}
+        disabled={!canRedo.value || busy.value}
+        onClick={redo}
+      >
+        ↷
+      </button>
+    );
+  return (
+    <button
+      className="explorer-tool extra"
+      aria-label="Trash"
+      title="Trash"
+      disabled={!hasTrash()}
+      onClick={showTrash}
+    >
+      <Icon id={() => trashIcon} size={22} label={() => "Trash"} />
+    </button>
+  );
+}
+
+export function ToolBar(): Element {
+  const tab = currentTab();
+  const before: Element[] = [];
+  const after: Element[] = [];
+  let side = before;
+  for (let i = 0; i < toolbar.value.length; i++) {
+    const tool = toolbar.value[i];
+    if (tool.id === "Location") side = after;
+    else if (tool.visible) side.push(toolbarButton(tool.id));
+  }
+  return (
+    <div
+      className="explorer-toolbar"
+      role="toolbar"
+      aria-label="Navigation"
+      onFrame={tickLocation}
+      onContextMenu={() => {
+        openToolbar();
+        return true;
+      }}
+    >
+      {before}
       <div
         className="explorer-location"
         when={pathbarVisible.value && !editingLocation.value}
@@ -564,60 +757,15 @@ export function ToolBar(): Element {
         className="explorer-address"
         when={editingLocation.value}
         value={locationText.value}
-        onInput={(text) => {
-          locationText.value = text;
-        }}
+        onInput={updateLocation}
         onBlur={() => {
+          clearLocation();
           editingLocation.value = false;
         }}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" && event.key !== "Escape") {
-            return false;
-          }
-          if (event.key === "Enter" && locationText.value !== "") {
-            enterLocation(locationText.value);
-          }
-          editingLocation.value = false;
-          focusFiles();
-          return true;
-        }}
+        onKeyDown={locationKey}
       />
-      <button
-        className="explorer-tool extra"
-        aria-label="Reload"
-        title="Reload (F5)"
-        onClick={() => reload()}
-      >
-        ↻
-      </button>
-      <button
-        className="explorer-tool search"
-        aria-label="Search"
-        title="Search (Ctrl+F)"
-        onClick={() => openPrompt("search", "")}
-      >
-        <span className="explorer-search-symbol">⌕</span>
-      </button>
-      <button
-        className={
-          tab.viewMode === "icons" ? "explorer-tool mode active" : "explorer-tool mode"
-        }
-        aria-label="Icons"
-        title="Icons (Ctrl+1)"
-        onClick={() => setViewMode("icons")}
-      >
-        ⊞
-      </button>
-      <button
-        className={
-          tab.viewMode === "list" ? "explorer-tool mode active" : "explorer-tool mode"
-        }
-        aria-label="Detailed list"
-        title="Detailed list (Ctrl+2)"
-        onClick={() => setViewMode("list")}
-      >
-        ☰
-      </button>
+      <LocationList />
+      {after}
     </div>
   );
 }
