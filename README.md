@@ -58,7 +58,6 @@ Keep the generated JavaScript, module, WebAssembly and ZX files together.
 
 Ctrl+F searches recursively by default. Enable Match case or Match diacritics to narrow matches. For example, `cafe` finds `CAFÉ` with both controls off. Search supports `*`, `?` and bracket ranges such as `[a-c]`.
 
-
 Drag a tab label onto another tab to reorder it or across the divider to transfer it to the other pane. The tab keeps its history and selection.
 
 Open `computer:///` from Go, the sidebar or the location bar to view file systems and mounted devices. Right-click Back or Forward to jump to an earlier location. Right-click a tab or bookmark for actions. Middle-click a tab to close it.
@@ -165,7 +164,7 @@ Go → Browse Network opens `network:///`. Explorer discovers network locations 
 
 Go → Connect to Server opens the location bar. Enter an address such as `sftp://host/` or `smb://host/share` without a password. GIO uses the desktop authentication prompt. Browsing a remote mount requires its GVfs backend and GVfs FUSE integration. Cancel a pending connection from the status bar.
 
-Right-click an executable file on the full Linux desktop and choose Run as program. Confirm only programs you trust. Explorer rechecks the file revision and launches it from its parent folder. This action excludes symbolic links and desktop launchers.
+Right-click an executable file on the full Linux desktop and choose Run as program. Confirm only programs you trust. Explorer rechecks the file revision and launches it from its parent folder. This action excludes symbolic links. Opening a `.desktop` application launcher separately shows the GIO command for confirmation. Explorer rejects a changed launcher and leaves its permissions alone. Choose Edit Launcher from the context menu when the Xfce launcher editor is installed.
 
 Edit → Configure Custom Actions creates commands for the context menu. Filter by file type, semicolon-separated patterns and selection count. `%f`, `%d` and `%n` insert the first path, parent and filename. `%F`, `%D` and `%N` insert each value as a separate argument. `%%` inserts a percent sign. The executable receives the arguments directly, without shell interpretation.
 

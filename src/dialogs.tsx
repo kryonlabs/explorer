@@ -40,6 +40,8 @@ import {
   busy,
   cancelOperation,
   canRun,
+  editLauncher,
+  isLauncher,
   askRun,
   confirmRun,
   permissionPreview,
@@ -638,6 +640,7 @@ function OtherDialogs(): Element {
     return (
       <Dialog
         id="explorer-default-app"
+        scrollable={true}
         open={() => true}
         label={() => current.title}
         width={() => 440}
@@ -646,6 +649,9 @@ function OtherDialogs(): Element {
         <DialogBody>
           <h2 className="explorer-modal-title">{current.title}</h2>
           <p className="explorer-modal-line">{current.text}</p>
+          {current.kind === "execute" && current.note ? (
+            <p className="explorer-modal-line">{current.note}</p>
+          ) : null}
           {current.kind === "execute" ? (
             <p className="explorer-modal-line">
               Only run programs you trust. This program can read and change your files.
@@ -868,7 +874,8 @@ export function runShortcut(shortcut: string): boolean {
   return false;
 }
 function contextAction(id: string, index: number): void {
-  if (id === "run") askRun(index);
+  if (id === "editLauncher") editLauncher(index);
+  else if (id === "run") askRun(index);
   else if (id === "sendTo") showExtensions("sendTo");
   else if (id === "extensions")
     showExtensions(index < 0 ? "folderActions" : "fileActions");
@@ -1025,6 +1032,14 @@ export function ContextMenuPanel(): Element {
     scope === "files" ? contextItems(index) : navigationItems(scope, index);
   const items: MenuEntry[] = [];
   if (standard.length) items.push(standard[0]);
+  if (
+    scope === "files" &&
+    index >= 0 &&
+    currentTab().entries[index] &&
+    isLauncher(currentTab().entries[index]) &&
+    desktopCapabilities().launcherEditor
+  )
+    items.push({ id: "editLauncher", label: "Edit Launcher…" });
   if (scope === "files" && canRun(index))
     items.push({ id: "run", label: "Run as program…" });
   if (scope === "files" && index >= 0 && isTrash())

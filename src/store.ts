@@ -25,6 +25,7 @@ import {
   desktopRequest,
   desktopCapabilities,
   recentFiles,
+  inspectLauncher,
   chooseHandler
 } from "ziran/desktop/desktop";
 import { readFiles, writeFiles } from "ziran/clipboard/clipboard";
@@ -1071,6 +1072,10 @@ export function openPath(path: string): void {
 
 function openItems(items: Entry[], handler: string): void {
   const tab = currentTab();
+  if (!handler && items.length === 1 && isLauncher(items[0])) {
+    askLauncher(items[0]);
+    return;
+  }
   const request = makeDialog("openMany");
   request.value = handler;
   // Snapshot all paths before changing tabs. Files go to their handlers first.
@@ -1097,6 +1102,36 @@ function openItems(items: Entry[], handler: string): void {
   launchItems(request);
 }
 
+export function isLauncher(item: Entry): boolean {
+  return (
+    item.kind === "file" &&
+    !item.link &&
+    item.name.slice(-8) === ".desktop" &&
+    !isTrash() &&
+    desktopCapabilities().launchers
+  );
+}
+export function editLauncher(index: number): void {
+  const tab = currentTab();
+  const item = tab.entries[index];
+  if (!item || !isLauncher(item) || !desktopCapabilities().launcherEditor) return;
+  const result = desktopRequest({ op: "editLauncher", path: entryPath(tab, item) });
+  error.value = result.ok ? "" : result.message;
+}
+function askLauncher(item: Entry): void {
+  const path = entryPath(currentTab(), item);
+  const review = inspectLauncher({ op: "inspectLauncher", path });
+  if (!review.ok) {
+    error.value = review.message;
+    return;
+  }
+  const request = makeDialog("execute");
+  request.title = "Run this desktop launcher?";
+  request.text = path;
+  request.note = review.command;
+  request.value = review.version;
+  dialog.value = request;
+}
 function executable(item: Entry): boolean {
   return (
     item.kind === "file" &&
@@ -1137,6 +1172,11 @@ export function confirmRun(): void {
   if (request.kind !== "execute") return;
   closeDialog();
   const path = request.text;
+  if (request.note) {
+    const result = desktopRequest({ op: "runLauncher", path, version: request.value });
+    error.value = result.ok ? "" : result.message;
+    return;
+  }
   const info = filesystem({ action: "stat", path });
   if (
     !info.ok ||

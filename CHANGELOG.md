@@ -8,7 +8,7 @@
 - Drop files onto folder tabs, places, bookmarks and mounted volumes. Hold Shift to move inside a window.
 - Pause and resume operations, queue transfers and review recent results in Edit → File operations.
 - Open local file addresses and import local GTK bookmarks with their labels.
-- Run a selected executable after confirmation and reject files that changed during the prompt.
+- Review executables and desktop launchers before running them, reject changes and edit launchers with Xfce.
 - Detach a folder tab into its own window or open a bookmark in a separate window.
 - Choose date formats, binary sizes and case-sensitive sorting, and toggle thumbnails, emblems and highlighting.
 - Optionally reopen folder tabs, the focused pane and the split position on startup.
