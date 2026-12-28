@@ -60,6 +60,43 @@ function load(name) {
 }
 const s = load("./store");
 s.reload();
+const opened = [];
+const originalRequest = host.desktopRequest;
+host.desktopRequest = (r) => {
+  opened.push(r);
+  return r.path === "/a.png" ? { ok: false, message: "Denied" } : { ok: true };
+};
+s.selectAll();
+s.activate(0);
+assert.deepEqual(
+  opened.map((r) => r.path),
+  ["/a.png", "/b.txt"]
+);
+assert.equal(s.currentTab().cwd, "/sub");
+assert.match(s.error.value, /Denied/);
+s.closeTab();
+opened.length = 0;
+s.openWith();
+assert.deepEqual(
+  opened.map((r) => r.handler),
+  ["viewer", "viewer", "viewer"]
+);
+opened.length = 0;
+const originalTree = tree["/"];
+tree["/"] = Array.from({ length: 6 }, (_, i) => file(`${i}.txt`));
+s.reload();
+s.selectAll();
+s.activate(0);
+assert.equal(s.dialog.value.kind, "openMany");
+s.closeDialog();
+assert.equal(opened.length, 0);
+s.activate(0);
+s.clearSelection();
+s.confirmOpen();
+assert.equal(opened.length, 6);
+tree["/"] = originalTree;
+host.desktopRequest = originalRequest;
+s.reload();
 s.newTab("/sub");
 s.navigateTracked("/");
 s.setViewMode("compact");

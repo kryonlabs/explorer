@@ -23,6 +23,7 @@ import {
   confirmDelete,
   skipConflict,
   confirmDefault,
+  confirmOpen,
   permissionPreview,
   editPermissions,
   nameDocument,
@@ -307,7 +308,7 @@ function OtherDialogs(): Element {
       </Dialog>
     );
   }
-  if (current.kind === "defaultApp") {
+  if (current.kind === "defaultApp" || current.kind === "openMany") {
     return (
       <Dialog
         id="explorer-default-app"
@@ -327,11 +328,12 @@ function OtherDialogs(): Element {
           <button
             className="mui-filled"
             onClick={() => {
-              confirmDefault();
+              if (current.kind === "openMany") confirmOpen();
+              else confirmDefault();
               focusFiles();
             }}
           >
-            Set default
+            {current.kind === "openMany" ? "Open all" : "Set default"}
           </button>
         </DialogActions>
       </Dialog>

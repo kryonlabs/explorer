@@ -939,13 +939,54 @@ export function activate(index: number): void {
   if (index < 0 || index >= tab.entries.length) {
     return;
   }
-  const entry = tab.entries[index];
-  if (entry.kind === "dir") {
-    navigateTracked(entryPath(tab, entry));
+  openItems(tab.selected[index] ? targets() : [tab.entries[index]], "");
+}
+
+function openItems(items: Entry[], handler: string): void {
+  const tab = currentTab();
+  const request = makeDialog("openMany");
+  request.value = handler;
+  // Snapshot all paths before changing tabs. Files go to their handlers first.
+  const folders: string[] = [];
+  for (let i = 0; i < items.length; i++) {
+    const path = entryPath(tab, items[i]);
+    if (!handler && items[i].kind === "dir") folders.push(path);
+    else request.names.push(path);
+  }
+  request.index = request.names.length;
+  for (let i = 0; i < folders.length; i++) request.names.push(folders[i]);
+  if (items.length > 5) {
+    request.title = "Open " + items.length + " items?";
+    request.text = "This may open several application windows or tabs.";
+    dialog.value = request;
     return;
   }
-  const result = desktopRequest({ op: "open", path: entryPath(tab, entry) });
-  error.value = result.ok ? "" : result.message;
+  launchItems(request);
+}
+
+export function confirmOpen(): void {
+  const request = dialog.value;
+  if (request.kind !== "openMany") return;
+  closeDialog();
+  launchItems(request);
+}
+
+function launchItems(request: Dialog): void {
+  let failure = "";
+  for (let i = 0; i < request.names.length; i++) {
+    const path = request.names[i];
+    if (i < request.index) {
+      const result = request.value
+        ? desktopRequest({ op: "open", path, handler: request.value })
+        : desktopRequest({ op: "open", path });
+      if (!result.ok && !failure) failure = path + ": " + result.message;
+    } else {
+      if (request.names.length === 1) navigateTracked(path);
+      else newTab(path);
+      if (error.value && !failure) failure = error.value;
+    }
+  }
+  error.value = failure;
 }
 
 function previewEntry(entry: Entry, path: string): void {
@@ -1783,8 +1824,7 @@ export function openWith(changeDefault: boolean = false): void {
     dialog.value = next;
     return;
   }
-  const result = desktopRequest({ op: "open", path: path, handler: choice.handler.id });
-  error.value = result.ok ? "" : result.message;
+  openItems(targets(), choice.handler.id);
 }
 
 export function confirmDefault(): void {
