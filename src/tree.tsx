@@ -1,53 +1,104 @@
 import { focus, signal } from "ziran";
 import type { Element } from "ziran";
-import { baseName, joinPath, listDir, parentPath } from "./model";
-import { currentTab, navigateTracked } from "./store";
+import {
+  openDirectory,
+  closeDirectory,
+  tickDirectory
+} from "ziran/namespace/directory";
+import type { Directory } from "ziran/namespace/directory";
+import { baseName, joinPath, parentPath, directoryEntries } from "./model";
+import { currentTab, navigateTracked, newTab, sidebarVisible } from "./store";
+import { treeVisible } from "./navigation";
 
 type Branch = { path: string; depth: number; expanded: boolean; error: string };
-const branches = signal<Branch[]>([
-  { path: "/", depth: 0, expanded: false, error: "" }
-]);
+export const branches = signal<Branch[]>([]);
+let visible: Directory[] = [];
+let previous = "";
+let hidden = false;
+let following = "";
+
+function ancestor(path: string, cwd: string): boolean {
+  return path !== cwd && cwd.indexOf(path === "/" ? "/" : path + "/") === 0;
+}
+
+function appendBranch(
+  path: string,
+  depth: number,
+  rows: Branch[],
+  old: Record<string, Directory>,
+  toggle: string
+): void {
+  const cached = old[path];
+  const open =
+    path === toggle ? !cached || !!cached.error : !!cached || ancestor(path, following);
+  const row = { path, depth, expanded: false, error: "" };
+  rows.push(row);
+  if (!open) return;
+  const directory =
+    cached && path !== toggle
+      ? cached
+      : openDirectory(path, { hidden: true, watch: true });
+  visible.push(directory);
+  row.error = directory.error;
+  if (row.error) return;
+  row.expanded = true;
+  const children = directoryEntries(directory, false, "name");
+  for (let i = 0; i < children.length; i++) {
+    const item = children[i];
+    if (item.kind !== "dir" || item.link) continue;
+    const child = joinPath(path, item.name);
+    if (
+      !hidden &&
+      item.name.charAt(0) === "." &&
+      child !== previous &&
+      !ancestor(child, previous)
+    )
+      continue;
+    appendBranch(child, depth + 1, rows, old, toggle);
+  }
+}
+
+function rebuild(toggle: string): void {
+  const old: Record<string, Directory> = {};
+  const before = visible;
+  for (let i = 0; i < before.length; i++) old[before[i].path] = before[i];
+  visible = [];
+  const rows: Branch[] = [];
+  appendBranch("/", 0, rows, old, toggle);
+  for (let i = 0; i < before.length; i++)
+    if (visible.indexOf(before[i]) < 0) closeDirectory(before[i]);
+  branches.value = rows;
+  for (let i = 0; i < visible.length; i++) if (visible[i].loading) return;
+  following = "";
+}
 
 function expand(index: number): void {
-  const branch = branches.value[index];
-  const result = branch.expanded
-    ? undefined
-    : listDir(branch.path, currentTab().showHidden);
-  const next: Branch[] = [];
-  for (let i = 0; i < branches.value.length; i++) {
-    const item = branches.value[i];
-    if (
-      i > index &&
-      branch.expanded &&
-      item.path.indexOf(branch.path === "/" ? "/" : branch.path + "/") === 0
-    ) {
-      continue;
-    }
-    next.push(
-      i === index
-        ? {
-            path: branch.path,
-            depth: branch.depth,
-            expanded: result !== undefined && result.ok,
-            error: result !== undefined && !result.ok ? result.error : ""
-          }
-        : item
-    );
-    if (i === index && result !== undefined && result.ok) {
-      for (let j = 0; j < result.entries.length; j++) {
-        const entry = result.entries[j];
-        if (entry.kind === "dir") {
-          next.push({
-            path: joinPath(branch.path, entry.name),
-            depth: branch.depth + 1,
-            expanded: false,
-            error: ""
-          });
-        }
-      }
-    }
+  following = "";
+  rebuild(branches.value[index].path);
+}
+
+export function tickTree(time: number): boolean {
+  if (!treeVisible.value || !sidebarVisible.value) {
+    if (!branches.value.length) return false;
+    for (let i = 0; i < visible.length; i++) closeDirectory(visible[i]);
+    visible = [];
+    branches.value = [];
+    previous = "";
+    following = "";
+    return true;
   }
-  branches.value = next;
+  const tab = currentTab();
+  let changed =
+    !branches.value.length || tab.cwd !== previous || hidden !== tab.showHidden;
+  if (changed) {
+    previous = tab.cwd;
+    hidden = tab.showHidden;
+    following = previous;
+  }
+  for (let i = 0; i < visible.length; i++)
+    if (tickDirectory(visible[i], time)) changed = true;
+  if (changed) rebuild("");
+  return changed;
 }
 
 export function DirectoryTree(): Element {
@@ -74,7 +125,18 @@ export function DirectoryTree(): Element {
           aria-level={branch.depth + 1}
           aria-expanded={branch.expanded}
           aria-selected={currentTab().cwd === branch.path}
-          onClick={() => navigateTracked(branch.path)}
+          onPointerDown={(event) => {
+            if (event.button === 1) newTab(branch.path);
+            return true;
+          }}
+          onPointerUp={(event) => {
+            if (event.button === 0) navigateTracked(branch.path);
+            return true;
+          }}
+          onClick={(event) => {
+            if (event.detail === 0) navigateTracked(branch.path);
+            return true;
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
               navigateTracked(branch.path);
@@ -83,7 +145,10 @@ export function DirectoryTree(): Element {
             if (event.key === "ArrowRight") {
               if (!branch.expanded) {
                 expand(index);
-              } else if (index + 1 < branches.value.length) {
+              } else if (
+                index + 1 < branches.value.length &&
+                branches.value[index + 1].depth > branch.depth
+              ) {
                 focus("explorer-tree-" + branches.value[index + 1].path);
               }
               return true;

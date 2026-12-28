@@ -596,11 +596,15 @@
 
 .explorer-tree-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
 }
 
 .explorer-tree-row .explorer-place {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
   min-width: 0;
   padding-left: 4px;
 }

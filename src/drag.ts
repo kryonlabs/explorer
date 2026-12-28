@@ -1,3 +1,4 @@
+import { branches } from "./tree";
 import { offerDrop } from "./extensions";
 import { bounds } from "ziran";
 import type { PointerEvent } from "ziran";
@@ -81,6 +82,10 @@ function inside(id: string, x: number, y: number): boolean {
 
 function sidebarTarget(x: number, y: number): string {
   if (!sidebarVisible.value || !inside("explorer-sidebar", x, y)) return "";
+  for (let i = 0; i < branches.value.length; i++) {
+    const path = branches.value[i].path;
+    if (inside("explorer-tree-" + path, x, y)) return path;
+  }
   if (inside("explorer-root", x, y)) return "/";
   for (let i = 0; i < PLACES.length; i++)
     if (inside("explorer-place-" + i, x, y)) return PLACES[i].path;

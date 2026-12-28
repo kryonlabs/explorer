@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Follow the active folder in the sidebar tree, watch expanded branches and drop files onto them.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.
 - Drop files onto folder tabs, places, bookmarks and mounted volumes. Hold Shift to move inside a window.

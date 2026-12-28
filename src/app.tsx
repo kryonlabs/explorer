@@ -1,3 +1,4 @@
+import { tickTree } from "./tree";
 import { saveSession } from "./session";
 import { tickNetwork } from "./network";
 import { startExplorer, tickStartup, tickManager } from "./startup";
@@ -60,6 +61,7 @@ function frame(time: number): boolean {
   const networkChanged = tickNetwork();
   const devicesChanged = tickDevices(time);
   const panesChanged = tickPanes(time);
+  const treeChanged = tickTree(time);
   const resized = tickFileList(0);
   const secondResized = split.value && tickFileList(1);
   const artworkChanged = tickArtwork();
@@ -74,6 +76,7 @@ function frame(time: number): boolean {
     networkChanged ||
     devicesChanged ||
     panesChanged ||
+    treeChanged ||
     resized ||
     secondResized ||
     artworkChanged ||
