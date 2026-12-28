@@ -56,6 +56,7 @@ same HTTP path. Open `zx-runner.html?image=explorer.zx` there.
 | Enter a location, go back or forward, go up | Ctrl+L, Alt+Left or Alt+Right, Alt+Up |
 | Show hidden files, refresh, search, cancel | Ctrl+H, F5, Ctrl+F, Escape |
 | Create a folder, rename, preview, inspect properties | Ctrl+Shift+N, F2, Ctrl+P, Alt+Enter |
+| Change permissions on one file or folder | Ctrl+Shift+E |
 | Cut, copy, paste | Ctrl+X, Ctrl+C, Ctrl+V |
 | Move to Trash, request permanent removal | Delete, Shift+Delete |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
@@ -133,3 +134,4 @@ Edit → Preferences controls saved folder views. Explorer keeps up to 128 folde
 ## Local checks
 
 Run `node --experimental-strip-types tests/rename.mjs` and `node tests/workflows.cjs` from this folder. The workflow tests exercise the TypeScript state transitions and requests with deterministic provider responses. Native provider and renderer checks require a current Ziran build.
+Run `sh tests/native.sh` after building the Linux executable to check real rename, undo and permission changes on a private display.

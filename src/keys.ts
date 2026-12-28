@@ -5,6 +5,7 @@ import {
   activate,
   editingLocation,
   editLocation,
+  editPermissions,
   addBookmarks,
   askDelete,
   changeZoom,
@@ -240,6 +241,10 @@ function handleAlt(event: KeyEvent, key: string): boolean {
 function handleCtrlShift(event: KeyEvent, key: string): boolean {
   if (key === "Tab") {
     switchTab(-1);
+    return true;
+  }
+  if (key === "e") {
+    editPermissions();
     return true;
   }
   if (key === "n") {

@@ -19,6 +19,13 @@ exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   sleep 1
   test -f "$root/a.txt"
   test -f "$root/b.txt"
+  xdotool key Escape Home ctrl+shift+e
+  sleep 0.5
+  xdotool key ctrl+a
+  xdotool type 640
+  xdotool key Return
+  sleep 1
+  test "$(stat -c %a "$root/a.txt")" = 640
   xdotool key ctrl+2 ctrl+t ctrl+w ctrl+shift+t F3 F6 F3
   sleep 1
   xdotool key ctrl+q

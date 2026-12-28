@@ -16,6 +16,8 @@ import {
   commitPrompt,
   confirmDelete,
   confirmDefault,
+  permissionPreview,
+  editPermissions,
   nameDocument,
   navigateTracked,
   context,
@@ -70,6 +72,7 @@ function dialogTitle(): string {
   if (current.kind === "folder") {
     return "New folder";
   }
+  if (current.kind === "permissions") return "Change permissions";
   if (current.kind === "document") return "Create document";
   if (current.kind === "file") {
     return "New file";
@@ -102,6 +105,9 @@ function PromptDialog(): Element {
     >
       <DialogBody>
         <h2 className="explorer-modal-title">{dialogTitle()}</h2>
+        <p className="explorer-modal-line" when={dialog.value.kind === "permissions"}>
+          {dialog.value.kind === "permissions" ? dialog.value.text : ""}
+        </p>
         <input
           id="explorer-dialog-input"
           aria-label={dialogTitle()}
@@ -118,6 +124,13 @@ function PromptDialog(): Element {
             return false;
           }}
         />
+        <p className="explorer-modal-line" when={dialog.value.kind === "permissions"}>
+          {permissionPreview()}
+        </p>
+        <p className="explorer-modal-note" when={dialog.value.kind === "permissions"}>
+          Read 4 · Write 2 · Execute 1. Removing read access can prevent reopening this
+          item.
+        </p>
         {renamePreview().map((line) => (
           <div className="explorer-modal-line">{line}</div>
         ))}
@@ -448,6 +461,11 @@ function contextItems(index: number): MenuEntry[] {
       label: isTrash() ? "Restore" : "Move to Trash",
       disabled: !hasTrash()
     },
+    {
+      id: "permissions",
+      label: "Change permissions…",
+      disabled: entry.link || isTrash()
+    },
     { id: "permanent", label: "Delete permanently…" },
     { id: "properties", label: "Properties" }
   ];
@@ -490,6 +508,8 @@ function contextAction(id: string, index: number): void {
     } else {
       trashSelected();
     }
+  } else if (id === "permissions") {
+    editPermissions();
   } else if (id === "permanent") {
     askDelete();
   } else if (id === "preview") {

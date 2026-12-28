@@ -983,6 +983,74 @@ export function openInfo(title: string, lines: string[]): void {
   dialog.value = next;
 }
 
+export function editPermissions(): void {
+  const items = targets();
+  if (items.length !== 1 || isTrash()) {
+    error.value = "Select one file or folder outside Trash";
+    return;
+  }
+  const item = items[0];
+  if (item.link || item.kind === "other" || item.mode === undefined || !item.revision) {
+    error.value = "Permissions are unavailable for this item";
+    return;
+  }
+  const next = makeDialog("permissions");
+  next.text = entryPath(currentTab(), item);
+  next.value = item.revision;
+  promptValue.value =
+    "" + ((item.mode >> 6) & 7) + ((item.mode >> 3) & 7) + (item.mode & 7);
+  openDialog(next);
+}
+
+function permissionMode(value: string): number {
+  if (value.length !== 3) return -1;
+  let mode = 0;
+  for (let i = 0; i < 3; i++) {
+    const digit = value.charCodeAt(i) - 48;
+    if (digit < 0 || digit > 7) return -1;
+    mode = mode * 8 + digit;
+  }
+  return mode;
+}
+
+export function permissionPreview(): string {
+  if (dialog.value.kind !== "permissions") return "";
+  const mode = permissionMode(promptValue.value);
+  if (mode < 0) return "Enter three digits from 0 to 7";
+  const bits = permissions(mode);
+  return (
+    "Owner " +
+    bits.slice(0, 3) +
+    " · Group " +
+    bits.slice(3, 6) +
+    " · Others " +
+    bits.slice(6)
+  );
+}
+
+function applyPermissions(current: Dialog, value: string): void {
+  const mode = permissionMode(value);
+  if (mode < 0) return;
+  const result = filesystem({
+    action: "chmod",
+    path: current.text,
+    expected: current.value,
+    mode: mode
+  });
+  if (!result.ok) {
+    const retry = makeDialog("permissions");
+    retry.text = current.text;
+    retry.value = current.value;
+    retry.note = result.message;
+    openDialog(retry);
+    return;
+  }
+  closeDialog();
+  fileChanges++;
+  status.value = "Permissions changed to " + value;
+  error.value = "";
+}
+
 export function showProperties(): void {
   const tab = currentTab();
   const index = firstSelected();
@@ -1744,7 +1812,7 @@ export function renameBookmark(index: number, value: string): void {
 // Dialog helpers ---------------------------------------------------------------
 
 const INPUT_DIALOGS =
-  "location folder file document rename search pattern bookmarkRename";
+  "location folder file document permissions rename search pattern bookmarkRename";
 
 export function openDialog(next: Dialog): void {
   dialog.value = next;
@@ -1828,6 +1896,10 @@ export function openBookmarkRename(index: number): void {
 export function commitPrompt(value: string): void {
   const current = dialog.value;
   if (current.kind === "") {
+    return;
+  }
+  if (current.kind === "permissions") {
+    applyPermissions(current, value);
     return;
   }
   if (current.kind === "rename") {
