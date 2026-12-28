@@ -33,7 +33,7 @@
 - Merge folders during copies or moves, replace files with undo, skip conflicts or keep numbered copies in batches.
 - Choose hover selection delay, text beside icons, expandable folders and zoom in all three views.
 - Inspect recursive folder sizes including hidden files and see when a total is incomplete.
-- Preview bulk renames with dates, numbering, title case, patterns and edits counted from either end.
+- Reorder, add and exclude files in Bulk Rename and preview numbering, dates, case changes and regular expressions.
 - Inspect selection totals, open folders in tabs and paste directly into folders.
 - Reopen closed tabs, drag tabs to reorder them or move them across panes, close other tabs and transfer files directly between split panes.
 - Resize Details columns manually or automatically as you scroll, and sort by any column.

@@ -370,6 +370,21 @@
   font-size: var(--mui-font-13);
 }
 
+.explorer-batch-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+}
+
+.explorer-batch-row p {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .explorer-modal-note {
   margin: 0 0 8px 0;
   font-size: var(--mui-font-13);

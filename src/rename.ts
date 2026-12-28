@@ -36,6 +36,9 @@ export type RenameRule = {
   option: string;
   fromEnd?: boolean;
   overwrite?: boolean;
+  regex?: boolean;
+  ignoreCase?: boolean;
+  separator?: string;
 };
 
 export function renameRule(mode: string): RenameRule {
@@ -52,6 +55,7 @@ export function renameRule(mode: string): RenameRule {
           : mode === "Pattern"
             ? "{n}-{#}{e}"
             : "",
+    separator: "-",
     second: mode === "Number" || mode === "Remove" ? "1" : "",
     option: mode === "Case" ? "Uppercase" : "Suffix"
   };
@@ -61,6 +65,18 @@ function natural(value: string): boolean {
   for (let i = 0; i < value.length; i++)
     if ("0123456789".indexOf(value.charAt(i)) < 0) return false;
   return true;
+}
+// Preview and submission use the same expression across all selected filenames.
+let pattern: RegExp | undefined;
+let patternText = "";
+let insensitive = false;
+function expression(rule: RenameRule): RegExp {
+  if (!pattern || patternText !== rule.first || insensitive !== !!rule.ignoreCase) {
+    pattern = new RegExp(rule.first, rule.ignoreCase ? "giu" : "gu");
+    patternText = rule.first;
+    insensitive = !!rule.ignoreCase;
+  }
+  return pattern;
 }
 export function ruleProblem(rule: RenameRule): string {
   if (rule.mode === "Date") {
@@ -73,7 +89,16 @@ export function ruleProblem(rule: RenameRule): string {
         return "Unknown date format. Use %Y %y %m %d %H %M %S or %%.";
     }
   }
-  if (rule.mode === "Replace" && !rule.first) return "Enter the text to find.";
+  if (rule.mode === "Replace") {
+    if (!rule.first) return "Enter the text to find.";
+    if (rule.regex) {
+      try {
+        expression(rule);
+      } catch {
+        return "Invalid regular expression.";
+      }
+    }
+  }
   if (rule.mode === "Number" || rule.mode === "Remove" || rule.mode === "Insert") {
     if (!natural(rule.first))
       return "Enter a nonnegative whole number (up to nine digits).";
@@ -155,7 +180,10 @@ function transform(text: string, rule: RenameRule, index: number): string {
     const width = Math.min(12, Number(rule.second));
     while (number.length < width) number = "0" + number;
     if (rule.option === "Only") return number;
-    return rule.option === "Prefix" ? number + "-" + text : text + "-" + number;
+    const separator = rule.separator === undefined ? "-" : rule.separator;
+    return rule.option === "Prefix"
+      ? number + separator + text
+      : text + separator + number;
   }
   if (rule.mode === "Case") {
     if (rule.option === "Uppercase") return text.toUpperCase();
@@ -172,8 +200,20 @@ function transform(text: string, rule: RenameRule, index: number): string {
     }
     return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
   }
-  if (rule.mode === "Replace")
-    return rule.first ? text.split(rule.first).join(rule.second) : text;
+  if (rule.mode === "Replace") {
+    if (!rule.first) return text;
+    if (rule.regex) return text.replace(expression(rule), rule.second);
+    if (!rule.ignoreCase) return text.split(rule.first).join(rule.second);
+    let result = "";
+    const needle = rule.first.toLowerCase();
+    for (let i = 0; i < text.length;) {
+      if (text.slice(i, i + rule.first.length).toLowerCase() === needle) {
+        result += rule.second;
+        i += rule.first.length;
+      } else result += text.charAt(i++);
+    }
+    return result;
+  }
   const backwards = !!rule.fromEnd;
   const at = offset(text, backwards ? text.length : 0, Number(rule.first), backwards);
   if (rule.mode === "Remove") {

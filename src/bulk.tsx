@@ -1,8 +1,10 @@
+import { readFiles } from "ziran/clipboard/clipboard";
+import { filesystem } from "ziran/namespace/filesystem";
 import { signal, localTime } from "ziran";
 import type { Element } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { currentTab, entryPath, isTrash, submitRenameNames, targets } from "./store";
-import { joinPath, parentPath } from "./model";
+import { joinPath, parentPath, fileEntry, baseName } from "./model";
 import type { Entry } from "./model";
 import { focusFiles } from "./navigation";
 import { dateText, bulkName, renameRule, ruleProblem } from "./rename";
@@ -14,14 +16,16 @@ const problem = signal("");
 const page = signal(0);
 const pageSize = 5;
 let openedAt = 0;
+let initialFocus = false;
 let items: Entry[] = [];
 let paths: string[] = [];
 
 export function openBulkRenamer(initial?: Entry[]): void {
   if (isTrash() || bulkOpen.value) return;
   const tab = currentTab();
-  items = initial === undefined ? targets() : initial;
+  items = initial === undefined ? targets() : initial.slice();
   if (!items.length) return;
+  initialFocus = true;
   openedAt = Math.floor(Date.now() / 1000);
   paths = items.map((item) => entryPath(tab, item));
   rule.value = renameRule("Number");
@@ -36,8 +40,64 @@ function close(): void {
   focusFiles();
 }
 function change(next: RenameRule): void {
+  initialFocus = false;
   rule.value = next;
   problem.value = "";
+}
+function editBatch(index: number, delta: number): void {
+  const target = index + delta;
+  if (target < 0 || target >= items.length) return;
+  if (delta === 0) {
+    items.splice(index, 1);
+    paths.splice(index, 1);
+  } else {
+    const item = items[index];
+    const path = paths[index];
+    items[index] = items[target];
+    paths[index] = paths[target];
+    items[target] = item;
+    paths[target] = path;
+  }
+  page.value = Math.floor(Math.min(target, items.length - 1) / pageSize);
+  change({ ...rule.value });
+}
+function addCopiedFiles(): void {
+  const data = readFiles();
+  if (!data.ok) {
+    problem.value = data.message;
+    return;
+  }
+  if (data.action === "cut") {
+    problem.value = "Copy files before adding them to the batch";
+    return;
+  }
+  const added: Entry[] = [];
+  const sources: string[] = [];
+  for (const path of data.paths) {
+    if (paths.indexOf(path) >= 0 || sources.indexOf(path) >= 0) continue;
+    if (path === "/" || path.charAt(0) !== "/") {
+      problem.value = "Choose local files or folders";
+      return;
+    }
+    const result = filesystem({ action: "stat", path });
+    if (!result.ok || !result.entry) {
+      problem.value = result.ok ? "File unavailable" : result.message;
+      return;
+    }
+    const entry = fileEntry(result.entry);
+    entry.name = baseName(path);
+    entry.path = path;
+    added.push(entry);
+    sources.push(path);
+  }
+  if (!added.length) {
+    problem.value = "Copy additional files first";
+    return;
+  }
+  page.value = Math.floor(items.length / pageSize);
+  items = items.concat(added);
+  paths = paths.concat(sources);
+  change({ ...rule.value });
 }
 function choices(
   labels: string[],
@@ -73,7 +133,9 @@ function controls(r: RenameRule): Element {
     : pattern
       ? "Pattern · {n} name · {N} upper · {l} lower · {#} number · {e} extension"
       : r.mode === "Replace"
-        ? "Find (literal, case sensitive)"
+        ? r.regex
+          ? "Find regular expression"
+          : "Find text"
         : r.fromEnd
           ? "Position from end (0 is the end)"
           : "Position (0 is the start)";
@@ -83,7 +145,9 @@ function controls(r: RenameRule): Element {
       : number
         ? "Minimum digits"
         : r.mode === "Replace"
-          ? "Replace all with"
+          ? r.regex
+            ? "Replace all with · $1, $2 for captured groups"
+            : "Replace all with"
           : r.mode === "Remove"
             ? "Characters to remove"
             : "Text to insert";
@@ -91,16 +155,18 @@ function controls(r: RenameRule): Element {
     <div>
       <p className="explorer-modal-line">{first}</p>
       <input
+        id="explorer-bulk-first"
         aria-label={first}
         value={r.first}
-        onInput={(first) => change({ ...r, first })}
+        onInput={(first) => change({ ...rule.value, first })}
       />
       <div when={!pattern}>
         <p className="explorer-modal-line">{second}</p>
         <input
+          id="explorer-bulk-second"
           aria-label={second}
           value={r.second}
-          onInput={(second) => change({ ...r, second })}
+          onInput={(second) => change({ ...rule.value, second })}
         />
       </div>
       {r.mode === "Date"
@@ -126,7 +192,30 @@ function controls(r: RenameRule): Element {
           {r.overwrite ? "✓ " : ""}Overwrite
         </button>
       </div>
+      <div when={r.mode === "Replace"} className="explorer-dialog-actions">
+        <button
+          aria-pressed={!!r.regex}
+          onClick={() => change({ ...r, regex: !r.regex })}
+        >
+          {r.regex ? "✓ " : ""}Regular expression
+        </button>
+        <button
+          aria-pressed={!!r.ignoreCase}
+          onClick={() => change({ ...r, ignoreCase: !r.ignoreCase })}
+        >
+          {r.ignoreCase ? "✓ " : ""}Ignore case
+        </button>
+      </div>
       <div when={number}>
+        <div when={r.option !== "Only"}>
+          <p className="explorer-modal-line">Separator</p>
+          <input
+            id="explorer-bulk-separator"
+            aria-label="Separator"
+            value={r.separator || ""}
+            onInput={(separator) => change({ ...rule.value, separator })}
+          />
+        </div>
         {choices(["Prefix", "Suffix", "Only"], r.option, (option) =>
           change({ ...r, option })
         )}
@@ -173,9 +262,35 @@ export function BulkRenamer(): Element {
         issue = "Invalid name for " + item.name;
       if (!issue && seen[path]) issue = "Duplicate destination: " + name;
       seen[path] = true;
-      if (i >= start && i < start + pageSize)
-        rows.push(<p className="explorer-modal-line">{item.name + " → " + name}</p>);
     }
+  }
+  for (let i = start; i < items.length && i < start + pageSize; i++) {
+    const index = i;
+    const preview = items[i].name + (names[i] === undefined ? "" : " → " + names[i]);
+    rows.push(
+      <div className="explorer-batch-row">
+        <p className="explorer-modal-line" title={paths[i]}>
+          {preview}
+        </p>
+        <button
+          disabled={i === 0}
+          aria-label="Move up"
+          onClick={() => editBatch(index, -1)}
+        >
+          ↑
+        </button>
+        <button
+          disabled={i === items.length - 1}
+          aria-label="Move down"
+          onClick={() => editBatch(index, 1)}
+        >
+          ↓
+        </button>
+        <button disabled={items.length === 1} onClick={() => editBatch(index, 0)}>
+          Exclude
+        </button>
+      </div>
+    );
   }
   return (
     <Dialog
@@ -222,9 +337,10 @@ export function BulkRenamer(): Element {
         <p when={!!issue || !!problem.value}>{issue || problem.value}</p>
       </DialogBody>
       <DialogActions>
+        <button onClick={addCopiedFiles}>Add copied files</button>
         <button onClick={close}>Cancel</button>
         <button
-          autoFocus={true}
+          autoFocus={initialFocus}
           disabled={!!issue || !changed}
           onClick={() => {
             problem.value = submitRenameNames(items, paths, names);

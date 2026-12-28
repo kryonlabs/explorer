@@ -60,3 +60,17 @@ assert.equal(
   "ab.txt"
 );
 assert.equal(rename("Case", { option: "Title case" }, "aB_cd-eF.txt"), "Ab_Cd-Ef.txt");
+assert.equal(rename("Number", { separator: "_" }, "test.txt"), "test_3.txt");
+assert.equal(
+  rename(
+    "Replace",
+    { regex: true, first: "([a-z]+)([0-9]+)", second: "$2-$1", ignoreCase: true },
+    "AbC23xyz1.txt"
+  ),
+  "23-AbC1-xyz.txt"
+);
+assert.equal(
+  rename("Replace", { first: "a.", second: "$1", ignoreCase: true }, "A.a.ab.txt"),
+  "$1$1ab.txt"
+);
+assert(ruleProblem({ ...renameRule("Replace"), first: "(", regex: true }));
