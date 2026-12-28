@@ -1,0 +1,167 @@
+// Exercise the real preferences and file row handlers with an in-memory provider.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const ts = require("../../../ziran/ziran/node_modules/typescript");
+const tree = {
+  "/": [
+    { name: "z.txt", kind: "file", size: 1 },
+    { name: "middle", kind: "directory" },
+    { name: "a.txt", kind: "file", size: 2 }
+  ],
+  "/middle": [{ name: "a.txt", kind: "file", size: 3 }]
+};
+const opened = [];
+const data = { preferences: '{"remember":false}' };
+const host = {
+  signal: (value) => ({ value }),
+  env: () => null,
+  argv: () => [],
+  focus() {},
+  bounds: () => ({ x: 0, y: 0, width: 100, height: 30 }),
+  readData: (_, key, fallback) => data[key] ?? fallback,
+  writeData: (_, key, value) => {
+    data[key] = value;
+  },
+  parseJson: (text) => ({ ok: true, value: JSON.parse(text) }),
+  filesystem: ({ path }) => ({ ok: true, entries: tree[path] }),
+  openDirectory: (path) => ({
+    path,
+    entries: tree[path],
+    error: "",
+    watchError: ""
+  }),
+  tickDirectory: () => false,
+  closeDirectory() {},
+  desktopRequest: ({ path }) => {
+    opened.push(path);
+    return { ok: true };
+  }
+};
+function boot() {
+  const modules = {
+    "./toolbar-editor": { toolbarEditing: host.signal(false) },
+    "./actions-ui": { managing: host.signal(false) },
+    "./toolbar": { loadToolbar() {} },
+    "./actions": { loadActions() {} },
+    "./artwork": { artwork() {} },
+    "./columns": { visibleColumns: () => [] },
+    "./extensions": {}
+  };
+  function load(name) {
+    if (name.startsWith("ziran")) return host;
+    if (modules[name]) return modules[name];
+    const path = `${__dirname}/../src/${name}.ts`;
+    const source = fs.readFileSync(
+      fs.existsSync(path) ? path : path + "x",
+      "utf8"
+    );
+    const js = ts.transpileModule(source, {
+      fileName: name + ".tsx",
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.React,
+        jsxFactory: "node"
+      }
+    }).outputText;
+    const exports = (modules[name] = {});
+    new Function("require", "exports", "node", js)(
+      load,
+      exports,
+      (type, props, ...children) => ({ type, props, children: children.flat() })
+    );
+    return exports;
+  }
+  const store = load("./store");
+  const prefs = load("./preferences");
+  const list = load("./file-list");
+  prefs.loadPreferences();
+  store.reload();
+  function button(label) {
+    return prefs
+      .Preferences()
+      .children[0].children.find(
+        (item) => item.type === "button" && item.children.includes(label)
+      ).props;
+  }
+  function click(index, options = {}) {
+    const rows = list.FileList({ pane: 0 }).children.at(-1);
+    const cell = rows.children.at(-1).props.render(index).children[0];
+    const row = cell.type(cell.props).props;
+    const event = { button: 0, clientX: 5, clientY: 5, detail: 1, ...options };
+    row.onPointerDown(event);
+    if (options.cancel) row.onPointerCancel();
+    row.onPointerUp(event);
+    row.onClick(event);
+  }
+  return { store, nav: load("./navigation"), button, click };
+}
+const grouping = "Sort folders before files";
+const activation = "Open items with a single click";
+const names = (tab) => tab.entries.map((e) => e.name);
+const { store, nav, button, click } = boot();
+assert.equal(button(activation)["aria-pressed"], false);
+assert.equal(button(grouping)["aria-pressed"], true);
+assert.deepEqual(names(store.currentTab()), ["middle", "a.txt", "z.txt"]);
+click(1);
+assert.deepEqual(opened, []);
+click(1);
+assert.deepEqual(opened, ["/a.txt"]);
+nav.toggleSplit();
+store.runSearch("*");
+store.tickFilesystem(1);
+store.tickFilesystem(2);
+assert.deepEqual(names(store.currentTab()), [
+  "middle",
+  "a.txt",
+  "a.txt",
+  "z.txt"
+]);
+store.clickRow(2, false, false);
+button(grouping).onClick();
+assert.deepEqual(names(nav.paneTab(1)), ["a.txt", "middle", "z.txt"]);
+assert.deepEqual(names(store.currentTab()), [
+  "a.txt",
+  "a.txt",
+  "middle",
+  "z.txt"
+]);
+assert.equal(store.selectedEntry().path, "/middle/a.txt");
+assert.equal(store.currentTab().focus, 1);
+assert.equal(store.currentTab().anchor, 1);
+store.setSortMode("name");
+assert.deepEqual(names(store.currentTab()), [
+  "z.txt",
+  "middle",
+  "a.txt",
+  "a.txt"
+]);
+button(activation).onClick();
+const fresh = boot();
+assert.equal(fresh.button(activation)["aria-pressed"], true);
+assert.deepEqual(names(fresh.store.currentTab()), ["a.txt", "middle", "z.txt"]);
+fresh.click(0, { ctrlKey: true });
+fresh.click(2, { shiftKey: true });
+assert.deepEqual(fresh.store.currentTab().selected, [true, true, true]);
+fresh.click(0, { cancel: true });
+fresh.click(0, { clientX: 110 });
+assert.deepEqual(opened, ["/a.txt"]);
+fresh.click(2);
+fresh.click(2);
+assert.deepEqual(opened, ["/a.txt", "/z.txt"]);
+fresh.click(1);
+assert.equal(fresh.store.currentTab().cwd, "/middle");
+fresh.store.navigateTracked("/");
+fresh.click(1, { button: 1 });
+assert.equal(fresh.store.tabs.value.length, 2);
+assert.equal(fresh.store.currentTab().cwd, "/middle");
+fresh.store.closeTab();
+fresh.store.runSearch("*");
+fresh.store.tickFilesystem(1);
+fresh.store.tickFilesystem(2);
+assert.deepEqual(names(fresh.store.currentTab()), [
+  "a.txt",
+  "a.txt",
+  "middle",
+  "z.txt"
+]);

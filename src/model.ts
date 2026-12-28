@@ -1,3 +1,4 @@
+import { signal } from "ziran";
 import { filesystem, FileEntry } from "ziran/namespace/filesystem";
 import {
   openDirectory,
@@ -321,6 +322,8 @@ function naturalKey(name: string): string {
   return key;
 }
 
+export const foldersFirst = signal(true);
+
 export function sortedEntries(
   entries: Entry[],
   mode: SortMode,
@@ -339,8 +342,9 @@ export function sortedEntries(
           ? entry.modified || 0
           : 0
   }));
+  const groupFolders = foldersFirst.value;
   rows.sort((a, b) => {
-    if ((a.entry.kind === "dir") !== (b.entry.kind === "dir"))
+    if (groupFolders && (a.entry.kind === "dir") !== (b.entry.kind === "dir"))
       return a.entry.kind === "dir" ? -1 : 1;
     const direction = reverse ? -1 : 1;
     if (a.amount !== b.amount) return (a.amount < b.amount ? -1 : 1) * direction;

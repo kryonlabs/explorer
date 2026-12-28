@@ -24,6 +24,7 @@ import {
   ZOOM_LEVELS
 } from "./store";
 import { activatePane, activePane, focusFiles, paneTab } from "./navigation";
+import { singleClick } from "./preferences";
 import { artwork, requestArtwork } from "./artwork";
 import { beginDrag, endDrag, moveDrag } from "./drag";
 
@@ -237,7 +238,7 @@ function releaseEntry(pane: number, index: number, event: PointerEvent): void {
     return;
   }
   const now = Date.now();
-  const plain = !event.ctrlKey && !event.shiftKey;
+  const plain = !event.ctrlKey && !event.shiftKey && !event.altKey;
   const repeat =
     plain &&
     lastClick.tab === tab.id &&
@@ -247,11 +248,13 @@ function releaseEntry(pane: number, index: number, event: PointerEvent): void {
     now - lastClick.at < 500;
   lastClick = { tab: tab.id, path, pane, at: plain && !repeat ? now : -1000 };
   if (repeat) {
-    openEntry(index);
-  } else {
-    clickRow(index, event.ctrlKey, event.shiftKey);
-    revealFocus();
+    // The first release already opened the file in single-click mode.
+    if (!singleClick.value) openEntry(index);
+    return;
   }
+  clickRow(index, event.ctrlKey, event.shiftKey);
+  revealFocus();
+  if (plain && singleClick.value) openEntry(index);
 }
 
 // Measure the pane and its scrolling list once, before the artwork queue

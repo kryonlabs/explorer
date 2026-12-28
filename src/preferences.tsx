@@ -9,6 +9,7 @@ import {
   active,
   currentTab,
   menubarVisible,
+  orderResults,
   pathbarVisible,
   reload,
   sidebarVisible,
@@ -19,7 +20,8 @@ import {
   changeZoom
 } from "./store";
 import type { Tab } from "./store";
-import { focusFiles, treeVisible } from "./navigation";
+import { activatePane, activePane, focusFiles, split, treeVisible } from "./navigation";
+import { foldersFirst } from "./model";
 import type { SortMode, ViewMode } from "./model";
 
 type View = {
@@ -31,6 +33,8 @@ type View = {
 };
 type Folder = { path: string; view: View };
 type Settings = {
+  singleClick: boolean;
+  foldersFirst: boolean;
   remember: boolean;
   folders: Folder[];
   defaults: View;
@@ -40,6 +44,7 @@ type Settings = {
   tree: boolean;
 };
 export const preferencesOpen = signal(false);
+export const singleClick = signal(false);
 const remember = signal(true);
 const limit = 128;
 let folders: Folder[] = [];
@@ -87,6 +92,8 @@ function chromeKey(): string {
 }
 function save(): void {
   const settings: Settings = {
+    singleClick: singleClick.value,
+    foldersFirst: foldersFirst.value,
     remember: remember.value,
     folders,
     defaults,
@@ -106,6 +113,8 @@ export function loadPreferences(): void {
   if (parsed.ok && parsed.value && typeof parsed.value === "object") {
     const saved = parsed.value as Partial<Settings>;
     if (saved.defaults && valid(saved.defaults)) defaults = snapshot(saved.defaults);
+    singleClick.value = saved.singleClick === true;
+    foldersFirst.value = saved.foldersFirst !== false;
     remember.value = saved.remember !== false;
     sidebarVisible.value = saved.sidebar !== false;
     menubarVisible.value = saved.menubar !== false;
@@ -197,6 +206,19 @@ function closePreferences(): void {
   preferencesOpen.value = false;
   focusFiles();
 }
+function toggleFoldersFirst(): void {
+  foldersFirst.value = !foldersFirst.value;
+  // Reorder snapshots in place without replacing directory or search cursors.
+  const pane = activePane.value;
+  tabs.value = tabs.value.map((tab) => orderResults(tab));
+  if (split.value) {
+    activatePane(1 - pane);
+    tabs.value = tabs.value.map((tab) => orderResults(tab));
+    activatePane(pane);
+  }
+  save();
+}
+
 export function Preferences(): Element {
   if (toolbarEditing.value) return <ToolbarEditor close={closePreferences} />;
   if (managing.value) return <ActionManager close={closePreferences} />;
@@ -255,6 +277,18 @@ export function Preferences(): Element {
           onClick={toggleHidden}
         >
           {tab.showHidden ? "✓ " : ""}Show hidden files
+        </button>
+        <button aria-pressed={foldersFirst.value} onClick={toggleFoldersFirst}>
+          {foldersFirst.value ? "✓ " : ""}Sort folders before files
+        </button>
+        <button
+          aria-pressed={singleClick.value}
+          onClick={() => {
+            singleClick.value = !singleClick.value;
+            save();
+          }}
+        >
+          {singleClick.value ? "✓ " : ""}Open items with a single click
         </button>
         <button
           aria-pressed={remember.value}
