@@ -434,3 +434,24 @@ assert.equal(jobs.length, 1);
 s.skipConflict();
 assert.equal(s.queued.value.length, 0);
 console.log("Explorer workflow checks passed");
+const { userFolders } = load("./locations");
+assert.deepEqual(
+  userFolders(
+    `
+# Configured folders
+XDG_DESKTOP_DIR="$HOME/Arbeitsfläche"
+XDG_DOWNLOAD_DIR="/shared/folder name" # custom
+XDG_TEMPLATES_DIR="$HOME/"
+XDG_MUSIC_DIR="$(command)"
+XDG_VIDEOS_DIR="$HOME/escaped\\\"quote"
+XDG_PICTURES_DIR="relative"
+`,
+    "/home/user"
+  ),
+  {
+    XDG_DESKTOP_DIR: "/home/user/Arbeitsfläche",
+    XDG_DOWNLOAD_DIR: "/shared/folder name",
+    XDG_TEMPLATES_DIR: "/home/user/",
+    XDG_VIDEOS_DIR: '/home/user/escaped"quote'
+  }
+);

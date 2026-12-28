@@ -26,6 +26,9 @@ Explorer starts in `$HOME`. Places, Alt+Home and `~` use that same directory.
 A host can set `ZX_NAMESPACE_HOME` to an absolute path inside a restricted
 namespace. Taiji uses `/home`. Without a configured home, a restricted
 namespace starts at its root. File System always opens `/` within the namespace.
+With a full Linux root and the default home, Places, Send To Desktop and
+document templates follow `user-dirs.dirs` in the XDG configuration directory.
+Mapping a special folder to Home disables it.
 Use the native app for independent windows.
 
 ```sh
@@ -58,6 +61,7 @@ Open `computer:///` from Go, the sidebar or the location bar to view file system
 | Task | Keys |
 | --- | --- |
 | Enter a location, go back or forward, go up | Ctrl+L, Alt+Left or Alt+Right, Alt+Up |
+| Expand, enter or collapse a folder in Details view | Ctrl+2, then Right or Left |
 | Show hidden files, refresh, search, cancel | Ctrl+H, F5, Ctrl+F, Escape |
 | Create a folder, rename, preview, inspect properties | Ctrl+Shift+N, F2, Ctrl+P, Alt+Enter |
 | Change permissions for the selection | Ctrl+Shift+E |

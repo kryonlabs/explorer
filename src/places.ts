@@ -1,12 +1,11 @@
-import { homeDirectory } from "./store";
-import { joinPath } from "./model";
+import { homeDirectory, userFolder } from "./store";
 
 export const PLACES = [
   { name: "Home", path: homeDirectory },
-  { name: "Desktop", path: joinPath(homeDirectory, "Desktop") },
-  { name: "Documents", path: joinPath(homeDirectory, "Documents") },
-  { name: "Downloads", path: joinPath(homeDirectory, "Downloads") },
-  { name: "Music", path: joinPath(homeDirectory, "Music") },
-  { name: "Pictures", path: joinPath(homeDirectory, "Pictures") },
-  { name: "Videos", path: joinPath(homeDirectory, "Videos") }
+  { name: "Desktop", path: userFolder("DESKTOP", "Desktop") },
+  { name: "Documents", path: userFolder("DOCUMENTS", "Documents") },
+  { name: "Downloads", path: userFolder("DOWNLOAD", "Downloads") },
+  { name: "Music", path: userFolder("MUSIC", "Music") },
+  { name: "Pictures", path: userFolder("PICTURES", "Pictures") },
+  { name: "Videos", path: userFolder("VIDEOS", "Videos") }
 ];

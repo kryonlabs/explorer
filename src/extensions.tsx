@@ -10,7 +10,6 @@ import type { ExtensionItem, ExtensionQuery } from "ziran/desktop/desktop";
 import { filesystem } from "ziran/namespace/filesystem";
 import { devices, volumes } from "./devices";
 import { focusFiles } from "./navigation";
-import { joinPath } from "./model";
 import type { Entry } from "./model";
 import {
   currentTab,
@@ -19,7 +18,7 @@ import {
   makeDialog,
   openDialog,
   closeDialog,
-  homeDirectory,
+  desktopFolder,
   bookmarkLabel,
   bookmarks,
   entryPath,
@@ -56,15 +55,15 @@ function addDestination(path: string): void {
 
 function prepareSendTo(): void {
   destinations = [];
-  const desktop = filesystem({
-    action: "stat",
-    path: joinPath(homeDirectory, "Desktop")
-  });
-  hasDesktop =
-    desktop.ok &&
-    desktop.entry !== undefined &&
-    desktop.entry.kind === "directory" &&
-    !desktop.entry.link;
+  hasDesktop = false;
+  if (desktopFolder) {
+    const desktop = filesystem({ action: "stat", path: desktopFolder });
+    hasDesktop =
+      desktop.ok &&
+      desktop.entry !== undefined &&
+      desktop.entry.kind === "directory" &&
+      !desktop.entry.link;
+  }
   allFolders = selection.length > 0;
   for (let i = 0; i < selection.length; i++)
     if (selection[i].kind !== "dir") allFolders = false;
@@ -208,7 +207,7 @@ export function ExtensionDialog(): Element {
         );
       if (hasDesktop)
         body.push(
-          <button onClick={() => send(joinPath(homeDirectory, "Desktop"), true)}>
+          <button onClick={() => send(desktopFolder, true)}>
             Desktop (Create Link)
           </button>
         );

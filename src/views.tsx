@@ -1010,6 +1010,10 @@ function refreshPlaces(time: number): boolean {
   const next = [true];
   let changed = false;
   for (let i = 1; i < PLACES.length; i++) {
+    if (!PLACES[i].path) {
+      next.push(false);
+      continue;
+    }
     const result = filesystem({ action: "stat", path: PLACES[i].path });
     const exists =
       result.ok && result.entry !== undefined && result.entry.kind === "directory";

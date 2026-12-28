@@ -10,6 +10,8 @@ mkdir "$ZX_NAMESPACE_ROOT"
   root="$ZX_NAMESPACE_ROOT"
   mkdir -p "$XDG_CONFIG_HOME/gtk-3.0" "$root/target name"
   printf "%s\n" "file://$root/target%20name SpecialFolder" "file://remote/tmp SkippedRemote" > "$XDG_CONFIG_HOME/gtk-3.0/bookmarks"
+  mkdir -p "$HOME/Custom-Downloads" "$HOME/Desktop"
+  printf "%s\n" "XDG_DOWNLOAD_DIR=\"\$HOME/Custom-Downloads\"" "XDG_DESKTOP_DIR=\"\$HOME/\"" > "$XDG_CONFIG_HOME/user-dirs.dirs"
   export ZX_NAMESPACE_ROOT=/
   build/explorer "file://$root" & pid=$!
   sleep 1
@@ -32,5 +34,13 @@ mkdir "$ZX_NAMESPACE_ROOT"
   xdotool key Return
   sleep .5
   test -d "$root/target name/confirmed"
+  y=$(row Downloads)
+  test -n "$y"
+  test -z "$(row Desktop)"
+  xdotool mousemove --window "$win" 58 $((y/2+6)) click 1 sleep .4 key ctrl+shift+n sleep .3 key ctrl+a
+  xdotool type located
+  xdotool key Return
+  sleep .5
+  test -d "$HOME/Custom-Downloads/located"
   kill "$pid"
 '

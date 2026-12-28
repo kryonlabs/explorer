@@ -1,6 +1,6 @@
 import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./expanded";
 import type { Branch } from "./expanded";
-import { localBookmarks } from "./locations";
+import { localBookmarks, userFolders } from "./locations";
 import { toLower } from "./model";
 import { expandedName } from "./rename";
 import { close, focus, parseJson, readData, signal, writeData } from "ziran";
@@ -170,6 +170,29 @@ function homePath(): string {
 }
 
 export const homeDirectory = homePath();
+function configDirectory(): string {
+  const config = env("XDG_CONFIG_HOME");
+  return config && config.charAt(0) === "/"
+    ? config
+    : joinPath(homeDirectory, ".config");
+}
+function configuredFolders(): Record<string, string> {
+  if (env("ZX_NAMESPACE_ROOT") !== "/" || env("ZX_NAMESPACE_HOME")) return {};
+  const result = filesystem({
+    action: "text",
+    path: joinPath(configDirectory(), "user-dirs.dirs")
+  });
+  return result.ok ? userFolders(result.text || "", homeDirectory) : {};
+}
+const configured = configuredFolders();
+export function userFolder(key: string, name: string): string {
+  const path = configured["XDG_" + key + "_DIR"];
+  if (!path) return joinPath(homeDirectory, name);
+  const folder = normalize(path);
+  return folder === homeDirectory ? "" : folder;
+}
+export const desktopFolder = userFolder("DESKTOP", "Desktop");
+const templateFolder = userFolder("TEMPLATES", "Templates");
 
 let trashFolder = "";
 export const tabs = signal<Tab[]>([makeTab(homeDirectory)]);
@@ -2283,7 +2306,13 @@ export function makeLink(): void {
 
 export function chooseTemplate(): void {
   if (!requireFolder(currentTab().cwd)) return;
-  const path = joinPath(homeDirectory, "Templates");
+  const path = templateFolder;
+  if (!path) {
+    openInfo("Document templates", [
+      "The Templates folder is disabled in your desktop settings."
+    ]);
+    return;
+  }
   const listing = listDir(path, false);
   const next = makeDialog("templates");
   for (let i = 0; i < listing.entries.length; i++) {
@@ -2306,7 +2335,7 @@ export function nameDocument(index: number): void {
   const templates = dialog.value;
   if (templates.kind !== "templates" || templates.names[index] === undefined) return;
   const next = makeDialog("document");
-  next.value = joinPath(joinPath(homeDirectory, "Templates"), templates.names[index]);
+  next.value = joinPath(templateFolder, templates.names[index]);
   next.text = templates.lines[index];
   promptValue.value = templates.names[index];
   openDialog(next);
@@ -2507,10 +2536,7 @@ export function canImportBookmarks(): boolean {
 
 export function importBookmarks(): void {
   if (!canImportBookmarks()) return;
-  const config = env("XDG_CONFIG_HOME");
-  const base =
-    config && config.charAt(0) === "/" ? config : joinPath(homeDirectory, ".config");
-  const path = joinPath(base, "gtk-3.0/bookmarks");
+  const path = joinPath(configDirectory(), "gtk-3.0/bookmarks");
   const result = filesystem({ action: "text", path });
   if (!result.ok) {
     error.value = path + ": " + result.message;

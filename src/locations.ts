@@ -36,3 +36,38 @@ export function localBookmarks(text: string): { path: string; label: string }[] 
   }
   return items;
 }
+
+// user-dirs.dirs is data. Only expand a leading $HOME and quoted escapes.
+export function userFolders(text: string, home: string): Record<string, string> {
+  const folders: Record<string, string> = {};
+  const lines = text.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    const split = line.indexOf("=");
+    if (split < 0) continue;
+    const key = line.slice(0, split).trim();
+    if (key.slice(0, 4) !== "XDG_" || key.slice(-4) !== "_DIR") continue;
+    const quoted = line.slice(split + 1).trim();
+    if (quoted.charAt(0) !== '"') continue;
+    let path = "";
+    let at = 1;
+    if (quoted.slice(1, 7) === "$HOME/" || quoted.slice(1, 7) === '$HOME"') {
+      path = home;
+      at = 6;
+      if (home === "/" && quoted.charAt(at) === "/") at++;
+    } else if (quoted.charAt(at) !== "/") continue;
+    for (; at < quoted.length; at++) {
+      let c = quoted.charAt(at);
+      if (c === '"' || c === "$" || c === "`") break;
+      if (c === "\\") {
+        c = quoted.charAt(++at);
+        if ('"\\$`'.indexOf(c) < 0) path += "\\";
+      }
+      path += c;
+    }
+    const tail = quoted.slice(at + 1).trim();
+    if (quoted.charAt(at) === '"' && (!tail || tail.charAt(0) === "#"))
+      folders[key] = path;
+  }
+  return folders;
+}
