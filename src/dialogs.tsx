@@ -1,9 +1,12 @@
-import { parentPath } from "./model";
+import { actions, actionMatches, actionTarget, actionArgs } from "./actions";
+import type { Target } from "./actions";
+import { error } from "./store";
+import { baseName, parentPath } from "./model";
 import { focus } from "ziran";
 import type { Element } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { Popover } from "ziran/ui/popover";
-import { desktopCapabilities } from "ziran/desktop/desktop";
+import { desktopRequest, desktopCapabilities } from "ziran/desktop/desktop";
 import { canCopyFiles, canPasteFiles, hasTrash } from "./capabilities";
 import {
   activate,
@@ -488,8 +491,34 @@ function contextItems(index: number): MenuEntry[] {
   ];
 }
 
+function actionSelection(index: number): Target[] {
+  const tab = currentTab();
+  if (isTrash() || !desktopCapabilities().actions) return [];
+  if (index < 0) return [{ name: baseName(tab.cwd), path: tab.cwd, type: "Folder" }];
+  if (!tab.entries[index]) return [];
+  const items: Target[] = [];
+  for (let i = 0; i < tab.entries.length; i++) {
+    if (tab.selected[index] ? tab.selected[i] : i === index) {
+      const entry = tab.entries[i];
+      items.push(actionTarget(entry, entryPath(tab, entry)));
+    }
+  }
+  return items;
+}
+
 function contextAction(id: string, index: number): void {
-  if (id === "newFolder") {
+  if (id.indexOf("custom-") === 0) {
+    const action = actions.value[Number(id.slice(7))];
+    const items = actionSelection(index);
+    if (!action || !actionMatches(action, items)) return;
+    const argv = actionArgs(action.command, items);
+    if (!argv.length) {
+      error.value = "Too many arguments. Select fewer files.";
+      return;
+    }
+    const result = desktopRequest({ op: "action", path: currentTab().cwd, argv });
+    if (!result.ok) error.value = result.message;
+  } else if (id === "newFolder") {
     openPrompt("folder", "New Folder");
   } else if (id === "newFile") {
     openPrompt("file", "New file");
@@ -548,7 +577,18 @@ export function ContextMenuPanel(): Element {
     return { x: state === null ? 0 : state.x, y: state === null ? 0 : state.y };
   };
   const index = state === null ? -1 : state.index;
-  const items = contextItems(index);
+  const standard = contextItems(index);
+  const items: MenuEntry[] = [];
+  if (standard.length) items.push(standard[0]);
+  if (state !== null && actions.value.length) {
+    const selection = actionSelection(index);
+    for (let i = 0; i < actions.value.length; i++) {
+      const action = actions.value[i];
+      if (actionMatches(action, selection))
+        items.push({ id: "custom-" + i, label: action.name });
+    }
+  }
+  for (let i = 1; i < standard.length; i++) items.push(standard[i]);
   const body: Element[] = [];
   for (let i = 0; i < items.length; i++) {
     const item = items[i];

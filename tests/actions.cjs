@@ -1,0 +1,75 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const ts = require("../../../ziran/ziran/node_modules/typescript");
+let data;
+const host = {
+  signal: (value) => ({ value }),
+  readData: () => data,
+  writeData: (_, key, text) => {
+    assert.equal(key, "actions");
+    data = text;
+  },
+  parseJson: (text) => ({ ok: true, value: JSON.parse(text) })
+};
+function load(name) {
+  if (name.startsWith("ziran")) return host;
+  const source = fs.readFileSync(`${__dirname}/../src/${name}.ts`, "utf8");
+  const exports = {};
+  new Function(
+    "require",
+    "exports",
+    ts.transpileModule(source, {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022
+      }
+    }).outputText
+  )(load, exports);
+  return exports;
+}
+const a = load("./actions");
+const x = a.actionTarget({ name: "a ' %f.txt", kind: "file" }, "/one/a ' %f.txt");
+const y = a.actionTarget({ name: "$b.PNG", kind: "file" }, "/two/$b.PNG");
+const items = [x, y];
+const action = {
+  name: "Show",
+  command: "viewer %F",
+  types: "Text Image",
+  range: "2-3",
+  patterns: "*.txt; *.png"
+};
+assert.equal(a.actionProblem(action), "");
+assert(a.actionMatches(action, items));
+assert(!a.actionMatches(action, [x]));
+assert(!a.actionMatches({ ...action, types: "Text" }, items));
+assert(!a.actionMatches({ ...action, patterns: "*.txt" }, items));
+assert(a.actionMatches({ ...action, range: "2-" }, items));
+assert(a.actionProblem({ ...action, range: "4-2" }));
+assert.deepEqual(
+  a.actionArgs(`viewer "one two" --name=%n %f %d %F %N %D %% ''`, items),
+  [
+    "viewer",
+    "one two",
+    "--name=" + x.name,
+    x.path,
+    "/one",
+    x.path,
+    y.path,
+    x.name,
+    y.name,
+    "/one",
+    "/two",
+    "%",
+    ""
+  ]
+);
+for (const cmd of ["%f", "x %Z", 'x "', "x %Fextra", "x --all=%F"])
+  assert.deepEqual(a.actionArgs(cmd, items), []);
+assert.deepEqual(a.actionArgs("x %N", Array(512).fill(x)), []);
+a.saveActions([action]);
+a.actions.value = [];
+a.loadActions();
+assert.deepEqual(a.actions.value, [action]);
+data = "[null,{},12]";
+a.loadActions();
+assert.deepEqual(a.actions.value, []);

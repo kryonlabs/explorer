@@ -1,0 +1,159 @@
+import { signal } from "ziran";
+import type { Element } from "ziran";
+import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
+import { desktopCapabilities } from "ziran/desktop/desktop";
+import { actions, actionProblem, actionTypes, saveActions } from "./actions";
+import type { Action } from "./actions";
+
+function blank(): Action {
+  return {
+    name: "",
+    command: "",
+    patterns: "*",
+    types: "Folder Image Audio Video Text Other",
+    range: ""
+  };
+}
+export const managing = signal(false);
+const editing = signal(-1);
+const draft = signal(blank());
+const problem = signal("");
+export function manage(): void {
+  editing.value = -1;
+  managing.value = true;
+}
+function edit(i: number): void {
+  draft.value = actions.value[i] || blank();
+  problem.value = "";
+  editing.value = i;
+}
+function save(): void {
+  problem.value = actionProblem(draft.value);
+  if (problem.value) return;
+  const list = actions.value.map((a) => a);
+  list[editing.value] = draft.value;
+  saveActions(list);
+  managing.value = true;
+  editing.value = -1;
+}
+function toggle(type: string): void {
+  const old = draft.value.types;
+  let types = "";
+  for (let i = 0; i < actionTypes.length; i++) {
+    const t = actionTypes[i];
+    if (old.indexOf(t) >= 0 !== (type === t)) types += t + " ";
+  }
+  draft.value = { ...draft.value, types };
+}
+export function ActionManager(props: { close: () => void }): Element {
+  const a = draft.value;
+  const list = actions.value;
+  const rows: Element[] = [];
+  for (let i = 0; i < list.length; i++)
+    rows.push(
+      <div className="explorer-dialog-actions">
+        <button onClick={() => edit(i)}>{list[i].name}</button>
+        <button
+          disabled={i === 0}
+          onClick={() => {
+            const next = list.map((item) => item);
+            next[i] = list[i - 1];
+            next[i - 1] = list[i];
+            saveActions(next);
+          }}
+        >
+          Move up
+        </button>
+        <button onClick={() => saveActions(list.filter((_, j) => j !== i))}>
+          Remove
+        </button>
+      </div>
+    );
+  const types: Element[] = [];
+  for (let i = 0; i < actionTypes.length; i++) {
+    const t = actionTypes[i];
+    const selected = a.types.indexOf(t) >= 0;
+    types.push(
+      <button aria-pressed={selected} onClick={() => toggle(t)}>
+        {(selected ? "✓ " : "") + t}
+      </button>
+    );
+  }
+  function cancel(): void {
+    if (editing.value >= 0) editing.value = -1;
+    else props.close();
+  }
+  return (
+    <Dialog
+      id="explorer-actions"
+      open={() => managing.value}
+      label={() => "Custom actions"}
+      width={() => 620}
+      onCancel={cancel}
+      scrollable={true}
+    >
+      <DialogBody>
+        <h2 className="explorer-modal-title">Custom actions</h2>
+        <p when={!desktopCapabilities().actions}>
+          Launching commands requires a desktop with full filesystem access.
+        </p>
+        <div when={editing.value < 0}>
+          <p>
+            Select an action to edit its command and when it appears in the context
+            menu.
+          </p>
+          {rows}
+          <button onClick={() => edit(list.length)}>Add action</button>
+        </div>
+        <div when={editing.value >= 0}>
+          <p>Name</p>
+          <input
+            aria-label="Action name"
+            value={a.name}
+            onInput={(name) => {
+              draft.value = { ...draft.value, name };
+            }}
+          />
+          <p>Command</p>
+          <input
+            aria-label="Command"
+            value={a.command}
+            onInput={(command) => {
+              draft.value = { ...draft.value, command };
+            }}
+          />
+          <p className="explorer-modal-line">
+            %f path · %n name · %d parent folder · %% literal percent
+          </p>
+          <p className="explorer-modal-line">
+            Use %F, %N or %D for all items. Quote arguments containing spaces.
+          </p>
+          <p>File patterns (e.g. *.png;*.jpg)</p>
+          <input
+            aria-label="File patterns"
+            value={a.patterns}
+            onInput={(patterns) => {
+              draft.value = { ...draft.value, patterns };
+            }}
+          />
+          <p>Selection count (e.g. 1, 2-5 or 3- · blank for any)</p>
+          <input
+            aria-label="Selection count"
+            value={a.range}
+            onInput={(range) => {
+              draft.value = { ...draft.value, range };
+            }}
+          />
+          <div className="explorer-dialog-actions">{types}</div>
+          <p>{problem.value}</p>
+        </div>
+      </DialogBody>
+      <DialogActions>
+        <button onClick={cancel}>{editing.value < 0 ? "Close" : "Cancel"}</button>
+        <button when={editing.value >= 0} onClick={save}>
+          Save
+        </button>
+      </DialogActions>
+    </Dialog>
+  );
+}

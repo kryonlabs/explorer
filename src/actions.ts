@@ -1,0 +1,128 @@
+import { parseJson, readData, signal, writeData } from "ziran";
+import { entryType, matchPattern, parentPath } from "./model";
+import type { Entry } from "./model";
+
+export type Action = {
+  name: string;
+  command: string;
+  patterns: string;
+  types: string;
+  range: string;
+};
+export type Target = { name: string; path: string; type: string };
+export const actionTypes = ["Folder", "Image", "Audio", "Video", "Text", "Other"];
+export const actions = signal<Action[]>([]);
+export function actionTarget(entry: Entry, path: string): Target {
+  const kind = entryType(entry);
+  const type =
+    kind === "Text document" ? "Text" : actionTypes.indexOf(kind) >= 0 ? kind : "Other";
+  return { name: entry.name, path, type };
+}
+
+// Parse the template before inserting any file data. No shell sees the result.
+export function actionArgs(command: string, items: Target[]): string[] {
+  const args: string[] = [];
+  let quote = "",
+    word = "",
+    started = false,
+    plural = false;
+  for (let i = 0; i <= command.length; i++) {
+    const c = command.charAt(i);
+    if (c === "" || (!quote && " \t\n".indexOf(c) >= 0)) {
+      if (quote) return [];
+      if (started && !plural) args.push(word);
+      started = false;
+      plural = false;
+      word = "";
+    } else if (c === quote) quote = "";
+    else if (!quote && (c === '"' || c === "'")) {
+      quote = c;
+      started = true;
+    } else {
+      if (plural) return [];
+      started = true;
+      if (c === "\\" && quote !== "'") {
+        if (++i >= command.length) return [];
+        word += command.charAt(i);
+      } else if (c !== "%") word += c;
+      else {
+        const code = command.charAt(++i);
+        if (code === "%") word += "%";
+        else {
+          if (!code || !args.length || !items.length || "fFdDnN".indexOf(code) < 0)
+            return [];
+          plural = "FDN".indexOf(code) >= 0;
+          if (plural && word) return [];
+          for (let j = 0; j < (plural ? items.length : 1); j++) {
+            const item = items[j];
+            const value =
+              code === "n" || code === "N"
+                ? item.name
+                : code === "d" || code === "D"
+                  ? parentPath(item.path)
+                  : item.path;
+            if (plural) args.push(value);
+            else word += value;
+            if (args.length > 512) return [];
+          }
+        }
+      }
+    }
+  }
+  return args[0] && args.length <= 512 ? args : [];
+}
+
+function countMatches(range: string, count: number): boolean {
+  if (!range) return true;
+  const parts = range.split("-");
+  if (parts.length > 2 || range === "-") return false;
+  for (let i = 0; i < range.length; i++)
+    if ("0123456789-".indexOf(range.charAt(i)) < 0) return false;
+  const min = parts[0] ? Number(parts[0]) : 1;
+  const max = parts.length === 1 ? min : parts[1] ? Number(parts[1]) : 2147483647;
+  return min >= 1 && min <= max && (count === 0 || (count >= min && count <= max));
+}
+export function actionMatches(action: Action, items: Target[]): boolean {
+  if (!items.length || !countMatches(action.range, items.length)) return false;
+  const patterns = action.patterns.split(";");
+  for (let i = 0; i < items.length; i++) {
+    if (action.types.indexOf(items[i].type) < 0) return false;
+    let match = false;
+    for (let j = 0; j < patterns.length; j++)
+      if (matchPattern(patterns[j].trim(), items[i].name)) match = true;
+    if (!match) return false;
+  }
+  return true;
+}
+export function actionProblem(a: Action): string {
+  if (!a.name.trim()) return "Enter a name.";
+  if (!actionArgs(a.command, [{ name: "file", path: "/file", type: "Other" }]).length)
+    return "Check the program, quotes and substitutions. Use plural codes as separate arguments.";
+  if (!a.patterns.trim() || !a.types)
+    return "Enter a pattern and select at least one type.";
+  return countMatches(a.range, 0) ? "" : "Enter a positive count or range such as 2-5.";
+}
+export function loadActions(): void {
+  const saved = parseJson(readData("explorer", "actions", "[]"));
+  const list: Action[] = [];
+  if (saved.ok && Array.isArray(saved.value)) {
+    for (let i = 0; i < saved.value.length; i++) {
+      const a = saved.value[i] as Action;
+      if (
+        a &&
+        typeof a.name === "string" &&
+        typeof a.command === "string" &&
+        typeof a.types === "string" &&
+        typeof a.patterns === "string" &&
+        typeof a.range === "string" &&
+        !actionProblem(a)
+      )
+        list.push(a);
+    }
+  }
+  actions.value = list;
+}
+export function saveActions(list: Action[]): void {
+  writeData("explorer", "actions", JSON.stringify(list));
+  actions.value = list;
+}

@@ -1,3 +1,5 @@
+import { ActionManager, managing, manage } from "./actions-ui";
+import { loadActions } from "./actions";
 import { parseJson, readData, signal, writeData } from "ziran";
 import type { Element } from "ziran";
 import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
@@ -95,6 +97,7 @@ function save(): void {
   chrome = chromeKey();
 }
 export function loadPreferences(): void {
+  loadActions();
   defaults = snapshot(currentTab());
   const parsed = parseJson(readData("explorer", "preferences", "{}"));
   if (parsed.ok && parsed.value && typeof parsed.value === "object") {
@@ -170,14 +173,21 @@ export function tickPreferences(): boolean {
   save();
   return false;
 }
+export function openActions(): void {
+  manage();
+  preferencesOpen.value = true;
+}
 export function openPreferences(): void {
+  managing.value = false;
   preferencesOpen.value = true;
 }
 function closePreferences(): void {
+  managing.value = false;
   preferencesOpen.value = false;
   focusFiles();
 }
 export function Preferences(): Element {
+  if (managing.value) return <ActionManager close={closePreferences} />;
   const tab = currentTab();
   return (
     <Dialog
@@ -262,6 +272,7 @@ export function Preferences(): Element {
         >
           Clear saved folder views
         </button>
+        <button onClick={openActions}>Configure custom actions…</button>
       </DialogBody>
       <DialogActions>
         <button onClick={closePreferences}>Close</button>
