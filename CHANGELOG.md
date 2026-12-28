@@ -8,7 +8,7 @@
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.
 - Drop files onto folder tabs, places, bookmarks and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
 - Pause and resume operations, queue transfers and review recent results in Edit → File operations.
-- Open local file addresses and import local GTK bookmarks with their labels.
+- Open local and server addresses at startup, reopen server bookmarks and import labeled GTK bookmarks.
 - Review programs before running them directly or in Terminal, and inspect and edit desktop launchers.
 - Detach a folder tab into its own window or open a bookmark in a separate window.
 - Choose date formats, binary sizes and case-sensitive sorting, and toggle thumbnails, emblems and highlighting.

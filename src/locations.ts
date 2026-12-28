@@ -24,13 +24,67 @@ export function localFilePath(uri: string): string {
   }
 }
 
-export function localBookmarks(text: string): { path: string; label: string }[] {
+// Persist only server addresses that can be reopened without storing credentials.
+export function serverAddress(uri: string): boolean {
+  const split = uri.indexOf("://");
+  if (split < 1 || uri.length > 8192 || uri.indexOf("?") >= 0 || uri.indexOf("#") >= 0)
+    return false;
+  const schemes = [
+    "dav",
+    "davs",
+    "sftp",
+    "smb",
+    "ftp",
+    "ftps",
+    "afp",
+    "nfs",
+    "dav+sd",
+    "davs+sd"
+  ];
+  if (schemes.indexOf(toLower(uri.slice(0, split))) < 0) return false;
+  const rest = uri.slice(split + 3);
+  const authority = rest.split("/")[0];
+  if (!authority || toLower(rest).indexOf("%2f") >= 0) return false;
+  try {
+    const parts = decodeURIComponent(authority).split("@");
+    if (
+      parts.length > 2 ||
+      (parts.length === 2 && parts[0].indexOf(":") >= 0) ||
+      !parts[parts.length - 1]
+    )
+      return false;
+    const decoded = decodeURIComponent(rest);
+    for (let i = 0; i < decoded.length; i++)
+      if (
+        decoded.charCodeAt(i) < 32 ||
+        decoded.charAt(i) === "\\" ||
+        decoded.charCodeAt(i) === 127
+      )
+        return false;
+    return uri.indexOf(" ") < 0;
+  } catch {
+    return false;
+  }
+}
+
+export function bookmarkAddress(path: string): boolean {
+  return (
+    path.charAt(0) === "/" ||
+    path === "recent:///" ||
+    path === "network:///" ||
+    path === "computer:///" ||
+    serverAddress(path)
+  );
+}
+
+export function gtkBookmarks(text: string): { path: string; label: string }[] {
   const items: { path: string; label: string }[] = [];
   const lines = text.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     const space = line.indexOf(" ");
-    const path = localFilePath(space < 0 ? line : line.slice(0, space));
+    const uri = space < 0 ? line : line.slice(0, space);
+    const path = serverAddress(uri) ? uri : localFilePath(uri);
     if (path)
       items.push({ path, label: space < 0 ? "" : line.slice(space + 1).trim() });
   }

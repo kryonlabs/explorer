@@ -381,14 +381,27 @@ for (const invalid of [
 ])
   assert.equal(uris.localFilePath(invalid), "");
 assert.deepEqual(
-  uris.localBookmarks(
-    "file:///two%20words New label\r\nsmb://remote/share\nfile:///A\n"
-  ),
+  uris.gtkBookmarks("file:///two%20words New label\r\nsmb://remote/share\nfile:///A\n"),
   [
     { path: "/two words", label: "New label" },
+    { path: "smb://remote/share", label: "" },
     { path: "/A", label: "" }
   ]
 );
+for (const addr of [
+  "sftp://a:pw@host",
+  "dav://a%3Apw@host",
+  "smb:///",
+  "smb://host/a%2fb",
+  "dav://host/a%00",
+  "dav://host/%",
+  "dav://host/a?token",
+  "dav://host/#frag",
+  "https://host"
+])
+  assert.equal(uris.serverAddress(addr), false, addr);
+assert.equal(uris.serverAddress("sftp://me@[::1]:22/two%20words/"), true);
+assert.equal(s.bookmarkLabel("dav://server/a%20folder/", true), "a folder");
 const jobs = [];
 let conflict = false;
 host.filesystem = ({ path }) =>

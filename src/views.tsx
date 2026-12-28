@@ -89,6 +89,7 @@ import { PLACES } from "./places";
 import { baseName } from "./model";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import {
+  enterLocation,
   devices,
   deviceError,
   deviceBusy,
@@ -318,8 +319,7 @@ function bookmarkItems(): MenuItem[] {
   }
   items.push(sep());
   items.push({ id: "add", label: "Add bookmark  Ctrl+D" });
-  if (canImportBookmarks())
-    items.push({ id: "import", label: "Import local GTK bookmarks" });
+  if (canImportBookmarks()) items.push({ id: "import", label: "Import GTK bookmarks" });
   items.push({ id: "renameMark", label: "Rename bookmark", disabled: index < 0 });
   items.push({ id: "removeMark", label: "Remove bookmark", disabled: index < 0 });
   items.push({ id: "upMark", label: "Move bookmark up", disabled: index <= 0 });
@@ -501,7 +501,7 @@ function bookmarkAction(id: string): void {
   if (id.length > 2 && id.slice(0, 2) === "bm") {
     const index = parseDigits(id.slice(2));
     if (index >= 0 && index < marks.length) {
-      navigateTracked(marks[index]);
+      enterLocation(marks[index]);
     }
     return;
   }
@@ -1160,7 +1160,7 @@ export function SideBar(): Element {
             openContextMenu(event.clientX, event.clientY, i, "bookmark");
             return true;
           }}
-          onClick={() => navigateTracked(mark)}
+          onClick={() => enterLocation(mark)}
         >
           {bookmarkLabel(mark, true)}
         </button>

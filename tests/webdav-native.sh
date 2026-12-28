@@ -8,7 +8,8 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   echo first > "$HOME/from/first.txt"
   echo second > "$HOME/from/second.txt"
   build/explorer "$HOME/from" & pid=$!
-  trap "kill $pid" EXIT
+  cleanup() { kill "$pid"; wait "$pid" || true; }
+  trap cleanup EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep .7 key ctrl+a ctrl+c sleep .3 key ctrl+l sleep .3 key ctrl+a
   xdotool type "$ZX_DAV"
@@ -52,4 +53,29 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool key Return sleep .8
   cmp "$HOME/from/first.txt" "$HOME/share/Incoming/renamed.txt"
   test ! -e "$HOME/share/Incoming/first.txt"
+  xdotool key ctrl+d sleep .5
+  restart() {
+    kill "$pid"
+    wait "$pid" || true
+    build/explorer "$1" & pid=$!
+    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    xdotool windowfocus "$win" sleep 1
+  }
+  restart "$HOME/from"
+  for attempt in 1 2 3; do
+    y=$(import -window "$win" png:- | convert - +repage -crop 186x680+0+0 +repage -resize 220% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i Incoming | head -1 | cut -f8)
+    if test -n "$y"; then break; fi
+    sleep .3
+  done
+  test -n "$y"
+  xdotool mousemove --window "$win" 57 $((y*10/22+6)) click 1 sleep 1
+  create_here() {
+    xdotool key ctrl+shift+n sleep .3 key ctrl+a
+    xdotool type "$1"
+    xdotool key Return sleep .8
+    test -d "$HOME/share/Incoming/$1"
+  }
+  create_here Reopened
+  restart "${ZX_DAV}Incoming/"
+  create_here Startup
 '

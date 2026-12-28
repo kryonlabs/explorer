@@ -1,6 +1,6 @@
 import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./expanded";
 import type { Branch } from "./expanded";
-import { localBookmarks, userFolders } from "./locations";
+import { gtkBookmarks, bookmarkAddress, userFolders } from "./locations";
 import { toLower } from "./model";
 import { expandedName } from "./rename";
 import { close, focus, parseJson, readData, signal, writeData } from "ziran";
@@ -255,7 +255,7 @@ function loadBookmarks(): string[] {
   if (Array.isArray(values)) {
     for (let i = 0; i < values.length; i++) {
       const item = values[i];
-      if (typeof item === "string") {
+      if (typeof item === "string" && bookmarkAddress(item)) {
         out.push(item);
         if (
           names !== null &&
@@ -276,7 +276,12 @@ export function bookmarkLabel(path: string, compact: boolean): string {
   if (typeof label === "string" && label.length > 0) {
     return label;
   }
-  return compact ? (path === "/" ? "File System" : baseName(path)) : path;
+  if (!compact) return path;
+  if (path === "/") return "File System";
+  if (path === NETWORK || path === COMPUTER || path === RECENT)
+    return virtualName(path);
+  const name = baseName(path.endsWith("/") ? path.slice(0, -1) : path);
+  return path.charAt(0) === "/" ? name : decodeURIComponent(name);
 }
 
 function saveBookmarks(): void {
@@ -2701,7 +2706,7 @@ export function importBookmarks(): void {
     error.value = path + ": " + result.message;
     return;
   }
-  const items = localBookmarks(result.text || "");
+  const items = gtkBookmarks(result.text || "");
   const folders: string[] = [];
   for (let i = 0; i < items.length; i++) {
     const folder = normalize(items[i].path);
@@ -2728,6 +2733,10 @@ export function addFolderBookmarks(folders: string[]): void {
   const marks = bookmarks.value.map((item) => item);
   let added = 0;
   for (let i = 0; i < folders.length; i++) {
+    if (!bookmarkAddress(folders[i])) {
+      error.value = "This address cannot be saved as a bookmark";
+      continue;
+    }
     if (marks.indexOf(folders[i]) < 0) {
       marks.push(folders[i]);
       added++;

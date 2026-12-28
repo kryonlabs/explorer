@@ -1,4 +1,5 @@
-import { localFilePath } from "./locations";
+import { enterLocation, deviceBusy } from "./devices";
+import { localFilePath, serverAddress } from "./locations";
 import { restoreSession } from "./session";
 import { argv } from "ziran/process/command";
 import { filesystem } from "ziran/namespace/filesystem";
@@ -39,9 +40,17 @@ type Folder = {
   tab: string;
 };
 let pending: Folder[] = [];
+const servers: string[] = [];
 
 // Build selections only after the listing has settled, including entries on later pages.
 export function tickStartup(): boolean {
+  if (servers.length && !deviceBusy.value) {
+    const path = servers[0];
+    servers.shift();
+    newTab(homeDirectory);
+    if (!error.value) enterLocation(path);
+    return true;
+  }
   if (!pending.length) return false;
   const waiting: Folder[] = [];
   const list = tabs.value.map((item) => item);
@@ -154,6 +163,10 @@ function openArguments(args: string[], method: string): void {
       (word === "--location" || word === "--new-window" || word === "--new-tab")
     )
       continue;
+    if (!external && (word === "trash:///" || serverAddress(word))) {
+      servers.push(word);
+      continue;
+    }
     if (virtualName(word)) {
       folders.push({ path: word, wanted: {}, hidden: false, tab: "" });
       continue;
@@ -204,7 +217,11 @@ function openArguments(args: string[], method: string): void {
     pending.push(folder);
   }
   if (folders.length) selectTab(first);
-  tickStartup();
+  if (!external && !folders.length && servers.length) {
+    const path = servers[0];
+    servers.shift();
+    enterLocation(path);
+  } else tickStartup();
   if (failure) error.value = failure;
   else if (bulk && items.length) openBulkRenamer(items);
 }

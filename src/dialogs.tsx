@@ -1,3 +1,4 @@
+import { enterLocation } from "./devices";
 import { newFolderHere, pasteHere, submitRemoteName } from "./network";
 import type { SortMode } from "./model";
 import { setSortMode } from "./store";
@@ -1028,7 +1029,8 @@ function navigationItems(scope: string, index: number): MenuEntry[] {
       {
         id: "window",
         label: "Open in new window",
-        disabled: !desktopCapabilities().newWindow
+        disabled:
+          !desktopCapabilities().newWindow || bookmarks.value[index].charAt(0) !== "/"
       },
       { id: "rename", label: "Rename bookmark…" },
       { id: "up", label: "Move up", disabled: index === 0 },
@@ -1052,9 +1054,16 @@ function navigationAction(
   distance: number
 ): void {
   if (scope === "bookmark") {
-    if (id === "open") navigateTracked(bookmarks.value[index]);
-    else if (id === "new") newTab(bookmarks.value[index]);
-    else if (id === "window") openFolderWindow(bookmarks.value[index]);
+    const path = bookmarks.value[index];
+    if (id === "open") enterLocation(path);
+    else if (id === "new") {
+      if (path.charAt(0) === "/") newTab(path);
+      else {
+        const previous = currentTab().id;
+        newTab();
+        if (previous !== currentTab().id) enterLocation(path);
+      }
+    } else if (id === "window") openFolderWindow(bookmarks.value[index]);
     else if (id === "rename") {
       openBookmarkRename(index);
       return;

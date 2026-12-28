@@ -49,7 +49,12 @@ export function tickExtensions(time: number): void {
 }
 
 function addDestination(path: string): void {
-  if (path && path !== currentTab().cwd && destinations.indexOf(path) < 0)
+  if (
+    path &&
+    path.charAt(0) === "/" &&
+    path !== currentTab().cwd &&
+    destinations.indexOf(path) < 0
+  )
     destinations.push(path);
 }
 

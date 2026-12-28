@@ -90,7 +90,8 @@ function sidebarTarget(x: number, y: number): string {
   for (let i = 0; i < PLACES.length; i++)
     if (inside("explorer-place-" + i, x, y)) return PLACES[i].path;
   for (let i = 0; i < bookmarks.value.length; i++)
-    if (inside("explorer-bookmark-" + i, x, y)) return bookmarks.value[i];
+    if (inside("explorer-bookmark-" + i, x, y))
+      return bookmarks.value[i].charAt(0) === "/" ? bookmarks.value[i] : "";
   for (let i = 0; i < devices.value.length; i++)
     if (inside("explorer-device-" + i, x, y)) return devices.value[i].path;
   for (let i = 0; i < volumes.value.length; i++)
