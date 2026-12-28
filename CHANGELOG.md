@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Toggle the preview pane with F12 to inspect images, small text files and permissions.
 - Open selected files together and open selected folders in separate tabs.
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
 - Complete paths in the location bar and customize toolbar buttons and their order.

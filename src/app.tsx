@@ -1,3 +1,4 @@
+import { loadPreview, PreviewPane } from "./preview-pane";
 import { tickExtensions } from "./extensions";
 import { BulkRenamer } from "./bulk";
 import { tickDevices } from "./devices";
@@ -37,6 +38,7 @@ function boot(): boolean {
   }
   booted = true;
   loadPreferences();
+  loadPreview();
   reload();
   focus("explorer-files-0");
   return true;
@@ -178,6 +180,7 @@ export function App(): Element {
           {split.value ? <Splitter /> : <div when={false} />}
           {split.value ? <Pane index={1} /> : <div when={false} />}
         </div>
+        <PreviewPane />
       </div>
       <StatusBar />
       <Dialogs />

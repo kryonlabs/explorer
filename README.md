@@ -171,3 +171,8 @@ reorder or restore its buttons.
 After building `build/explorer`, run `sh tests/extensions-native.sh` on a Linux
 host with Thunarx and the image properties provider. The action, location and
 toolbar tests use the same executable and their own private displays.
+
+View → Preview pane (F12) follows the active selection and remembers its visibility.
+It reads up to 2,048 characters from recognized text files no larger than 64 KiB.
+Ctrl+O opens selected files with their handlers and folders in separate tabs.
+Opening more than five items asks for confirmation.

@@ -1880,7 +1880,7 @@ function beginSearch(tab: Tab, query: string): Tab {
 }
 
 // Recursive results may have identical basenames. Keep focus and selection by path.
-function orderResults(tab: Tab): Tab {
+export function orderResults(tab: Tab): Tab {
   const entries = sortedEntries(tab.entries, tab.sortMode, tab.sortReverse);
   const selected: boolean[] = [];
   const marked: Record<string, boolean> = {};
@@ -1918,7 +1918,7 @@ function tickSearch(tab: Tab): Tab {
     search.skipped++;
     search.failure = page.message;
     search.head++;
-    return withFields(tab, {});
+    return search.head >= search.pending.length ? orderResults(tab) : withFields(tab, {});
   }
   search.cursor = page.cursor === undefined ? 0 : page.cursor;
   const items: FileEntry[] = page.entries === undefined ? [] : page.entries;

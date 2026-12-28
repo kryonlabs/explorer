@@ -1,3 +1,4 @@
+import { togglePreview } from "./preview-pane";
 import { bulkOpen, openBulkRenamer } from "./bulk";
 import { targets } from "./store";
 import { preferencesOpen } from "./preferences";
@@ -154,6 +155,10 @@ function dispatchKey(event: KeyEvent): boolean {
   }
   if (key === "F5") {
     reload();
+    return true;
+  }
+  if (key === "F12") {
+    togglePreview();
     return true;
   }
   if (key === "F9") {

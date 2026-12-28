@@ -1,3 +1,4 @@
+import { previewVisible, togglePreview } from "./preview-pane";
 import { showExtensions } from "./extensions";
 import { toolbar } from "./toolbar";
 import { clearLocation, locationKey, tickLocation, updateLocation } from "./location";
@@ -213,6 +214,7 @@ function viewItems(): MenuItem[] {
     { id: "toolbar", label: "Configure toolbar…" },
     { id: "hidden", label: "Show hidden files  Ctrl+H", checked: tab.showHidden },
     { id: "places", label: "Places  Ctrl+B", checked: sidebarVisible.value },
+    { id: "previewPane", label: "Preview pane  F12", checked: previewVisible.value },
     { id: "tree", label: "Folder tree", checked: treeVisible.value },
     { id: "split", label: "Split view  F3", checked: split.value },
     { id: "otherPane", label: "Other pane  F6", disabled: !split.value },
@@ -358,6 +360,8 @@ function viewAction(id: string): void {
     openToolbar();
   } else if (id === "columns") {
     configureColumns();
+  } else if (id === "previewPane") {
+    togglePreview();
   } else if (id === "tree") {
     treeVisible.value = !treeVisible.value;
   } else if (id === "icons") {
