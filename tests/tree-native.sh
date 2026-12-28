@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   build/explorer /alpha/beta & pid=$!
   sleep 1.5
   win=$(xdotool search --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" mousemove --window "$win" 56 173 click 1
+  xdotool windowfocus "$win" key --delay 140 F9 ctrl+e ctrl+b ctrl+e
   sleep .6
   mkdir "$root/alpha/newbranch"
   sleep .9

@@ -3,6 +3,7 @@ import { focus, signal } from "ziran";
 import { desktopCapabilities, desktopRequest } from "ziran/desktop/desktop";
 import {
   active,
+  sidebarVisible,
   tabs,
   currentTab,
   newTab,
@@ -27,6 +28,11 @@ export const split = signal(false);
 export const activePane = signal(0);
 export const splitRatio = signal(50);
 export const treeVisible = signal(false);
+
+export function toggleSidePane(tree: boolean): void {
+  sidebarVisible.value = !sidebarVisible.value || treeVisible.value !== tree;
+  treeVisible.value = tree;
+}
 
 function snapshot(): Pane {
   return {

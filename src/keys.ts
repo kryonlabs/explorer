@@ -62,6 +62,7 @@ import {
   focusFiles,
   newWindow,
   otherPane,
+  toggleSidePane,
   toggleSplit
 } from "./navigation";
 import { imagePreview, previewSelection, stepPreview } from "./artwork";
@@ -279,6 +280,10 @@ function handleAlt(event: KeyEvent, key: string): boolean {
 }
 
 function handleCtrlShift(event: KeyEvent, key: string): boolean {
+  if (key === "+" || key === "=") {
+    changeZoom(1);
+    return true;
+  }
   if (key === "Tab") {
     switchTab(-1);
     return true;
@@ -403,12 +408,8 @@ function handleCtrl(event: KeyEvent, key: string): boolean {
     undo();
     return true;
   }
-  if (key === "b") {
-    toggleSidebar();
-    return true;
-  }
-  if (key === "e") {
-    toggleSidebar();
+  if (key === "b" || key === "e") {
+    toggleSidePane(key === "e");
     return true;
   }
   if (key === "Tab") {

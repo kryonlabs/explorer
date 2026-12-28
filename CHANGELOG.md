@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Show creation dates where available, and show MIME type and default application in Properties.
-- Follow the active folder in the sidebar tree, watch expanded branches and drop files onto them.
+- Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), follow the active folder and drop files onto watched branches.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.
 - Drop files onto folder tabs, places, bookmarks and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
@@ -39,4 +39,4 @@
 - Resize Details columns manually or automatically as you scroll, and sort by any column.
 - Remember folder views and layout, create documents from templates and choose default applications with confirmation.
 - Search by text or wildcard with case and diacritic controls in one folder or all subfolders without a 512-item cutoff.
-- Show local owner and group names, change groups with Ctrl+Shift+G and undo group or recursive permission changes.
+- Change groups, correct folder permissions and toggle program execution across files with undo.

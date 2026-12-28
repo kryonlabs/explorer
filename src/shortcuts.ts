@@ -33,7 +33,8 @@ export const commands = [
   ["Ctrl+2", "Detailed list"],
   ["Ctrl+3", "Compact list"],
   ["Ctrl+H", "Show hidden files"],
-  ["Ctrl+B", "Sidebar"],
+  ["Ctrl+B", "Places"],
+  ["Ctrl+E", "Folder tree"],
   ["Ctrl+M", "Menu bar"],
   ["F3", "Split view"],
   ["F4", "Open Terminal here"],
@@ -80,7 +81,7 @@ export function allowed(value: string): boolean {
     return true;
   const key = value.slice(-1);
   if ("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".indexOf(key) < 0) return false;
-  if (["Ctrl+Q", "Ctrl+E", "Ctrl+R", "Ctrl+0"].indexOf(value) >= 0) return false;
+  if (["Ctrl+Q", "Ctrl+R", "Ctrl+0"].indexOf(value) >= 0) return false;
   return (
     ["Ctrl+", "Ctrl+Alt+", "Ctrl+Shift+", "Ctrl+Alt+Shift+"].indexOf(
       value.slice(0, -1)

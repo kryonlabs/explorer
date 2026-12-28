@@ -48,6 +48,9 @@ import {
   askRun,
   confirmRun,
   permissionPreview,
+  permissionShortcut,
+  permissionAction,
+  adjustPermissions,
   permissionSet,
   togglePermission,
   recursivePermissions,
@@ -166,7 +169,7 @@ function PermissionControls(): Element {
         const bit = 1 << (8 - i * 3 - j);
         buttons.push(
           <button
-            disabled={promptValue.value.length !== 3}
+            disabled={!!permissionAction.value || promptValue.value.length !== 3}
             aria-pressed={permissionSet(bit)}
             aria-label={labels[i] + " " + actions[j]}
             onClick={() => togglePermission(bit)}
@@ -188,7 +191,19 @@ function PermissionControls(): Element {
     <div when={dialog.value.kind === "permissions"}>
       {rows}
       <button
-        when={!!dialog.value.foldersOnly}
+        when={!!permissionShortcut()}
+        aria-pressed={!!permissionAction.value}
+        onClick={adjustPermissions}
+      >
+        {permissionAction.value ? "✓ " : ""}
+        {permissionShortcut() === "correct"
+          ? "Correct folder permissions"
+          : permissionShortcut() === "allow"
+            ? "Allow everyone to run as a program"
+            : "Remove execute permission for everyone"}
+      </button>
+      <button
+        when={!!dialog.value.foldersOnly && !permissionAction.value}
         aria-pressed={recursivePermissions.value}
         onClick={() => {
           recursivePermissions.value = !recursivePermissions.value;
@@ -236,6 +251,7 @@ function PromptDialog(): Element {
         <input
           id="explorer-dialog-input"
           aria-label={dialogTitle()}
+          disabled={dialog.value.kind === "permissions" && !!permissionAction.value}
           autoFocus={true}
           value={promptValue.value}
           onInput={(value) => {
@@ -308,8 +324,9 @@ function PromptDialog(): Element {
           </div>
         ) : null}
         <p className="explorer-modal-note" when={dialog.value.kind === "permissions"}>
-          Read 4 · Write 2 · Execute 1. Removing read access can prevent reopening this
-          item.
+          {permissionAction.value === "correct"
+            ? "Restore owner read and entry. Group and others may enter only if they can read. Contents stay unchanged."
+            : "Manual modes apply to all selected items. Removing read access can prevent reopening an item."}
         </p>
         {dialog.value.kind === "conflict"
           ? dialog.value.lines.map((line) => (

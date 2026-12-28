@@ -27,6 +27,8 @@ mkdir "$HOME/files"
   test "$(stat -c %a "$file")" = 600
   xdotool key Home shift+F10 sleep .4 key --delay 120 Home Down Return
   sleep .8
-  xdotool search --onlyvisible --name "Edit Launcher" windowfocus key Escape
+  xdotool search --sync --onlyvisible --name "Edit Launcher" windowfocus --sync
+  # Send the key release through focus even if Escape already closed the editor.
+  xdotool key Escape
   kill "$pid"
 '

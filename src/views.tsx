@@ -83,7 +83,6 @@ import {
   tabs,
   toggleHidden,
   togglePathbar,
-  toggleSidebar,
   transferSelection,
   openInfo,
   pathbarVisible
@@ -116,6 +115,7 @@ import {
   paneTabs,
   paneTab,
   split,
+  toggleSidePane,
   toggleSplit,
   transferToOtherPane,
   treeVisible
@@ -297,14 +297,18 @@ function viewItems(): MenuItem[] {
     {
       id: "places",
       label: shortcutLabel("Places", "Ctrl+B"),
-      checked: sidebarVisible.value
+      checked: sidebarVisible.value && !treeVisible.value
     },
     {
       id: "previewPane",
       label: shortcutLabel("Preview pane", "F12"),
       checked: previewVisible.value
     },
-    { id: "tree", label: "Folder tree", checked: treeVisible.value },
+    {
+      id: "tree",
+      label: shortcutLabel("Folder tree", "Ctrl+E"),
+      checked: sidebarVisible.value && treeVisible.value
+    },
     { id: "split", label: shortcutLabel("Split view", "F3"), checked: split.value },
     {
       id: "otherPane",
@@ -488,7 +492,7 @@ function viewAction(id: string): void {
   } else if (id === "previewPane") {
     togglePreview();
   } else if (id === "tree") {
-    treeVisible.value = !treeVisible.value;
+    toggleSidePane(true);
   } else if (id === "icons") {
     setViewMode("icons");
   } else if (id === "list") {
@@ -498,7 +502,7 @@ function viewAction(id: string): void {
   } else if (id === "hidden") {
     toggleHidden();
   } else if (id === "places") {
-    toggleSidebar();
+    toggleSidePane(false);
   } else if (id === "reload") {
     reload();
   } else if (id === "pathbar") {
