@@ -597,8 +597,8 @@ function EntryCell(props: { pane: number; index: number }): Element {
     if (id === 6 && entry.kind !== "dir") text = "" + entry.size;
     if (id === 7) text = parentPath(path);
     if (id === 8 && entry.original !== undefined) text = entry.original;
-    if (id === 9 && entry.uid !== undefined) text = "" + entry.uid;
-    if (id === 10 && entry.gid !== undefined) text = "" + entry.gid;
+    if (id === 9 && entry.uid !== undefined) text = entry.owner || "" + entry.uid;
+    if (id === 10 && entry.gid !== undefined) text = entry.group || "" + entry.gid;
     if (id === 11) text = modifiedLabel(entry.accessed);
     if (id === 12) text = modifiedLabel(entry.changed);
     if (id === 15) text = modifiedLabel(entry.created);

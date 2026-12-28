@@ -69,6 +69,7 @@ Open `computer:///` from Go, the sidebar or the location bar to view file system
 | Show hidden files, refresh, search, cancel | Ctrl+H, F5, Ctrl+F, Escape |
 | Create a folder, rename, preview, inspect properties | Ctrl+Shift+N, F2, Ctrl+P, Alt+Enter |
 | Change permissions for the selection | Ctrl+Shift+E |
+| Change the Linux group for the selection | Ctrl+Shift+G |
 | Cut, copy, paste | Ctrl+X, Ctrl+C, Ctrl+V |
 | Move to Trash, request permanent removal | Delete, Shift+Delete |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
@@ -162,7 +163,9 @@ On Linux with `ZX_NAMESPACE_ROOT=/`, click an unmounted device to mount and open
 
 Go → Browse Network opens `network:///`. Explorer discovers network locations in the background and cancels discovery when you leave. Select a listed server or share to browse or connect. Use F5 to refresh.
 
-Go → Connect to Server opens the location bar. Enter an address such as `sftp://host/` or `smb://host/share` without a password. GIO uses the desktop authentication prompt. Browsing a remote mount requires its GVfs backend and GVfs FUSE integration. Cancel a pending connection from the status bar.
+Go → Connect to Server opens the location bar. Enter an address such as `sftp://host/` or `smb://host/share` without a password. GIO uses the desktop authentication prompt. Cancel a pending connection from the status bar.
+
+When a GVfs backend has no local FUSE path, Explorer lists folders and regular files directly. Ctrl+H toggles hidden files. Select a file to save it in Downloads. Copy local files and press Ctrl+V in the mounted folder to upload them. Use Ctrl+Shift+N to make a folder or Rename to change an item’s name. Uploads require server support for moving a staged file into place. Existing names are preserved. This view skips links and supports up to 16,384 entries per folder.
 
 Right-click an executable file on the full Linux desktop and choose Run as program. Confirm only programs you trust. Explorer rechecks the file revision and launches it from its parent folder. This action excludes symbolic links. Opening a `.desktop` application launcher separately shows the GIO command for confirmation. Explorer rejects a changed launcher and leaves its permissions alone. Choose Edit Launcher from the context menu when the Xfce launcher editor is installed.
 

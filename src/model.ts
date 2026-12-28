@@ -37,6 +37,8 @@ export type Entry = {
   revision?: string;
   mode?: number;
   modified?: number;
+  owner?: string;
+  group?: string;
   uid?: number;
   gid?: number;
   created?: number;
@@ -107,6 +109,8 @@ export function fileEntry(item: FileEntry): Entry {
     revision: item.revision,
     link: item.link,
     mode: item.mode,
+    owner: item.owner,
+    group: item.group,
     uid: item.uid,
     gid: item.gid,
     created: item.created,
@@ -392,8 +396,6 @@ export const foldersFirst = signal(true);
 function sortNumber(entry: Entry, mode: SortMode): number {
   if (mode === "size") return entry.kind === "dir" ? 0 : entry.size;
   if (mode === "permissions") return (entry.mode || 0) & 4095;
-  if (mode === "owner") return entry.uid || 0;
-  if (mode === "group") return entry.gid || 0;
   if (mode === "links") return entry.links || 0;
   if (mode === "deleted") return entry.deleted || 0;
   if (mode === "created") return entry.created || 0;
@@ -404,6 +406,8 @@ function sortNumber(entry: Entry, mode: SortMode): number {
 }
 function sortText(entry: Entry, mode: SortMode, sensitive: boolean): string {
   let text = "";
+  if (mode === "owner") text = entry.owner || "" + (entry.uid || 0);
+  if (mode === "group") text = entry.group || "" + (entry.gid || 0);
   if (mode === "type") text = entryType(entry);
   if (mode === "extension" && entry.kind !== "dir") text = extension(entry.name);
   if (mode === "location") text = parentPath(entry.path || "");

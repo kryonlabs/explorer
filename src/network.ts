@@ -21,12 +21,62 @@ import {
   navigateTracked,
   networkNames
 } from "./store";
+import { sortedEntries, foldersFirst, caseSensitive } from "./model";
+import type { Entry } from "./model";
+import type { Tab } from "./store";
 import { enterLocation } from "./devices";
 
 export const networkAction = signal("");
 export const discovery = signal("");
 type Listing = { locations: NetworkLocation[]; message: string };
 const cache = signal<Record<string, Listing>>({});
+const recentFolders: string[] = [];
+function remember(uri: string, listing: Listing): void {
+  const next: Record<string, Listing> = { [uri]: listing };
+  const index = recentFolders.indexOf(uri);
+  if (index >= 0) recentFolders.splice(index, 1);
+  if (recentFolders.length >= 8) recentFolders.shift();
+  for (const key of recentFolders) next[key] = cache.value[key];
+  recentFolders.push(uri);
+  cache.value = next;
+}
+const sorted: { source: Listing; key: string; rows: NetworkLocation[] }[] = [];
+export function networkRows(
+  pane: number,
+  tab: Tab,
+  listing?: Listing
+): NetworkLocation[] {
+  if (!listing) return [];
+  if (!mountedParents[tab.cwd]) return listing.locations;
+  const key =
+    tab.sortMode +
+    ":" +
+    tab.sortReverse +
+    ":" +
+    tab.showHidden +
+    ":" +
+    foldersFirst.value +
+    ":" +
+    caseSensitive.value;
+  const last = sorted[pane];
+  if (last && last.source === listing && last.key === key) return last.rows;
+  const entries: Entry[] = [];
+  for (let i = 0; i < listing.locations.length; i++) {
+    const item = listing.locations[i];
+    if (!tab.showHidden && item.name.charAt(0) === ".") continue;
+    entries.push({
+      name: item.name,
+      kind: item.file ? "file" : "dir",
+      size: item.size || 0,
+      id: "" + i
+    });
+  }
+  const rows = sortedEntries(entries, tab.sortMode, tab.sortReverse).map(
+    (entry) => listing.locations[Number(entry.id)]
+  );
+  sorted[pane] = { source: listing, key, rows };
+  return rows;
+}
 let visited = "";
 let revision = -1;
 let cancelling = false;
@@ -191,6 +241,6 @@ export function tickNetwork(): boolean {
   const listing: Listing = result.ok
     ? { locations: result.locations, message: "" }
     : { locations: last ? last.locations : [], message: result.message };
-  cache.value = { ...cache.value, [uri]: listing };
+  remember(uri, listing);
   return true;
 }

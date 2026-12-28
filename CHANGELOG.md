@@ -39,4 +39,4 @@
 - Drag to resize Details columns and sort by any column, including permissions, location and ownership.
 - Remember folder views and layout, create documents from templates and choose default applications with confirmation.
 - Search by text or wildcard with case and diacritic controls in one folder or all subfolders without a 512-item cutoff.
-- Change permissions for selections or whole folders with separate file modes and undo.
+- Show local owner and group names, change groups with Ctrl+Shift+G and undo group or recursive permission changes.

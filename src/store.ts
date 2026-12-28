@@ -1268,6 +1268,70 @@ export const childMode = signal("644");
 function digits(mode: number): string {
   return "" + ((mode >> 6) & 7) + ((mode >> 3) & 7) + (mode & 7);
 }
+export const groupChoices = signal<{ gid: number; name?: string }[]>([]);
+export function editGroup(): void {
+  const items = targets();
+  if (!items.length || isTrash() || busy.value) {
+    error.value = "Select files or folders outside Trash when transfers finish";
+    return;
+  }
+  const result = filesystem({ action: "groups" });
+  if (!result.ok || !result.groups || !result.groups.length) {
+    error.value = "No local groups available";
+    return;
+  }
+  const next = makeDialog("changeGroup");
+  let initial = "";
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (
+      item.link ||
+      item.kind === "other" ||
+      item.gid === undefined ||
+      !item.revision
+    ) {
+      error.value = "Cannot change group for " + item.name;
+      return;
+    }
+    const label = item.group || "" + item.gid;
+    if (i === 0) initial = label;
+    else if (initial !== label) initial = "";
+    next.names.push(entryPath(currentTab(), item));
+    next.lines.push(item.revision);
+  }
+  next.text = items.length === 1 ? next.names[0] : items.length + " selected items";
+  groupChoices.value = result.groups;
+  promptValue.value = initial;
+  openDialog(next);
+}
+function changeGroup(current: Dialog, value: string): void {
+  let gid = -1;
+  for (const option of groupChoices.value) {
+    if (option.name === value || "" + option.gid === value) {
+      gid = option.gid;
+      break;
+    }
+  }
+  if (gid < 0 || busy.value) {
+    dialog.value = {
+      ...current,
+      note: busy.value
+        ? "Wait for file operations to finish"
+        : "Choose a group from the list"
+    };
+    return;
+  }
+  const tasks: FileTask[] = [];
+  for (let i = 0; i < current.names.length; i++)
+    tasks.push({
+      action: "chgrp",
+      path: current.names[i],
+      gid,
+      expected: current.lines[i]
+    });
+  closeDialog();
+  startOperation(tasks, "Change group");
+}
 export function editPermissions(): void {
   const items = targets();
   if (!items.length || isTrash() || busy.value) {
@@ -1469,7 +1533,12 @@ export function showProperties(explicit?: Entry[]): void {
       ];
       if (folders.length === 0) lines.push("Size: " + bytes + " bytes");
       if (entry.uid !== undefined && entry.gid !== undefined)
-        lines.push("Owner ID: " + entry.uid + " · Group ID: " + entry.gid);
+        lines.push(
+          "Owner: " +
+            (entry.owner ? entry.owner + " (" + entry.uid + ")" : entry.uid) +
+            " · Group: " +
+            (entry.group ? entry.group + " (" + entry.gid + ")" : entry.gid)
+        );
       if (entry.links !== undefined) lines.push("Hard links: " + entry.links);
       if (entry.kind === "file" && !entry.link && desktopCapabilities().handlers) {
         const apps = desktopHandlers({ op: "handlers", path: entryPath(tab, entry) });
@@ -2708,7 +2777,7 @@ export function renameBookmark(index: number, value: string): void {
 // Dialog helpers ---------------------------------------------------------------
 
 const INPUT_DIALOGS =
-  "location folder file document permissions rename conflict search pattern bookmarkRename remoteName";
+  "location folder file document permissions rename conflict search pattern bookmarkRename remoteName changeGroup";
 
 export function openDialog(next: Dialog): void {
   dialog.value = next;
@@ -2825,6 +2894,10 @@ export function commitPrompt(value: string): void {
       value
     );
     continueTransfer();
+    return;
+  }
+  if (current.kind === "changeGroup") {
+    changeGroup(current, value);
     return;
   }
   if (current.kind === "permissions") {

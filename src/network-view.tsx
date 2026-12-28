@@ -1,3 +1,5 @@
+import { VirtualList } from "ziran/ui/virtual-list";
+import type { NetworkLocation } from "ziran/desktop/desktop";
 import type { Element } from "ziran";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import { activatePane, paneTab } from "./navigation";
@@ -11,6 +13,7 @@ import {
   pasteHere,
   discovery,
   networkListing,
+  networkRows,
   openLocation,
   stopDiscovery
 } from "./network";
@@ -20,49 +23,10 @@ export function Network(props: { pane: number }): Element {
   const mounted = !!mountedParents[path];
   const working = !!networkAction.value || !!discovery.value;
   const available = desktopCapabilities().network;
-  const rows: Element[] = [];
-  if (listing)
-    for (let i = 0; i < listing.locations.length; i++) {
-      const item = listing.locations[i];
-      rows.push(
-        <div className="explorer-storage-row">
-          <button
-            className="explorer-storage-name"
-            title={item.uri}
-            disabled={
-              item.file
-                ? !!networkAction.value || !!discovery.value
-                : !item.browse && deviceBusy.value
-            }
-            onClick={() => {
-              activatePane(props.pane);
-              openLocation(item);
-            }}
-          >
-            {item.name}
-          </button>
-          <span>
-            {item.file
-              ? "Save to Downloads · " + formatSize(item.size || 0)
-              : item.browse
-                ? "Browse"
-                : "Connect"}
-          </span>
-          <button
-            when={mounted}
-            disabled={working}
-            onClick={() => {
-              activatePane(props.pane);
-              remoteName(item);
-            }}
-          >
-            Rename…
-          </button>
-        </div>
-      );
-    }
+  const rows = networkRows(props.pane, paneTab(props.pane), listing);
   return (
     <div
+      key={path}
       className="explorer-storage"
       id={"explorer-files-" + props.pane}
       tabIndex={0}
@@ -116,7 +80,15 @@ export function Network(props: { pane: number }): Element {
           Stop discovery
         </button>
       </div>
-      {rows}
+      <VirtualList
+        id={"explorer-network-" + props.pane}
+        count={() => rows.length}
+        rowHeight={48}
+        rowKey={(i) => rows[i].uri}
+        render={(i) => (
+          <NetworkRow pane={props.pane} item={rows[i]} mounted={mounted} />
+        )}
+      />
       <p when={!available}>Network browsing requires desktop filesystem access.</p>
       <p when={!!listing && !!listing.message}>{listing ? listing.message : ""}</p>
       <p
@@ -126,6 +98,52 @@ export function Network(props: { pane: number }): Element {
       >
         {mountedParents[path] ? "This folder is empty." : "No network locations found."}
       </p>
+    </div>
+  );
+}
+
+function NetworkRow(props: {
+  pane: number;
+  item: NetworkLocation;
+  mounted: boolean;
+}): Element {
+  const item = props.item;
+  const mounted = props.mounted;
+  const working = !!networkAction.value || !!discovery.value;
+  return (
+    <div className="explorer-storage-row" style="height:48px;box-sizing:border-box">
+      <button
+        className="explorer-storage-name"
+        title={item.uri}
+        disabled={
+          item.file
+            ? !!networkAction.value || !!discovery.value
+            : !item.browse && deviceBusy.value
+        }
+        onClick={() => {
+          activatePane(props.pane);
+          openLocation(item);
+        }}
+      >
+        {item.name}
+      </button>
+      <span>
+        {item.file
+          ? "Save to Downloads · " + formatSize(item.size || 0)
+          : item.browse
+            ? "Browse"
+            : "Connect"}
+      </span>
+      <button
+        when={mounted}
+        disabled={working}
+        onClick={() => {
+          activatePane(props.pane);
+          remoteName(item);
+        }}
+      >
+        Rename…
+      </button>
     </div>
   );
 }

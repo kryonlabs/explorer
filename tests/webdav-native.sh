@@ -3,6 +3,7 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
+  touch "$HOME/share/.hidden.txt"
   mkdir "$HOME/from"
   echo first > "$HOME/from/first.txt"
   echo second > "$HOME/from/second.txt"
@@ -24,6 +25,14 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     done
     exit 1
   }
+  sleep 1
+  read_names() {
+    import -window "$win" png:- | convert - +repage -crop 635x235+185+137 +repage -resize 220% -threshold 65% png:- | tesseract stdin stdout --psm 6 2>/dev/null
+  }
+  if read_names | grep -iq hidden; then exit 1; fi
+  xdotool key ctrl+h sleep .5
+  read_names | tee /dev/stderr | grep -iq hidden
+  xdotool key ctrl+h
   click_row Documents
   click_row name.txt
   sleep 1

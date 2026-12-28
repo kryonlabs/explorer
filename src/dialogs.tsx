@@ -51,6 +51,8 @@ import {
   recursivePermissions,
   childMode,
   editPermissions,
+  editGroup,
+  groupChoices,
   nameDocument,
   navigateTracked,
   context,
@@ -127,6 +129,7 @@ function dialogTitle(): string {
   if (current.kind === "folder") {
     return "New folder";
   }
+  if (current.kind === "changeGroup") return "Change group";
   if (current.kind === "permissions") return "Change permissions";
   if (current.kind === "conflict") return "File conflict";
   if (current.kind === "document") return "Create document";
@@ -278,6 +281,30 @@ function PromptDialog(): Element {
           {permissionPreview()}
         </p>
         <PermissionControls />
+        {dialog.value.kind === "changeGroup" ? (
+          <div>
+            <p className="explorer-modal-line">{dialog.value.text}</p>
+            <p className="explorer-modal-note">
+              Choose a group or enter its ID. Undo requires permission to restore the
+              previous group.
+            </p>
+            <div style="height:180px;overflow:auto;display:flex;flex-direction:column">
+              {groupChoices.value.map((option) => (
+                <button
+                  aria-pressed={promptValue.value === (option.name || "" + option.gid)}
+                  onClick={() => {
+                    promptValue.value = option.name || "" + option.gid;
+                    focus("explorer-dialog-input");
+                  }}
+                >
+                  {option.name
+                    ? option.name + " (" + option.gid + ")"
+                    : "" + option.gid}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
         <p className="explorer-modal-note" when={dialog.value.kind === "permissions"}>
           Read 4 · Write 2 · Execute 1. Removing read access can prevent reopening this
           item.
@@ -842,6 +869,11 @@ function contextItems(index: number): MenuEntry[] {
       label: "Change permissions…",
       disabled: entry.link || isTrash()
     },
+    {
+      id: "changeGroup",
+      label: "Change group…  Ctrl+Shift+G",
+      disabled: entry.link || entry.gid === undefined || isTrash()
+    },
     { id: "marks", label: "Emblems and highlighting…" },
     { id: "permanent", label: "Delete permanently…", disabled: isRecent() },
     { id: "properties", label: "Properties" }
@@ -934,6 +966,8 @@ function contextAction(id: string, index: number): void {
     } else {
       trashSelected();
     }
+  } else if (id === "changeGroup") {
+    editGroup();
   } else if (id === "permissions") {
     editPermissions();
   } else if (id === "marks") {
