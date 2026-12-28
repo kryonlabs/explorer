@@ -1,3 +1,4 @@
+import { preferencesOpen } from "./preferences";
 import { viewport } from "ziran";
 import type { KeyEvent } from "ziran";
 import { hostLimitations } from "./capabilities";
@@ -72,7 +73,7 @@ export function handleKey(event: KeyEvent): boolean {
 }
 
 function dispatchKey(event: KeyEvent): boolean {
-  if (editingLocation.value) {
+  if (preferencesOpen.value || editingLocation.value) {
     return false;
   }
   if (imagePreview.value !== "") {

@@ -26,6 +26,13 @@ exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   xdotool key Return
   sleep 1
   test "$(stat -c %a "$root/a.txt")" = 640
+  mkdir "$root/sub"
+  echo data > "$root/sub/.hidden"
+  xdotool key Escape F5
+  sleep 0.5
+  xdotool key Home alt+Return
+  sleep 0.5
+  xdotool key Escape
   xdotool key ctrl+2 ctrl+t ctrl+w ctrl+shift+t F3 F6 F3
   sleep 1
   xdotool key ctrl+q

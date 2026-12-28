@@ -83,6 +83,8 @@ folders and reports at most 512 matches. The status bar indicates when
 it reaches a limit. Closing a tab releases its cursor and watch. Linux
 watches refresh a folder after changes. Use Refresh on hosts without watches.
 
+Properties measures up to 16,384 folders, including hidden contents. It skips linked directories and marks incomplete totals. Close the dialog to stop measuring. Multiple search results show file sizes only to avoid counting nested selections twice.
+
 Copy and move jobs transfer binary data in chunks. A collision leaves the
 existing destination in place. Cancelling stops the remaining work and
 reports items already committed. Undo checks that the destination is still

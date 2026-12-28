@@ -464,7 +464,7 @@ export function tickTab(tab: Tab, time: number): Tab {
 }
 
 export function tickFilesystem(time: number): boolean {
-  let changed = false;
+  let changed = tickProperties();
   if (busy.value) {
     advanceOperation();
     changed = true;
@@ -1051,38 +1051,124 @@ function applyPermissions(current: Dialog, value: string): void {
   error.value = "";
 }
 
+type Measurement = {
+  owner: Dialog;
+  folders: string[];
+  head: number;
+  cursor: number;
+  files: number;
+  bytes: number;
+  skipped: number;
+};
+let measurement: Measurement | undefined;
+
+function stopProperties(): void {
+  if (measurement !== undefined && measurement.cursor > 0) {
+    filesystem({ action: "close", handle: measurement.cursor });
+  }
+  measurement = undefined;
+}
+
+// Read one directory page per frame. Closing the dialog releases its cursor.
+function tickProperties(): boolean {
+  const scan = measurement;
+  if (scan === undefined) return false;
+  if (scan.owner !== dialog.value) {
+    stopProperties();
+    return false;
+  }
+  const path = scan.folders[scan.head];
+  const page =
+    scan.cursor > 0
+      ? filesystem({ action: "next", handle: scan.cursor })
+      : filesystem({ action: "list", path: path });
+  if (!page.ok) {
+    if (scan.cursor > 0) filesystem({ action: "close", handle: scan.cursor });
+    scan.cursor = 0;
+    scan.skipped++;
+  } else {
+    scan.cursor = page.cursor === undefined ? 0 : page.cursor;
+    const items: FileEntry[] = page.entries === undefined ? [] : page.entries;
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item.kind === "directory" && !item.link) {
+        if (scan.folders.length < 16384) scan.folders.push(joinPath(path, item.name));
+        else scan.skipped++;
+      } else {
+        scan.files++;
+        scan.bytes += item.size;
+      }
+    }
+  }
+  if (scan.cursor === 0) scan.head++;
+  if (scan.head < scan.folders.length) return true;
+  const lines = scan.owner.lines.map((line) => line);
+  lines.push("Files and other items: " + scan.files);
+  lines.push((scan.skipped > 0 ? "Partial size: " : "Size: ") + scan.bytes + " bytes");
+  if (scan.skipped > 0) lines.push("Folders skipped or incomplete: " + scan.skipped);
+  measurement = undefined;
+  openInfo(scan.owner.title, lines);
+  return true;
+}
+
 export function showProperties(): void {
+  stopProperties();
   const tab = currentTab();
   const index = firstSelected();
+  const folders: string[] = [];
+  let files = 0;
+  let bytes = 0;
   if (index < 0) {
-    openInfo("Folder properties", ["Path: " + tab.cwd, "Items: " + tab.entries.length]);
-    return;
-  }
-  const items = targets();
-  if (items.length > 1) {
-    let folders = 0;
-    let bytes = 0;
+    openInfo(
+      "Folder properties",
+      tab.searching
+        ? ["Path: " + tab.cwd]
+        : ["Path: " + tab.cwd, "Visible items: " + tab.entries.length]
+    );
+    folders.push(tab.cwd);
+  } else {
+    const items = targets();
     for (let i = 0; i < items.length; i++) {
-      if (items[i].kind === "dir") folders++;
-      else bytes += items[i].size;
+      const item = items[i];
+      if (item.kind === "dir" && !item.link) folders.push(entryPath(tab, item));
+      else {
+        files++;
+        bytes += item.size;
+      }
     }
-    openInfo(items.length + " selected items", [
-      "Folders: " + folders,
-      "Files and other items: " + (items.length - folders),
-      "File size excluding folder contents: " + bytes + " bytes"
-    ]);
-    return;
+    if (items.length > 1) {
+      const lines = ["Selected folders: " + folders.length];
+      // Search results can contain both a folder and its descendants.
+      if (folders.length === 0 || tab.searching) {
+        lines.push("Files and other items: " + files);
+        lines.push("File size excluding folder contents: " + bytes + " bytes");
+      }
+      openInfo(items.length + " selected items", lines);
+      if (tab.searching) return;
+    } else {
+      const entry = tab.entries[index];
+      const lines = [
+        "Name: " + entry.name,
+        "Type: " + (entry.link ? "Symbolic link" : entryType(entry)),
+        "Permissions: " + permissions(entry.mode),
+        "Path: " + entryPath(tab, entry)
+      ];
+      if (folders.length === 0) lines.push("Size: " + bytes + " bytes");
+      if (entry.original !== undefined) lines.push("Original path: " + entry.original);
+      openInfo(entry.name, lines);
+    }
   }
-  const entry = tab.entries[index];
-  const kindLabel = entryType(entry);
-  openInfo(entry.name, [
-    "Name: " + entry.name,
-    "Type: " + (entry.link ? "Symbolic link" : kindLabel),
-    "Size: " + entry.size + " bytes",
-    "Permissions: " + permissions(entry.mode),
-    "Path: " + entryPath(tab, entry),
-    entry.original === undefined ? "" : "Original path: " + entry.original
-  ]);
+  if (folders.length > 0) {
+    measurement = {
+      owner: dialog.value,
+      folders,
+      head: 0,
+      cursor: 0,
+      files,
+      bytes,
+      skipped: 0
+    };
+  }
 }
 
 // View settings ------------------------------------------------------------------
@@ -1822,6 +1908,7 @@ export function openDialog(next: Dialog): void {
 }
 
 export function closeDialog(): void {
+  stopProperties();
   dialog.value = makeDialog("");
 }
 

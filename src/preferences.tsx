@@ -35,7 +35,7 @@ type Settings = {
   pathbar: boolean;
   tree: boolean;
 };
-const opened = signal(false);
+export const preferencesOpen = signal(false);
 const remember = signal(true);
 const limit = 128;
 let folders: Folder[] = [];
@@ -171,10 +171,10 @@ export function tickPreferences(): boolean {
   return false;
 }
 export function openPreferences(): void {
-  opened.value = true;
+  preferencesOpen.value = true;
 }
 function closePreferences(): void {
-  opened.value = false;
+  preferencesOpen.value = false;
   focusFiles();
 }
 export function Preferences(): Element {
@@ -182,7 +182,7 @@ export function Preferences(): Element {
   return (
     <Dialog
       id="explorer-preferences"
-      open={() => opened.value}
+      open={() => preferencesOpen.value}
       label={() => "Preferences"}
       width={() => 420}
       onCancel={closePreferences}

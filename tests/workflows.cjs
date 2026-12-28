@@ -31,6 +31,7 @@ const host = {
     error: "",
     watchError: ""
   }),
+  tickDirectory: () => false,
   closeDirectory: (d) => {
     d.closed = true;
   },
@@ -112,4 +113,24 @@ assert.deepEqual(
   submitted.map((t) => t.destination),
   ["/item-1", "/item-2.txt", "/item-3.png"]
 );
+s.reload();
+s.clearSelection();
+tree["/sub"].push(file(".hidden"), { ...file("loop", "directory"), link: true });
+s.showProperties();
+s.tickFilesystem(3);
+s.tickFilesystem(4);
+assert.ok(s.dialog.value.lines.includes("Size: 20 bytes"));
+let closed = 0;
+host.filesystem = ({ action, handle }) => {
+  if (action === "close") closed = handle;
+  return { ok: true, entries: [], cursor: 42 };
+};
+s.showProperties();
+s.tickFilesystem(5);
+s.closeDialog();
+assert.equal(closed, 42);
+host.filesystem = () => ({ ok: false, message: "Denied" });
+s.showProperties();
+s.tickFilesystem(6);
+assert.ok(s.dialog.value.lines.includes("Partial size: 0 bytes"));
 console.log("Explorer workflow checks passed");
