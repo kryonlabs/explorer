@@ -1,4 +1,4 @@
-import { localFilePath } from "./locations";
+import { localFilePath, mountedTrail } from "./locations";
 import { signal } from "ziran";
 import {
   desktopCapabilities,
@@ -16,6 +16,9 @@ import type {
 import {
   busy,
   visitMounted,
+  mountedParents,
+  networkNames,
+  NETWORK,
   virtualName,
   openPath,
   showTrash,
@@ -172,6 +175,16 @@ export function tickDevices(time: number): boolean {
     else if (JSON.stringify(result.devices) !== JSON.stringify(devices.value)) {
       devices.value = result.devices;
       deviceMenu.value = 0;
+      changed = true;
+    }
+  }
+  const cwd = currentTab().cwd;
+  if (mountedParents[cwd] && networkNames[cwd] === cwd) {
+    let parent = NETWORK;
+    for (const step of mountedTrail(cwd, devices.value)) {
+      mountedParents[step.uri] = parent;
+      networkNames[step.uri] = step.name;
+      parent = step.uri;
       changed = true;
     }
   }

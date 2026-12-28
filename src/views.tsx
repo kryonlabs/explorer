@@ -944,6 +944,27 @@ export function ToolBar(): Element {
 
 function crumbs(cwd: string): Element[] {
   const parts: Element[] = [];
+  if (mountedParents[cwd]) {
+    const trail: string[] = [];
+    let path = cwd;
+    while (path && trail.indexOf(path) < 0) {
+      trail.push(path);
+      path = mountedParents[path];
+    }
+    for (let i = trail.length - 1; i >= 0; i--) {
+      const target = trail[i];
+      parts.push(
+        <button
+          className="explorer-crumb"
+          title={target}
+          onClick={() => navigateTracked(target)}
+        >
+          {virtualName(target)}
+        </button>
+      );
+    }
+    return parts;
+  }
   if (virtualName(cwd)) return [<span>{virtualName(cwd)}</span>];
   parts.push(
     <button className="explorer-crumb" onClick={() => navigateTracked("/")}>

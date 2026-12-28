@@ -67,6 +67,41 @@ export function serverAddress(uri: string): boolean {
   }
 }
 
+// A share can start below the server root. Only construct ancestors within
+// the most specific mount reported by the host, retaining the original URI.
+export function mountedTrail(
+  uri: string,
+  devices: { uri?: string; name: string }[]
+): { uri: string; name: string }[] {
+  if (!serverAddress(uri)) return [];
+  const end = uri.endsWith("/") ? uri.slice(0, -1) : uri;
+  let root = "";
+  let label = "";
+  for (const device of devices) {
+    const path = device.uri;
+    if (!path) continue;
+    const prefix = path.endsWith("/") ? path.slice(0, -1) : path;
+    if (
+      prefix.length > root.length &&
+      (end === prefix || end.indexOf(prefix + "/") === 0)
+    ) {
+      root = prefix;
+      label = device.name;
+    }
+  }
+  if (!root) return [];
+  if (root === end) return [{ uri, name: label }];
+  const trail = [{ uri: root + "/", name: label }];
+  let folder = root;
+  for (const part of end.slice(root.length + 1).split("/")) {
+    const name = decodeURIComponent(part);
+    if (!name || name === "." || name === "..") return [];
+    folder += "/" + part;
+    trail.push({ uri: folder === end ? uri : folder, name });
+  }
+  return trail;
+}
+
 export function bookmarkAddress(path: string): boolean {
   return (
     path.charAt(0) === "/" ||

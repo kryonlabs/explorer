@@ -82,6 +82,7 @@ Choose Edit → Keyboard shortcuts to change a binding. Focus a field and press 
 | Reopen closed tab, move tab left or right, jump to tab | Ctrl+Shift+T, Ctrl+Shift+Page Up/Down, Alt+1…9 |
 | Open Terminal in the selected folder or current directory | F4 |
 | Split the view, switch panes, open a window | F3, F6, Ctrl+N |
+| Switch to Places or the folder tree | Ctrl+B, Ctrl+E |
 | Change view, toggle sidebar, focus menus, open Help | Ctrl+1/2/3, F9, F10, F1 |
 
 Select multiple items and press F2 to open Bulk Rename. Use the arrows to change numbering order. Exclude removes an item from the batch without changing the file. Add copied files includes local files from the clipboard. In Replace, enable Regular expression to use capture groups such as `$1` and `$2` in the replacement. In Pattern, preview a rename before applying it. Use `{n}` for the name without its last extension, `{e}` for the extension including its dot and `{#}` for the sequence number. `{N}` and `{l}` change the name to upper or lower case. Folder names stay whole.
@@ -102,7 +103,7 @@ one page per frame until the search finishes or you leave the results.
 Closing a tab releases its cursor and watch. Linux
 watches refresh a folder after changes. Use Refresh on hosts without watches.
 
-Ctrl+Shift+E changes permissions for selected files or folders. Enter an octal mode or toggle individual permissions. With only folders selected, opt into recursion and set a separate file mode. This includes hidden files, skips links and supports undo. Removing read access can prevent undo on some hosts.
+Ctrl+Shift+E changes permissions for selected files or folders. Enter an octal mode or toggle individual permissions. For files, toggle execution while preserving individual read and write permissions. Correct folder permissions restores owner read and entry access and lets group members and others enter only when they can read. With only folders selected, opt into recursion and set a separate file mode. This includes hidden files, skips links and supports undo. Removing read access can prevent undo on some hosts.
 
 Properties measures folders recursively, including hidden contents. It skips linked directories and marks incomplete totals. Close the dialog to stop measuring. Multiple search results show file sizes only to avoid counting nested selections twice.
 
@@ -170,7 +171,7 @@ Go → Browse Network opens `network:///`. Explorer discovers network locations 
 
 Go → Connect to Server opens the location bar. Enter an address such as `sftp://host/` or `smb://host/share` without a password. GIO uses the desktop authentication prompt. Cancel a pending connection from the status bar.
 
-When a GVfs backend has no local FUSE path, Explorer lists folders and regular files directly. Ctrl+H toggles hidden files. Select a file to save it in Downloads. Copy local files and press Ctrl+V in the mounted folder to upload them. Use Ctrl+Shift+N to make a folder or Rename to change an item’s name. Uploads require server support for moving a staged file into place. Existing names are preserved. This view skips links and supports up to 16,384 entries per folder.
+When a GVfs backend has no local FUSE path, Explorer lists folders and regular files directly. Click a breadcrumb to return to an ancestor within the share. Ctrl+H toggles hidden files and Ctrl+S selects by pattern. Middle-click a folder to open it in a new tab. Ctrl+Shift+P opens selected folders in tabs. Ctrl+O opens selected folders or downloads selected files. Select a file to save it in Downloads. Copy local files and press Ctrl+V in the mounted folder to upload them. Use Ctrl+Shift+N to make a folder or Rename to change an item’s name. Uploads require server support for moving a staged file into place. Existing names are preserved. This view skips links and supports up to 16,384 entries per folder.
 
 Right-click an executable file on the full Linux desktop and choose Run as program. Confirm only programs you trust. Explorer rechecks the file revision and launches it from its parent folder. Choose Run in Terminal to keep the output visible when the program exits. This action excludes symbolic links. Opening a `.desktop` application launcher separately shows the GIO command for confirmation. Explorer rejects a changed launcher and leaves its permissions alone. Choose Edit Launcher from the context menu when the Xfce launcher editor is installed.
 
@@ -215,7 +216,7 @@ Skip all leaves conflicting items alone. Keep both for all picks unused names,
 including numbered copies when several items share the same name.
 
 On a full Linux desktop, Places → Recent or `recent:///` opens the desktop’s
-recent local files. Delete removes a history entry and leaves the file intact.
+recent local files. Choose Open Item Location in Recent, search results or expanded folders to reveal an item in its parent folder. Delete removes a history entry and leaves the file intact.
 File → Emblems and highlighting applies colors and emblems to selected items.
 Explorer stores these marks per namespace. Hard links with the same file ID
 share marks.
@@ -224,7 +225,7 @@ Opening a symbolic link follows its target inside the configured namespace.
 Properties shows the resolved path or the reason resolution failed. Renaming,
 copying and deleting a link still operate on the link itself.
 
-Use local `file:` addresses in the location bar or launch arguments. On a full Linux desktop, Bookmarks → Import local GTK bookmarks adds local folders and labels from the GTK 3 bookmarks file. It preserves existing entries and skips remote addresses.
+Use local `file:` addresses in the location bar or launch arguments. On a full Linux desktop, Bookmarks → Import GTK bookmarks adds local folders, server locations and labels from the GTK 3 bookmarks file. It preserves existing entries and skips addresses containing passwords.
 Pass several absolute paths to open each folder in its own tab. `--select`
 reveals items in their parent folders. `--bulk-rename` or `-B` opens the
 renamer with the listed items in argument order across folders. Changes require

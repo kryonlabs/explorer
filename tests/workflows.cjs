@@ -535,3 +535,16 @@ s.goUp();
 assert.equal(s.currentTab().cwd, remote);
 s.closeTab();
 assert.equal(s.currentTab().id, previousTab);
+
+const mounts = [
+  { uri: "smb://files/", name: "Server" },
+  { uri: "smb://files/Team/", name: "Team share" }
+];
+assert.deepEqual(uris.mountedTrail("smb://files/Team/A%20B/Notes/", mounts), [
+  { uri: "smb://files/Team/", name: "Team share" },
+  { uri: "smb://files/Team/A%20B", name: "A B" },
+  { uri: "smb://files/Team/A%20B/Notes/", name: "Notes" }
+]);
+assert.deepEqual(uris.mountedTrail("smb://files/Teamsters/", [mounts[1]]), []);
+assert.deepEqual(uris.mountedTrail("smb://files/Team/%2e%2e/Private", mounts), []);
+assert.deepEqual(uris.mountedTrail("dav://other/root", mounts), []);
