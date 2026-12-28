@@ -20,6 +20,7 @@ import {
 import {
   desktopRequest,
   desktopCapabilities,
+  recentFiles,
   chooseHandler
 } from "ziran/desktop/desktop";
 import { readFiles, writeFiles } from "ziran/clipboard/clipboard";
@@ -406,7 +407,16 @@ function applyDirectory(tab: Tab, directory: Directory): Tab {
 
 const fileSupport = filesystem({ action: "capabilities" });
 
+export const RECENT = "recent:///";
+export function isRecent(): boolean {
+  return currentTab().cwd === RECENT;
+}
+
 export function refreshTab(tab: Tab): Tab {
+  if (tab.cwd === RECENT) {
+    refreshFailure = "";
+    return beginSearch(tab, "");
+  }
   const directory = openDirectory(tab.cwd, {
     hidden: tab.showHidden || tab.cwd === trashFolder,
     sort: tab.sortMode,
@@ -512,7 +522,11 @@ function listingMessage(tab: Tab): string {
   const search = tab.search;
   if (search !== undefined) {
     scope =
-      search.head < search.pending.length ? " · Searching…" : " in search results";
+      tab.cwd === RECENT
+        ? " in Recent"
+        : search.head < search.pending.length
+          ? " · Searching…"
+          : " in search results";
     if (search.limited) {
       scope += " · Search limit reached";
     }
@@ -568,6 +582,8 @@ function normalize(path: string): string {
 }
 
 export function resolvePath(base: string, input: string): string {
+  if (input === RECENT) return RECENT;
+  if (base === RECENT) base = homeDirectory;
   if (input.length === 0) {
     return base;
   }
@@ -672,7 +688,7 @@ export function goForward(): void {
 }
 
 export function goUp(): void {
-  navigateTracked(parentPath(currentTab().cwd));
+  navigateTracked(isRecent() ? homeDirectory : parentPath(currentTab().cwd));
 }
 
 export function goHome(): void {
@@ -1528,6 +1544,20 @@ function selectedTasks(action: "trash" | "restore" | "delete" | "purge"): FileTa
 }
 
 export function trashSelected(): void {
+  if (isRecent()) {
+    const items = targets();
+    let failure = "";
+    for (let i = 0; i < items.length; i++) {
+      const reply = desktopRequest({
+        op: "forgetRecent",
+        path: entryPath(currentTab(), items[i])
+      });
+      if (!reply.ok) failure = reply.message;
+    }
+    fileChanges++;
+    error.value = failure;
+    return;
+  }
   if (isTrash()) {
     error.value = "Use Shift+Delete to permanently delete items in Trash";
     return;
@@ -1553,6 +1583,10 @@ function confirmRemoval(tasks: FileTask[], title: string): void {
 }
 
 export function askDelete(): void {
+  if (isRecent()) {
+    trashSelected();
+    return;
+  }
   confirmRemoval(selectedTasks(isTrash() ? "purge" : "delete"), "Delete permanently?");
 }
 
@@ -1906,6 +1940,13 @@ function duplicateName(name: string, number = 1): string {
 
 function beginSearch(tab: Tab, query: string): Tab {
   disposeTab(tab);
+  let pending = [tab.cwd];
+  let failure = "";
+  if (tab.cwd === RECENT) {
+    const result = recentFiles({ op: "recent" });
+    pending = result.ok ? result.paths : [];
+    if (!result.ok) failure = result.message;
+  }
   return withFields(tab, {
     entries: [],
     selected: [],
@@ -1914,12 +1955,12 @@ function beginSearch(tab: Tab, query: string): Tab {
     searching: true,
     searchQuery: query,
     search: {
-      pending: [tab.cwd],
+      pending,
       head: 0,
       cursor: 0,
       limited: false,
-      skipped: 0,
-      failure: ""
+      skipped: failure ? 1 : 0,
+      failure
     }
   });
 }
@@ -1952,6 +1993,28 @@ function tickSearch(tab: Tab): Tab {
   const search = tab.search;
   if (search === undefined || search.head >= search.pending.length) {
     return tab;
+  }
+  if (tab.cwd === RECENT) {
+    const entries = tab.entries.map((item) => item);
+    const selected = tab.selected.map((item) => item);
+    const limit = Math.min(search.head + 12, search.pending.length);
+    const query = tab.searchQuery;
+    const wildcard = query.indexOf("*") >= 0 || query.indexOf("?") >= 0;
+    while (search.head < limit) {
+      const path = search.pending[search.head++];
+      const name = baseName(path);
+      if (!tab.showHidden && name.charAt(0) === ".") continue;
+      if (query && !(wildcard ? matchPattern(query, name) : containsText(name, query)))
+        continue;
+      const result = filesystem({ action: "stat", path });
+      if (!result.ok || !result.entry) continue;
+      const entry = fileEntry(result.entry);
+      entry.path = path;
+      entry.name = name;
+      entries.push(entry);
+      selected.push(false);
+    }
+    return withFields(tab, { entries, selected });
   }
   const at = search.pending[search.head];
   const page =

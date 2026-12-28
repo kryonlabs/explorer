@@ -1,3 +1,4 @@
+import { marksOpen } from "./marks";
 import { togglePreview } from "./preview-pane";
 import { bulkOpen, openBulkRenamer } from "./bulk";
 import { targets } from "./store";
@@ -76,7 +77,12 @@ export function handleKey(event: KeyEvent): boolean {
 }
 
 function dispatchKey(event: KeyEvent): boolean {
-  if (bulkOpen.value || preferencesOpen.value || editingLocation.value) {
+  if (
+    marksOpen.value ||
+    bulkOpen.value ||
+    preferencesOpen.value ||
+    editingLocation.value
+  ) {
     return false;
   }
   if (imagePreview.value !== "") {

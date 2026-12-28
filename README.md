@@ -181,3 +181,9 @@ Preferences also controls single-click opening and whether folders appear before
 files. Those choices apply to searches and to both panes. For a batch transfer,
 Skip all leaves conflicting items alone. Keep both for all picks unused names,
 including numbered copies when several items share the same name.
+
+On a full Linux desktop, Places → Recent or `recent:///` opens the desktop’s
+recent local files. Delete removes a history entry and leaves the file intact.
+File → Emblems and highlighting applies colors and emblems to selected items.
+Explorer stores these marks per namespace. Hard links with the same file ID
+share marks.

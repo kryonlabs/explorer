@@ -1,3 +1,5 @@
+import { openMarks } from "./marks";
+import { isRecent } from "./store";
 import { ExtensionDialog, showExtensions } from "./extensions";
 import { openBulkRenamer } from "./bulk";
 import { targets } from "./store";
@@ -509,15 +511,20 @@ function contextItems(index: number): MenuEntry[] {
     },
     {
       id: "delete",
-      label: isTrash() ? "Restore" : "Move to Trash",
-      disabled: !hasTrash()
+      label: isRecent()
+        ? "Remove from Recent"
+        : isTrash()
+          ? "Restore"
+          : "Move to Trash",
+      disabled: !isRecent() && !hasTrash()
     },
     {
       id: "permissions",
       label: "Change permissions…",
       disabled: entry.link || isTrash()
     },
-    { id: "permanent", label: "Delete permanently…" },
+    { id: "marks", label: "Emblems and highlighting…" },
+    { id: "permanent", label: "Delete permanently…", disabled: isRecent() },
     { id: "properties", label: "Properties" }
   ];
 }
@@ -592,6 +599,8 @@ function contextAction(id: string, index: number): void {
     }
   } else if (id === "permissions") {
     editPermissions();
+  } else if (id === "marks") {
+    openMarks();
   } else if (id === "permanent") {
     askDelete();
   } else if (id === "preview") {

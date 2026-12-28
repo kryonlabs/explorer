@@ -1,3 +1,4 @@
+import { MarksDialog } from "./marks";
 import { loadPreview, PreviewPane } from "./preview-pane";
 import { tickExtensions } from "./extensions";
 import { BulkRenamer } from "./bulk";
@@ -186,6 +187,7 @@ export function App(): Element {
       <Dialogs />
       <Preferences />
       <BulkRenamer />
+      <MarksDialog />
       <ContextMenuPanel />
     </div>
   );

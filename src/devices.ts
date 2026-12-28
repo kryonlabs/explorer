@@ -115,7 +115,8 @@ export function connectServer(): void {
 
 export function enterLocation(path: string): void {
   const scheme = path.indexOf("://");
-  if (scheme <= 0 || path.indexOf("/") < scheme) navigateTracked(path);
+  if (path === "recent:///" || scheme <= 0 || path.indexOf("/") < scheme)
+    navigateTracked(path);
   else if (!desktopCapabilities().devices)
     error.value = "Network connections require desktop filesystem access";
   else begin({ op: "connect", uri: path }, true, "");

@@ -1,3 +1,5 @@
+import { openMarks } from "./marks";
+import { RECENT, isRecent } from "./store";
 import { previewVisible, togglePreview } from "./preview-pane";
 import { showExtensions } from "./extensions";
 import { toolbar } from "./toolbar";
@@ -137,7 +139,11 @@ function fileItems(): MenuItem[] {
     sep(),
     { id: "rename", label: "Rename  F2" },
     { id: "bulk", label: "Bulk Rename…", disabled: isTrash() || busy.value },
-    { id: "trash", label: "Move to Trash  Delete", disabled: isTrash() || !hasTrash() },
+    {
+      id: "trash",
+      label: isRecent() ? "Remove from Recent  Delete" : "Move to Trash  Delete",
+      disabled: !isRecent() && (isTrash() || !hasTrash())
+    },
     { id: "restore", label: "Restore", disabled: !isTrash() || !hasTrash() },
     { id: "emptyTrash", label: "Empty Trash…", disabled: !isTrash() || !hasTrash() },
     {
@@ -152,6 +158,7 @@ function fileItems(): MenuItem[] {
       disabled: !desktopCapabilities().terminal
     },
     sep(),
+    { id: "marks", label: "Emblems and highlighting…" },
     { id: "preview", label: "Preview  Ctrl+P" },
     { id: "sendTo", label: "Send To…", disabled: isTrash() || busy.value },
     {
@@ -232,6 +239,7 @@ function goItems(): MenuItem[] {
     { id: "forward", label: "Forward  Alt+Right", disabled: tab.forward.length === 0 },
     { id: "parent", label: "Parent  Alt+Up" },
     { id: "home", label: "Home  Alt+Home" },
+    { id: "recent", label: "Recent", disabled: !desktopCapabilities().recent },
     { id: "fileSystem", label: "File System" },
     sep(),
     {
@@ -306,6 +314,8 @@ function fileAction(id: string): void {
     showExtensions("sendTo");
   } else if (id === "renamers") {
     showExtensions("renamers");
+  } else if (id === "marks") {
+    openMarks();
   } else if (id === "preview") {
     previewSelection();
   }
@@ -390,6 +400,8 @@ function goAction(id: string): void {
     goUp();
   } else if (id === "home") {
     goHome();
+  } else if (id === "recent") {
+    navigateTracked(RECENT);
   } else if (id === "fileSystem") {
     navigateTracked("/");
   } else if (id === "connect") {
@@ -797,6 +809,7 @@ export function ToolBar(): Element {
 
 function crumbs(cwd: string): Element[] {
   const parts: Element[] = [];
+  if (cwd === RECENT) return [<span>Recent</span>];
   parts.push(
     <button className="explorer-crumb" onClick={() => navigateTracked("/")}>
       /
@@ -854,7 +867,7 @@ export function TabStrip(props: { pane: number }): Element {
             return true;
           }}
         >
-          {baseName(tab.cwd)}
+          {tab.cwd === RECENT ? "Recent" : baseName(tab.cwd)}
         </button>
         <button
           className="explorer-tab-close"
@@ -961,6 +974,15 @@ export function SideBar(): Element {
       <span>Trash</span>
     </button>
   );
+  if (desktopCapabilities().recent)
+    body.push(
+      <button
+        className={isRecent() ? "explorer-place active" : "explorer-place"}
+        onClick={() => navigateTracked(RECENT)}
+      >
+        Recent
+      </button>
+    );
   const marks = bookmarks.value;
   if (marks.length > 0) {
     body.push(<div className="explorer-place-header">Bookmarks</div>);

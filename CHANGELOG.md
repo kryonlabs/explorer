@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Browse recent desktop files and remove history entries without deleting their files.
+- Customize text and background colors and apply multiple emblems to selections.
 - Toggle the preview pane with F12 to inspect images, small text files and permissions.
 - Open selected files together and open selected folders in separate tabs.
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
