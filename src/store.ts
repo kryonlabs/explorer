@@ -1,3 +1,4 @@
+import { expandedName } from "./rename";
 import { close, focus, parseJson, readData, signal, writeData } from "ziran";
 import { argv, env } from "ziran/process/command";
 import { filesystem, FileEntry } from "ziran/namespace/filesystem";
@@ -909,6 +910,21 @@ export function showProperties(): void {
     openInfo("Folder properties", ["Path: " + tab.cwd, "Items: " + tab.entries.length]);
     return;
   }
+  const items = targets();
+  if (items.length > 1) {
+    let folders = 0;
+    let bytes = 0;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].kind === "dir") folders++;
+      else bytes += items[i].size;
+    }
+    openInfo(items.length + " selected items", [
+      "Folders: " + folders,
+      "Files and other items: " + (items.length - folders),
+      "File size excluding folder contents: " + bytes + " bytes"
+    ]);
+    return;
+  }
   const entry = tab.entries[index];
   const kindLabel =
     entry.kind === "dir" ? "Folder" : entry.kind === "file" ? "File" : "Special";
@@ -1136,23 +1152,53 @@ export function createFile(name: string): void {
   }
 }
 
-export function renameSelected(name: string): void {
-  const entry = selectedEntry();
-  if (entry === undefined || !validName(name) || name === entry.name) {
-    return;
+// Keep the original paths and revisions while a watch refreshes the listing.
+let renameSources: Entry[] = [];
+
+export function renamePreview(): string[] {
+  const lines: string[] = [];
+  if (dialog.value.kind !== "rename" || renameSources.length < 2) return lines;
+  lines.push("{n} name · {e} extension · {#} number");
+  lines.push("{N} uppercase · {l} lowercase");
+  for (let i = 0; i < Math.min(3, renameSources.length); i++) {
+    const item = renameSources[i];
+    lines.push(
+      item.name +
+        " → " +
+        expandedName(promptValue.value, item.name, item.kind === "dir", i + 1)
+    );
   }
-  const path = entryPath(currentTab(), entry);
-  startOperation(
-    [
-      {
-        action: "rename",
-        path: path,
-        destination: joinPath(parentPath(path), name),
-        expected: entry.revision
-      }
-    ],
-    "Rename"
-  );
+  return lines;
+}
+
+function submitRename(pattern: string): string {
+  if (busy.value) return "Wait for the current file operation to finish";
+  const tasks: FileTask[] = [];
+  const destinations: Record<string, boolean> = {};
+  for (let i = 0; i < renameSources.length; i++) {
+    const item = renameSources[i];
+    const name =
+      renameSources.length === 1
+        ? pattern
+        : expandedName(pattern, item.name, item.kind === "dir", i + 1);
+    if (!validName(name)) return error.value;
+    const path = dialog.value.names[i];
+    const destination = joinPath(parentPath(path), name);
+    if (destinations[destination]) return "Duplicate destination: " + name;
+    destinations[destination] = true;
+    if (destination === path) continue;
+    const existing = filesystem({ action: "stat", path: destination });
+    if (existing.ok) return "Already exists: " + name;
+    tasks.push({
+      action: "rename",
+      path: path,
+      destination: destination,
+      expected: item.revision
+    });
+  }
+  closeDialog();
+  startOperation(tasks, "Rename");
+  return "";
 }
 
 export function isTrash(): boolean {
@@ -1297,13 +1343,28 @@ export function pastePaths(paths: string[], cut: boolean, destination: string): 
   startOperation(tasks, cut ? "Move" : "Copy");
 }
 
-export function paste(): void {
+export function transferSelection(destination: string, move: boolean): void {
+  const items = targets();
+  const tasks: FileTask[] = [];
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    tasks.push({
+      action: move ? "move" : "copy",
+      path: entryPath(currentTab(), item),
+      destination: joinPath(destination, item.name),
+      expected: item.revision
+    });
+  }
+  startOperation(tasks, move ? "Move" : "Copy");
+}
+
+export function paste(destination: string = currentTab().cwd): void {
   const incoming = readFiles();
   if (!incoming.ok) {
     error.value = incoming.message;
     return;
   }
-  pastePaths(incoming.paths, incoming.action === "cut", currentTab().cwd);
+  pastePaths(incoming.paths, incoming.action === "cut", destination);
 }
 
 function duplicateOrLink(link: boolean): void {
@@ -1575,8 +1636,15 @@ export function openPrompt(
   kind: "location" | "folder" | "file" | "rename" | "search" | "pattern",
   initial: string
 ): void {
-  promptValue.value = initial;
   const next = makeDialog(kind);
+  if (kind === "rename") {
+    renameSources = targets();
+    if (renameSources.length === 0 || isTrash()) return;
+    const tab = currentTab();
+    next.names = renameSources.map((entry) => entryPath(tab, entry));
+    initial = renameSources.length === 1 ? renameSources[0].name : "{n}-{#}{e}";
+  }
+  promptValue.value = initial;
   next.value = initial;
   dialog.value = next;
   focus("explorer-dialog-input");
@@ -1599,6 +1667,17 @@ export function commitPrompt(value: string): void {
   if (current.kind === "") {
     return;
   }
+  if (current.kind === "rename") {
+    const problem = submitRename(value);
+    if (problem !== "") {
+      const retry = makeDialog("rename");
+      retry.names = current.names;
+      retry.note = problem;
+      dialog.value = retry;
+      focus("explorer-dialog-input");
+    }
+    return;
+  }
   closeDialog();
   if (current.kind === "location") {
     navigateTracked(resolvePath(currentTab().cwd, value));
@@ -1606,8 +1685,6 @@ export function commitPrompt(value: string): void {
     createFolder(value);
   } else if (current.kind === "file") {
     createFile(value);
-  } else if (current.kind === "rename") {
-    renameSelected(value);
   } else if (current.kind === "search") {
     runSearch(value);
   } else if (current.kind === "pattern") {

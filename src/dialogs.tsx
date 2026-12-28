@@ -7,7 +7,9 @@ import { canCopyFiles, canPasteFiles, hasTrash } from "./capabilities";
 import {
   activate,
   askDelete,
-  clickRow,
+  entryPath,
+  newTab,
+  renamePreview,
   closeContextMenu,
   closeDialog,
   commitPrompt,
@@ -53,7 +55,7 @@ function dismissDialog(): void {
 
 function submitPrompt(): void {
   commitPrompt(promptValue.value);
-  focusFiles();
+  if (dialog.value.kind === "") focusFiles();
 }
 
 function dialogTitle(): string {
@@ -68,7 +70,9 @@ function dialogTitle(): string {
     return "New file";
   }
   if (current.kind === "rename") {
-    return "Rename";
+    return current.names.length > 1
+      ? "Rename " + current.names.length + " items"
+      : "Rename";
   }
   if (current.kind === "search") {
     return "Search files";
@@ -109,6 +113,12 @@ function PromptDialog(): Element {
             return false;
           }}
         />
+        {renamePreview().map((line) => (
+          <div className="explorer-modal-line">{line}</div>
+        ))}
+        <div className="explorer-modal-note" when={dialog.value.note !== ""}>
+          {dialog.value.note}
+        </div>
       </DialogBody>
       <DialogActions>
         <button className="mui-outlined" onClick={dismissDialog}>
@@ -349,6 +359,12 @@ function contextItems(index: number): MenuEntry[] {
   }
   return [
     { id: "open", label: "Open" },
+    { id: "tab", label: "Open in new tab", disabled: entry.kind !== "dir" },
+    {
+      id: "into",
+      label: "Paste into folder",
+      disabled: entry.kind !== "dir" || !canPasteFiles()
+    },
     {
       id: "terminal",
       label: "Open Terminal here  F4",
@@ -388,6 +404,13 @@ function contextAction(id: string, index: number): void {
     reload();
   } else if (id === "open") {
     activate(index);
+  } else if (id === "into" || id === "tab") {
+    const tab = currentTab();
+    const entry = tab.entries[index];
+    if (entry === undefined || entry.kind !== "dir") return;
+    const path = entryPath(tab, entry);
+    if (id === "into") paste(path);
+    else newTab(path);
   } else if (id === "cut") {
     copySelection(true);
   } else if (id === "copy") {
@@ -412,9 +435,6 @@ function contextAction(id: string, index: number): void {
   } else if (id === "terminal") {
     openTerminalHere(index);
   } else if (id === "properties") {
-    if (index >= 0) {
-      clickRow(index, false, false);
-    }
     showProperties();
   }
 }
