@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Drag across empty space to select items, use Ctrl to toggle or Shift to add, and Escape to cancel.
 - Choose sort direction in every view and remember status bar visibility.
 - Start with several folders, reveal files with --select or preview a batch with --bulk-rename.
 - Open symbolic links and inspect their resolved targets within the filesystem root.
@@ -13,7 +14,7 @@
 - Complete paths in the location bar and customize toolbar buttons and their order.
 - Mount, unmount and eject devices, connect to servers and see free disk space.
 - Configure custom file actions with selection filters and literal filename arguments.
-- Merge copied folders, replace files with undo, skip conflicts or keep numbered copies in batches.
+- Merge folders during copies or moves, replace files with undo, skip conflicts or keep numbered copies in batches.
 - Choose single-click opening and whether folders sort before files.
 - Inspect recursive folder sizes including hidden files and see when a total is incomplete.
 - Bulk rename with numbering, case, insert, remove, replace and pattern modes. Preview changes before applying them.

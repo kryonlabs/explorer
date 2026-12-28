@@ -234,6 +234,16 @@ s.mergeConflict();
 assert.equal(s.dialog.value.text, "/other/sub/a.png");
 s.replaceConflict(false);
 assert.equal(submitted[0].path, "/sub/a.png");
+s.pastePaths(["/sub"], true, "/other");
+s.mergeConflict();
+s.replaceConflict(false);
+assert.equal(submitted[0].action, "move");
+assert.deepEqual(submitted[1], {
+  action: "trash",
+  path: "/sub",
+  expected: "/sub",
+  emptyOnly: true
+});
 host.filesystem = originalFilesystem;
 tree["/sub"].push(file(".hidden"), { ...file("loop", "directory"), link: true });
 s.showProperties();

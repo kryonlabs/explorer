@@ -89,7 +89,7 @@ export type Dialog = {
   text: string;
   note: string;
   replacement?: string;
-  merge?: boolean;
+  merge?: string;
 };
 
 export function makeDialog(kind: string): Dialog {
@@ -1757,6 +1757,15 @@ export function mergeConflict(): void {
   const prompt = dialog.value;
   if (!batch || prompt.kind !== "conflict" || !prompt.merge) return;
   const task = batch.tasks[batch.index];
+  const source = filesystem({
+    action: "stat",
+    path: task.path,
+    expected: prompt.merge
+  });
+  if (!source.ok || !source.entry || source.entry.id !== prompt.merge) {
+    dialog.value = { ...prompt, note: "Source folder changed. Restart the transfer." };
+    return;
+  }
   const listing = listDir(task.path, true);
   if (!listing.ok) {
     dialog.value = { ...prompt, note: listing.error };
@@ -1766,12 +1775,19 @@ export function mergeConflict(): void {
   for (let i = 0; i < listing.entries.length; i++) {
     const item = listing.entries[i];
     expanded.push({
-      action: "copy",
+      action: task.action,
       path: joinPath(task.path, item.name),
       destination: joinPath(prompt.text, item.name),
       expected: item.revision
     });
   }
+  if (task.action === "move")
+    expanded.push({
+      action: "trash",
+      path: task.path,
+      expected: prompt.merge,
+      emptyOnly: true
+    });
   for (let i = batch.index + 1; i < batch.tasks.length; i++)
     expanded.push(batch.tasks[i]);
   batch.tasks = expanded;
@@ -1784,6 +1800,11 @@ function continueTransfer(): void {
   if (batch === undefined) return;
   while (batch.index < batch.tasks.length) {
     const task = batch.tasks[batch.index];
+    if (task.emptyOnly) {
+      batch.ready.push(task);
+      batch.index++;
+      continue;
+    }
     const destination = task.destination;
     if (destination === undefined) return;
     if (task.action === "move" && destination === task.path) {
@@ -1826,9 +1847,10 @@ function continueTransfer(): void {
           if (
             old.kind === "directory" &&
             source.entry.kind === "directory" &&
-            task.action === "copy"
+            (task.action === "copy" ||
+              (task.action === "move" && fileSupport.ok && fileSupport.trash))
           )
-            next.merge = true;
+            next.merge = source.entry.id;
           if (
             old.kind === "file" &&
             source.entry.kind === "file" &&

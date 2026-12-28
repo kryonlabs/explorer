@@ -198,8 +198,8 @@ reveals items in their parent folders. `--bulk-rename` or `-B` opens the
 renamer with the listed items in argument order across folders. Changes require
 confirmation in the preview.
 
-When copying folders, Merge folders combines their contents and asks about
-conflicting children. Replace and Replace all files require distinct regular
+When copying or moving folders, Merge folders combines their contents and asks about
+conflicting children. Moves send emptied source folders to Trash after their children move. Skipped files stay in place. Replace and Replace all files require distinct regular
 files and a Trash service. Explorer checks revisions, stages incoming content
 and keeps the previous file in Trash for undo. It leaves the destination intact
 if a transfer is cancelled during staging.
