@@ -23,6 +23,7 @@ import {
   clearSelection,
   closeContextMenu,
   openContextMenu,
+  mountedParents,
   context,
   copySelection,
   currentTab,
@@ -161,7 +162,13 @@ function dispatchKey(event: KeyEvent): boolean {
     }
     if (key === "F10") {
       const vp = viewport();
-      openContextMenu(vp.width / 2, vp.height / 2, currentTab().focus);
+      const tab = currentTab();
+      openContextMenu(
+        vp.width / 2,
+        vp.height / 2,
+        tab.focus,
+        mountedParents[tab.cwd] ? "remote" : "files"
+      );
       return true;
     }
     return false;

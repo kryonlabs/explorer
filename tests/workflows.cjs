@@ -706,4 +706,29 @@ s.goUp();
 assert.equal(s.currentTab().cwd, childFolder.uri);
 s.goUp();
 assert.equal(s.currentTab().cwd, remote);
+s.runSearch("*.txt", true);
+const remoteMatches = finishRemoteSearch();
+network.markLocations(
+  remoteMatches,
+  "row",
+  remoteMatches.findIndex((item) => item.uri === textAt(childFolder.uri).uri)
+);
+network.remoteCommand(0, "parent");
+assert.equal(s.currentTab().cwd, childFolder.uri);
+assert.equal(s.currentTab().searching, false);
+let revealed = "";
+host.focus = (id) => {
+  revealed = id;
+};
+network.tickNetwork();
+network.tickNetwork();
+const siblings = network.networkRows(
+  0,
+  s.currentTab(),
+  network.networkListing(childFolder.uri)
+);
+assert.deepEqual(network.selectedLocations(s.currentTab(), siblings), [
+  textAt(childFolder.uri)
+]);
+assert.equal(revealed, "network-item-0-" + siblings.findIndex((item) => item.file));
 console.log("Explorer workflow checks passed");

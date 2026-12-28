@@ -2,7 +2,15 @@ import { openItemLocation } from "./startup";
 import { activePane } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
 import { enterLocation } from "./devices";
-import { newFolderHere, pasteHere, submitRemotePrompt } from "./network";
+import {
+  remoteCommand,
+  networkRows,
+  networkListing,
+  selectedLocations,
+  newFolderHere,
+  pasteHere,
+  submitRemotePrompt
+} from "./network";
 import type { SortMode } from "./model";
 import { setSortMode } from "./store";
 import { openMarks } from "./marks";
@@ -879,6 +887,34 @@ function ImagePreview(): Element {
 
 type MenuEntry = { id: string; label: string; disabled?: boolean };
 
+function remoteItems(): MenuEntry[] {
+  const tab = currentTab();
+  const rows = networkRows(activePane.value, tab, networkListing(tab.cwd));
+  const items = selectedLocations(tab, rows);
+  const menu: MenuEntry[] = [];
+  if (!items.length) {
+    menu.push({ id: "newFolder", label: "New folder" });
+    menu.push({ id: "paste", label: "Paste", disabled: !canPasteFiles() });
+    menu.push({ id: "selectAll", label: "Select all" });
+  } else {
+    if (!items.some((item) => !item.file)) menu.push({ id: "open", label: "Download" });
+    if (!items.some((item) => !item.browse || item.file)) {
+      if (items.length === 1) menu.push({ id: "open", label: "Open" });
+      menu.push({
+        id: "openTab",
+        label: items.length === 1 ? "Open in new tab" : "Open in new tabs"
+      });
+      menu.push({ id: "bookmark", label: "Add bookmark" });
+    }
+    if (items.length === 1) {
+      if (tab.search?.remote) menu.push({ id: "parent", label: "Open Item Location" });
+      menu.push({ id: "rename", label: "Rename…" });
+    }
+  }
+  menu.push({ id: "properties", label: "Properties" });
+  return menu;
+}
+
 function contextItems(index: number): MenuEntry[] {
   const tab = currentTab();
   if (index < 0) {
@@ -1143,7 +1179,11 @@ export function ContextMenuPanel(): Element {
   const index = state === null ? -1 : state.index;
   const scope = state === null ? "files" : state.scope;
   const standard =
-    scope === "files" ? contextItems(index) : navigationItems(scope, index);
+    scope === "remote"
+      ? remoteItems()
+      : scope === "files"
+        ? contextItems(index)
+        : navigationItems(scope, index);
   const items: MenuEntry[] = [];
   if (standard.length) items.push(standard[0]);
   const tab = currentTab();
@@ -1234,7 +1274,8 @@ export function ContextMenuPanel(): Element {
         }}
         onClick={() => {
           closeContextMenu();
-          if (scope === "files") contextAction(item.id, index);
+          if (scope === "remote" && remoteCommand(activePane.value, item.id)) return;
+          if (scope === "files" || scope === "remote") contextAction(item.id, index);
           else navigationAction(scope, index, item.id, i + 1);
         }}
       >

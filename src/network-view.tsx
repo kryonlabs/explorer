@@ -5,7 +5,13 @@ import type { Element, KeyEvent } from "ziran";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import { activatePane, paneTab, split, transferToOtherPane } from "./navigation";
 import { formatSize } from "./model";
-import { mountedParents, virtualName, reload, userFolder } from "./store";
+import {
+  openContextMenu,
+  mountedParents,
+  virtualName,
+  reload,
+  userFolder
+} from "./store";
 import { connectServer, deviceBusy } from "./devices";
 import {
   networkAction,
@@ -233,6 +239,13 @@ function NetworkRow(props: {
     <div
       className={marked ? "explorer-storage-row marked" : "explorer-storage-row"}
       style="height:48px;box-sizing:border-box"
+      onContextMenu={(event) => {
+        if (!mounted) return false;
+        activatePane(props.pane);
+        if (!marked) markLocations(props.rows, "row", props.index);
+        openContextMenu(event.clientX, event.clientY, props.index, "remote");
+        return true;
+      }}
     >
       <button
         when={mounted}

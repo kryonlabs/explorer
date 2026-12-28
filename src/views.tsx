@@ -137,6 +137,7 @@ import {
   makeLink,
   trashSelected,
   restoreSelected,
+  showProperties,
   showTrash,
   emptyTrash,
   isTrash,
@@ -207,6 +208,7 @@ function fileItems(): MenuItem[] {
     },
     sep(),
     { id: "marks", label: "Emblems and highlighting…" },
+    { id: "properties", label: shortcutLabel("Properties", "Alt+Enter") },
     { id: "preview", label: shortcutLabel("Preview", "Ctrl+P") },
     { id: "sendTo", label: "Send To…", disabled: isTrash() || busy.value },
     {
@@ -381,7 +383,9 @@ function helpItems(): MenuItem[] {
 
 function fileAction(id: string): void {
   if (remoteCommand(activePane.value, id)) return;
-  if (id === "newWindow") {
+  if (id === "properties") {
+    showProperties();
+  } else if (id === "newWindow") {
     newWindow(false);
   } else if (id === "trash") {
     trashSelected();

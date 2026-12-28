@@ -172,7 +172,7 @@ Go → Browse Network opens `network:///`. Explorer discovers network locations 
 
 Go → Connect to Server opens the location bar. Enter an address such as `sftp://host/` or `smb://host/share` without a password. GIO uses the desktop authentication prompt. Cancel a pending connection from the status bar.
 
-Ctrl+F searches mounted servers by name using the same patterns and case settings as local search. Stop search keeps partial results. Escape returns to the folder. Alt+Enter shows the selected locations or a size total excluding folder contents.
+Ctrl+F searches mounted servers by name using the same patterns and case settings as local search. Right-click a result and choose Open Item Location to select it in its folder. Stop search keeps partial results. Escape returns to the folder. Alt+Enter shows the selected locations or a size total excluding folder contents.
 
 When a GVfs backend has no local FUSE path, Explorer lists folders and regular files directly. Click a breadcrumb to return to an ancestor within the share. Ctrl+H toggles hidden files and Ctrl+S selects by pattern. Middle-click a folder to open it in a new tab. Ctrl+Shift+P opens selected folders in tabs. Ctrl+O opens selected folders or downloads selected files. Select a file to save it in Downloads. Copy local files and press Ctrl+V in the mounted folder to upload them. Use Ctrl+Shift+N to make a folder or Rename to change an item’s name. Uploads require server support for moving a staged file into place. Existing names are preserved. This view skips links and supports up to 16,384 entries per folder.
 

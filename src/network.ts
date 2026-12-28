@@ -1,4 +1,4 @@
-import { signal } from "ziran";
+import { focus, signal } from "ziran";
 import { desktopCapabilities, desktopNetwork } from "ziran/desktop/desktop";
 import { readFiles } from "ziran/clipboard/clipboard";
 import type { NetworkRequest, NetworkLocation } from "ziran/desktop/desktop";
@@ -94,6 +94,7 @@ export function networkRows(
   sorted[pane] = { source: listing, key, rows };
   return rows;
 }
+let reveal: { tab: string; parent: string; uri: string; pane: number } | undefined;
 let visited = "";
 let revision = -1;
 let cancelling = false;
@@ -255,12 +256,23 @@ export function remoteCommand(pane: number, command: string): boolean {
   const tab = currentTab();
   if (!mountedParents[tab.cwd]) return false;
   const rows = networkRows(pane, tab, networkListing(tab.cwd));
+  if (command === "parent") {
+    const items = selectedLocations(tab, rows);
+    if (items.length !== 1 || !tab.search?.remote) return true;
+    const uri = items[0].uri;
+    const parent = resultParent(items[0], tab.cwd);
+    navigateTracked(parent);
+    selectRemote({ selected: { [uri]: true }, focus: uri, anchor: uri }, 1);
+    reveal = { tab: tab.id, parent, uri, pane };
+    visited = "";
+    return true;
+  }
   if (command === "properties") {
     const items = selectedLocations(tab, rows);
     if (!items.length) {
       openInfo("Folder properties", [
         "Location: " + tab.cwd,
-        "Visible items: " + rows.length
+        (tab.searching ? "Matches: " : "Visible items: ") + rows.length
       ]);
     } else if (items.length === 1) {
       const item = items[0];
@@ -547,5 +559,18 @@ export function tickNetwork(otherPath: string = ""): boolean {
     ? { locations: result.locations, message: "" }
     : { locations: last ? last.locations : [], message: result.message };
   remember(uri, listing);
+  if (reveal && reveal.tab === tab.id && reveal.parent === uri) {
+    const target = reveal;
+    reveal = undefined;
+    if (result.ok && tab.remote?.focus === target.uri) {
+      const rows = networkRows(target.pane, tab, listing);
+      const index = rows.findIndex((item) => item.uri === target.uri);
+      if (index >= 0) focus("network-item-" + target.pane + "-" + index);
+      else {
+        markLocations(rows, "unselect");
+        error.value = "The item is no longer in this folder";
+      }
+    }
+  }
   return true;
 }

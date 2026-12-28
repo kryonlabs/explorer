@@ -139,7 +139,8 @@ export function makeDialog(kind: string): Dialog {
   };
 }
 
-export type ContextScope = "files" | "tabs" | "back" | "forward" | "bookmark";
+export type ContextScope =
+  "remote" | "files" | "tabs" | "back" | "forward" | "bookmark";
 export type ContextMenu = {
   x: number;
   y: number;
