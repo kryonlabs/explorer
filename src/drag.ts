@@ -98,10 +98,16 @@ function sidebarTarget(x: number, y: number): string {
   return "";
 }
 
-function deliver(paths: string[], destination: string, move: boolean): boolean {
+function deliver(
+  paths: string[],
+  destination: string,
+  action: "copy" | "cut" | "link"
+): boolean {
   if (destination.charAt(0) !== "/" || isTrashPath(destination)) {
     error.value = "Drop files onto a writable folder";
-  } else if (!offerDrop(paths, destination, move)) pastePaths(paths, move, destination);
+  } else if (action === "link") pastePaths(paths, false, destination, true);
+  else if (!offerDrop(paths, destination, action === "cut"))
+    pastePaths(paths, action === "cut", destination);
   return true;
 }
 
@@ -120,12 +126,12 @@ export function tickDrops(): boolean {
     return false;
   }
   const sidebar = sidebarTarget(drop.x, drop.y);
-  if (sidebar) return deliver(drop.paths, sidebar, drop.action === "cut");
+  if (sidebar) return deliver(drop.paths, sidebar, drop.action);
   for (let pane = 0; pane < (split.value ? 2 : 1); pane++) {
     const list = paneTabs(pane);
     for (let i = 0; i < list.length; i++) {
       if (inside("explorer-tab-" + list[i].id, drop.x, drop.y))
-        return deliver(drop.paths, list[i].cwd, drop.action === "cut");
+        return deliver(drop.paths, list[i].cwd, drop.action);
     }
     if (!inside("explorer-files-" + pane, drop.x, drop.y)) {
       continue;
@@ -142,7 +148,7 @@ export function tickDrops(): boolean {
       }
     }
     activatePane(pane);
-    return deliver(drop.paths, destination, drop.action === "cut");
+    return deliver(drop.paths, destination, drop.action);
   }
   error.value = "Drop files onto a folder or a file pane";
   return true;

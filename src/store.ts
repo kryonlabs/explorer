@@ -2282,7 +2282,12 @@ export function skipConflict(): void {
   continueTransfer();
 }
 
-export function pastePaths(paths: string[], cut: boolean, destination: string): void {
+export function pastePaths(
+  paths: string[],
+  cut: boolean,
+  destination: string,
+  link = false
+): void {
   if (!requireFolder(destination)) return;
   const tasks: FileTask[] = [];
   for (let i = 0; i < paths.length; i++) {
@@ -2292,7 +2297,7 @@ export function pastePaths(paths: string[], cut: boolean, destination: string): 
       return;
     }
     tasks.push({
-      action: cut ? "move" : "copy",
+      action: link ? "link" : cut ? "move" : "copy",
       path: path,
       destination: joinPath(destination, name)
     });

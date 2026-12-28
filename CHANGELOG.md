@@ -6,7 +6,7 @@
 - Follow the active folder in the sidebar tree, watch expanded branches and drop files onto them.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.
-- Drop files onto folder tabs, places, bookmarks and mounted volumes. Hold Shift to move inside a window.
+- Drop files onto folder tabs, places, bookmarks and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
 - Pause and resume operations, queue transfers and review recent results in Edit → File operations.
 - Open local file addresses and import local GTK bookmarks with their labels.
 - Review executables and desktop launchers before running them, reject changes and edit launchers with Xfce.
