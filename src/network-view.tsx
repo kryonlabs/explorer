@@ -5,7 +5,10 @@ import { formatSize } from "./model";
 import { mountedParents, virtualName, reload } from "./store";
 import { connectServer, deviceBusy } from "./devices";
 import {
-  downloading,
+  networkAction,
+  remoteName,
+  newFolderHere,
+  pasteHere,
   discovery,
   networkListing,
   openLocation,
@@ -14,6 +17,8 @@ import {
 export function Network(props: { pane: number }): Element {
   const path = paneTab(props.pane).cwd;
   const listing = networkListing(path);
+  const mounted = !!mountedParents[path];
+  const working = !!networkAction.value || !!discovery.value;
   const available = desktopCapabilities().network;
   const rows: Element[] = [];
   if (listing)
@@ -26,7 +31,7 @@ export function Network(props: { pane: number }): Element {
             title={item.uri}
             disabled={
               item.file
-                ? !!downloading.value || !!discovery.value
+                ? !!networkAction.value || !!discovery.value
                 : !item.browse && deviceBusy.value
             }
             onClick={() => {
@@ -43,6 +48,16 @@ export function Network(props: { pane: number }): Element {
                 ? "Browse"
                 : "Connect"}
           </span>
+          <button
+            when={mounted}
+            disabled={working}
+            onClick={() => {
+              activatePane(props.pane);
+              remoteName(item);
+            }}
+          >
+            Rename…
+          </button>
         </div>
       );
     }
@@ -56,6 +71,7 @@ export function Network(props: { pane: number }): Element {
       <h2>{virtualName(path)}</h2>
       <div className="explorer-storage-row">
         <button
+          when={!mounted}
           disabled={!desktopCapabilities().devices || deviceBusy.value}
           onClick={() => {
             activatePane(props.pane);
@@ -65,7 +81,7 @@ export function Network(props: { pane: number }): Element {
           Connect to Server…
         </button>
         <button
-          when={available && !downloading.value && discovery.value !== path}
+          when={available && !networkAction.value && discovery.value !== path}
           onClick={() => {
             activatePane(props.pane);
             reload();
@@ -73,8 +89,28 @@ export function Network(props: { pane: number }): Element {
         >
           Refresh
         </button>
-        <button when={!!downloading.value} onClick={stopDiscovery}>
-          Cancel download
+        <button
+          when={mounted}
+          disabled={working}
+          onClick={() => {
+            activatePane(props.pane);
+            newFolderHere();
+          }}
+        >
+          New folder
+        </button>
+        <button
+          when={mounted}
+          disabled={working}
+          onClick={() => {
+            activatePane(props.pane);
+            pasteHere();
+          }}
+        >
+          Paste files
+        </button>
+        <button when={!!networkAction.value} onClick={stopDiscovery}>
+          Cancel operation
         </button>
         <button when={discovery.value === path} onClick={stopDiscovery}>
           Stop discovery

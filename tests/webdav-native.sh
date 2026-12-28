@@ -3,10 +3,13 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
-  build/explorer "$HOME" & pid=$!
+  mkdir "$HOME/from"
+  echo first > "$HOME/from/first.txt"
+  echo second > "$HOME/from/second.txt"
+  build/explorer "$HOME/from" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep .7 key ctrl+l sleep .3 key ctrl+a
+  xdotool windowfocus "$win" sleep .7 key ctrl+a ctrl+c sleep .3 key ctrl+l sleep .3 key ctrl+a
   xdotool type "$ZX_DAV"
   xdotool key Return
   click_row() {
@@ -15,7 +18,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
       words=$(import -window "$win" png:- | convert - +repage -crop 635x195+185+137 +repage -resize 220% -threshold 65% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null)
       row=$(echo "$words" | grep -i "$1" | tail -1 | cut -f8)
       if test -n "$row"; then
-        xdotool mousemove --window "$win" 315 $((row*10/22+143)) click 1
+        xdotool mousemove --window "$win" "${2:-315}" $((row*10/22+143)) click 1
         return
       fi
     done
@@ -25,6 +28,19 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   click_row name.txt
   sleep 1
   test -f "$HOME/Downloads/file name.txt"
-  xdotool key alt+Up
-  click_row Documents
+  xdotool key alt+Up sleep .8 key ctrl+shift+n sleep .3 key ctrl+a
+  xdotool type Incoming
+  xdotool key Return sleep .8
+  test -d "$HOME/share/Incoming"
+  click_row Incoming
+  xdotool sleep .8 key ctrl+v sleep 1
+  cmp "$HOME/from/first.txt" "$HOME/share/Incoming/first.txt"
+  cmp "$HOME/from/second.txt" "$HOME/share/Incoming/second.txt"
+  width=$(xdotool getwindowgeometry --shell "$win" | sed -n "s/^WIDTH=//p")
+  click_row first.txt $((width-65))
+  xdotool sleep .3 key ctrl+a
+  xdotool type renamed.txt
+  xdotool key Return sleep .8
+  cmp "$HOME/from/first.txt" "$HOME/share/Incoming/renamed.txt"
+  test ! -e "$HOME/share/Incoming/first.txt"
 '

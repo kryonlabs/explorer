@@ -2708,7 +2708,7 @@ export function renameBookmark(index: number, value: string): void {
 // Dialog helpers ---------------------------------------------------------------
 
 const INPUT_DIALOGS =
-  "location folder file document permissions rename conflict search pattern bookmarkRename";
+  "location folder file document permissions rename conflict search pattern bookmarkRename remoteName";
 
 export function openDialog(next: Dialog): void {
   dialog.value = next;

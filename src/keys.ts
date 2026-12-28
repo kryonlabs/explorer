@@ -1,3 +1,4 @@
+import { newFolderHere, pasteHere } from "./network";
 import { actionShortcut } from "./actions";
 import { runShortcut } from "./dialogs";
 import { marksOpen } from "./marks";
@@ -37,7 +38,6 @@ import {
   openInfo,
   openPrompt,
   openTerminalHere,
-  paste,
   quitWindow,
   reload,
   selectAll,
@@ -135,7 +135,7 @@ function dispatchKey(event: KeyEvent): boolean {
       return true;
     }
     if (key === "Insert") {
-      paste();
+      pasteHere();
       return true;
     }
     if (key === "F10") {
@@ -268,7 +268,7 @@ function handleCtrlShift(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "n") {
-    openPrompt("folder", "New Folder");
+    newFolderHere();
     return true;
   }
   if (key === "o") {
@@ -320,7 +320,7 @@ function handleCtrl(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "v") {
-    paste();
+    pasteHere();
     return true;
   }
   if (key === "h") {

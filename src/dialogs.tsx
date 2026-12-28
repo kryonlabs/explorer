@@ -1,3 +1,4 @@
+import { newFolderHere, pasteHere, submitRemoteName } from "./network";
 import type { SortMode } from "./model";
 import { setSortMode } from "./store";
 import { openMarks } from "./marks";
@@ -113,12 +114,13 @@ function dismissDialog(): void {
 }
 
 function submitPrompt(): void {
-  commitPrompt(promptValue.value);
+  if (!submitRemoteName()) commitPrompt(promptValue.value);
   if (dialog.value.kind === "") focusFiles();
 }
 
 function dialogTitle(): string {
   const current = dialog.value;
+  if (current.kind === "remoteName") return current.title;
   if (current.kind === "location") {
     return "Enter location";
   }
@@ -894,11 +896,11 @@ function contextAction(id: string, index: number): void {
     const result = desktopRequest({ op: "action", path: currentTab().cwd, argv });
     if (!result.ok) error.value = result.message;
   } else if (id === "newFolder") {
-    openPrompt("folder", "New Folder");
+    newFolderHere();
   } else if (id === "newFile") {
     openPrompt("file", "New file");
   } else if (id === "paste") {
-    paste();
+    pasteHere();
   } else if (id === "selectAll") {
     selectAll();
   } else if (id === "reload") {

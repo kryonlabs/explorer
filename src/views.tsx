@@ -1,3 +1,4 @@
+import { newFolderHere, pasteHere } from "./network";
 import { Network } from "./network-view";
 import { openMarks } from "./marks";
 import { Computer } from "./computer";
@@ -5,6 +6,7 @@ import {
   COMPUTER,
   NETWORK,
   isNetwork,
+  mountedParents,
   visitMounted,
   virtualName,
   RECENT,
@@ -64,7 +66,6 @@ import {
   openBookmarkRename,
   openContextMenu,
   openPrompt,
-  paste,
   reload,
   removeBookmark,
   error,
@@ -151,7 +152,7 @@ function fileItems(): MenuItem[] {
     {
       id: "newFolder",
       label: "New folder  Ctrl+Shift+N",
-      disabled: !!virtualName(currentTab().cwd)
+      disabled: !!virtualName(currentTab().cwd) && !mountedParents[currentTab().cwd]
     },
     { id: "newFile", label: "New file", disabled: !!virtualName(currentTab().cwd) },
     {
@@ -217,7 +218,9 @@ function editItems(): MenuItem[] {
     {
       id: "paste",
       label: "Paste  Ctrl+V",
-      disabled: !!virtualName(currentTab().cwd) || !canPasteFiles()
+      disabled:
+        (!!virtualName(currentTab().cwd) && !mountedParents[currentTab().cwd]) ||
+        !canPasteFiles()
     },
     {
       id: "copyPane",
@@ -350,7 +353,7 @@ function fileAction(id: string): void {
   } else if (id === "terminal") {
     openTerminalHere();
   } else if (id === "newFolder") {
-    openPrompt("folder", "New Folder");
+    newFolderHere();
   } else if (id === "newFile") {
     openPrompt("file", "New file");
   } else if (id === "newTab") {
@@ -395,7 +398,7 @@ function editAction(id: string): void {
   } else if (id === "copy") {
     copySelection(false);
   } else if (id === "paste") {
-    paste();
+    pasteHere();
   } else if (id === "copyPane" || id === "moveFiles") {
     transferToOtherPane(id === "moveFiles");
   } else if (id === "selectAll") {
@@ -752,7 +755,7 @@ function toolbarButton(id: string): Element {
         aria-label={id}
         title={id}
         disabled={isTrash()}
-        onClick={() => openPrompt("folder", "New Folder")}
+        onClick={() => newFolderHere()}
       >
         ⊕
       </button>
