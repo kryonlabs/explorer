@@ -12,7 +12,7 @@
 - Complete paths in the location bar and customize toolbar buttons and their order.
 - Mount, unmount and eject devices, connect to servers and see free disk space.
 - Configure custom file actions with selection filters and literal filename arguments.
-- Skip conflicts or keep numbered copies for one item or a whole transfer.
+- Merge copied folders, replace files with undo, skip conflicts or keep numbered copies in batches.
 - Choose single-click opening and whether folders sort before files.
 - Inspect recursive folder sizes including hidden files and see when a total is incomplete.
 - Bulk rename with numbering, case, insert, remove, replace and pattern modes. Preview changes before applying them.

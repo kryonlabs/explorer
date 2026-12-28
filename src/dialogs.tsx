@@ -25,6 +25,8 @@ import {
   confirmDelete,
   skipConflict,
   applyConflicts,
+  replaceConflict,
+  mergeConflict,
   confirmDefault,
   confirmOpen,
   permissionPreview,
@@ -84,7 +86,7 @@ function dialogTitle(): string {
     return "New folder";
   }
   if (current.kind === "permissions") return "Change permissions";
-  if (current.kind === "conflict") return "Choose a different name";
+  if (current.kind === "conflict") return "File conflict";
   if (current.kind === "document") return "Create document";
   if (current.kind === "file") {
     return "New file";
@@ -112,7 +114,7 @@ function PromptDialog(): Element {
       id="explorer-dialog"
       open={() => dialogTitle() !== ""}
       label={dialogTitle}
-      width={() => 380}
+      width={() => (dialog.value.kind === "conflict" ? 490 : 380)}
       onCancel={dismissDialog}
     >
       <DialogBody>
@@ -148,6 +150,43 @@ function PromptDialog(): Element {
           Read 4 · Write 2 · Execute 1. Removing read access can prevent reopening this
           item.
         </p>
+        {dialog.value.kind === "conflict"
+          ? dialog.value.lines.map((line) => (
+              <p className="explorer-modal-line">{line}</p>
+            ))
+          : undefined}
+        <div
+          className="explorer-preview-tools"
+          when={!!dialog.value.replacement || !!dialog.value.merge}
+        >
+          <button
+            when={!!dialog.value.merge}
+            onClick={() => {
+              mergeConflict();
+              if (!dialog.value.kind) focusFiles();
+            }}
+          >
+            Merge folders
+          </button>
+          <button
+            when={!!dialog.value.replacement}
+            onClick={() => {
+              replaceConflict(false);
+              if (!dialog.value.kind) focusFiles();
+            }}
+          >
+            Replace
+          </button>
+          <button
+            when={!!dialog.value.replacement && dialog.value.index > 1}
+            onClick={() => {
+              replaceConflict(true);
+              if (!dialog.value.kind) focusFiles();
+            }}
+          >
+            Replace all files
+          </button>
+        </div>
         <div
           className="explorer-preview-tools"
           when={dialog.value.kind === "conflict" && dialog.value.index > 1}

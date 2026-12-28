@@ -88,6 +88,8 @@ export type Dialog = {
   lines: string[];
   text: string;
   note: string;
+  replacement?: string;
+  merge?: boolean;
 };
 
 export function makeDialog(kind: string): Dialog {
@@ -1737,6 +1739,46 @@ export function applyConflicts(keep: boolean): void {
   continueTransfer();
 }
 
+export function replaceConflict(all: boolean): void {
+  const batch = pendingTransfer;
+  const prompt = dialog.value;
+  if (!batch || prompt.kind !== "conflict" || !prompt.replacement) return;
+  const task = batch.tasks[batch.index];
+  task.replace = prompt.replacement;
+  batch.reserved[prompt.text] = true;
+  batch.ready.push(task);
+  batch.policy = all ? "replace" : "";
+  batch.index++;
+  continueTransfer();
+}
+
+export function mergeConflict(): void {
+  const batch = pendingTransfer;
+  const prompt = dialog.value;
+  if (!batch || prompt.kind !== "conflict" || !prompt.merge) return;
+  const task = batch.tasks[batch.index];
+  const listing = listDir(task.path, true);
+  if (!listing.ok) {
+    dialog.value = { ...prompt, note: listing.error };
+    return;
+  }
+  const expanded: FileTask[] = [];
+  for (let i = 0; i < listing.entries.length; i++) {
+    const item = listing.entries[i];
+    expanded.push({
+      action: "copy",
+      path: joinPath(task.path, item.name),
+      destination: joinPath(prompt.text, item.name),
+      expected: item.revision
+    });
+  }
+  for (let i = batch.index + 1; i < batch.tasks.length; i++)
+    expanded.push(batch.tasks[i]);
+  batch.tasks = expanded;
+  batch.index = 0;
+  continueTransfer();
+}
+
 function continueTransfer(): void {
   const batch = pendingTransfer;
   if (batch === undefined) return;
@@ -1748,10 +1790,8 @@ function continueTransfer(): void {
       batch.index++;
       continue;
     }
-    if (
-      batch.reserved[destination] ||
-      filesystem({ action: "stat", path: destination }).ok
-    ) {
+    const existing = filesystem({ action: "stat", path: destination });
+    if (batch.reserved[destination] || existing.ok) {
       if (batch.policy === "skip") {
         batch.index++;
         continue;
@@ -1761,8 +1801,61 @@ function continueTransfer(): void {
         task.destination = proposed;
         continue;
       }
-      batch.policy = "";
       const next = makeDialog("conflict");
+      if (
+        !batch.reserved[destination] &&
+        existing.ok &&
+        existing.entry &&
+        task.action !== "link" &&
+        task.path !== destination &&
+        destination.indexOf(task.path + "/") !== 0
+      ) {
+        const source = filesystem({
+          action: "stat",
+          path: task.path,
+          expected: task.expected
+        });
+        const old = existing.entry;
+        if (
+          source.ok &&
+          source.entry &&
+          source.entry.id !== old.id &&
+          !source.entry.link &&
+          !old.link
+        ) {
+          if (
+            old.kind === "directory" &&
+            source.entry.kind === "directory" &&
+            task.action === "copy"
+          )
+            next.merge = true;
+          if (
+            old.kind === "file" &&
+            source.entry.kind === "file" &&
+            fileSupport.ok &&
+            fileSupport.trash
+          ) {
+            task.expected = source.entry.revision;
+            next.replacement = old.revision;
+            next.lines = [
+              "Existing: " +
+                old.size +
+                " bytes · Incoming: " +
+                source.entry.size +
+                " bytes",
+              "Replace moves the existing file to Trash."
+            ];
+            if (batch.policy === "replace") {
+              task.replace = old.revision;
+              batch.reserved[destination] = true;
+              batch.ready.push(task);
+              batch.index++;
+              continue;
+            }
+          }
+        }
+      }
+      batch.policy = "";
       next.text = destination;
       next.index = batch.tasks.length - batch.index;
       next.value = proposed;
@@ -2263,6 +2356,9 @@ export function commitPrompt(value: string): void {
     if (!validName(value)) {
       const retry = makeDialog("conflict");
       retry.text = current.text;
+      retry.lines = current.lines;
+      retry.merge = current.merge;
+      retry.replacement = current.replacement;
       retry.value = current.value;
       retry.index = current.index;
       retry.note = error.value;

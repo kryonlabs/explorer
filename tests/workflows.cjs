@@ -23,7 +23,9 @@ const host = {
   readData: (_, key, value) => value,
   parseJson: (text) => ({ ok: true, value: JSON.parse(text) }),
   filesystem: ({ action, path }) =>
-    action === "stat" ? { ok: path === "/taken" } : { ok: true, entries: tree[path] },
+    action === "stat"
+      ? { ok: path === "/taken" }
+      : { ok: true, trash: true, entries: tree[path] },
   openDirectory: (path) => ({
     path,
     entries: tree[path],
@@ -182,6 +184,28 @@ s.closeDialog();
 assert.equal(submitted.length, 0);
 s.reload();
 s.clearSelection();
+const originalFilesystem = host.filesystem;
+host.filesystem = ({ path }) => ({
+  ok: !path.includes(" copy"),
+  entry: {
+    ...file(path, path === "/sub" || path === "/other/sub" ? "directory" : "file"),
+    id: path
+  }
+});
+s.pastePaths(["/a/report", "/a/photo"], false, "/");
+assert.equal(s.dialog.value.replacement, "rev-/report");
+s.replaceConflict(true);
+assert.deepEqual(
+  submitted.map((t) => t.replace),
+  ["rev-/report", "rev-/photo"]
+);
+s.pastePaths(["/sub"], false, "/other");
+assert.ok(s.dialog.value.merge);
+s.mergeConflict();
+assert.equal(s.dialog.value.text, "/other/sub/a.png");
+s.replaceConflict(false);
+assert.equal(submitted[0].path, "/sub/a.png");
+host.filesystem = originalFilesystem;
 tree["/sub"].push(file(".hidden"), { ...file("loop", "directory"), link: true });
 s.showProperties();
 s.tickFilesystem(3);
