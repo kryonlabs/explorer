@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Keep both files under different names or skip conflicts when copying and moving.
 - Inspect recursive folder sizes including hidden files and see when a total is incomplete.
 - Preview and rename multiple items together, inspect selection totals, open folders in tabs and paste directly into folders.
 - Reopen closed tabs, reorder tabs, close other tabs and transfer files directly between split panes.

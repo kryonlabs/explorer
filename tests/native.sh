@@ -5,6 +5,7 @@ export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   touch "$root/a.txt" "$root/b.txt"
+  echo original > "$root/a.txt"
   build/explorer & pid=$!
   sleep 2
   xdotool search --onlyvisible --name Explorer windowfocus
@@ -26,6 +27,14 @@ exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   xdotool key Return
   sleep 1
   test "$(stat -c %a "$root/a.txt")" = 640
+  xdotool key Escape Home ctrl+c
+  sleep 0.4
+  xdotool key ctrl+v
+  sleep 0.5
+  xdotool key Return
+  sleep 1
+  test -f "$root/a copy.txt"
+  cmp "$root/a.txt" "$root/a copy.txt"
   mkdir "$root/sub"
   echo data > "$root/sub/.hidden"
   xdotool key Escape F5

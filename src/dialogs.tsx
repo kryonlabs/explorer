@@ -15,6 +15,7 @@ import {
   closeDialog,
   commitPrompt,
   confirmDelete,
+  skipConflict,
   confirmDefault,
   permissionPreview,
   editPermissions,
@@ -73,6 +74,7 @@ function dialogTitle(): string {
     return "New folder";
   }
   if (current.kind === "permissions") return "Change permissions";
+  if (current.kind === "conflict") return "Choose a different name";
   if (current.kind === "document") return "Create document";
   if (current.kind === "file") {
     return "New file";
@@ -108,6 +110,11 @@ function PromptDialog(): Element {
         <p className="explorer-modal-line" when={dialog.value.kind === "permissions"}>
           {dialog.value.kind === "permissions" ? dialog.value.text : ""}
         </p>
+        <p className="explorer-modal-line" when={dialog.value.kind === "conflict"}>
+          {dialog.value.kind === "conflict"
+            ? "Already in use: " + dialog.value.text
+            : ""}
+        </p>
         <input
           id="explorer-dialog-input"
           aria-label={dialogTitle()}
@@ -142,8 +149,18 @@ function PromptDialog(): Element {
         <button className="mui-outlined" onClick={dismissDialog}>
           Cancel
         </button>
+        <button
+          className="mui-outlined"
+          when={dialog.value.kind === "conflict"}
+          onClick={() => {
+            skipConflict();
+            if (dialog.value.kind === "") focusFiles();
+          }}
+        >
+          Skip
+        </button>
         <button className="mui-filled" onClick={submitPrompt}>
-          OK
+          {dialog.value.kind === "conflict" ? "Keep both" : "OK"}
         </button>
       </DialogActions>
     </Dialog>

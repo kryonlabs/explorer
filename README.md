@@ -85,7 +85,7 @@ watches refresh a folder after changes. Use Refresh on hosts without watches.
 
 Properties measures up to 16,384 folders, including hidden contents. It skips linked directories and marks incomplete totals. Close the dialog to stop measuring. Multiple search results show file sizes only to avoid counting nested selections twice.
 
-Copy and move jobs transfer binary data in chunks. A collision leaves the
+Copy and move jobs transfer binary data in chunks. Choose Keep both to edit a conflicting name, Skip to omit that item, or Cancel to abandon the whole batch before it starts. A collision during transfer leaves the
 existing destination in place. Cancelling stops the remaining work and
 reports items already committed. Undo checks that the destination is still
 the item recorded by the job. Open Trash to restore items or empty it after

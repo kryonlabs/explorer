@@ -1565,6 +1565,66 @@ export function copySelection(cut: boolean): void {
   error.value = "";
 }
 
+// Resolve names before submitting the batch so Cancel leaves all files intact.
+// The provider still enforces no-overwrite if a destination changes afterwards.
+type Transfer = {
+  tasks: FileTask[];
+  ready: FileTask[];
+  reserved: Record<string, boolean>;
+  index: number;
+  label: string;
+};
+let pendingTransfer: Transfer | undefined;
+
+function prepareTransfer(tasks: FileTask[], move: boolean): void {
+  if (busy.value || dialog.value.kind !== "") return;
+  pendingTransfer = {
+    tasks: tasks,
+    ready: [],
+    reserved: {},
+    index: 0,
+    label: move ? "Move" : "Copy"
+  };
+  continueTransfer();
+}
+
+function continueTransfer(): void {
+  const batch = pendingTransfer;
+  if (batch === undefined) return;
+  while (batch.index < batch.tasks.length) {
+    const task = batch.tasks[batch.index];
+    const destination = task.destination;
+    if (destination === undefined) return;
+    if (task.action === "move" && destination === task.path) {
+      batch.index++;
+      continue;
+    }
+    if (
+      batch.reserved[destination] ||
+      filesystem({ action: "stat", path: destination }).ok
+    ) {
+      const next = makeDialog("conflict");
+      next.text = destination;
+      promptValue.value = duplicateName(baseName(destination));
+      openDialog(next);
+      return;
+    }
+    batch.reserved[destination] = true;
+    batch.ready.push(task);
+    batch.index++;
+  }
+  pendingTransfer = undefined;
+  closeDialog();
+  if (batch.ready.length === 0) status.value = "No files transferred";
+  else startOperation(batch.ready, batch.label);
+}
+
+export function skipConflict(): void {
+  if (pendingTransfer === undefined || dialog.value.kind !== "conflict") return;
+  pendingTransfer.index++;
+  continueTransfer();
+}
+
 export function pastePaths(paths: string[], cut: boolean, destination: string): void {
   const tasks: FileTask[] = [];
   for (let i = 0; i < paths.length; i++) {
@@ -1579,7 +1639,7 @@ export function pastePaths(paths: string[], cut: boolean, destination: string): 
       destination: joinPath(destination, name)
     });
   }
-  startOperation(tasks, cut ? "Move" : "Copy");
+  prepareTransfer(tasks, cut);
 }
 
 export function transferSelection(destination: string, move: boolean): void {
@@ -1594,7 +1654,7 @@ export function transferSelection(destination: string, move: boolean): void {
       expected: item.revision
     });
   }
-  startOperation(tasks, move ? "Move" : "Copy");
+  prepareTransfer(tasks, move);
 }
 
 export function paste(destination: string = currentTab().cwd): void {
@@ -1898,7 +1958,7 @@ export function renameBookmark(index: number, value: string): void {
 // Dialog helpers ---------------------------------------------------------------
 
 const INPUT_DIALOGS =
-  "location folder file document permissions rename search pattern bookmarkRename";
+  "location folder file document permissions rename conflict search pattern bookmarkRename";
 
 export function openDialog(next: Dialog): void {
   dialog.value = next;
@@ -1908,6 +1968,7 @@ export function openDialog(next: Dialog): void {
 }
 
 export function closeDialog(): void {
+  pendingTransfer = undefined;
   stopProperties();
   dialog.value = makeDialog("");
 }
@@ -1983,6 +2044,21 @@ export function openBookmarkRename(index: number): void {
 export function commitPrompt(value: string): void {
   const current = dialog.value;
   if (current.kind === "") {
+    return;
+  }
+  if (current.kind === "conflict" && pendingTransfer !== undefined) {
+    if (!validName(value)) {
+      const retry = makeDialog("conflict");
+      retry.text = current.text;
+      retry.note = error.value;
+      openDialog(retry);
+      return;
+    }
+    pendingTransfer.tasks[pendingTransfer.index].destination = joinPath(
+      parentPath(current.text),
+      value
+    );
+    continueTransfer();
     return;
   }
   if (current.kind === "permissions") {

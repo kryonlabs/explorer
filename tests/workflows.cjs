@@ -113,6 +113,23 @@ assert.deepEqual(
   submitted.map((t) => t.destination),
   ["/item-1", "/item-2.txt", "/item-3.png"]
 );
+submitted = [];
+s.pastePaths(["/one/taken", "/two/new.txt", "/three/new.txt"], false, "/");
+assert.equal(s.dialog.value.kind, "conflict");
+s.commitPrompt("../invalid");
+assert.equal(s.dialog.value.kind, "conflict");
+s.skipConflict();
+assert.equal(s.promptValue.value, "new copy.txt");
+assert.equal(submitted.length, 0);
+s.commitPrompt("new copy.txt");
+assert.deepEqual(
+  submitted.map((t) => t.destination),
+  ["/new.txt", "/new copy.txt"]
+);
+submitted = [];
+s.pastePaths(["/one/a", "/two/taken"], true, "/");
+s.closeDialog();
+assert.equal(submitted.length, 0);
 s.reload();
 s.clearSelection();
 tree["/sub"].push(file(".hidden"), { ...file("loop", "directory"), link: true });
