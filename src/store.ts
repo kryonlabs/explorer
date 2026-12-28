@@ -51,7 +51,6 @@ type Search = {
   pending: string[];
   head: number;
   cursor: number;
-  limited: boolean;
   skipped: number;
   failure: string;
 };
@@ -74,6 +73,7 @@ export type Tab = {
   viewMode: ViewMode;
   zoom: number;
   searching: boolean;
+  recursive: boolean;
   searchQuery: string;
 };
 
@@ -110,8 +110,7 @@ export type ContextMenu = { x: number; y: number; index: number } | null;
 export const ZOOM_LEVELS = [16, 22, 28, 34, 40, 48, 56, 64, 72, 84, 96, 112];
 const DEFAULT_ZOOM = 6;
 const HISTORY_LIMIT = 64;
-const SEARCH_RESULT_LIMIT = 512;
-const SEARCH_DIR_LIMIT = 512;
+export const includeSubfolders = signal(true);
 
 let nextTabId = 0;
 // Both panes see local commits even on a host without a directory watch.
@@ -135,6 +134,7 @@ function makeTab(cwd: string): Tab {
     viewMode: "icons",
     zoom: DEFAULT_ZOOM,
     searching: false,
+    recursive: true,
     searchQuery: ""
   };
 }
@@ -266,6 +266,7 @@ type TabFields = {
   viewMode?: ViewMode;
   zoom?: number;
   searching?: boolean;
+  recursive?: boolean;
   searchQuery?: string;
 };
 
@@ -294,6 +295,7 @@ function withFields(tab: Tab, fields: TabFields): Tab {
     viewMode: fields.viewMode === undefined ? tab.viewMode : fields.viewMode,
     zoom: fields.zoom === undefined ? tab.zoom : fields.zoom,
     searching: fields.searching === undefined ? tab.searching : fields.searching,
+    recursive: fields.recursive === undefined ? tab.recursive : fields.recursive,
     searchQuery: fields.searchQuery === undefined ? tab.searchQuery : fields.searchQuery
   };
 }
@@ -516,9 +518,6 @@ function listingMessage(tab: Tab): string {
         : search.head < search.pending.length
           ? " · Searching…"
           : " in search results";
-    if (search.limited) {
-      scope += " · Search limit reached";
-    }
     if (search.skipped > 0) {
       scope += " · " + search.skipped + " skipped · " + search.failure;
     }
@@ -698,6 +697,7 @@ export function rememberClosed(tab: Tab): void {
   saved.sortReverse = tab.sortReverse;
   saved.viewMode = tab.viewMode;
   saved.zoom = tab.zoom;
+  saved.recursive = tab.recursive;
   saved.searchQuery = tab.searching ? tab.searchQuery : "";
   const recent = [saved];
   for (let i = 0; i < Math.min(19, closedTabs.value.length); i++)
@@ -719,7 +719,7 @@ export function reopenTab(): void {
   const query = saved.searchQuery;
   const count = tabs.value.length;
   appendTab(refreshTab(saved));
-  if (tabs.value.length > count && query !== "") runSearch(query);
+  if (tabs.value.length > count && query !== "") runSearch(query, saved.recursive);
 }
 
 export function closeOtherTabs(): void {
@@ -1164,15 +1164,14 @@ function tickProperties(): boolean {
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       if (item.kind === "directory" && !item.link) {
-        if (scan.folders.length < 16384) scan.folders.push(joinPath(path, item.name));
-        else scan.skipped++;
+        scan.folders.push(joinPath(path, item.name));
       } else {
         scan.files++;
         scan.bytes += item.size;
       }
     }
   }
-  if (scan.cursor === 0) scan.head++;
+  if (scan.cursor === 0) scan.folders[scan.head++] = "";
   if (scan.head < scan.folders.length) return true;
   const lines = scan.owner.lines.map((line) => line);
   lines.push("Files and other items: " + scan.files);
@@ -2075,7 +2074,6 @@ function beginSearch(tab: Tab, query: string): Tab {
       pending,
       head: 0,
       cursor: 0,
-      limited: false,
       skipped: failure ? 1 : 0,
       failure
     }
@@ -2112,8 +2110,8 @@ function tickSearch(tab: Tab): Tab {
     return tab;
   }
   if (tab.cwd === RECENT) {
-    const entries = tab.entries.map((item) => item);
-    const selected = tab.selected.map((item) => item);
+    const entries = tab.entries;
+    const selected = tab.selected;
     const limit = Math.min(search.head + 12, search.pending.length);
     const query = tab.searchQuery;
     const wildcard = query.indexOf("*") >= 0 || query.indexOf("?") >= 0;
@@ -2142,56 +2140,43 @@ function tickSearch(tab: Tab): Tab {
     disposeTab(tab);
     search.skipped++;
     search.failure = page.message;
-    search.head++;
+    search.pending[search.head++] = "";
     return search.head >= search.pending.length
       ? orderResults(tab)
       : withFields(tab, {});
   }
   search.cursor = page.cursor === undefined ? 0 : page.cursor;
   const items: FileEntry[] = page.entries === undefined ? [] : page.entries;
-  const results = tab.entries.map((entry) => entry);
-  const selected = tab.selected.map((item) => item);
+  // These arrays belong to this search. Append in place and publish a fresh tab
+  // so scanning another page doesn't copy every previous result.
+  const query = tab.searchQuery;
+  const wildcard = query.indexOf("*") >= 0 || query.indexOf("?") >= 0;
+  const results = tab.entries;
+  const selected = tab.selected;
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
     if (!tab.showHidden && item.name.charAt(0) === ".") {
       continue;
     }
     const path = joinPath(at, item.name);
-    if (item.kind === "directory" && !item.link) {
-      if (search.pending.length < SEARCH_DIR_LIMIT) {
-        search.pending.push(path);
-      } else {
-        search.limited = true;
-      }
-    }
-    const query = tab.searchQuery;
-    const wildcard = query.indexOf("*") >= 0 || query.indexOf("?") >= 0;
+    if (tab.recursive && item.kind === "directory" && !item.link)
+      search.pending.push(path);
     if (wildcard ? matchPattern(query, item.name) : containsText(item.name, query)) {
       const entry = fileEntry(item);
       entry.path = path;
       results.push(entry);
       selected.push(false);
-      if (results.length === SEARCH_RESULT_LIMIT) {
-        search.limited =
-          i + 1 < items.length ||
-          search.cursor > 0 ||
-          search.head + 1 < search.pending.length ||
-          search.limited;
-        disposeTab(tab);
-        search.head = search.pending.length;
-        break;
-      }
     }
   }
   if (search.cursor === 0 && search.head < search.pending.length) {
-    search.head++;
+    search.pending[search.head++] = "";
   }
   const next = withFields(tab, { entries: results, selected: selected });
   return search.head >= search.pending.length ? orderResults(next) : next;
 }
 
-export function runSearch(query: string): void {
-  const searched = beginSearch(currentTab(), query);
+export function runSearch(query: string, recursive = includeSubfolders.value): void {
+  const searched = beginSearch(withFields(currentTab(), { recursive }), query);
   commit(searched, listingMessage(searched), "");
 }
 
@@ -2323,6 +2308,7 @@ export function openPrompt(
   initial: string
 ): void {
   const next = makeDialog(kind);
+  if (kind === "search" && currentTab().searching) initial = currentTab().searchQuery;
   if (kind === "rename") {
     renameSources = targets();
     if (renameSources.length === 0 || isTrash()) return;

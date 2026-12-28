@@ -8,6 +8,7 @@ import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
 import {
   active,
   currentTab,
+  includeSubfolders,
   menubarVisible,
   orderResults,
   pathbarVisible,
@@ -33,6 +34,7 @@ type View = {
 };
 type Folder = { path: string; view: View };
 type Settings = {
+  recursive: boolean;
   singleClick: boolean;
   foldersFirst: boolean;
   remember: boolean;
@@ -90,11 +92,13 @@ function chromeKey(): string {
     menubarVisible.value +
     statusbarVisible.value +
     pathbarVisible.value +
-    treeVisible.value
+    treeVisible.value +
+    includeSubfolders.value
   );
 }
 function save(): void {
   const settings: Settings = {
+    recursive: includeSubfolders.value,
     singleClick: singleClick.value,
     foldersFirst: foldersFirst.value,
     remember: remember.value,
@@ -117,6 +121,7 @@ export function loadPreferences(): void {
   if (parsed.ok && parsed.value && typeof parsed.value === "object") {
     const saved = parsed.value as Partial<Settings>;
     if (saved.defaults && valid(saved.defaults)) defaults = snapshot(saved.defaults);
+    includeSubfolders.value = saved.recursive !== false;
     singleClick.value = saved.singleClick === true;
     foldersFirst.value = saved.foldersFirst !== false;
     remember.value = saved.remember !== false;

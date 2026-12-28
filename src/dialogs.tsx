@@ -1,7 +1,7 @@
 import type { SortMode } from "./model";
 import { setSortMode } from "./store";
 import { openMarks } from "./marks";
-import { isRecent } from "./store";
+import { isRecent, includeSubfolders } from "./store";
 import { ExtensionDialog, showExtensions } from "./extensions";
 import { openBulkRenamer } from "./bulk";
 import { targets } from "./store";
@@ -145,6 +145,16 @@ function PromptDialog(): Element {
             return false;
           }}
         />
+        <button
+          when={dialog.value.kind === "search" && !isRecent()}
+          aria-pressed={includeSubfolders.value}
+          onClick={() => {
+            includeSubfolders.value = !includeSubfolders.value;
+            focus("explorer-dialog-input");
+          }}
+        >
+          {includeSubfolders.value ? "✓ " : ""}Include subfolders
+        </button>
         <p className="explorer-modal-line" when={dialog.value.kind === "permissions"}>
           {permissionPreview()}
         </p>

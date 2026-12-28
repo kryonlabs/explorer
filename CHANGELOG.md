@@ -21,5 +21,5 @@
 - Reopen closed tabs, reorder tabs, close other tabs and transfer files directly between split panes.
 - Choose and arrange detail columns, sort numbered filenames naturally and sort by displayed file type.
 - Remember folder views and layout, create documents from templates and choose default applications with confirmation.
-- Search with wildcards, sort results without exiting search and open a result’s containing folder.
+- Search by text or wildcard in one folder or all subfolders without a 512-item cutoff.
 - Change file and folder permissions with a live owner, group and others preview.

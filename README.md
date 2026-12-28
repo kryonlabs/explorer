@@ -78,12 +78,13 @@ Hold Shift and use the arrows, Home, End or Page Up/Down to expand or shrink a
 range. Ctrl+arrows moves focus without changing the selection. Space toggles the
 focused item. Ctrl+Shift adds a range to the existing selection.
 
-Each tab owns a paged directory or search cursor. Search visits up to 512
-folders and reports at most 512 matches. The status bar indicates when
-it reaches a limit. Closing a tab releases its cursor and watch. Linux
+Each tab owns a paged directory or search cursor. Turn off Include subfolders
+to search only the current directory. Explorer remembers this choice and reads
+one page per frame until the search finishes or you leave the results.
+Closing a tab releases its cursor and watch. Linux
 watches refresh a folder after changes. Use Refresh on hosts without watches.
 
-Properties measures up to 16,384 folders, including hidden contents. It skips linked directories and marks incomplete totals. Close the dialog to stop measuring. Multiple search results show file sizes only to avoid counting nested selections twice.
+Properties measures folders recursively, including hidden contents. It skips linked directories and marks incomplete totals. Close the dialog to stop measuring. Multiple search results show file sizes only to avoid counting nested selections twice.
 
 Copy and move jobs transfer binary data in chunks. Choose Keep both to edit a conflicting name, Skip to omit that item, or Cancel to abandon the whole batch before it starts. A collision during transfer leaves the
 existing destination in place. Cancelling stops the remaining work and

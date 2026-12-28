@@ -118,6 +118,27 @@ s.moveTab(-1);
 assert.equal(s.active.value, 0);
 s.closeOtherTabs();
 assert.equal(s.tabs.value.length, 1);
+s.runSearch("*.png", false);
+s.tickFilesystem(0);
+assert.deepEqual(
+  s.currentTab().entries.map((e) => e.path),
+  ["/a.png"]
+);
+const root = tree["/"];
+tree["/"] = [
+  { ...file("loop", "directory"), link: true },
+  file(".hidden", "directory")
+];
+for (let i = 0; i < 550; i++) {
+  tree["/"].push(file("dir" + i, "directory"));
+  tree["/dir" + i] = [file("hit.txt")];
+}
+s.runSearch("hit");
+for (let i = 0; i < 551; i++) s.tickFilesystem(i);
+assert.equal(s.currentTab().entries.length, 550);
+assert.equal(s.currentTab().selected.length, 550);
+assert.ok(s.currentTab().entries.some((e) => e.path === "/dir549/hit.txt"));
+tree["/"] = root;
 s.runSearch("*.png");
 s.tickFilesystem(1);
 s.tickFilesystem(2);
