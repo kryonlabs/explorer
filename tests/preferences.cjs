@@ -44,7 +44,7 @@ function boot() {
     "./actions-ui": { managing: host.signal(false) },
     "./toolbar": { loadToolbar() {} },
     "./actions": { loadActions() {} },
-    "./artwork": { artwork() {} },
+    "./artwork": { artwork() {}, requestArtwork() {} },
     "./columns": { visibleColumns: () => [] },
     "./extensions": {}
   };
@@ -97,6 +97,8 @@ function boot() {
   }
   return {
     store,
+    prefs,
+    list,
     model: load("./model"),
     session: load("./session"),
     nav: load("./navigation"),
@@ -236,4 +238,45 @@ assert.equal(
   s.toggleExpanded(index("middle"));
   s.setViewMode("icons");
   assert.equal(s.currentTab().entries.length, 3);
+}
+{
+  const app = boot();
+  const s = app.store;
+  s.setViewMode("list");
+  s.toggleExpanded(s.currentTab().entries.findIndex((e) => e.name === "middle"));
+  assert.equal(s.currentTab().branches.length, 1);
+  app.button("Expandable folders in Details view").onClick();
+  assert.equal(s.currentTab().branches.length, 0);
+  assert.equal(s.currentTab().entries.length, 3);
+  app.button("Show text beside icons").onClick();
+  if (!app.prefs.singleClick.value) app.button(activation).onClick();
+  app.button("Off").onClick();
+  const next = boot();
+  assert.equal(next.prefs.beside.value, true);
+  assert.equal(next.prefs.hoverDelay.value, 250);
+  assert.equal(next.store.expandable.value, false);
+  for (const view of ["list", "icons", "compact"]) {
+    s.setViewMode(view);
+    s.changeZoom(0);
+    const initial = s.iconSize(s.currentTab());
+    s.changeZoom(1);
+    assert(s.iconSize(s.currentTab()) > initial);
+    s.changeZoom(0);
+    assert.equal(s.iconSize(s.currentTab()), initial);
+  }
+  const rows = app.list.FileList({ pane: 0 }).children.at(-1);
+  const cell = rows.children
+    .find((child) => typeof child?.props?.render === "function")
+    .props.render(2).children[0];
+  const row = cell.type(cell.props).props;
+  const clock = Date.now;
+  let time = 100;
+  Date.now = () => time;
+  row.onPointerEnter({ pointerType: "mouse" });
+  app.list.tickFileList(0);
+  assert.equal(s.currentTab().selected[2], false);
+  time += 300;
+  app.list.tickFileList(0);
+  assert.equal(s.currentTab().selected[2], true);
+  Date.now = clock;
 }

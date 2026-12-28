@@ -10,6 +10,7 @@ import {
   active,
   currentTab,
   includeSubfolders,
+  expandable,
   matchAccents,
   matchCase,
   menubarVisible,
@@ -56,6 +57,9 @@ type Settings = {
   matchAccents?: boolean;
   matchCase?: boolean;
   singleClick: boolean;
+  beside?: boolean;
+  expandable?: boolean;
+  hover?: number;
   foldersFirst: boolean;
   remember: boolean;
   folders: Folder[];
@@ -69,6 +73,8 @@ type Settings = {
 export const preferencesOpen = signal(false);
 export const statusbarVisible = signal(true);
 export const singleClick = signal(false);
+export const beside = signal(false);
+export const hoverDelay = signal(0);
 const remember = signal(true);
 const limit = 128;
 let folders: Folder[] = [];
@@ -134,6 +140,9 @@ function save(): void {
     matchCase: matchCase.value,
     matchAccents: matchAccents.value,
     singleClick: singleClick.value,
+    beside: beside.value,
+    expandable: expandable.value,
+    hover: hoverDelay.value,
     foldersFirst: foldersFirst.value,
     remember: remember.value,
     folders,
@@ -166,6 +175,16 @@ export function loadPreferences(): void {
     matchCase.value = saved.matchCase === true;
     matchAccents.value = saved.matchAccents === true;
     singleClick.value = saved.singleClick === true;
+    beside.value = saved.beside === true;
+    expandable.value = saved.expandable !== false;
+    hoverDelay.value =
+      saved.hover === 250
+        ? 250
+        : saved.hover === 500
+          ? 500
+          : saved.hover === 1000
+            ? 1000
+            : 0;
     foldersFirst.value = saved.foldersFirst !== false;
     remember.value = saved.remember !== false;
     sidebarVisible.value = saved.sidebar !== false;
@@ -218,6 +237,7 @@ function restore(tab: Tab, boot: boolean): boolean {
   const list = tabs.value.map((item) => item);
   list[active.value] = { ...tab, ...view };
   tabs.value = list;
+  if (view.viewMode !== "list" && tab.branches?.length) setViewMode(view.viewMode);
   if (refresh && !boot) reload();
   return true;
 }
@@ -362,6 +382,35 @@ export function Preferences(): Element {
           }}
         >
           {singleClick.value ? "✓ " : ""}Open items with a single click
+        </button>
+        <button
+          when={singleClick.value}
+          onClick={() => {
+            const delay = hoverDelay.value;
+            hoverDelay.value =
+              delay === 0 ? 250 : delay === 250 ? 500 : delay === 500 ? 1000 : 0;
+            save();
+          }}
+        >
+          Select on hover · {hoverDelay.value ? hoverDelay.value + " ms" : "Off"}
+        </button>
+        <button
+          aria-pressed={beside.value}
+          onClick={() => {
+            beside.value = !beside.value;
+            save();
+          }}
+        >
+          {beside.value ? "✓ " : ""}Show text beside icons
+        </button>
+        <button
+          aria-pressed={expandable.value}
+          onClick={() => {
+            expandable.value = !expandable.value;
+            reorderPanes();
+          }}
+        >
+          {expandable.value ? "✓ " : ""}Expandable folders in Details view
         </button>
         <button
           aria-pressed={remember.value}

@@ -9,8 +9,8 @@ exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   echo kept > "$root/target/group/other"
   build/explorer /source /target & pid=$!
   sleep 1
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" key Home ctrl+x
+  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  xdotool windowfocus "$win" sleep .4 key Home ctrl+x
   sleep .4
   xdotool key ctrl+Tab
   sleep .4

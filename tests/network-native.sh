@@ -8,8 +8,8 @@ export HOME="$work" XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XD
 ../../ziran/ziran/tools/private-display timeout 22 sh -ec '
   build/explorer network:/// & pid=$!
   sleep 1
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win"
+  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  xdotool windowfocus "$win" sleep .4
   inspect() {
     import -window "$win" -gravity NorthWest -crop 720x440+185+68 png:- | convert - -resize 180% png:- | tesseract stdin stdout --psm 6 | tee /dev/stderr | grep -iq "Connect to Server"
   }

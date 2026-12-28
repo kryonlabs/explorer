@@ -16,6 +16,13 @@ import {
 import type { SortMode } from "./model";
 import {
   canExpand,
+  iconSize,
+  expandable,
+  dialog,
+  context,
+  menuIndex,
+  editingLocation,
+  busy,
   toggleExpanded,
   activate,
   active,
@@ -34,7 +41,7 @@ import {
 } from "./store";
 import { activatePane, activePane, focusFiles, paneTab } from "./navigation";
 import { emblemText, fileMark, markStyle } from "./marks";
-import { singleClick } from "./preferences";
+import { singleClick, beside, hoverDelay, preferencesOpen } from "./preferences";
 import { artwork, requestArtwork } from "./artwork";
 import { beginDrag, endDrag, moveDrag } from "./drag";
 
@@ -53,13 +60,17 @@ export function fileColumns(pane: number): number {
   }
   const width = paneWidths.value[pane];
   const itemWidth =
-    tab.viewMode === "compact" ? 180 : Math.max(104, ZOOM_LEVELS[tab.zoom] + 68);
+    tab.viewMode === "compact" || beside.value
+      ? 160 + iconSize(tab)
+      : Math.max(104, ZOOM_LEVELS[tab.zoom] + 68);
   return Math.max(1, Math.floor(width / itemWidth));
 }
 
 function rowHeight(pane: number): number {
   const tab = paneTab(pane);
-  return tab.viewMode === "icons" ? ZOOM_LEVELS[tab.zoom] + 44 : 28;
+  return tab.viewMode === "icons" && !beside.value
+    ? ZOOM_LEVELS[tab.zoom] + 44
+    : Math.max(22, iconSize(tab) + 8);
 }
 
 function rowId(pane: number, index: number): string {
@@ -96,7 +107,7 @@ function startBand(pane: number, index: number, event: PointerEvent): boolean {
           width: cell.width,
           height: cell.height,
           columns: fileColumns(pane),
-          icons: tab.viewMode === "icons"
+          icons: tab.viewMode === "icons" && !beside.value
         },
         event.clientX - cell.x,
         event.clientY - cell.y
@@ -167,7 +178,7 @@ function moveBand(event: PointerEvent): boolean {
       width: list.width / columns,
       height: rowHeight(b.pane),
       columns,
-      icons: b.tab.viewMode === "icons"
+      icons: b.tab.viewMode === "icons" && !beside.value
     },
     b.start,
     end,
@@ -235,7 +246,30 @@ function openEntry(index: number): void {
   }
 }
 
+let hover: { tab: Tab; row: number; due: number } | undefined;
+function selectHovered(pane: number): boolean {
+  if (!hover || pane !== activePane.value || Date.now() < hover.due) return false;
+  const pending = hover;
+  hover = undefined;
+  if (
+    pending.tab !== currentTab() ||
+    !singleClick.value ||
+    !hoverDelay.value ||
+    preferencesOpen.value ||
+    busy.value ||
+    editingLocation.value ||
+    menuIndex.value ||
+    context.value ||
+    dialog.value.kind ||
+    band ||
+    pending.tab.selected[pending.row]
+  )
+    return false;
+  clickRow(pending.row, false, false);
+  return true;
+}
 function listKey(pane: number, event: KeyEvent): boolean {
+  hover = undefined;
   if (event.key === "Escape" && band !== undefined) {
     cancelPointer();
     return true;
@@ -412,6 +446,7 @@ export function tickFileList(pane: number): boolean {
   if (area === undefined) {
     return false;
   }
+  const hovered = selectHovered(pane);
   const resized = paneWidths.value[pane] !== area.width;
   if (resized) {
     const widths = paneWidths.value.map((value) => value);
@@ -420,7 +455,7 @@ export function tickFileList(pane: number): boolean {
   }
   const tab = paneTab(pane);
   if (tab.entries.length === 0 || area.height <= 0) {
-    return resized;
+    return resized || hovered;
   }
   const list = bounds("explorer-list-" + pane);
   const offset = list === undefined ? 0 : Math.max(0, area.y - list.y);
@@ -431,7 +466,7 @@ export function tickFileList(pane: number): boolean {
     tab.entries.length,
     Math.ceil((offset + area.height) / height) * columns
   );
-  const size = tab.viewMode === "icons" ? ZOOM_LEVELS[tab.zoom] : 20;
+  const size = iconSize(tab);
   for (let i = first; i < end; i++) {
     const entry = tab.entries[i];
     requestArtwork(
@@ -441,7 +476,7 @@ export function tickFileList(pane: number): boolean {
       thumbnails.value && tab.viewMode === "icons" && entryType(entry) === "Image"
     );
   }
-  return resized;
+  return resized || hovered;
 }
 
 function EntryCell(props: { pane: number; index: number }): Element {
@@ -451,13 +486,17 @@ function EntryCell(props: { pane: number; index: number }): Element {
   const mark = fileMark(entry, path);
   const emblems = showEmblems.value ? mark.emblems : 0;
   const badges = emblemText(emblems, false);
-  const size = tab.viewMode === "icons" ? ZOOM_LEVELS[tab.zoom] : 20;
+  const size = iconSize(tab);
   const type = entryType(entry);
   const thumbnail = thumbnails.value && tab.viewMode === "icons" && type === "Image";
   const revision = entry.revision === undefined ? "" + entry.modified : entry.revision;
   const image = artwork(path, revision, size, thumbnail);
   const mode =
-    tab.viewMode === "list" ? "" : tab.viewMode === "icons" ? " icon" : " compact";
+    tab.viewMode === "list"
+      ? ""
+      : tab.viewMode === "icons" && !beside.value
+        ? " icon"
+        : " compact";
   const className =
     "explorer-row" +
     mode +
@@ -501,7 +540,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
             >
               {entry.expanded ? "▾" : "▸"}
             </button>
-          ) : tab.viewMode === "list" ? (
+          ) : tab.viewMode === "list" && expandable.value ? (
             <span className="explorer-indent" />
           ) : null}
           <span
@@ -585,8 +624,26 @@ function EntryCell(props: { pane: number; index: number }): Element {
         "px;" +
         (tab.viewMode === "list" ? "" : "width:" + 100 / fileColumns(props.pane) + "%;")
       }
+      onPointerEnter={(event) => {
+        if (
+          singleClick.value &&
+          hoverDelay.value &&
+          props.pane === activePane.value &&
+          !event.ctrlKey &&
+          !event.shiftKey &&
+          !event.altKey &&
+          event.pointerType !== "touch"
+        )
+          hover = { tab, row: props.index, due: Date.now() + hoverDelay.value };
+        return false;
+      }}
+      onPointerLeave={() => {
+        if (hover?.row === props.index) hover = undefined;
+        return false;
+      }}
       onClick={(event) => selectEntry(props.pane, props.index, event)}
       onPointerDown={(event) => {
+        hover = undefined;
         typing.prefix = "";
         activatePane(props.pane);
         startBand(props.pane, props.index, event);

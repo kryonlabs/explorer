@@ -363,6 +363,7 @@ function selectionKey(entry: Entry): string {
 }
 
 function applyDirectory(tab: Tab, directory: Directory): Tab {
+  if (!expandable.value || tab.viewMode !== "list") closeBranches(tab);
   const entries = expandedRows(
     tab,
     directoryEntries(directory, tab.cwd === trashFolder, tab.sortMode, tab.sortReverse)
@@ -1492,8 +1493,15 @@ export function showProperties(explicit?: Entry[]): void {
 
 // View settings ------------------------------------------------------------------
 
+export const expandable = signal(true);
+export function iconSize(tab: Tab): number {
+  return tab.viewMode === "icons"
+    ? ZOOM_LEVELS[tab.zoom]
+    : [12, 13, 14, 15, 16, 18, 20, 24, 28, 32, 40, 48][tab.zoom];
+}
 export function canExpand(tab: Tab, entry: Entry): boolean {
   return (
+    expandable.value &&
     tab.viewMode === "list" &&
     !tab.searching &&
     tab.directory !== undefined &&
@@ -1567,7 +1575,7 @@ export function changeZoom(direction: number): void {
     level = ZOOM_LEVELS.length - 1;
   }
   const next = withFields(tab, { zoom: level });
-  commit(next, "Icon size: " + ZOOM_LEVELS[level], "");
+  commit(next, "Icon size: " + iconSize(next), "");
 }
 
 // File operations ------------------------------------------------------------------

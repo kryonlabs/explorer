@@ -30,7 +30,7 @@
 - Mount, unmount and eject devices, connect to servers and see free disk space.
 - Configure custom file actions with keyboard shortcuts, selection filters and literal filename arguments.
 - Merge folders during copies or moves, replace files with undo, skip conflicts or keep numbered copies in batches.
-- Choose single-click opening and whether folders sort before files.
+- Choose hover selection delay, text beside icons, expandable folders and zoom in all three views.
 - Inspect recursive folder sizes including hidden files and see when a total is incomplete.
 - Bulk rename with numbering, case, insert, remove, replace and pattern modes. Preview changes before applying them.
 - Inspect selection totals, open folders in tabs and paste directly into folders.
