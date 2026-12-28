@@ -56,6 +56,8 @@ Keep the generated JavaScript, module, WebAssembly and ZX files together.
 
 ## Everyday commands
 
+Drag a tab label onto another tab to reorder it or across the divider to transfer it to the other pane. The tab keeps its history and selection.
+
 Open `computer:///` from Go, the sidebar or the location bar to view file systems and mounted devices. Right-click Back or Forward to jump to an earlier location. Right-click a tab or bookmark for actions. Middle-click a tab to close it.
 
 | Task | Keys |
@@ -163,6 +165,8 @@ Go → Connect to Server opens the location bar. Enter an address such as `sftp:
 Right-click an executable file on the full Linux desktop and choose Run as program. Confirm only programs you trust. Explorer rechecks the file revision and launches it from its parent folder. This action excludes symbolic links and desktop launchers.
 
 Edit → Configure Custom Actions creates commands for the context menu. Filter by file type, semicolon-separated patterns and selection count. `%f`, `%d` and `%n` insert the first path, parent and filename. `%F`, `%D` and `%N` insert each value as a separate argument. `%%` inserts a percent sign. The executable receives the arguments directly, without shell interpretation.
+
+In the Shortcut field press Ctrl+Shift or Ctrl+Alt with an available letter or digit. Press Delete to remove a binding. Shortcuts use the same filters as the context menu. With no selection they act on the current folder.
 
 ## Bulk rename
 

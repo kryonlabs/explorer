@@ -836,7 +836,8 @@ export function moveTab(delta: number): void {
   const to = from + delta;
   if (to < 0 || to >= tabs.value.length) return;
   const list = tabs.value.map((tab) => tab);
-  list[from] = list[to];
+  const step = to < from ? -1 : 1;
+  for (let i = from; i !== to; i += step) list[i] = list[i + step];
   list[to] = currentTab();
   tabs.value = list;
   active.value = to;

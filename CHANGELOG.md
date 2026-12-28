@@ -28,13 +28,13 @@
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
 - Complete paths in the location bar and customize toolbar buttons and their order.
 - Mount, unmount and eject devices, connect to servers and see free disk space.
-- Configure custom file actions with selection filters and literal filename arguments.
+- Configure custom file actions with keyboard shortcuts, selection filters and literal filename arguments.
 - Merge folders during copies or moves, replace files with undo, skip conflicts or keep numbered copies in batches.
 - Choose single-click opening and whether folders sort before files.
 - Inspect recursive folder sizes including hidden files and see when a total is incomplete.
 - Bulk rename with numbering, case, insert, remove, replace and pattern modes. Preview changes before applying them.
 - Inspect selection totals, open folders in tabs and paste directly into folders.
-- Reopen closed tabs, reorder tabs, close other tabs and transfer files directly between split panes.
+- Reopen closed tabs, drag tabs to reorder them or move them across panes, close other tabs and transfer files directly between split panes.
 - Configure detail columns including ownership, timestamps and hard links, and sort filenames naturally.
 - Remember folder views and layout, create documents from templates and choose default applications with confirmation.
 - Search by text or wildcard in one folder or all subfolders without a 512-item cutoff.

@@ -25,7 +25,7 @@ import {
   openToolbar,
   statusbarVisible
 } from "./preferences";
-import { signal } from "ziran";
+import { bounds, signal } from "ziran";
 import { filesystem } from "ziran/namespace/filesystem";
 import type { Element } from "ziran";
 import { Menu } from "ziran/mui/menu";
@@ -69,6 +69,7 @@ import {
   error,
   selectAll,
   selectTab,
+  moveTab,
   setMenuIndex,
   setViewMode,
   sidebarVisible,
@@ -918,6 +919,54 @@ function crumbs(cwd: string): Element[] {
   return parts;
 }
 
+let pressedTab = "";
+const tabDestination = signal("");
+function tabAt(x: number, y: number): string {
+  for (let pane = 0; pane < (split.value ? 2 : 1); pane++) {
+    const list = paneTabs(pane);
+    for (let i = 0; i < list.length; i++) {
+      const box = bounds("explorer-tab-" + list[i].id);
+      if (
+        box &&
+        x >= box.x &&
+        x < box.x + box.width &&
+        y >= box.y &&
+        y < box.y + box.height
+      )
+        return list[i].id;
+    }
+  }
+  return "";
+}
+function endTabDrag(): void {
+  pressedTab = "";
+  tabDestination.value = "";
+}
+function releaseTab(pane: number, id: string, x: number, y: number): void {
+  if (pressedTab !== id) return;
+  const destination = tabAt(x, y);
+  endTabDrag();
+  if (!destination) return;
+  activatePane(pane);
+  const list = tabs.value;
+  let from = -1;
+  for (let i = 0; i < list.length; i++) if (list[i].id === id) from = i;
+  if (from < 0) return;
+  selectTab(from);
+  for (let i = 0; i < list.length; i++)
+    if (list[i].id === destination) {
+      moveTab(i - from);
+      return;
+    }
+  if (!split.value) return;
+  const other = paneTabs(1 - pane);
+  for (let i = 0; i < other.length; i++)
+    if (other[i].id === destination) {
+      moveTabToOtherPane();
+      if (currentTab().id === id) moveTab(i - active.value);
+      return;
+    }
+}
 export function TabStrip(props: { pane: number }): Element {
   const list = paneTabs(props.pane);
   const body: Element[] = [];
@@ -929,7 +978,8 @@ export function TabStrip(props: { pane: number }): Element {
         key={tab.id}
         id={"explorer-tab-" + tab.id}
         className={
-          index === paneActive(props.pane) ? "explorer-tab active" : "explorer-tab"
+          (index === paneActive(props.pane) ? "explorer-tab active" : "explorer-tab") +
+          (tabDestination.value === tab.id ? " destination" : "")
         }
         onClick={() => {
           activatePane(props.pane);
@@ -946,15 +996,32 @@ export function TabStrip(props: { pane: number }): Element {
             return true;
           }}
           onPointerDown={(event) => {
+            if (event.button === 0) {
+              pressedTab = tab.id;
+              return true;
+            }
             if (event.button !== 1) return false;
             activatePane(props.pane);
             selectTab(index);
             closePaneTab();
             return true;
           }}
+          onPointerMove={(event) => {
+            if (pressedTab !== tab.id) return false;
+            const target = tabAt(event.clientX, event.clientY);
+            tabDestination.value = target === pressedTab ? "" : target;
+            return true;
+          }}
+          onPointerCancel={endTabDrag}
+          onPointerUp={(event) => {
+            if (event.button === 0)
+              releaseTab(props.pane, tab.id, event.clientX, event.clientY);
+            return true;
+          }}
           aria-selected={index === paneActive(props.pane)}
           className="explorer-tab-label"
-          onClick={() => {
+          onClick={(event) => {
+            if (event.detail > 0) return true;
             activatePane(props.pane);
             selectTab(index);
             return true;

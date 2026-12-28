@@ -21,8 +21,8 @@ PY
 ../../ziran/ziran/tools/private-display timeout 16 sh -ec '
   build/explorer --location "$HOME/files" & pid=$!
   sleep 1
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win"
+  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  xdotool windowfocus --sync "$win" sleep .4
   xdotool key ctrl+l
   sleep .3
   xdotool key ctrl+a

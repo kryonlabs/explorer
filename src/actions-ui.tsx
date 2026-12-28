@@ -2,7 +2,13 @@ import { signal } from "ziran";
 import type { Element } from "ziran";
 import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
 import { desktopCapabilities } from "ziran/desktop/desktop";
-import { actions, actionProblem, actionTypes, saveActions } from "./actions";
+import {
+  actions,
+  actionShortcut,
+  actionProblem,
+  actionTypes,
+  saveActions
+} from "./actions";
 import type { Action } from "./actions";
 
 function blank(): Action {
@@ -31,6 +37,15 @@ function save(): void {
   problem.value = actionProblem(draft.value);
   if (problem.value) return;
   const list = actions.value.map((a) => a);
+  for (let i = 0; i < list.length; i++)
+    if (
+      i !== editing.value &&
+      draft.value.shortcut &&
+      list[i].shortcut === draft.value.shortcut
+    ) {
+      problem.value = "Shortcut already assigned to " + list[i].name;
+      return;
+    }
   list[editing.value] = draft.value;
   saveActions(list);
   managing.value = true;
@@ -52,7 +67,9 @@ export function ActionManager(props: { close: () => void }): Element {
   for (let i = 0; i < list.length; i++)
     rows.push(
       <div className="explorer-dialog-actions">
-        <button onClick={() => edit(i)}>{list[i].name}</button>
+        <button onClick={() => edit(i)}>
+          {list[i].name + (list[i].shortcut ? "  " + list[i].shortcut : "")}
+        </button>
         <button
           disabled={i === 0}
           onClick={() => {
@@ -136,14 +153,45 @@ export function ActionManager(props: { close: () => void }): Element {
               draft.value = { ...draft.value, patterns };
             }}
           />
-          <p>Selection count (e.g. 1, 2-5 or 3- · blank for any)</p>
-          <input
-            aria-label="Selection count"
-            value={a.range}
-            onInput={(range) => {
-              draft.value = { ...draft.value, range };
-            }}
-          />
+          <div className="explorer-action-options">
+            <div>
+              <p>Selection count (1, 2-5 or 3-)</p>
+              <input
+                aria-label="Selection count"
+                value={a.range}
+                onInput={(range) => {
+                  draft.value = { ...draft.value, range };
+                }}
+              />
+            </div>
+            <div>
+              <p>Shortcut (Ctrl+Shift or Ctrl+Alt)</p>
+              <input
+                aria-label="Action shortcut"
+                value={a.shortcut || ""}
+                placeholder="Press keys, Delete to clear"
+                onKeyDown={(event) => {
+                  const key = event.key;
+                  if (key === "Escape" || key === "Tab") return false;
+                  if (key === "Control" || key === "Alt" || key === "Shift")
+                    return true;
+                  const shortcut = actionShortcut(
+                    event.ctrlKey,
+                    event.altKey,
+                    event.shiftKey,
+                    key
+                  );
+                  if (shortcut || key === "Delete" || key === "Backspace") {
+                    draft.value = { ...draft.value, shortcut };
+                    problem.value = "";
+                  } else
+                    problem.value =
+                      "Choose an unused Ctrl+Shift or Ctrl+Alt letter or digit.";
+                  return true;
+                }}
+              />
+            </div>
+          </div>
           <div className="explorer-dialog-actions">{types}</div>
           <p>{problem.value}</p>
         </div>

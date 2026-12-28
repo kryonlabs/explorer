@@ -895,3 +895,18 @@
 .explorer-row-toggle:hover {
   background: var(--mui-primary-container);
 }
+
+.explorer-tab.destination {
+  background: var(--mui-primary-container);
+  border-bottom: 3px solid var(--mui-primary-main);
+}
+
+.explorer-action-options {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+}
+.explorer-action-options > div {
+  flex: 1;
+  min-width: 0;
+}

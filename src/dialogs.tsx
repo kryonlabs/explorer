@@ -833,6 +833,20 @@ function actionSelection(index: number): Target[] {
   return items;
 }
 
+export function runShortcut(shortcut: string): boolean {
+  if (!shortcut) return false;
+  const tab = currentTab();
+  if (tab.cwd.charAt(0) !== "/") return false;
+  for (let i = 0; i < actions.value.length; i++) {
+    const action = actions.value[i];
+    if (action.shortcut !== shortcut) continue;
+    const index = tab.selected.indexOf(true);
+    if (!actionMatches(action, actionSelection(index))) return false;
+    contextAction("custom-" + i, index);
+    return true;
+  }
+  return false;
+}
 function contextAction(id: string, index: number): void {
   if (id === "run") askRun(index);
   else if (id === "sendTo") showExtensions("sendTo");
@@ -1000,7 +1014,10 @@ export function ContextMenuPanel(): Element {
     for (let i = 0; i < actions.value.length; i++) {
       const action = actions.value[i];
       if (actionMatches(action, selection))
-        items.push({ id: "custom-" + i, label: action.name });
+        items.push({
+          id: "custom-" + i,
+          label: action.name + (action.shortcut ? "  " + action.shortcut : "")
+        });
     }
   }
   if (scope === "files" && state !== null && !isTrash()) {

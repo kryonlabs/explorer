@@ -8,6 +8,7 @@ export type Action = {
   patterns: string;
   types: string;
   range: string;
+  shortcut?: string;
 };
 export type Target = { name: string; path: string; type: string };
 export const actionTypes = ["Folder", "Image", "Audio", "Video", "Text", "Other"];
@@ -94,7 +95,29 @@ export function actionMatches(action: Action, items: Target[]): boolean {
   }
   return true;
 }
+export function actionShortcut(
+  ctrl: boolean,
+  alt: boolean,
+  shift: boolean,
+  key: string
+): string {
+  if (!ctrl || (!alt && !shift) || key.length !== 1) return "";
+  const letter = key.toUpperCase();
+  if ("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".indexOf(letter) < 0) return "";
+  if (!alt && "ENOPIZWT".indexOf(letter) >= 0) return "";
+  return "Ctrl+" + (alt ? "Alt+" : "") + (shift ? "Shift+" : "") + letter;
+}
+export function validShortcut(value: string): boolean {
+  if (!value || typeof value !== "string") return false;
+  const key = value.slice(-1);
+  return (
+    value ===
+    actionShortcut(true, value.indexOf("Alt+") >= 0, value.indexOf("Shift+") >= 0, key)
+  );
+}
 export function actionProblem(a: Action): string {
+  if (a.shortcut && !validShortcut(a.shortcut))
+    return "Choose an available Ctrl+Shift or Ctrl+Alt letter or digit.";
   if (!a.name.trim()) return "Enter a name.";
   if (!actionArgs(a.command, [{ name: "file", path: "/file", type: "Other" }]).length)
     return "Check the program, quotes and substitutions. Use plural codes as separate arguments.";
@@ -115,6 +138,7 @@ export function loadActions(): void {
         typeof a.types === "string" &&
         typeof a.patterns === "string" &&
         typeof a.range === "string" &&
+        (a.shortcut === undefined || typeof a.shortcut === "string") &&
         !actionProblem(a)
       )
         list.push(a);

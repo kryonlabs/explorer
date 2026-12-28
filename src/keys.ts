@@ -1,3 +1,5 @@
+import { actionShortcut } from "./actions";
+import { runShortcut } from "./dialogs";
 import { marksOpen } from "./marks";
 import { togglePreview } from "./preview-pane";
 import { bulkOpen, openBulkRenamer } from "./bulk";
@@ -114,11 +116,15 @@ function dispatchKey(event: KeyEvent): boolean {
     return false;
   }
   const key = event.key.length === 1 ? toLower(event.key) : event.key;
+  if (event.ctrlKey && event.altKey)
+    return runShortcut(actionShortcut(true, true, event.shiftKey, key));
   if (event.altKey && !event.ctrlKey) {
     return handleAlt(event, key);
   }
   if (event.ctrlKey && event.shiftKey) {
-    return handleCtrlShift(event, key);
+    return (
+      handleCtrlShift(event, key) || runShortcut(actionShortcut(true, false, true, key))
+    );
   }
   if (event.ctrlKey) {
     return handleCtrl(event, key);
