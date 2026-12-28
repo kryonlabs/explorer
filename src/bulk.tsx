@@ -16,10 +16,10 @@ const pageSize = 5;
 let items: Entry[] = [];
 let paths: string[] = [];
 
-export function openBulkRenamer(): void {
+export function openBulkRenamer(initial?: Entry[]): void {
   if (isTrash() || bulkOpen.value) return;
   const tab = currentTab();
-  items = targets();
+  items = initial === undefined ? targets() : initial;
   if (!items.length) return;
   paths = items.map((item) => entryPath(tab, item));
   rule.value = renameRule("Number");

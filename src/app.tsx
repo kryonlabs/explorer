@@ -1,3 +1,4 @@
+import { startExplorer, tickStartup } from "./startup";
 import { MarksDialog } from "./marks";
 import { loadPreview, PreviewPane } from "./preview-pane";
 import { tickExtensions } from "./extensions";
@@ -15,7 +16,7 @@ import "ziran/mui/navigation.css";
 import { systemTheme } from "ziran/mui/system";
 import { ContextMenuPanel, Dialogs } from "./dialogs";
 import { handleKey } from "./keys";
-import { changeZoom, reload, tickFilesystem } from "./store";
+import { changeZoom, tickFilesystem } from "./store";
 import { activePane, activatePane, split, splitRatio, tickPanes } from "./navigation";
 import { tickFileList } from "./file-list";
 import { tickArtwork } from "./artwork";
@@ -40,7 +41,7 @@ function boot(): boolean {
   booted = true;
   loadPreferences();
   loadPreview();
-  reload();
+  startExplorer();
   focus("explorer-files-0");
   return true;
 }
@@ -50,6 +51,7 @@ function frame(time: number): boolean {
   const started = boot();
   const preferencesChanged = tickPreferences();
   const filesystemChanged = tickFilesystem(time);
+  const selected = tickStartup();
   tickExtensions(time);
   const devicesChanged = tickDevices(time);
   const panesChanged = tickPanes(time);
@@ -61,6 +63,7 @@ function frame(time: number): boolean {
     themeChanged ||
     started ||
     preferencesChanged ||
+    selected ||
     filesystemChanged ||
     devicesChanged ||
     panesChanged ||

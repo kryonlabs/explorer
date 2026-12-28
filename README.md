@@ -191,3 +191,8 @@ share marks.
 Opening a symbolic link follows its target inside the configured namespace.
 Properties shows the resolved path or the reason resolution failed. Renaming,
 copying and deleting a link still operate on the link itself.
+
+Pass several absolute paths to open each folder in its own tab. `--select`
+reveals items in their parent folders. `--bulk-rename` or `-B` opens the
+renamer with the listed items in argument order across folders. Changes require
+confirmation in the preview.

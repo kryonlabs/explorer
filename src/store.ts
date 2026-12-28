@@ -1,6 +1,6 @@
 import { expandedName } from "./rename";
 import { close, focus, parseJson, readData, signal, writeData } from "ziran";
-import { argv, env } from "ziran/process/command";
+import { env } from "ziran/process/command";
 import { filesystem, FileEntry } from "ziran/namespace/filesystem";
 import {
   Directory,
@@ -155,21 +155,8 @@ function homePath(): string {
 
 export const homeDirectory = homePath();
 
-function initialLocation(): string {
-  const args = argv();
-  if (args.length === 2 && args[1].charAt(0) === "/") {
-    return normalize(args[1]);
-  }
-  for (let i = 1; i + 1 < args.length; i++) {
-    if (args[i] === "--location" && args[i + 1].charAt(0) === "/") {
-      return normalize(args[i + 1]);
-    }
-  }
-  return homeDirectory;
-}
-
 let trashFolder = "";
-export const tabs = signal<Tab[]>([makeTab(initialLocation())]);
+export const tabs = signal<Tab[]>([makeTab(homeDirectory)]);
 export const active = signal(0);
 export const clipboard = signal<Clipboard>({ mode: "", cwd: "", names: [] });
 export const dialog = signal<Dialog>(makeDialog(""));
