@@ -1,0 +1,271 @@
+import { parseJson, readData, signal, writeData } from "ziran";
+import type { Element } from "ziran";
+import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
+import {
+  active,
+  currentTab,
+  menubarVisible,
+  pathbarVisible,
+  reload,
+  sidebarVisible,
+  tabs,
+  ZOOM_LEVELS,
+  setViewMode,
+  toggleHidden,
+  changeZoom
+} from "./store";
+import type { Tab } from "./store";
+import { focusFiles, treeVisible } from "./navigation";
+import type { SortMode, ViewMode } from "./model";
+
+type View = {
+  viewMode: ViewMode;
+  sortMode: SortMode;
+  sortReverse: boolean;
+  showHidden: boolean;
+  zoom: number;
+};
+type Folder = { path: string; view: View };
+type Settings = {
+  remember: boolean;
+  folders: Folder[];
+  defaults: View;
+  sidebar: boolean;
+  menubar: boolean;
+  pathbar: boolean;
+  tree: boolean;
+};
+const opened = signal(false);
+const remember = signal(true);
+const limit = 128;
+let folders: Folder[] = [];
+let defaults: View;
+let lastTab = "";
+let lastPath = "";
+let previous: View;
+let chrome = "";
+
+function snapshot(tab: View): View {
+  return {
+    viewMode: tab.viewMode,
+    sortMode: tab.sortMode,
+    sortReverse: tab.sortReverse,
+    showHidden: tab.showHidden,
+    zoom: tab.zoom
+  };
+}
+function valid(view: View): boolean {
+  return (
+    !!view &&
+    (view.viewMode === "list" ||
+      view.viewMode === "compact" ||
+      view.viewMode === "icons") &&
+    (view.sortMode === "name" ||
+      view.sortMode === "type" ||
+      view.sortMode === "modified" ||
+      view.sortMode === "size") &&
+    typeof view.sortReverse === "boolean" &&
+    typeof view.showHidden === "boolean" &&
+    typeof view.zoom === "number" &&
+    view.zoom >= 0 &&
+    view.zoom < ZOOM_LEVELS.length &&
+    Math.floor(view.zoom) === view.zoom
+  );
+}
+function chromeKey(): string {
+  return (
+    "" +
+    sidebarVisible.value +
+    menubarVisible.value +
+    pathbarVisible.value +
+    treeVisible.value
+  );
+}
+function save(): void {
+  const settings: Settings = {
+    remember: remember.value,
+    folders,
+    defaults,
+    sidebar: sidebarVisible.value,
+    menubar: menubarVisible.value,
+    pathbar: pathbarVisible.value,
+    tree: treeVisible.value
+  };
+  writeData("explorer", "preferences", JSON.stringify(settings));
+  chrome = chromeKey();
+}
+export function loadPreferences(): void {
+  defaults = snapshot(currentTab());
+  const parsed = parseJson(readData("explorer", "preferences", "{}"));
+  if (parsed.ok && parsed.value && typeof parsed.value === "object") {
+    const saved = parsed.value as Settings;
+    if (valid(saved.defaults)) defaults = snapshot(saved.defaults);
+    remember.value = saved.remember !== false;
+    sidebarVisible.value = saved.sidebar !== false;
+    menubarVisible.value = saved.menubar !== false;
+    pathbarVisible.value = saved.pathbar === true;
+    treeVisible.value = saved.tree === true;
+    if (Array.isArray(saved.folders)) {
+      for (let i = 0; i < saved.folders.length && i < limit; i++) {
+        const item = saved.folders[i];
+        if (
+          item &&
+          typeof item.path === "string" &&
+          item.path.charAt(0) === "/" &&
+          valid(item.view)
+        )
+          folders.push({ path: item.path, view: snapshot(item.view) });
+      }
+    }
+  }
+  chrome = chromeKey();
+  restore(currentTab(), true);
+}
+function restore(tab: Tab, boot: boolean): boolean {
+  lastTab = tab.id;
+  lastPath = tab.cwd;
+  let view = defaults;
+  if (remember.value) {
+    for (let i = 0; i < folders.length; i++)
+      if (folders[i].path === tab.cwd) {
+        view = folders[i].view;
+        break;
+      }
+  }
+  previous = view;
+  const refresh =
+    tab.sortMode !== view.sortMode ||
+    tab.sortReverse !== view.sortReverse ||
+    tab.showHidden !== view.showHidden;
+  if (!refresh && tab.viewMode === view.viewMode && tab.zoom === view.zoom)
+    return false;
+  const list = tabs.value.map((item) => item);
+  list[active.value] = { ...tab, ...view };
+  tabs.value = list;
+  if (refresh && !boot) reload();
+  return true;
+}
+// Observe changes from menus, shortcuts and header clicks alike. Never reopen
+// a live search, or serialize a directory cursor, history or selected paths.
+export function tickPreferences(): boolean {
+  if (chromeKey() !== chrome) save();
+  const tab = currentTab();
+  if (tab.searching) return false;
+  if (tab.id !== lastTab || tab.cwd !== lastPath) return restore(tab, false);
+  if (
+    previous.viewMode === tab.viewMode &&
+    previous.sortMode === tab.sortMode &&
+    previous.showHidden === tab.showHidden &&
+    previous.sortReverse === tab.sortReverse &&
+    previous.zoom === tab.zoom
+  )
+    return false;
+  previous = snapshot(tab);
+  if (remember.value) {
+    const next: Folder[] = [{ path: tab.cwd, view: previous }];
+    for (let i = 0; i < folders.length && next.length < limit; i++)
+      if (folders[i].path !== tab.cwd) next.push(folders[i]);
+    folders = next;
+  } else defaults = previous;
+  save();
+  return false;
+}
+export function openPreferences(): void {
+  opened.value = true;
+}
+function closePreferences(): void {
+  opened.value = false;
+  focusFiles();
+}
+export function Preferences(): Element {
+  const tab = currentTab();
+  return (
+    <Dialog
+      id="explorer-preferences"
+      open={() => opened.value}
+      label={() => "Preferences"}
+      width={() => 420}
+      onCancel={closePreferences}
+      scrollable={true}
+    >
+      <DialogBody>
+        <h2 className="explorer-modal-title">Preferences</h2>
+        <div className="explorer-dialog-actions">
+          <button
+            aria-pressed={tab.viewMode === "icons"}
+            onClick={() => setViewMode("icons")}
+          >
+            Icons
+          </button>
+          <button
+            aria-pressed={tab.viewMode === "list"}
+            onClick={() => setViewMode("list")}
+          >
+            Details
+          </button>
+          <button
+            aria-pressed={tab.viewMode === "compact"}
+            onClick={() => setViewMode("compact")}
+          >
+            Compact
+          </button>
+        </div>
+        <div className="explorer-dialog-actions">
+          <button
+            aria-label="Zoom out"
+            disabled={tab.zoom === 0}
+            onClick={() => changeZoom(-1)}
+          >
+            −
+          </button>
+          <button onClick={() => changeZoom(0)}>Reset zoom</button>
+          <button
+            aria-label="Zoom in"
+            disabled={tab.zoom === ZOOM_LEVELS.length - 1}
+            onClick={() => changeZoom(1)}
+          >
+            +
+          </button>
+        </div>
+        <button
+          disabled={tab.searching}
+          aria-pressed={tab.showHidden}
+          onClick={toggleHidden}
+        >
+          {tab.showHidden ? "✓ " : ""}Show hidden files
+        </button>
+        <button
+          aria-pressed={remember.value}
+          onClick={() => {
+            remember.value = !remember.value;
+            if (!remember.value) defaults = snapshot(currentTab());
+            save();
+          }}
+        >
+          {remember.value ? "✓ " : ""}Remember view settings for each folder
+        </button>
+        <button
+          disabled={!remember.value}
+          onClick={() => {
+            defaults = snapshot(currentTab());
+            save();
+          }}
+        >
+          Use this view for new folders
+        </button>
+        <button
+          onClick={() => {
+            folders = [];
+            save();
+            if (!currentTab().searching) restore(currentTab(), false);
+          }}
+        >
+          Clear saved folder views
+        </button>
+      </DialogBody>
+      <DialogActions>
+        <button onClick={closePreferences}>Close</button>
+      </DialogActions>
+    </Dialog>
+  );
+}

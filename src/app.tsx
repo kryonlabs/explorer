@@ -15,6 +15,7 @@ import { activePane, activatePane, split, splitRatio, tickPanes } from "./naviga
 import { tickFileList } from "./file-list";
 import { tickArtwork } from "./artwork";
 import { tickDrops } from "./drag";
+import { loadPreferences, Preferences, tickPreferences } from "./preferences";
 import { FileView, MenuBar, SideBar, StatusBar, TabStrip, ToolBar } from "./views";
 
 // Screen composition: chrome (menubar, toolbar, tab strip), the places
@@ -32,6 +33,7 @@ function boot(): boolean {
     return false;
   }
   booted = true;
+  loadPreferences();
   reload();
   focus("explorer-files-0");
   return true;
@@ -40,6 +42,7 @@ function boot(): boolean {
 function frame(time: number): boolean {
   const themeChanged = appearance.frame(time);
   const started = boot();
+  const preferencesChanged = tickPreferences();
   const filesystemChanged = tickFilesystem(time);
   const panesChanged = tickPanes(time);
   const resized = tickFileList(0);
@@ -49,6 +52,7 @@ function frame(time: number): boolean {
   return (
     themeChanged ||
     started ||
+    preferencesChanged ||
     filesystemChanged ||
     panesChanged ||
     resized ||
@@ -171,6 +175,7 @@ export function App(): Element {
       </div>
       <StatusBar />
       <Dialogs />
+      <Preferences />
       <ContextMenuPanel />
     </div>
   );
