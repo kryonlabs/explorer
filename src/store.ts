@@ -2844,7 +2844,8 @@ export function importBookmarks(): void {
   const items = gtkBookmarks(result.text || "");
   const folders: string[] = [];
   for (let i = 0; i < items.length; i++) {
-    const folder = normalize(items[i].path);
+    const address = items[i].path;
+    const folder = address.charAt(0) === "/" ? normalize(address) : address;
     if (bookmarks.value.indexOf(folder) >= 0 || folders.indexOf(folder) >= 0) continue;
     folders.push(folder);
     if (items[i].label) bookmarkLabels.value[folder] = items[i].label;

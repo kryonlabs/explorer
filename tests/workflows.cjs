@@ -591,3 +591,24 @@ assert.deepEqual(uris.mountedTrail("smb://files/Team/A%20B/Notes/", mounts), [
 assert.deepEqual(uris.mountedTrail("smb://files/Teamsters/", [mounts[1]]), []);
 assert.deepEqual(uris.mountedTrail("smb://files/Team/%2e%2e/Private", mounts), []);
 assert.deepEqual(uris.mountedTrail("dav://other/root", mounts), []);
+
+// Exercise the import action and persisted data as well as parsing GTK text.
+host.env = (key) => (key === "ZX_NAMESPACE_ROOT" ? "/" : null);
+let writtenMarks;
+host.writeData = (_, key, value) => {
+  if (key === "bookmarks") writtenMarks = JSON.parse(value);
+};
+host.filesystem = ({ action, path }) => {
+  assert.equal(action, "text");
+  assert.ok(path.endsWith("/gtk-3.0/bookmarks"));
+  return {
+    ok: true,
+    text: "dav://files/Team%20space/ Shared folder\ndav://files/Team%20space/ Duplicate\nfile:///a/../b/ Local folder\nsftp://a:pw@host/ Skip\n"
+  };
+};
+s.importBookmarks();
+s.importBookmarks();
+assert.deepEqual(writtenMarks, {
+  items: ["dav://files/Team%20space/", "/b"],
+  labels: { "dav://files/Team%20space/": "Shared folder", "/b": "Local folder" }
+});
