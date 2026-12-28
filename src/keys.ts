@@ -1,5 +1,6 @@
+import { activePane } from "./navigation";
 import { chord, resolveShortcut } from "./shortcuts";
-import { newFolderHere, pasteHere } from "./network";
+import { remoteCommand, newFolderHere, pasteHere } from "./network";
 import { actionShortcut } from "./actions";
 import { runShortcut } from "./dialogs";
 import { marksOpen } from "./marks";
@@ -177,7 +178,7 @@ function dispatchKey(event: KeyEvent): boolean {
     return true;
   }
   if (key === "F2") {
-    beginRename();
+    if (!remoteCommand(activePane.value, "rename")) beginRename();
     return true;
   }
   if (key === "F4") {
@@ -214,7 +215,7 @@ function dispatchKey(event: KeyEvent): boolean {
     } else if (currentTab().searching) {
       reload();
     } else {
-      clearSelection();
+      if (!remoteCommand(activePane.value, "unselect")) clearSelection();
     }
     return true;
   }
@@ -283,7 +284,7 @@ function handleCtrlShift(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "a") {
-    clearSelection();
+    if (!remoteCommand(activePane.value, "unselect")) clearSelection();
     return true;
   }
   if (key === "g") {
@@ -307,7 +308,7 @@ function handleCtrlShift(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "i") {
-    invertSelection();
+    if (!remoteCommand(activePane.value, "invert")) invertSelection();
     return true;
   }
   if (key === "z") {
@@ -331,7 +332,7 @@ function handleCtrlShift(event: KeyEvent, key: string): boolean {
 
 function handleCtrl(event: KeyEvent, key: string): boolean {
   if (key === "a") {
-    selectAll();
+    if (!remoteCommand(activePane.value, "selectAll")) selectAll();
     return true;
   }
   if (key === "s") {

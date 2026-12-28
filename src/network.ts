@@ -4,6 +4,10 @@ import { readFiles } from "ziran/clipboard/clipboard";
 import type { NetworkRequest, NetworkLocation } from "ziran/desktop/desktop";
 import {
   currentTab,
+  isTrashPath,
+  entryPath,
+  targets,
+  selectRemote,
   openPrompt,
   makeDialog,
   dialog,
@@ -83,8 +87,9 @@ let cancelling = false;
 export function networkListing(uri: string): Listing | undefined {
   return cache.value[uri];
 }
-let uploads: string[] = [];
-let uploadFolder = "";
+type Transfer = { request: NetworkRequest; success: string };
+let transfers: Transfer[] = [];
+let position = 0;
 function beginRemote(request: NetworkRequest, success: string): boolean {
   if (discovery.value || networkAction.value) {
     error.value = "Finish the current network operation first";
@@ -129,11 +134,142 @@ export function submitRemoteName(): boolean {
   else dialog.value = { ...current, note: error.value };
   return true;
 }
-function nextUpload(): void {
-  const source = uploads[0];
-  uploads = uploads.slice(1);
-  if (!beginRemote({ op: "upload", uri: uploadFolder, source }, "Uploaded " + source))
-    uploads = [];
+function nextTransfer(): void {
+  if (position >= transfers.length) {
+    transfers = [];
+    return;
+  }
+  const item = transfers[position++];
+  if (!beginRemote(item.request, item.success)) transfers = [];
+}
+function startTransfers(batch: Transfer[]): void {
+  if (networkAction.value || discovery.value) {
+    error.value = "Finish the current network operation first";
+    return;
+  }
+  if (!batch.length) {
+    error.value = "Select files to copy";
+    return;
+  }
+  transfers = batch;
+  position = 0;
+  nextTransfer();
+}
+export function uploadFiles(uri: string, paths: string[]): void {
+  const batch: Transfer[] = [];
+  for (const source of paths)
+    batch.push({
+      request: { op: "upload", uri, source },
+      success: "Uploaded " + source
+    });
+  startTransfers(batch);
+}
+export function downloadFiles(items: NetworkLocation[], directory: string): void {
+  if (!directory || directory.charAt(0) !== "/" || isTrashPath(directory)) {
+    error.value = "Choose a local destination folder";
+    return;
+  }
+  const batch: Transfer[] = [];
+  for (const item of items) {
+    if (!item.file) {
+      error.value = "Select files without folders to download";
+      return;
+    }
+    batch.push({
+      request: { op: "download", uri: item.uri, directory },
+      success: "Saved " + item.name + " to " + directory
+    });
+  }
+  startTransfers(batch);
+}
+export function selectedLocations(
+  tab: Tab,
+  rows: NetworkLocation[]
+): NetworkLocation[] {
+  const state = tab.remote;
+  if (!state) return [];
+  return rows.filter((item) => state.selected[item.uri] === true);
+}
+export function markLocations(
+  rows: NetworkLocation[],
+  mode: string,
+  index = -1,
+  ctrl = false,
+  shift = false
+): void {
+  const before = currentTab().remote;
+  const focus = index >= 0 ? rows[index].uri : before?.focus || "";
+  let anchor = shift && before ? before.anchor : focus;
+  let start = rows.findIndex((item) => item.uri === anchor);
+  if (start < 0) {
+    start = index;
+    anchor = focus;
+  }
+  const selected: Record<string, boolean> = {};
+  let count = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const uri = rows[i].uri;
+    const was = !!before && before.selected[uri] === true;
+    const range = i >= Math.min(index, start) && i <= Math.max(index, start);
+    const mark =
+      mode === "all" ||
+      (mode === "invert" && !was) ||
+      (mode === "focus" && was) ||
+      (mode === "row" &&
+        (ctrl && !shift ? (index === i ? !was : was) : range || (ctrl && was)));
+    if (mark) {
+      selected[uri] = true;
+      count++;
+    }
+  }
+  selectRemote({ selected, focus, anchor }, count);
+}
+export function remoteCommand(pane: number, command: string): boolean {
+  const tab = currentTab();
+  if (!mountedParents[tab.cwd]) return false;
+  const rows = networkRows(pane, tab, networkListing(tab.cwd));
+  if (command === "selectAll" || command === "invert" || command === "unselect") {
+    markLocations(rows, command === "selectAll" ? "all" : command);
+    return true;
+  }
+  if (command === "rename") {
+    const selected = selectedLocations(tab, rows);
+    if (selected.length === 1) remoteName(selected[0]);
+    else error.value = "Select one item to rename";
+    return true;
+  }
+  return false;
+}
+export function transferRemote(
+  pane: number,
+  destination: string,
+  move: boolean
+): boolean {
+  const tab = currentTab();
+  const sourceRemote = !!mountedParents[tab.cwd];
+  const targetRemote = !!mountedParents[destination];
+  if (!sourceRemote && !targetRemote) return false;
+  if (move || (targetRemote && sourceRemote)) {
+    error.value = "Copy files between a local folder and a server";
+    return true;
+  }
+  if (sourceRemote)
+    downloadFiles(
+      selectedLocations(tab, networkRows(pane, tab, networkListing(tab.cwd))),
+      destination
+    );
+  else {
+    const items = targets();
+    if (items.some((item) => item.kind !== "file")) {
+      error.value = "Select regular files to upload";
+      return true;
+    }
+    uploadFiles(
+      destination,
+      items.map((item) => entryPath(tab, item))
+    );
+  }
+  return true;
 }
 export function pasteHere(): void {
   const uri = currentTab().cwd;
@@ -154,9 +290,7 @@ export function pasteHere(): void {
     error.value = "Copy local files to upload them";
     return;
   }
-  uploads = data.paths;
-  uploadFolder = uri;
-  nextUpload();
+  uploadFiles(uri, data.paths);
 }
 export function openLocation(item: NetworkLocation): void {
   if (item.file) {
@@ -166,10 +300,7 @@ export function openLocation(item: NetworkLocation): void {
       error.value = "Enable the Downloads folder in desktop settings";
       return;
     }
-    beginRemote(
-      { op: "download", uri: item.uri, directory },
-      "Saved " + item.name + " to Downloads"
-    );
+    downloadFiles([item], directory);
   } else if (item.browse && mountedParents[currentTab().cwd]) {
     visitMounted(item.uri, item.name, currentTab().cwd);
   } else if (item.browse) {
@@ -181,7 +312,7 @@ export function stopDiscovery(): void {
   if (networkAction.value) {
     desktopNetwork({ op: "cancelNetwork" });
     networkAction.value = "";
-    uploads = [];
+    transfers = [];
     networkRevision.value++;
     return;
   }
@@ -190,22 +321,22 @@ export function stopDiscovery(): void {
   cancelling = reply.ok && reply.pending;
   if (!cancelling) discovery.value = "";
 }
-export function tickNetwork(): boolean {
+export function tickNetwork(otherPath: string = ""): boolean {
   if (networkAction.value) {
     const state = desktopNetwork({ op: "pollNetwork" });
     if (state.ok && state.pending) return false;
     if (state.ok) status.value = networkAction.value;
     else {
       error.value = state.message;
-      uploads = [];
+      transfers = [];
     }
     networkAction.value = "";
     networkRevision.value++;
-    if (uploads.length) nextUpload();
+    if (transfers.length) nextTransfer();
     return true;
   }
   const path = currentTab().cwd;
-  const uri = isNetwork(path) ? path : "";
+  const uri = isNetwork(path) ? path : isNetwork(otherPath) ? otherPath : "";
   if (discovery.value && discovery.value !== uri) stopDiscovery();
   if (cancelling) {
     const state = desktopNetwork({ op: "pollNetwork" });

@@ -15,7 +15,7 @@
 - Optionally reopen folder tabs, the focused pane and the split position on startup.
 - Sort Trash by deletion date and use Restore and Show to select restored items in their original folders.
 - Handle local file and folder requests from other Linux applications while Explorer is open.
-- Discover servers, create folders, rename items and transfer files on mounted shares without GVfs FUSE.
+- Browse servers, create folders, rename items, drag files to upload and copy batches between local and remote panes.
 - Browse Computer for file systems, free space and removable devices.
 - Right-click Back or Forward to jump through history, or right-click tabs and bookmarks for actions.
 - Drag across empty space to select items, use Ctrl to toggle or Shift to add, and Escape to cancel.

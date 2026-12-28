@@ -20,7 +20,14 @@ import { systemTheme } from "ziran/mui/system";
 import { ContextMenuPanel, Dialogs } from "./dialogs";
 import { handleKey } from "./keys";
 import { changeZoom, tickFilesystem } from "./store";
-import { activePane, activatePane, split, splitRatio, tickPanes } from "./navigation";
+import {
+  activePane,
+  activatePane,
+  paneTab,
+  split,
+  splitRatio,
+  tickPanes
+} from "./navigation";
 import { tickFileList } from "./file-list";
 import { tickArtwork } from "./artwork";
 import { tickDrops } from "./drag";
@@ -58,7 +65,9 @@ function frame(time: number): boolean {
   const selected = tickStartup();
   const requested = tickManager(time);
   tickExtensions(time);
-  const networkChanged = tickNetwork();
+  const networkChanged = tickNetwork(
+    split.value ? paneTab(1 - activePane.value).cwd : ""
+  );
   const devicesChanged = tickDevices(time);
   const panesChanged = tickPanes(time);
   const treeChanged = tickTree(time);

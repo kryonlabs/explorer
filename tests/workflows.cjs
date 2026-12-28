@@ -495,3 +495,33 @@ host.readData = savedKeys;
 assert.deepEqual(shortcuts.withoutConflicts({}, [{ shortcut: "Ctrl+Shift+A" }]), {
   "Ctrl+Shift+A": ""
 });
+const remote = "dav://files/test/";
+const sample = ["A", "B", "C"].map((name) => ({
+  name,
+  uri: remote + name,
+  file: true,
+  browse: false
+}));
+s.visitMounted(remote, "Test");
+network.markLocations(sample, "row", 2);
+network.markLocations(sample, "row", 1, false, true);
+assert.deepEqual(network.selectedLocations(s.currentTab(), sample), sample.slice(1));
+network.markLocations(sample, "invert");
+assert.deepEqual(network.selectedLocations(s.currentTab(), sample), [sample[0]]);
+const requests = [];
+host.desktopNetwork = (r) => {
+  requests.push(r);
+  return { ok: true, pending: r.op === "download", locations: [] };
+};
+network.downloadFiles(sample, "/sub");
+network.tickNetwork();
+assert.deepEqual(
+  requests.map((r) => r.op),
+  ["download", "pollNetwork", "download"]
+);
+assert.equal(requests[2].uri, sample[1].uri);
+network.stopDiscovery();
+assert.equal(requests[3].op, "cancelNetwork");
+network.downloadFiles([sample[0], { ...sample[1], file: false }], "/sub");
+assert.equal(requests.length, 4);
+assert.match(s.error.value, /without folders/);

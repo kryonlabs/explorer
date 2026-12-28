@@ -11,7 +11,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   cleanup() { kill "$pid"; wait "$pid" || true; }
   trap cleanup EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep .7 key ctrl+a ctrl+c sleep .3 key ctrl+l sleep .3 key ctrl+a
+  xdotool windowfocus "$win" sleep 1.3 key --delay 180 ctrl+a ctrl+c sleep .4 key ctrl+l sleep .3 key ctrl+a
   xdotool type "$ZX_DAV"
   xdotool key Return
   click_row() {
@@ -43,7 +43,19 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool key Return sleep .8
   test -d "$HOME/share/Incoming"
   click_row Incoming
-  xdotool sleep .8 key ctrl+v sleep 1
+  for attempt in 1 2 3 4 5; do
+    sleep .4
+    if read_names | grep -iq empty; then break; fi
+  done
+  xdotool key ctrl+v
+  for attempt in 1 2 3 4 5 6 7 8; do
+    if test -f "$HOME/share/Incoming/second.txt"; then break; fi
+    sleep .4
+  done
+  if ! test -f "$HOME/share/Incoming/first.txt"; then
+    import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null
+    exit 1
+  fi
   cmp "$HOME/from/first.txt" "$HOME/share/Incoming/first.txt"
   cmp "$HOME/from/second.txt" "$HOME/share/Incoming/second.txt"
   width=$(xdotool getwindowgeometry --shell "$win" | sed -n "s/^WIDTH=//p")

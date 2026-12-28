@@ -1,3 +1,4 @@
+import { transferRemote } from "./network";
 import { focus, signal } from "ziran";
 import { desktopCapabilities, desktopRequest } from "ziran/desktop/desktop";
 import {
@@ -206,5 +207,6 @@ export function transferToOtherPane(move: boolean): void {
     error.value = "Choose a different folder in the other pane";
     return;
   }
-  transferSelection(destination, move);
+  if (!transferRemote(activePane.value, destination, move))
+    transferSelection(destination, move);
 }

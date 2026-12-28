@@ -1,3 +1,4 @@
+import { uploadFiles } from "./network";
 import { branches } from "./tree";
 import { offerDrop } from "./extensions";
 import { bounds } from "ziran";
@@ -8,6 +9,7 @@ import { devices, volumes } from "./devices";
 import { activatePane, paneTab, paneTabs, split } from "./navigation";
 import {
   bookmarks,
+  mountedParents,
   isTrashPath,
   sidebarVisible,
   clickRow,
@@ -104,7 +106,10 @@ function deliver(
   destination: string,
   action: "copy" | "cut" | "link"
 ): boolean {
-  if (destination.charAt(0) !== "/" || isTrashPath(destination)) {
+  if (mountedParents[destination]) {
+    if (action === "copy") uploadFiles(destination, paths);
+    else error.value = "Copy files to upload them";
+  } else if (destination.charAt(0) !== "/" || isTrashPath(destination)) {
     error.value = "Drop files onto a writable folder";
   } else if (action === "link") pastePaths(paths, false, destination, true);
   else if (!offerDrop(paths, destination, action === "cut"))

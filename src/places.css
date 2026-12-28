@@ -16,6 +16,10 @@
 }
 .explorer-storage-name {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   text-align: left;
 }
 .explorer-storage h2 {
@@ -25,4 +29,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.explorer-storage-row.marked {
+  background: var(--mui-selected);
 }

@@ -67,7 +67,13 @@ type Search = {
   failure: string;
 };
 
+export type RemoteSelection = {
+  selected: Record<string, boolean>;
+  focus: string;
+  anchor: string;
+};
 export type Tab = {
+  remote?: RemoteSelection;
   branches?: Branch[];
   id: string;
   seenChanges: number;
@@ -324,6 +330,7 @@ function withFields(tab: Tab, fields: TabFields): Tab {
   return {
     id: tab.id,
     branches: tab.branches,
+    remote: fields.cwd === undefined ? tab.remote : undefined,
     seenChanges: tab.seenChanges,
     search:
       fields.searching === false
@@ -934,6 +941,10 @@ function selectionTab(
   return withFields(tab, { selected: selected, focus: focusRow, anchor: anchor });
 }
 
+export function selectRemote(remote: RemoteSelection, count: number): void {
+  const tab = currentTab();
+  commit({ ...tab, remote }, count ? count + " selected" : virtualName(tab.cwd), "");
+}
 export function selectAll(): void {
   const tab = currentTab();
   const selected = tab.selected.map(() => true);

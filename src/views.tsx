@@ -1,5 +1,6 @@
+import { activePane } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
-import { newFolderHere, pasteHere } from "./network";
+import { remoteCommand, newFolderHere, pasteHere } from "./network";
 import { Network } from "./network-view";
 import { openMarks } from "./marks";
 import { Computer } from "./computer";
@@ -375,6 +376,7 @@ function helpItems(): MenuItem[] {
 }
 
 function fileAction(id: string): void {
+  if (remoteCommand(activePane.value, id)) return;
   if (id === "newWindow") {
     newWindow(false);
   } else if (id === "trash") {
@@ -428,6 +430,7 @@ function focusedName(): string {
 }
 
 function editAction(id: string): void {
+  if (remoteCommand(activePane.value, id)) return;
   if (id === "undo") {
     undo();
   } else if (id === "redo") {
