@@ -6,14 +6,21 @@ exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   touch "$root/a.txt" "$root/b.txt"
   echo original > "$root/a.txt"
-  build/explorer & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" & pid=$!
   sleep 2
   xdotool search --onlyvisible --name Explorer windowfocus
   xdotool key ctrl+a F2
   sleep 1
+  # A destination created after preview must block the entire batch.
+  echo occupied > "$root/b-2.txt"
+  xdotool key Return
+  sleep .5
+  test -f "$root/a.txt"
+  test -f "$root/b.txt"
+  test "$(cat "$root/b-2.txt")" = occupied
+  rm "$root/b-2.txt"
   xdotool key Return
   sleep 1
-  ls "$root"
   test -f "$root/a-1.txt"
   test -f "$root/b-2.txt"
   xdotool key ctrl+z
