@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
+export HARMONY_DESKTOP_RECOVERY=0
+exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
+  root="$ZX_NAMESPACE_ROOT"
+  touch "$root/a.txt" "$root/b.txt"
+  build/explorer & pid=$!
+  sleep 2
+  xdotool search --onlyvisible --name Explorer windowfocus
+  xdotool key ctrl+a F2
+  sleep 1
+  xdotool key Return
+  sleep 1
+  ls "$root"
+  test -f "$root/a-1.txt"
+  test -f "$root/b-2.txt"
+  xdotool key ctrl+z
+  sleep 1
+  test -f "$root/a.txt"
+  test -f "$root/b.txt"
+  xdotool key ctrl+2 ctrl+t ctrl+w ctrl+shift+t F3 F6 F3
+  sleep 1
+  xdotool key ctrl+q
+  wait "$pid"
+'

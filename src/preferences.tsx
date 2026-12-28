@@ -98,8 +98,8 @@ export function loadPreferences(): void {
   defaults = snapshot(currentTab());
   const parsed = parseJson(readData("explorer", "preferences", "{}"));
   if (parsed.ok && parsed.value && typeof parsed.value === "object") {
-    const saved = parsed.value as Settings;
-    if (valid(saved.defaults)) defaults = snapshot(saved.defaults);
+    const saved = parsed.value as Partial<Settings>;
+    if (saved.defaults && valid(saved.defaults)) defaults = snapshot(saved.defaults);
     remember.value = saved.remember !== false;
     sidebarVisible.value = saved.sidebar !== false;
     menubarVisible.value = saved.menubar !== false;

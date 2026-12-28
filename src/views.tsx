@@ -54,7 +54,8 @@ import {
 import { baseName, joinPath } from "./model";
 import { desktopCapabilities, desktopVolumes } from "ziran/desktop/desktop";
 import type { DesktopVolume } from "ziran/desktop/desktop";
-import { FileList, configureColumns } from "./file-list";
+import { configureColumns } from "./columns";
+import { FileList } from "./file-list";
 import { DirectoryTree } from "./tree";
 import {
   activatePane,

@@ -28,7 +28,6 @@ import { artwork, requestArtwork } from "./artwork";
 import { beginDrag, endDrag, moveDrag } from "./drag";
 
 import { ColumnEditor, columnLabel, configureColumns, visibleColumns } from "./columns";
-export { configureColumns };
 
 const paneWidths = signal<number[]>([0, 0]);
 
