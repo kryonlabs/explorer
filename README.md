@@ -217,3 +217,7 @@ conflicting children. Moves send emptied source folders to Trash after their chi
 files and a Trash service. Explorer checks revisions, stages incoming content
 and keeps the previous file in Trash for undo. It leaves the destination intact
 if a transfer is cancelled during staging.
+
+## File operations
+
+Pause or resume an operation from the status bar. Paste additional files while a job runs to queue them in order. Explorer records the source revisions and checks for destination conflicts as each batch starts. Edit → File operations lists waiting batches and recent results for this session. You can remove a waiting batch, cancel the active job or clear the list of results. Clearing results keeps the undo history.

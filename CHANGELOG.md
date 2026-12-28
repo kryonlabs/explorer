@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pause and resume operations, queue transfers and review recent results in Edit → File operations.
 - Open local file addresses and import local GTK bookmarks with their labels.
 - Run a selected executable after confirmation and reject files that changed during the prompt.
 - Detach a folder tab into its own window or open a bookmark in a separate window.

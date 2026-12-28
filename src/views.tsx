@@ -118,6 +118,11 @@ import {
   canUndo,
   canRedo,
   cancelOperation,
+  paused,
+  progress,
+  togglePause,
+  queued,
+  showOperations,
   undo,
   redo,
   makeLink,
@@ -214,12 +219,12 @@ function editItems(): MenuItem[] {
     {
       id: "copyPane",
       label: "Copy to other pane",
-      disabled: !split.value || busy.value
+      disabled: !split.value
     },
     {
       id: "moveFiles",
       label: "Move to other pane",
-      disabled: !split.value || busy.value
+      disabled: !split.value
     },
     { id: "selectAll", label: "Select all  Ctrl+A" },
     { id: "duplicate", label: "Duplicate" },
@@ -237,7 +242,8 @@ function editItems(): MenuItem[] {
       label: "Extension Settings…",
       disabled: !desktopCapabilities().extensions
     },
-    { id: "preferences", label: "Preferences…" }
+    { id: "preferences", label: "Preferences…" },
+    { id: "operations", label: "File operations…" }
   ];
 }
 
@@ -399,6 +405,8 @@ function editAction(id: string): void {
     showExtensions("extensionSettings");
   } else if (id === "actions") {
     openActions();
+  } else if (id === "operations") {
+    showOperations();
   } else if (id === "preferences") {
     openPreferences();
   } else if (id === "invert") {
@@ -1279,7 +1287,11 @@ export function StatusBar(): Element {
     <div
       className="explorer-statusbar"
       when={
-        statusbarVisible.value || busy.value || deviceBusy.value || error.value !== ""
+        statusbarVisible.value ||
+        busy.value ||
+        queued.value.length > 0 ||
+        deviceBusy.value ||
+        error.value !== ""
       }
     >
       <span
@@ -1287,8 +1299,22 @@ export function StatusBar(): Element {
         aria-live="polite"
         className={error.value.length > 0 ? "explorer-status error" : "explorer-status"}
       >
-        {error.value.length > 0 ? error.value : status.value}
+        {error.value.length > 0
+          ? error.value
+          : busy.value
+            ? progress.value
+            : status.value}
       </span>
+      <button
+        className="explorer-tool"
+        when={queued.value.length > 0}
+        onClick={showOperations}
+      >
+        {queued.value.length + " waiting"}
+      </button>
+      <button className="explorer-tool" when={busy.value} onClick={togglePause}>
+        {paused.value ? "Resume" : "Pause"}
+      </button>
       <button
         className="explorer-tool"
         when={busy.value}

@@ -366,7 +366,6 @@ assert.deepEqual(request, { op: "action", path: "/", argv: ["/my program;test"] 
 program.mode = 0o600;
 s.reload();
 assert.equal(s.canRun(0), false);
-console.log("Explorer workflow checks passed");
 const uris = load("./locations");
 assert.equal(
   uris.localFilePath("file://localhost/Users/a%20b/%23%C3%A9"),
@@ -390,3 +389,48 @@ assert.deepEqual(
     { path: "/A", label: "" }
   ]
 );
+const jobs = [];
+let conflict = false;
+host.filesystem = ({ path }) =>
+  path.startsWith("/to/")
+    ? { ok: conflict, entry: file("existing") }
+    : { ok: true, entry: file(path.slice(1)) };
+host.startFileJob = (tasks) => {
+  const job = {
+    status: "running",
+    results: [],
+    inverse: [],
+    completed: 0,
+    total: tasks.length,
+    committed: 0,
+    bytes: 0,
+    tasks
+  };
+  jobs.push(job);
+  return job;
+};
+host.stepFileJob = (job) => {
+  if (job.status === "running") job.bytes += 100;
+};
+host.cancelFileJob = (job) => {
+  job.status = "cancelled";
+};
+s.pastePaths(["/alpha"], false, "/to");
+s.togglePause();
+s.tickFilesystem(555);
+assert.equal(jobs[0].bytes, 100);
+s.pastePaths(["/beta"], true, "/to");
+s.pastePaths(["/gamma"], false, "/to");
+assert.equal(s.queued.value[0].tasks[0].expected, "rev-beta");
+s.removeQueued(1);
+s.cancelOperation();
+assert.equal(s.paused.value, false);
+assert.match(s.operations.value[0], /cancelled/);
+conflict = true;
+s.tickFilesystem(556);
+assert.equal(s.dialog.value.kind, "conflict");
+assert.equal(s.dialog.value.text, "/to/beta");
+assert.equal(jobs.length, 1);
+s.skipConflict();
+assert.equal(s.queued.value.length, 0);
+console.log("Explorer workflow checks passed");

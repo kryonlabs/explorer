@@ -27,6 +27,7 @@ import {
 } from "ziran/desktop/desktop";
 import { readFiles, writeFiles } from "ziran/clipboard/clipboard";
 import {
+  formatSize,
   containsText,
   permissions,
   modifiedLabel,
@@ -516,8 +517,20 @@ export function tickTab(tab: Tab, time: number): Tab {
 
 export function tickFilesystem(time: number): boolean {
   let changed = tickProperties();
-  if (busy.value) {
+  if (busy.value && !paused.value) {
     advanceOperation();
+    changed = true;
+  } else if (
+    !busy.value &&
+    queued.value.length &&
+    !dialog.value.kind &&
+    !editingLocation.value &&
+    !menuIndex.value &&
+    !context.value
+  ) {
+    const next = queued.value[0];
+    removeQueued(0);
+    beginTransfer(next.tasks, next.move);
     changed = true;
   }
   const list = tabs.value;
@@ -1433,6 +1446,28 @@ export function changeZoom(direction: number): void {
 export const canUndo = signal(false);
 export const canRedo = signal(false);
 export const busy = signal(false);
+type Waiting = { tasks: FileTask[]; move: boolean; label: string };
+export const queued = signal<Waiting[]>([]);
+export const paused = signal(false);
+export const progress = signal("");
+export const operations = signal<string[]>([]);
+
+export function removeQueued(index: number): void {
+  const kept: Waiting[] = [];
+  for (let i = 0; i < queued.value.length; i++)
+    if (i !== index) kept.push(queued.value[i]);
+  queued.value = kept;
+}
+
+export function togglePause(): void {
+  if (!busy.value) return;
+  paused.value = !paused.value;
+}
+
+export function showOperations(): void {
+  dialog.value = makeDialog("operations");
+}
+
 let undoStack: FileJob[] = [];
 let redoStack: FileJob[] = [];
 let running: FileJob | undefined = undefined;
@@ -1457,19 +1492,21 @@ function advanceOperation(): void {
   }
   stepFileJob(job, 8);
   if (job.status === "running") {
-    status.value =
+    progress.value =
       description +
       " · " +
       job.completed +
       " of " +
       job.total +
       " · " +
-      job.bytes +
-      " bytes";
+      formatSize(job.bytes);
+    status.value = progress.value;
     return;
   }
   running = undefined;
   busy.value = false;
+  paused.value = false;
+  progress.value = "";
   if (revealRestore) {
     revealRestore = false;
     const paths: string[] = [];
@@ -1525,7 +1562,18 @@ function advanceOperation(): void {
     job.committed +
     (job.committed === 1 ? " entry committed" : " entries committed");
   error.value = errors.length > 0 ? errors[0] : "";
-  if (errors.length > 1) {
+  const first = job.results[0];
+  const record =
+    status.value +
+    (first
+      ? " · " + first.path + (first.destination ? " → " + first.destination : "")
+      : "") +
+    (errors.length ? " · " + errors[0] : "");
+  const log = [record];
+  for (let i = 0; i < operations.value.length && log.length < HISTORY_LIMIT; i++)
+    log.push(operations.value[i]);
+  operations.value = log;
+  if (errors.length > 1 && !dialog.value.kind) {
     openInfo(description, errors);
   }
 }
@@ -1851,7 +1899,33 @@ type Transfer = {
 let pendingTransfer: Transfer | undefined;
 
 function prepareTransfer(tasks: FileTask[], move: boolean): void {
-  if (busy.value || dialog.value.kind !== "") return;
+  if (dialog.value.kind || !tasks.length) return;
+  if (!busy.value && !queued.value.length) {
+    beginTransfer(tasks, move);
+    return;
+  }
+  // Hold the source revision while the destination may still be changing.
+  // Resolve conflicts only when this batch reaches the front of the queue.
+  const saved: FileTask[] = [];
+  for (let i = 0; i < tasks.length; i++) {
+    const task = tasks[i];
+    if (task.expected) saved.push(task);
+    else {
+      const source = filesystem({ action: "stat", path: task.path });
+      if (!source.ok || !source.entry || !source.entry.revision) {
+        error.value = source.ok ? "Cannot queue " + task.path : source.message;
+        return;
+      }
+      saved.push({ ...task, expected: source.entry.revision });
+    }
+  }
+  const waiting = queued.value.map((item) => item);
+  const label = tasks[0].action === "link" ? "Create link" : move ? "Move" : "Copy";
+  waiting.push({ tasks: saved, move, label });
+  queued.value = waiting;
+}
+
+function beginTransfer(tasks: FileTask[], move: boolean): void {
   pendingTransfer = {
     tasks: tasks,
     ready: [],

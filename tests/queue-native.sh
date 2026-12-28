@@ -1,0 +1,45 @@
+#!/bin/sh
+set -eu
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
+export HARMONY_DESKTOP_RECOVERY=0
+exec ../../ziran/ziran/tools/private-app timeout 25 sh -ec '
+  root="$ZX_NAMESPACE_ROOT"
+  mkdir "$root/source" "$root/target"
+  truncate -s 48M "$root/source/large"
+  echo first > "$root/source/next"
+  echo waiting > "$root/source/small"
+  build/explorer /source /target & pid=$!
+  sleep 1
+  win=$(xdotool search --onlyvisible --name Explorer | head -1)
+  xdotool windowfocus "$win" key Home ctrl+c sleep .3 key ctrl+Tab sleep .3 key ctrl+v
+  sleep .12
+  locate() {
+    import -window "$win" -gravity South -crop 960x45+0+0 png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep "$1" | head -1 | cut -f7
+  }
+  eval "$(xdotool getwindowgeometry --shell "$win")"
+  click() {
+    x=$(locate "$1")
+    test -n "$x"
+    xdotool mousemove --window "$win" $((x/2+12)) $((HEIGHT-17)) click 1
+    sleep .2
+  }
+  click Pause
+  xdotool key ctrl+Tab sleep .25 key ctrl+2 sleep .2 key Home Down ctrl+c sleep .25 key ctrl+Tab sleep .25 key ctrl+v
+  sleep .3
+  echo changed > "$root/source/next"
+  xdotool key ctrl+Tab sleep .25 key End ctrl+c sleep .25 key ctrl+Tab sleep .25 key ctrl+v
+  sleep .4
+  test ! -e "$root/target/small"
+  test -n "$(locate waiting)"
+  click Resume
+  for i in $(seq 1 70); do test ! -f "$root/target/small" || break; sleep .15; done
+  test ! -e "$root/target/next"
+  cmp "$root/source/large" "$root/target/large"
+  cmp "$root/source/small" "$root/target/small"
+  sleep .5
+  xdotool key ctrl+z
+  sleep .7
+  test -e "$root/target/large"
+  test ! -e "$root/target/small"
+  kill "$pid"
+'

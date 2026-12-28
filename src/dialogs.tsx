@@ -31,6 +31,14 @@ import {
   mergeConflict,
   confirmDefault,
   confirmOpen,
+  operations,
+  queued,
+  removeQueued,
+  paused,
+  togglePause,
+  progress,
+  busy,
+  cancelOperation,
   canRun,
   askRun,
   confirmRun,
@@ -448,6 +456,74 @@ function PreviewDialog(): Element {
 function OtherDialogs(): Element {
   if (dialog.value.kind === "extensions") return <ExtensionDialog />;
   const current = dialog.value;
+  if (current.kind === "operations") {
+    return (
+      <Dialog
+        id="explorer-jobs"
+        open={() => true}
+        label={() => "File operations"}
+        scrollable={true}
+        width={() => 540}
+        onCancel={dismissDialog}
+      >
+        <DialogBody>
+          <h2 className="explorer-modal-title">File operations</h2>
+          {busy.value ? (
+            <div>
+              <p className="explorer-modal-line">{progress.value}</p>
+              <div className="explorer-dialog-actions">
+                <button onClick={togglePause}>
+                  {paused.value ? "Resume" : "Pause"}
+                </button>
+                <button onClick={cancelOperation}>Cancel operation</button>
+              </div>
+            </div>
+          ) : null}
+          {queued.value.length ? (
+            <p className="explorer-modal-line">
+              Waiting transfers start when you close this window.
+            </p>
+          ) : null}
+          {queued.value.map((batch, i) => (
+            <div>
+              <p className="explorer-modal-line">
+                {batch.label +
+                  " · " +
+                  batch.tasks.length +
+                  " · " +
+                  batch.tasks[0].path +
+                  " → " +
+                  batch.tasks[0].destination}
+              </p>
+              <button onClick={() => removeQueued(i)}>Remove from queue</button>
+            </div>
+          ))}
+          {operations.value.length ? (
+            <h2 className="explorer-modal-title">Recent operations</h2>
+          ) : null}
+          {operations.value.map((line) => (
+            <p className="explorer-modal-line">{line}</p>
+          ))}
+          {!busy.value && !queued.value.length && !operations.value.length ? (
+            <p className="explorer-modal-line">No file operations this session.</p>
+          ) : null}
+        </DialogBody>
+        <DialogActions>
+          <button
+            disabled={!operations.value.length}
+            onClick={() => {
+              operations.value = [];
+            }}
+          >
+            Clear history
+          </button>
+          <button autoFocus={true} onClick={dismissDialog}>
+            Close
+          </button>
+        </DialogActions>
+      </Dialog>
+    );
+  }
   if (current.kind === "sort") {
     const tab = currentTab();
     const fields: SortMode[] = [
