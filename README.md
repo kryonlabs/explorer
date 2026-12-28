@@ -38,16 +38,16 @@ Trash. A restricted root keeps its own Trash. An installed Kryon `terminal`
 on `PATH` can open the selected directory. The browser uses its own
 namespace and reports unavailable desktop features in Help.
 
-To use the same image in a browser, build the web runner from the Ziran
-root with the image as its provider profile. This selects the bindings
-from the app's locked packages.
+Build the web runner from the same image. Run these commands from the Projects root.
 
 ```sh
-make runner-web RUNNER_PROFILE=../../kryon/explorer/build/explorer.zx
+ziran/ziran/ziran build kryon/explorer/build/explorer.zx --target web \
+  --sdk-from kryon/explorer/explorer.tsx -o kryon/explorer/build/explorer-web
+cmp kryon/explorer/build/explorer.zx kryon/explorer/build/explorer-web-web.zx
 ```
 
-Serve the runner files under `build/` and the unchanged `explorer.zx` at the
-same HTTP path. Open `zx-runner.html?image=explorer.zx` there.
+Serve `kryon/explorer/build/` over HTTP and open `explorer-web.html`.
+Keep the generated JavaScript, module, WebAssembly and ZX files together.
 
 ## Everyday commands
 
@@ -136,4 +136,4 @@ Edit → Preferences controls saved folder views. Explorer keeps up to 128 folde
 ## Local checks
 
 Run `node --experimental-strip-types tests/rename.mjs` and `node tests/workflows.cjs` from this folder. The workflow tests exercise the TypeScript state transitions and requests with deterministic provider responses. Native provider and renderer checks require a current Ziran build.
-Run `sh tests/native.sh` after building the Linux executable to check real rename, undo and permission changes on a private display.
+Run `sh tests/native.sh` after building the Linux executable to check real rename, undo, permission changes and copying with a name conflict on a private display.
