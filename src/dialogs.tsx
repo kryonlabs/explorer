@@ -1,6 +1,8 @@
+import { openItemLocation } from "./startup";
+import { activePane } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
 import { enterLocation } from "./devices";
-import { newFolderHere, pasteHere, submitRemoteName } from "./network";
+import { newFolderHere, pasteHere, submitRemotePrompt } from "./network";
 import type { SortMode } from "./model";
 import { setSortMode } from "./store";
 import { openMarks } from "./marks";
@@ -59,7 +61,6 @@ import {
   editGroup,
   groupChoices,
   nameDocument,
-  navigateTracked,
   context,
   copySelection,
   currentTab,
@@ -121,7 +122,7 @@ function dismissDialog(): void {
 }
 
 function submitPrompt(): void {
-  if (!submitRemoteName()) commitPrompt(promptValue.value);
+  if (!submitRemotePrompt(activePane.value)) commitPrompt(promptValue.value);
   if (dialog.value.kind === "") focusFiles();
 }
 
@@ -864,7 +865,6 @@ function contextItems(index: number): MenuEntry[] {
   }
   return [
     { id: "open", label: "Open" },
-    { id: "parent", label: "Open containing folder", disabled: !tab.searching },
     { id: "tab", label: "Open in new tab", disabled: entry.kind !== "dir" },
     {
       id: "into",
@@ -973,8 +973,7 @@ function contextAction(id: string, index: number): void {
     activate(index);
   } else if (id === "parent") {
     const tab = currentTab();
-    if (tab.searching && tab.entries[index])
-      navigateTracked(parentPath(entryPath(tab, tab.entries[index])));
+    if (tab.entries[index]) openItemLocation(entryPath(tab, tab.entries[index]));
   } else if (id === "into" || id === "tab") {
     const tab = currentTab();
     const entry = tab.entries[index];
@@ -1110,6 +1109,16 @@ export function ContextMenuPanel(): Element {
     scope === "files" ? contextItems(index) : navigationItems(scope, index);
   const items: MenuEntry[] = [];
   if (standard.length) items.push(standard[0]);
+  const tab = currentTab();
+  if (
+    scope === "files" &&
+    tab.entries[index] &&
+    !isTrash() &&
+    (tab.searching ||
+      isRecent() ||
+      parentPath(entryPath(tab, tab.entries[index])) !== tab.cwd)
+  )
+    items.push({ id: "parent", label: "Open Item Location" });
   if (
     scope === "files" &&
     index >= 0 &&
@@ -1144,10 +1153,7 @@ export function ContextMenuPanel(): Element {
     const item = standard[i];
     if (
       item.disabled &&
-      (item.id === "parent" ||
-        item.id === "tab" ||
-        item.id === "into" ||
-        item.id === "terminal")
+      (item.id === "tab" || item.id === "into" || item.id === "terminal")
     )
       continue;
     items.push(item);

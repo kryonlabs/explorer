@@ -309,7 +309,7 @@ function handleCtrlShift(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "p") {
-    openTabFromSelection();
+    if (!remoteCommand(activePane.value, "openTab")) openTabFromSelection();
     return true;
   }
   if (key === "i") {
@@ -369,11 +369,11 @@ function handleCtrl(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "o") {
-    activate(currentTab().focus);
+    if (!remoteCommand(activePane.value, "open")) activate(currentTab().focus);
     return true;
   }
   if (key === "d") {
-    addBookmarks();
+    if (!remoteCommand(activePane.value, "bookmark")) addBookmarks();
     return true;
   }
   if (key === "l") {

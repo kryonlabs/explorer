@@ -4,6 +4,8 @@ import { readFiles } from "ziran/clipboard/clipboard";
 import type { NetworkRequest, NetworkLocation } from "ziran/desktop/desktop";
 import {
   currentTab,
+  addFolderBookmarks,
+  newTab,
   isTrashPath,
   entryPath,
   targets,
@@ -25,7 +27,7 @@ import {
   navigateTracked,
   networkNames
 } from "./store";
-import { sortedEntries, foldersFirst, caseSensitive } from "./model";
+import { matchPattern, sortedEntries, foldersFirst, caseSensitive } from "./model";
 import type { Entry } from "./model";
 import type { Tab } from "./store";
 import { enterLocation } from "./devices";
@@ -116,8 +118,20 @@ export function remoteName(item?: NetworkLocation): void {
   promptValue.value = item ? item.name : "New Folder";
   openDialog(next);
 }
-export function submitRemoteName(): boolean {
+export function submitRemotePrompt(pane: number): boolean {
   const current = dialog.value;
+  const tab = currentTab();
+  if (current.kind === "pattern" && mountedParents[tab.cwd]) {
+    const matches = networkRows(pane, tab, networkListing(tab.cwd)).filter((item) =>
+      matchPattern(promptValue.value, item.name)
+    );
+    const selected: Record<string, boolean> = {};
+    for (const item of matches) selected[item.uri] = true;
+    const focus = matches.length ? matches[0].uri : "";
+    closeDialog();
+    selectRemote({ selected, focus, anchor: focus }, matches.length);
+    return true;
+  }
   if (current.kind !== "remoteName") return false;
   const name = promptValue.value;
   if (
@@ -232,6 +246,23 @@ export function remoteCommand(pane: number, command: string): boolean {
     markLocations(rows, command === "selectAll" ? "all" : command);
     return true;
   }
+  if (command === "bookmark" || command === "open" || command === "openTab") {
+    const items = selectedLocations(tab, rows);
+    const folders = items.filter((item) => item.browse && !item.file);
+    if (command === "bookmark") {
+      if (items.length && !folders.length) error.value = "Select a folder to bookmark";
+      else
+        addFolderBookmarks(items.length ? folders.map((item) => item.uri) : [tab.cwd]);
+    } else if (command === "open" && items.length === 1) openLocation(items[0]);
+    else if (folders.length && folders.length === items.length) {
+      for (const folder of folders) openRemoteTab(folder, tab.cwd);
+    } else if (command === "open" && items.length && !folders.length) {
+      const destination = userFolder("DOWNLOAD", "Downloads");
+      if (destination) downloadFiles(items, destination);
+      else error.value = "Enable the Downloads folder in desktop settings";
+    } else error.value = "Select folders to open in tabs";
+    return true;
+  }
   if (command === "rename") {
     const selected = selectedLocations(tab, rows);
     if (selected.length === 1) remoteName(selected[0]);
@@ -291,6 +322,12 @@ export function pasteHere(): void {
     return;
   }
   uploadFiles(uri, data.paths);
+}
+export function openRemoteTab(item: NetworkLocation, parent: string): void {
+  if (!item.browse || item.file || !mountedParents[parent]) return;
+  networkNames[item.uri] = item.name;
+  mountedParents[item.uri] = parent;
+  newTab(item.uri);
 }
 export function openLocation(item: NetworkLocation): void {
   if (item.file) {

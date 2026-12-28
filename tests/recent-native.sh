@@ -29,7 +29,14 @@ PY
   xdotool type recent:///
   xdotool key Return
   sleep .7
-  xdotool key Home Delete
+  xdotool key Home shift+F10 sleep .4 key --delay 120 Home Down Return sleep .8 key ctrl+c sleep .3
+  xdotool key ctrl+l sleep .3 key ctrl+a
+  xdotool type "$HOME/files"
+  xdotool key Return sleep .7 key ctrl+v sleep .7
+  cmp "$HOME/remember me.txt" "$HOME/files/remember me.txt"
+  xdotool key ctrl+l sleep .3 key ctrl+a
+  xdotool type recent:///
+  xdotool key Return sleep .7 key Home Delete
   sleep 1
   xdotool key ctrl+q
   wait "$pid"

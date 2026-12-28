@@ -542,7 +542,7 @@ function bookmarkAction(id: string): void {
     return;
   }
   if (id === "add") {
-    addBookmarks();
+    if (!remoteCommand(activePane.value, "bookmark")) addBookmarks();
     return;
   }
   const marks = bookmarks.value;

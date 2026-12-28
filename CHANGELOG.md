@@ -15,14 +15,14 @@
 - Optionally reopen folder tabs, the focused pane and the split position on startup.
 - Sort Trash by deletion date and use Restore and Show to select restored items in their original folders.
 - Handle local file and folder requests from other Linux applications while Explorer is open.
-- Browse servers, create folders, rename items, drag files to upload and copy batches between local and remote panes.
+- Browse servers in tabs, bookmark folders, select by pattern, rename items and copy batches between local and remote panes.
 - Browse Computer for file systems, free space and removable devices.
 - Right-click Back or Forward to jump through history, or right-click tabs and bookmarks for actions.
 - Drag across empty space to select items, use Ctrl to toggle or Shift to add, and Escape to cancel.
 - Choose sort direction in every view and remember status bar visibility.
 - Start with several folders, reveal files with --select or preview a batch with --bulk-rename.
 - Open symbolic links and inspect their resolved targets within the filesystem root.
-- Browse recent desktop files and remove history entries without deleting their files.
+- Reveal items in their folders from Recent, search and expanded rows. Remove history entries without deleting files.
 - Customize text and background colors and apply multiple emblems to selections.
 - Toggle the preview pane with F12 to inspect images, small text files and permissions.
 - Open selected files together and open selected folders in separate tabs.

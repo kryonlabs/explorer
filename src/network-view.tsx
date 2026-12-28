@@ -19,6 +19,7 @@ import {
   networkListing,
   networkRows,
   openLocation,
+  openRemoteTab,
   stopDiscovery
 } from "./network";
 function navigateRows(pane: number, rows: NetworkLocation[], event: KeyEvent): boolean {
@@ -35,7 +36,9 @@ function navigateRows(pane: number, rows: NetworkLocation[], event: KeyEvent): b
   let index = selection ? rows.findIndex((item) => item.uri === selection.focus) : -1;
   if (key === "Enter") {
     if (index < 0) return false;
-    openLocation(rows[index]);
+    if (event.ctrlKey && rows[index].browse)
+      openRemoteTab(rows[index], paneTab(pane).cwd);
+    else openLocation(rows[index]);
     return true;
   }
   if (key === "Home") index = 0;
@@ -224,6 +227,10 @@ function NetworkRow(props: {
         }
         onClick={(event) => {
           activatePane(props.pane);
+          if (event.button === 1) {
+            if (mounted && item.browse) openRemoteTab(item, paneTab(props.pane).cwd);
+            return;
+          }
           if (mounted && (event.ctrlKey || event.shiftKey))
             markLocations(
               props.rows,

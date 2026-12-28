@@ -26,6 +26,7 @@ import {
   error,
   homeDirectory,
   newTab,
+  navigateTracked,
   reload,
   resolvePath,
   selectTab,
@@ -41,6 +42,22 @@ type Folder = {
 };
 let pending: Folder[] = [];
 const servers: string[] = [];
+
+export function openItemLocation(path: string): void {
+  const folder = parentPath(path);
+  navigateTracked(folder);
+  if (error.value || currentTab().cwd !== folder) return;
+  const hidden = baseName(path).charAt(0) === ".";
+  if (hidden && !currentTab().showHidden) toggleHidden();
+  pending.push({
+    path: folder,
+    wanted: { [path]: true },
+    hidden,
+    tab: currentTab().id
+  });
+  tickStartup();
+  focusFiles();
+}
 
 // Build selections only after the listing has settled, including entries on later pages.
 export function tickStartup(): boolean {
