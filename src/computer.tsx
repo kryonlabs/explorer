@@ -1,7 +1,7 @@
 import type { Element } from "ziran";
 import { formatSize } from "./model";
 import { devices, volumes, deviceBusy, deviceAction } from "./devices";
-import { busy, navigateTracked, homeDirectory, showTrash } from "./store";
+import { busy, visitMounted, navigateTracked, homeDirectory, showTrash } from "./store";
 import { activatePane } from "./navigation";
 import { hasTrash } from "./capabilities";
 import "./places.css";
@@ -20,10 +20,13 @@ export function Computer(props: { pane: number }): Element {
       <div className="explorer-storage-row">
         <button
           className="explorer-storage-name"
-          disabled={!device.path && (!device.canMount || deviceBusy.value)}
+          disabled={
+            !device.path && !device.uri && (!device.canMount || deviceBusy.value)
+          }
           onClick={() => {
             activatePane(props.pane);
             if (device.path) visit(device.path);
+            else if (device.uri) visitMounted(device.uri, device.name);
             else deviceAction(device, "mount", true);
           }}
         >

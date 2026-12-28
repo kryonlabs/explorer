@@ -18,3 +18,11 @@
   flex: 1;
   text-align: left;
 }
+.explorer-storage h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

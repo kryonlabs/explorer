@@ -1,9 +1,16 @@
 import type { Element } from "ziran";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import { activatePane, paneTab } from "./navigation";
-import { virtualName, reload } from "./store";
+import { formatSize } from "./model";
+import { mountedParents, virtualName, reload } from "./store";
 import { connectServer, deviceBusy } from "./devices";
-import { discovery, networkListing, openLocation, stopDiscovery } from "./network";
+import {
+  downloading,
+  discovery,
+  networkListing,
+  openLocation,
+  stopDiscovery
+} from "./network";
 export function Network(props: { pane: number }): Element {
   const path = paneTab(props.pane).cwd;
   const listing = networkListing(path);
@@ -17,7 +24,11 @@ export function Network(props: { pane: number }): Element {
           <button
             className="explorer-storage-name"
             title={item.uri}
-            disabled={!item.browse && deviceBusy.value}
+            disabled={
+              item.file
+                ? !!downloading.value || !!discovery.value
+                : !item.browse && deviceBusy.value
+            }
             onClick={() => {
               activatePane(props.pane);
               openLocation(item);
@@ -25,7 +36,13 @@ export function Network(props: { pane: number }): Element {
           >
             {item.name}
           </button>
-          <span>{item.browse ? "Browse" : "Connect"}</span>
+          <span>
+            {item.file
+              ? "Save to Downloads · " + formatSize(item.size || 0)
+              : item.browse
+                ? "Browse"
+                : "Connect"}
+          </span>
         </div>
       );
     }
@@ -48,13 +65,16 @@ export function Network(props: { pane: number }): Element {
           Connect to Server…
         </button>
         <button
-          when={available && discovery.value !== path}
+          when={available && !downloading.value && discovery.value !== path}
           onClick={() => {
             activatePane(props.pane);
             reload();
           }}
         >
           Refresh
+        </button>
+        <button when={!!downloading.value} onClick={stopDiscovery}>
+          Cancel download
         </button>
         <button when={discovery.value === path} onClick={stopDiscovery}>
           Stop discovery
@@ -68,7 +88,7 @@ export function Network(props: { pane: number }): Element {
           !!listing && !listing.message && rows.length === 0 && discovery.value !== path
         }
       >
-        No network locations found.
+        {mountedParents[path] ? "This folder is empty." : "No network locations found."}
       </p>
     </div>
   );

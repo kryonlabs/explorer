@@ -5,6 +5,7 @@ import {
   COMPUTER,
   NETWORK,
   isNetwork,
+  visitMounted,
   virtualName,
   RECENT,
   isRecent,
@@ -1197,7 +1198,7 @@ function Volumes(): Element {
           className="explorer-place"
           id={"explorer-device-" + i}
           title={item.path || item.name}
-          disabled={!item.path && !item.canMount}
+          disabled={!item.path && !item.uri && !item.canMount}
           onContextMenu={() => {
             deviceMenu.value = item.id;
             return true;
@@ -1205,6 +1206,7 @@ function Volumes(): Element {
           onClick={() => {
             deviceMenu.value = 0;
             if (item.path) navigateTracked(item.path);
+            else if (item.uri) visitMounted(item.uri, item.name);
             else deviceAction(item, "mount", true);
           }}
         >

@@ -450,6 +450,16 @@ const fileSupport = filesystem({ action: "capabilities" });
 
 export const NETWORK = "network:///";
 export const networkNames: Record<string, string> = {};
+export const mountedParents: Record<string, string> = {};
+export function visitMounted(
+  uri: string,
+  name: string,
+  parent: string = NETWORK
+): void {
+  networkNames[uri] = name;
+  mountedParents[uri] = parent;
+  navigateTracked(uri);
+}
 export const networkRevision = signal(0);
 export function isNetwork(path: string): boolean {
   return (
@@ -773,7 +783,7 @@ export function goForward(): void {
 
 export function goUp(): void {
   if (isNetwork(currentTab().cwd) && currentTab().cwd !== NETWORK) {
-    navigateTracked(NETWORK);
+    navigateTracked(mountedParents[currentTab().cwd] || NETWORK);
     return;
   }
   navigateTracked(

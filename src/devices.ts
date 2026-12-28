@@ -15,6 +15,7 @@ import type {
 } from "ziran/desktop/desktop";
 import {
   busy,
+  visitMounted,
   virtualName,
   openPath,
   showTrash,
@@ -42,7 +43,10 @@ let cancelled = false;
 
 function within(path: string, root: string): boolean {
   return (
-    root !== "" && (path === root || root === "/" || path.indexOf(root + "/") === 0)
+    root !== "" &&
+    (path === root ||
+      root === "/" ||
+      path.indexOf(root.endsWith("/") ? root : root + "/") === 0)
   );
 }
 
@@ -73,7 +77,11 @@ function receive(result: DeviceState | DesktopError): void {
   }
   const tab = currentTab();
   if (within(tab.cwd, removedPath)) goHome();
-  if (!cancelled && openAfterMount && result.path !== "") {
+  if (!cancelled && openAfterMount && result.uri) {
+    if (tab.id === sourceTab && tab.cwd === sourcePath)
+      visitMounted(result.uri, result.uri);
+    else status.value = "Mounted " + result.uri;
+  } else if (!cancelled && openAfterMount && result.path !== "") {
     if (tab.id === sourceTab && tab.cwd === sourcePath) navigateTracked(result.path);
     else status.value = "Mounted at " + result.path;
   }
@@ -103,7 +111,11 @@ export function deviceAction(
   action: "mount" | "eject" | "unmount",
   open: boolean
 ): void {
-  begin({ op: action, device: item.id }, open, action === "mount" ? "" : item.path);
+  begin(
+    { op: action, device: item.id },
+    open,
+    action === "mount" ? "" : item.path || item.uri || ""
+  );
 }
 
 export function cancelDevice(): void {

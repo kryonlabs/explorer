@@ -9,9 +9,9 @@ export HOME="$work" XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XD
   build/explorer network:/// & pid=$!
   sleep 1
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep .4
+  xdotool windowfocus "$win" mousemove --window "$win" 10 10 sleep .4
   inspect() {
-    import -window "$win" -gravity NorthWest -crop 720x440+185+68 png:- | convert - -resize 180% png:- | tesseract stdin stdout --psm 6 | tee /dev/stderr | grep -iq "Connect to Server"
+    import -window "$win" -gravity NorthWest -crop 720x440+185+68 png:- | convert - -resize 220% -threshold 65% png:- | tesseract stdin stdout --psm 6 | tee /dev/stderr | grep -iq "Connect to Server"
   }
   inspect
   xdotool key F5 sleep .1 key alt+Home sleep .6 key alt+Left sleep 1
