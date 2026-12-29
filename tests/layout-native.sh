@@ -3,6 +3,7 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 44 sh -ec '
+  . tests/window-text.inc
   mkdir "$ZX_NAMESPACE_ROOT/docs"
   touch "$ZX_NAMESPACE_ROOT/docs/Blueberry.txt"
   launch() {
@@ -28,10 +29,15 @@ exec ../../ziran/ziran/tools/private-app timeout 44 sh -ec '
     exit 1
   }
   launch
-  orig=$(words | grep -i Blueberry | head -1 | cut -f1)
-  test -n "$orig"
-  xdotool mousemove --window "$win" 167 340 mousedown 1 sleep .15 mousemove --window "$win" 261 340 sleep .25 mouseup 1 sleep .5
-  after=$(words | grep -i Blueberry | head -1 | cut -f1)
+  point=$(wait_word Blueberry)
+  orig=${point%%[[:space:]]*}
+  xdotool mousemove --window "$win" 167 340 sleep .2 mousedown 1 sleep .35 mousemove --window "$win" 261 340 sleep .35 mouseup 1
+  for attempt in 1 2 3 4 5; do
+    sleep .3
+    point=$(wait_word Blueberry)
+    after=${point%%[[:space:]]*}
+    if test "$after" -gt $((orig+150)); then break; fi
+  done
   echo "$orig $after"
   test "$after" -gt $((orig+150))
   xdotool key alt+e
@@ -41,7 +47,8 @@ exec ../../ziran/ziran/tools/private-app timeout 44 sh -ec '
   xdotool key Escape sleep .4 key ctrl+q
   wait "$pid"
   launch
-  current=$(words | grep -i Blueberry | head -1 | cut -f1)
+  point=$(wait_word Blueberry)
+  current=${point%%[[:space:]]*}
   test "$after" = "$current"
   xdotool key F3 sleep .7
   labels=$(words | grep -i Blueberry)

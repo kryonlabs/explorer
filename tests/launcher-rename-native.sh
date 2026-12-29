@@ -12,6 +12,14 @@ export HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOME="$temp/config" XD
     printf "[Desktop Entry]\nType=Application\nName=Original\nExec=/usr/bin/touch %s/ran\n" "$HOME" > "$file"
     chmod 600 "$file"
   }
+  wait_revised() {
+    for attempt in $(seq 1 30); do
+      if grep -qsx Name=Revised "$1"; then return 0; fi
+      sleep .1
+    done
+    echo "Launcher name was not saved in $1" >&2
+    return 1
+  }
   rename_launcher() {
     xdotool windowfocus "$win" sleep 1 key Home F2 sleep .5
     if test "$1" = Thunar; then
@@ -22,7 +30,7 @@ export HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOME="$temp/config" XD
     editor=$(xdotool search --sync --onlyvisible --name "Edit Launcher" | head -1)
     xdotool windowfocus "$editor" key ctrl+a type Revised
     xdotool key Return sleep .8
-    grep -qx Name=Revised "$file"
+    wait_revised "$file"
     test ! -e "$HOME/ran"
   }
   write_launcher
@@ -37,10 +45,10 @@ export HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOME="$temp/config" XD
   # The Xfce editor replaces the file. Let the watched listing pick up the new revision.
   xdotool windowfocus "$win" sleep 2 key Home sleep .5 key F2 sleep .45 key --delay 130 Tab Return sleep .4 type Renamed
   xdotool key Return sleep .7
-  grep -qx Name=Revised "$HOME/files/Renamed.desktop"
+  wait_revised "$HOME/files/Renamed.desktop"
   test ! -e "$file"
   xdotool key ctrl+z sleep .7
-  grep -qx Name=Revised "$file"
+  wait_revised "$file"
   xdotool key Home F2 sleep .4
   mv "$file" "$HOME/original"
   write_launcher
