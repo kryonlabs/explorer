@@ -268,7 +268,9 @@ if a transfer is cancelled during staging.
 
 ## File operations
 
-Enable Verify local copies before saving in Edit → Preferences to read back regular files before committing local copies and cross-filesystem moves. This adds read time and can use filesystem caches. The comparison also applies to nested files. It excludes server transfers and moves that only rename an entry.
+Enable Verify local copies before saving in Edit → Preferences to read back regular files before committing local copies and cross-filesystem moves. This adds read time and can use filesystem caches. The comparison also applies to nested files. Moves that only rename an entry skip this check.
+
+Enable **Verify copies to and from servers** separately for downloads, uploads and copies between mounted folders. Explorer reads both sides after copying, which adds network traffic. If verification fails, it reports the error and keeps both copies for inspection. Moves between local and mounted storage always verify files before removing the originals.
 
 In Preferences → Advanced, enable **Run two independent local copies at once** to let a second copy progress even while the first is paused. Explorer splits its work between the two jobs. Moves, name conflicts and overlapping paths stay in the queue. Each job has separate pause and cancel controls under Edit → File operations. Undo follows completion order.
 

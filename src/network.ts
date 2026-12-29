@@ -32,6 +32,7 @@ import {
   isNetwork,
   networkRevision,
   localFilesChanged,
+  verifyServerCopies,
   navigateTracked,
   networkNames
 } from "./store";
@@ -206,6 +207,19 @@ function startTransfers(batch: Transfer[]): void {
   if (!batch.length) {
     error.value = "Select files to copy";
     return;
+  }
+  if (verifyServerCopies.value) {
+    for (const item of batch) {
+      const request = item.request;
+      if (
+        request.op === "download" ||
+        request.op === "upload" ||
+        request.op === "copyRemote"
+      ) {
+        request.verify = true;
+        item.success += " · Verified";
+      }
+    }
   }
   transfers = batch;
   position = 0;

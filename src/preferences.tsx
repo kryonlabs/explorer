@@ -26,6 +26,7 @@ import {
   askScripts,
   concurrentCopies,
   verifyCopies,
+  verifyServerCopies,
   confirmTrash,
   undoLimit,
   templatePageSize,
@@ -107,6 +108,7 @@ type Settings = {
   askScripts: boolean;
   concurrentCopies: boolean;
   verifyCopies: boolean;
+  verifyServerCopies: boolean;
   confirmClose: boolean;
   undoLimit: number;
   templatePageSize: number;
@@ -271,6 +273,7 @@ function save(): void {
     askScripts: askScripts.value,
     concurrentCopies: concurrentCopies.value,
     verifyCopies: verifyCopies.value,
+    verifyServerCopies: verifyServerCopies.value,
     confirmClose: confirmClose.value,
     undoLimit: undoLimit.value,
     templatePageSize: templatePageSize.value,
@@ -346,6 +349,7 @@ export function loadPreferences(): void {
     askScripts.value = saved.askScripts === true;
     concurrentCopies.value = saved.concurrentCopies === true;
     verifyCopies.value = saved.verifyCopies === true;
+    verifyServerCopies.value = saved.verifyServerCopies === true;
     const page = saved.templatePageSize;
     templatePageSize.value = page === 20 || page === 100 || page === 200 ? page : 50;
     const chars = saved.compactChars;
@@ -1026,6 +1030,16 @@ export function Preferences(): Element {
             }}
           >
             {verifyCopies.value ? "✓ " : ""}Verify local copies before saving
+          </button>
+          <button
+            when={desktopCapabilities().network}
+            aria-pressed={verifyServerCopies.value}
+            onClick={() => {
+              verifyServerCopies.value = !verifyServerCopies.value;
+              save();
+            }}
+          >
+            {verifyServerCopies.value ? "✓ " : ""}Verify copies to and from servers
           </button>
           <button
             aria-pressed={showDelete.value}

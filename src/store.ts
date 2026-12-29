@@ -1985,6 +1985,7 @@ export const canUndo = signal(false);
 export const canRedo = signal(false);
 export const busy = signal(false);
 export const verifyCopies = signal(false);
+export const verifyServerCopies = signal(false);
 export const concurrentCopies = signal(false);
 export const secondPaused = signal(false);
 export const secondProgress = signal("");
@@ -2193,7 +2194,7 @@ function finishOperation(job: FileJob, description: string): void {
     job.status +
     " · " +
     job.committed +
-    (job.committed === 1 ? " entry committed" : " entries committed") +
+    (job.committed === 1 ? " item processed" : " items processed") +
     (job.verifiedBytes ? " · Verified " + formatSize(job.verifiedBytes) : "");
   error.value = errors.length > 0 ? errors[0] : "";
   const first = job.results[0];

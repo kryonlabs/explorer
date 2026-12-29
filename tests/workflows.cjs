@@ -741,13 +741,17 @@ host.desktopNetwork = (r) => {
   requests.push(r);
   return { ok: true, pending: r.op === "download", locations: [] };
 };
+s.verifyServerCopies.value = true;
 network.downloadFiles(sample, "/sub");
+s.verifyServerCopies.value = false;
+assert.equal(requests[0].verify, true);
 network.tickNetwork();
 assert.deepEqual(
   requests.map((r) => r.op),
   ["download", "pollNetwork", "download"]
 );
 assert.equal(requests[2].uri, sample[1].uri);
+assert.equal(requests[2].verify, true);
 network.stopDiscovery();
 assert.equal(requests[3].op, "cancelNetwork");
 network.downloadFiles([sample[0], { ...sample[1], file: false }], "/sub");
@@ -757,6 +761,7 @@ const previousTab = s.currentTab().id;
 const childFolder = { name: "Folder", uri: remote + "Folder/", browse: true };
 network.downloadFiles([childFolder, sample[0]], "/sub");
 assert.equal(requests[4].uri, childFolder.uri);
+assert.equal(requests[4].verify, undefined);
 network.tickNetwork();
 assert.equal(requests[6].uri, sample[0].uri);
 network.tickNetwork();

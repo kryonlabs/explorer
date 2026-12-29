@@ -8,15 +8,6 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   build/explorer "$HOME/received" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep 1 key --delay 170 F3 F6
-  visit() {
-    xdotool key ctrl+l sleep .3 key ctrl+a
-    xdotool type "${ZX_DAV}$1/"
-    xdotool key Return sleep 1.5
-  }
-  visit Batch
-  xdotool key --delay 230 End shift+Up sleep .5
-  xdotool key alt+e sleep .5
   click_word() {
     for attempt in 1 2 3; do
       words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep "^5" | cut -f7,8,12)
@@ -28,6 +19,19 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     set -- $point
     xdotool mousemove --window "$win" $(($1/2+5)) $(($2/2+6)) click 1 sleep 1
   }
+  xdotool windowfocus "$win" sleep 1 key alt+e sleep .5
+  click_word Preferences
+  click_word Advanced
+  click_word servers
+  xdotool key Escape sleep .4 key --delay 170 F3 F6
+  visit() {
+    xdotool key ctrl+l sleep .3 key ctrl+a
+    xdotool type "${ZX_DAV}$1/"
+    xdotool key Return sleep 1.5
+  }
+  visit Batch
+  xdotool key --delay 230 End shift+Up sleep .5
+  xdotool key alt+e sleep .5
   wait_file() {
     for attempt in $(seq 1 60); do
       if test -f "$1"; then return; fi
