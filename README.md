@@ -221,6 +221,11 @@ Case, Insert, Remove, Replace, Date or Pattern. You can target the name, extensi
 full filename. Check each page of proposed changes before selecting Rename.
 Explorer checks for collisions and verifies file revisions before applying changes.
 
+In Remove, click **By character count** to switch to an end position measured
+from the start or end. Positions begin at zero and the end position is excluded.
+For example, start at 2 and end 3 characters from the end to keep the first two
+and last three characters. Names where those parts overlap stay unchanged.
+
 In Number, start with a digit or a letter. After `z`, the sequence continues
 with `aa`, `ab` and so on. Text first and Text last replace the selected part
 with your text and the counter. Prefix and Suffix preserve the original text.

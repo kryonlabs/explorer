@@ -35,6 +35,7 @@ export type RenameRule = {
   second: string;
   option: string;
   fromEnd?: boolean;
+  until?: "start" | "end";
   overwrite?: boolean;
   regex?: boolean;
   ignoreCase?: boolean;
@@ -130,6 +131,17 @@ export function ruleProblem(rule: RenameRule): string {
     }
     if (!natural(rule.first))
       return "Enter a nonnegative whole number (up to nine digits).";
+    if (rule.mode === "Remove" && rule.until) {
+      if (!natural(rule.second)) return "Enter a nonnegative end position.";
+      if (
+        (rule.until === "end") === !!rule.fromEnd &&
+        (rule.fromEnd
+          ? Number(rule.first) <= Number(rule.second)
+          : Number(rule.first) >= Number(rule.second))
+      )
+        return "Choose an end position after the start.";
+      return "";
+    }
     if (rule.mode !== "Insert" && (!natural(rule.second) || Number(rule.second) < 1))
       return "Enter a positive whole number.";
     if (rule.mode === "Number" && Number(rule.second) > 12)
@@ -213,6 +225,13 @@ function transform(text: string, rule: RenameRule, index: number): string {
   const backwards = !!rule.fromEnd;
   const at = offset(text, backwards ? text.length : 0, Number(rule.first), backwards);
   if (rule.mode === "Remove") {
+    if (rule.until) {
+      const right = rule.until === "end";
+      const end = offset(text, right ? text.length : 0, Number(rule.second), right);
+      // A short name may have no characters between the two boundaries.
+      if (end <= at) return text;
+      return text.slice(0, at) + text.slice(end);
+    }
     const other = offset(text, at, Number(rule.second), backwards);
     return text.slice(0, Math.min(at, other)) + text.slice(Math.max(at, other));
   }

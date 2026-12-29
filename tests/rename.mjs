@@ -70,3 +70,15 @@ assert.equal(rename("Number", { first: "Y", option: "Prefix" }), "AA-Abc.tar.GZ"
 assert.equal(rename("Number", { first: "z", option: "Text first", separator: "shot_" }), "shot_ab.GZ");
 assert.equal(rename("Number", { first: "6", second: "3", option: "Text last", separator: "_scan" }), "008_scan.GZ");
 assert(ruleProblem({ ...renameRule("Number"), first: "ab" }));
+
+const keepEdges = { first: "2", second: "3", until: "end" };
+assert.equal(rename("Remove", keepEdges, "AB-middle-123.txt"), "AB123.txt");
+assert.equal(rename("Remove", keepEdges, "AB123.txt"), "AB123.txt");
+assert.equal(rename("Remove", keepEdges, "tiny.txt"), "tiny.txt");
+assert.equal(rename("Remove", keepEdges, "🍃Bzz1🍃3.txt"), "🍃B1🍃3.txt");
+assert.equal(rename("Remove", { first: "1", second: "3", until: "start" }, "abcd.txt"), "ad.txt");
+assert.equal(rename("Remove", { first: "3", fromEnd: true, second: "0", until: "end" }, "abcd.txt"), "a.txt");
+assert.equal(rename("Remove", { first: "3", fromEnd: true, second: "3", until: "start" }, "abcd.txt"), "ad.txt");
+assert(ruleProblem({ ...renameRule("Remove"), first: "3", second: "1", until: "start" }));
+assert(ruleProblem({ ...renameRule("Remove"), first: "3", second: "3", fromEnd: true, until: "end" }));
+assert(ruleProblem({ ...renameRule("Remove"), second: "-1", until: "end" }));

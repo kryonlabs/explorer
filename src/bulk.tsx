@@ -211,7 +211,11 @@ function controls(r: RenameRule): Element {
             ? "Replace all with · $1, $2 for captured groups"
             : "Replace all with"
           : r.mode === "Remove"
-            ? "Characters to remove"
+            ? r.until === "end"
+              ? "End position from end (0 is the end)"
+              : r.until === "start"
+                ? "End position from start (exclusive)"
+                : "Characters to remove"
             : "Text to insert";
   return (
     <div>
@@ -244,7 +248,24 @@ function controls(r: RenameRule): Element {
           aria-pressed={!!r.fromEnd}
           onClick={() => change({ ...r, fromEnd: !r.fromEnd })}
         >
-          {r.fromEnd ? "✓ " : ""}Count from end
+          {r.fromEnd ? "✓ " : ""}
+          {r.until ? "Start from end" : "Count from end"}
+        </button>
+        <button
+          when={r.mode === "Remove"}
+          title="Choose a count or an end position for the removal"
+          onClick={() =>
+            change({
+              ...r,
+              until: !r.until ? "start" : r.until === "start" ? "end" : undefined
+            })
+          }
+        >
+          {r.until === "start"
+            ? "To position from start"
+            : r.until === "end"
+              ? "To position from end"
+              : "By character count"}
         </button>
         <button
           when={r.mode === "Insert"}
