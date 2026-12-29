@@ -63,12 +63,13 @@ function load(name) {
   const exports = {};
   const element = (type, props, ...children) => ({ type, ...props, children });
   new Function("require", "exports", "element", code)(
-    (id) => (id === "./rubber-band" ? geometry : host),
+    (id) => (id === "./rubber-band" ? geometry : id === "./click" ? clickState : host),
     exports,
     element
   );
   return exports;
 }
+const clickState = load("click.ts");
 const geometry = load("rubber-band.ts");
 const view = load("file-list.tsx");
 const rows = () => view.FileList({ pane: 0 }).children[2];
