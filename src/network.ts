@@ -161,7 +161,8 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
   serverBytes.value = 0;
   const result = desktopNetwork(request);
   if (!result.ok) {
-    if (transfers.length) transferFailed(result.message, result.error === "exists");
+    if (transfers.length)
+      transferFailed(result.message, result.error === "exists", result.mergeable);
     else error.value = result.message;
     return false;
   }
@@ -266,7 +267,7 @@ function logTransfer(result: string): void {
   if (request.op !== "openRemote")
     recordOperation(result + written() + " · " + transferPath(request));
 }
-function transferFailed(message: string, exists: boolean): void {
+function transferFailed(message: string, exists: boolean, mergeable = false): void {
   error.value = message;
   logTransfer("Failed · " + message);
   if (
@@ -279,6 +280,7 @@ function transferFailed(message: string, exists: boolean): void {
     owner.note = transferPath(transfers[position - 1].request);
     owner.index = transfers.length - position;
     if (exists) {
+      owner.mergeable = mergeable;
       const request = transfers[position - 1].request;
       const path = owner.note.endsWith("/") ? owner.note.slice(0, -1) : owner.note;
       const name = baseName(path);
@@ -291,6 +293,29 @@ function transferFailed(message: string, exists: boolean): void {
     openDialog(owner);
   }
   transfers = [];
+}
+export function mergeServerTransfer(): void {
+  const job = interrupted;
+  if (
+    !job ||
+    dialog.value !== job.owner ||
+    !job.owner.mergeable ||
+    networkAction.value ||
+    discovery.value
+  )
+    return;
+  const request = job.batch[job.next - 1].request;
+  if (
+    request.op !== "copyRemote" &&
+    request.op !== "download" &&
+    request.op !== "upload" &&
+    request.op !== "moveToLocal" &&
+    request.op !== "moveToServer"
+  )
+    return;
+  request.merge = true;
+  job.next--;
+  skipServerFailure();
 }
 export function renameServerTransfer(): void {
   const job = interrupted;
@@ -326,6 +351,7 @@ export function renameServerTransfer(): void {
   )
     return;
   request.name = name;
+  request.merge = undefined;
   job.next--;
   skipServerFailure();
 }
@@ -1041,7 +1067,7 @@ function tickListing(otherPath: string): boolean {
     if (!state || state.ok) {
       status.value = networkAction.value;
       logTransfer(status.value);
-    } else transferFailed(state.message, state.error === "exists");
+    } else transferFailed(state.message, state.error === "exists", state.mergeable);
     if (changesServer) networkRevision.value++;
     if (changesLocal) localFilesChanged();
     if (serverPaused.value && position < transfers.length) {

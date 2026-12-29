@@ -124,6 +124,7 @@ export type Dialog = {
   remoteItems?: NetworkLocation[];
   toTrash?: boolean;
   folderTarget?: "tab" | "window";
+  mergeable?: boolean;
   foldersOnly?: boolean;
   filesOnly?: boolean;
   modes?: number[];
