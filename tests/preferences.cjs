@@ -56,6 +56,7 @@ function boot() {
     "./artwork": {
       changeWindowIcon: host.signal(true),
       imagePreview: host.signal(false),
+      sidebarImage() {},
       artwork() {},
       requestArtwork() {}
     },
@@ -551,6 +552,8 @@ visual.button("Show folder item counts in Details").onClick();
 assert.equal(visual.button("Count folder items on mounted servers")["aria-pressed"],false);
 visual.button("Count folder items on mounted servers").onClick();
 visual.button("Show folder tree lines").onClick();
+assert.equal(visual.button("Show emblems in the folder tree")["aria-pressed"], true);
+visual.button("Show emblems in the folder tree").onClick();
 assert.equal(visual.prefs.placeSize.value, 20);
 assert.equal(visual.prefs.treeSize.value, 16);
 visual.button("Places icons · ").onClick();
@@ -571,6 +574,7 @@ assert.equal(reopened.prefs.showDelete.value, false);
 assert.equal(reopened.prefs.folderCounts.value, true);
 assert.equal(reopened.prefs.serverFolderCounts.value, true);
 assert.equal(reopened.prefs.treeLines.value, true);
+assert.equal(reopened.prefs.treeEmblems.value, false);
 assert.equal(reopened.prefs.placeSize.value, 24);
 assert.equal(reopened.prefs.treeSize.value, 20);
 for (const size of [32, 40, 48, 16]) {
@@ -870,3 +874,30 @@ assert.equal(mountedStore.currentTab().cwd, baseAddress);
 serverInput.acceptLocation("../outside");
 assert.match(mountedStore.error.value, /outside the mounted folder/);
 assert.equal(mountedStore.currentTab().cwd, baseAddress);
+
+// Directory watches supply the identity. A rename keeps the mark and a
+// replacement at the same path must not inherit it, even with Places disabled.
+{
+  data.preferences = JSON.stringify({ treeEmblems: false, shortcutEmblems: false });
+  data.marks = JSON.stringify([
+    { key: '[null,""]i:dir-1', foreground: "", background: "", emblems: 5 }
+  ]);
+  const app = boot();
+  const folders = app.load("./tree");
+  app.nav.treeVisible.value = true;
+  app.store.sidebarVisible.value = true;
+  tree["/"] = [{ name: "renamed", kind: "directory", id: "dir-1" }];
+  app.store.navigateTracked("/middle");
+  folders.tickTree(1000);
+  function branch() {
+    return folders.DirectoryTree().children[1].children.find(
+      (child) => child?.props?.role === "treeitem"
+    );
+  }
+  assert.equal(branch().props["aria-label"], "renamed");
+  app.button("Show emblems in the folder tree").onClick();
+  assert.equal(branch().props["aria-label"], "renamed, Favorite, Loved");
+  assert.equal(branch().children[1].children[0], "★♥");
+  folders.branches.value[1].id = "dir-2";
+  assert.equal(branch().props["aria-label"], "renamed");
+}

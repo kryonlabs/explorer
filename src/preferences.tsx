@@ -136,6 +136,7 @@ type Settings = {
   serverFolderCounts: boolean;
   launcherNames: boolean;
   frameThumbnails: boolean;
+  treeEmblems: boolean;
   treeLines: boolean;
   placeSize?: number;
   treeSize?: number;
@@ -169,6 +170,7 @@ export const launcherNames = signal(true);
 export const folderCounts = signal(false);
 export const serverFolderCounts = signal(false);
 export const frameThumbnails = signal(false);
+export const treeEmblems = signal(true);
 export const treeLines = signal(false);
 const sidebarSizes = [16, 20, 24, 32, 40, 48];
 export const placeSize = signal(20);
@@ -318,6 +320,7 @@ function save(): void {
     serverFolderCounts: serverFolderCounts.value,
     launcherNames: launcherNames.value,
     frameThumbnails: frameThumbnails.value,
+    treeEmblems: treeEmblems.value,
     treeLines: treeLines.value,
     placeSize: placeSize.value,
     treeSize: treeSize.value,
@@ -408,6 +411,7 @@ export function loadPreferences(): void {
     templatePageSize.value = page === 20 || page === 100 || page === 200 ? page : 50;
     const chars = saved.compactChars;
     compactChars.value = chars === 12 || chars === 32 || chars === 48 ? chars : 20;
+    treeEmblems.value = saved.treeEmblems !== false;
     treeLines.value = saved.treeLines === true;
     if (typeof saved.placeSize === "number" && sidebarSizes.indexOf(saved.placeSize) >= 0)
       placeSize.value = saved.placeSize;
@@ -1024,6 +1028,15 @@ export function Preferences(): Element {
             }}
           >
             {shortcutEmblems.value ? "✓ " : ""}Show emblems in Places and bookmarks
+          </button>
+          <button
+            aria-pressed={treeEmblems.value}
+            onClick={() => {
+              treeEmblems.value = !treeEmblems.value;
+              save();
+            }}
+          >
+            {treeEmblems.value ? "✓ " : ""}Show emblems in the folder tree
           </button>
           <button aria-pressed={showHighlights.value} onClick={toggleHighlights}>
             {showHighlights.value ? "✓ " : ""}Show file highlighting

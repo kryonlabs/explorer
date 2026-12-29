@@ -114,6 +114,10 @@ export function refreshBadges(
   }
   return changed;
 }
+export function treeMark(path: string, id?: string): number {
+  const key = identity(path === "/" && root.ok && root.entry ? root.entry : { id }, path);
+  return marks.value[key]?.emblems || 0;
+}
 export function fileMark(entry: Entry, path: string): Mark {
   return marks.value[identity(entry, path)] || blank;
 }

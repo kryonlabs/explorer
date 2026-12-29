@@ -1,4 +1,5 @@
-import { treeLines, treeSize } from "./preferences";
+import { emblemText, treeMark } from "./marks";
+import { treeEmblems, treeLines, treeSize } from "./preferences";
 import { sidebarPicture } from "./sidebar-icon";
 import { placeIcon } from "./places";
 import { bounds, focus, signal } from "ziran";
@@ -21,6 +22,7 @@ import { currentTab, navigateTracked, openTreeMenu, sidebarVisible } from "./sto
 import { middleOpen, treeVisible } from "./navigation";
 
 type Branch = {
+  id?: string;
   path: string;
   depth: number;
   expanded: boolean;
@@ -42,12 +44,13 @@ function appendBranch(
   depth: number,
   rows: Branch[],
   old: Record<string, Directory>,
-  toggle: string
+  toggle: string,
+  id?: string
 ): void {
   const cached = old[path];
   const open =
     path === toggle ? !cached || !!cached.error : !!cached || ancestor(path, following);
-  const row = { path, depth, expanded: false, error: "", last: true };
+  const row = { id, path, depth, expanded: false, error: "", last: true };
   rows.push(row);
   if (!open) return;
   const directory =
@@ -74,7 +77,7 @@ function appendBranch(
       continue;
     if (sibling >= 0) rows[sibling].last = false;
     sibling = rows.length;
-    appendBranch(child, depth + 1, rows, old, toggle);
+    appendBranch(child, depth + 1, rows, old, toggle, item.id);
   }
 }
 
@@ -129,6 +132,8 @@ export function DirectoryTree(): Element {
     const branch = branches.value[i];
     const name =
       branch.path === "/" ? "drive-harddisk" : placeIcon(branch.path) || "folder";
+    const label = branch.path === "/" ? "File System" : baseName(branch.path);
+    const bits = treeEmblems.value ? treeMark(branch.path, branch.id) : 0;
     const lines: Element[] = [];
     if (treeLines.value) {
       for (let level = 1; level < branch.depth; level++)
@@ -162,6 +167,7 @@ export function DirectoryTree(): Element {
             "explorer-place" + (currentTab().cwd === branch.path ? " active" : "")
           }
           role="treeitem"
+          aria-label={label + emblemText(bits, true)}
           aria-level={branch.depth + 1}
           aria-expanded={branch.expanded}
           aria-selected={currentTab().cwd === branch.path}
@@ -225,7 +231,10 @@ export function DirectoryTree(): Element {
           }}
         >
           {sidebarPicture(name, treeSize.value)}
-          <span>{branch.path === "/" ? "File System" : baseName(branch.path)}</span>
+          <span>
+            {emblemText(bits, false)}
+            {label}
+          </span>
         </button>
         <span className="explorer-tree-error" role="status" when={branch.error !== ""}>
           {branch.error}

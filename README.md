@@ -72,7 +72,7 @@ Drag a tab label onto another tab to reorder it or across the divider to transfe
 
 Open a server address such as `sftp://host/folder/` from the location bar or command line. Press Ctrl+D to save the folder. The Bookmarks menu can import GTK bookmarks with their labels. Omit passwords, queries and fragments from addresses.
 
-Press Ctrl+E to show the folder tree. Right-click a folder or press Shift+F10 on a focused branch to create a subfolder, paste files, rename the folder or inspect its properties without switching tabs. Press Ctrl+B to return to Places. In Preferences → Display, choose separate icon sizes for Places and the folder tree. Each button cycles through 16, 20, 24, 32, 40 and 48 pixels.
+Press Ctrl+E to show the folder tree. Right-click a folder or press Shift+F10 on a focused branch to create a subfolder, paste files, rename the folder or inspect its properties without switching tabs. Press Ctrl+B to return to Places. In Preferences → Display, choose separate icon sizes for Places and the folder tree. Each button cycles through 16, 20, 24, 32, 40 and 48 pixels. You can show or hide emblems independently in file views, Places and the folder tree.
 
 Right-click a local folder in Places or a local or server bookmark to paste files or create a subfolder there. Local shortcuts also offer Properties and, when available, Open Terminal here. Rename bookmark changes only the sidebar label.
 
