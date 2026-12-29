@@ -176,7 +176,10 @@ assert.deepEqual(
 s.clickRow(1, false, false);
 s.setSortMode("name");
 assert.equal(s.selectedEntry().path, "/sub/a.png");
+s.verifyCopies.value = true;
 s.transferSelection("/elsewhere", true);
+assert.equal(submitted[0].verify, true);
+s.verifyCopies.value = false;
 assert.equal(submitted[0].path, "/sub/a.png");
 assert.equal(submitted[0].destination, "/elsewhere/a.png");
 host.desktopCapabilities = () => ({ handlers: true });

@@ -13,7 +13,7 @@
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.
 - Drop files onto folder tabs, places, bookmarks and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
-- Pause and resume operations, queue transfers and review recent results in Edit → File operations.
+- Verify local copies before saving, pause and resume operations, queue transfers and review recent results in Edit → File operations.
 - Open server folders and special locations in separate windows, reopen server bookmarks and preserve server addresses and labels when importing GTK bookmarks.
 - Review programs before running them directly or in Terminal, and inspect and edit desktop launchers.
 - Detach a folder tab into its own window or open a bookmark in a separate window.

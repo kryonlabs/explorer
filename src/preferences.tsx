@@ -11,6 +11,7 @@ import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
 import {
   active,
   statusFields,
+  verifyCopies,
   currentTab,
   includeSubfolders,
   expandable,
@@ -58,6 +59,7 @@ type Settings = {
   reopen: boolean;
   alwaysTabs: boolean;
   startSplit: boolean;
+  verifyCopies: boolean;
   recursive: boolean;
   matchAccents?: boolean;
   matchCase?: boolean;
@@ -155,6 +157,7 @@ function save(): void {
     reopen: reopen.value,
     alwaysTabs: alwaysTabs.value,
     startSplit: startSplit.value,
+    verifyCopies: verifyCopies.value,
     recursive: includeSubfolders.value,
     matchCase: matchCase.value,
     matchAccents: matchAccents.value,
@@ -194,6 +197,7 @@ export function loadPreferences(): void {
     reopen.value = saved.reopen === true;
     alwaysTabs.value = saved.alwaysTabs === true;
     startSplit.value = saved.startSplit === true;
+    verifyCopies.value = saved.verifyCopies === true;
     includeSubfolders.value = saved.recursive !== false;
     matchCase.value = saved.matchCase === true;
     matchAccents.value = saved.matchAccents === true;
@@ -458,6 +462,15 @@ export function Preferences(): Element {
           }}
         >
           Select on hover · {hoverDelay.value ? hoverDelay.value + " ms" : "Off"}
+        </button>
+        <button
+          aria-pressed={verifyCopies.value}
+          onClick={() => {
+            verifyCopies.value = !verifyCopies.value;
+            save();
+          }}
+        >
+          {verifyCopies.value ? "✓ " : ""}Verify local copies before saving
         </button>
         <button
           aria-pressed={beside.value}

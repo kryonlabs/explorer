@@ -1892,6 +1892,7 @@ export function changeZoom(direction: number): void {
 export const canUndo = signal(false);
 export const canRedo = signal(false);
 export const busy = signal(false);
+export const verifyCopies = signal(false);
 type Waiting = { tasks: FileTask[]; move: boolean; label: string };
 export const queued = signal<Waiting[]>([]);
 export const paused = signal(false);
@@ -1945,7 +1946,8 @@ function advanceOperation(): void {
       " of " +
       job.total +
       " · " +
-      formatSize(job.bytes);
+      formatSize(job.bytes) +
+      (job.verifiedBytes ? " · Verified " + formatSize(job.verifiedBytes) : "");
     status.value = progress.value;
     return;
   }
@@ -2006,7 +2008,8 @@ function advanceOperation(): void {
     job.status +
     " · " +
     job.committed +
-    (job.committed === 1 ? " entry committed" : " entries committed");
+    (job.committed === 1 ? " entry committed" : " entries committed") +
+    (job.verifiedBytes ? " · Verified " + formatSize(job.verifiedBytes) : "");
   error.value = errors.length > 0 ? errors[0] : "";
   const first = job.results[0];
   const record =
@@ -2031,6 +2034,13 @@ function startOperation(tasks: FileTask[], label: string): void {
   description = label;
   direction = "";
   error.value = "";
+  if (verifyCopies.value) {
+    tasks = tasks.map((task) =>
+      task.action === "copy" || task.action === "move"
+        ? { ...task, verify: true }
+        : task
+    );
+  }
   running = startFileJob(tasks);
   busy.value = true;
   advanceOperation();

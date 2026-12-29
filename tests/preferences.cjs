@@ -203,7 +203,11 @@ assert.equal(restored.session.restoreSession(), true);
 assert.equal(restored.store.isTrash(), true);
 assert.equal(restored.store.tabs.value.length, 4);
 restored.button(option).onClick();
-for (const label of ["Always show the tab bar", "Open new windows in split view"]) {
+for (const label of [
+  "Always show the tab bar",
+  "Open new windows in split view",
+  "Verify local copies before saving"
+]) {
   assert.equal(restored.button(label)["aria-pressed"], false);
   restored.button(label).onClick();
   assert.equal(boot().button(label)["aria-pressed"], true);
