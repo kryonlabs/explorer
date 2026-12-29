@@ -2,7 +2,7 @@ import { BulkPicker, chooseFiles, pickingFiles, closePicker } from "./bulk-picke
 import { readFiles } from "ziran/clipboard/clipboard";
 import { filesystem } from "ziran/namespace/filesystem";
 import { zoneDate } from "ziran/lua/os";
-import { signal } from "ziran";
+import { signal, readData, writeData } from "ziran";
 import type { Element, KeyEvent } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { currentTab, entryPath, isTrash, submitRenameNames, targets } from "./store";
@@ -13,6 +13,8 @@ import { letterStart, bulkName, renameRule, ruleProblem } from "./rename";
 import type { RenameRule } from "./rename";
 
 export const bulkOpen = signal(false);
+const modes = ["Number", "Case", "Insert", "Remove", "Replace", "Pattern", "Date"];
+let drafts: Record<string, RenameRule> = {};
 const rule = signal(renameRule("Number"));
 const problem = signal("");
 const page = signal(0);
@@ -60,7 +62,8 @@ export function openBulkRenamer(initial?: Entry[]): void {
   initialFocus = items.length > 0;
   openedAt = Math.floor(Date.now() / 1000);
   paths = items.map((item) => entryPath(tab, item));
-  rule.value = renameRule("Number");
+  const mode = readData("explorer", "last-renamer", "Number");
+  rule.value = renameRule(modes.indexOf(mode) >= 0 ? mode : "Number");
   problem.value = "";
   page.value = 0;
   marked.value = [];
@@ -71,6 +74,7 @@ function close(): void {
   closePicker();
   marked.value = [];
   bulkOpen.value = false;
+  drafts = {};
   items = [];
   paths = [];
   focusFiles();
@@ -79,6 +83,13 @@ function change(next: RenameRule): void {
   initialFocus = false;
   rule.value = next;
   problem.value = "";
+}
+function switchRule(mode: string): void {
+  const current = rule.value;
+  if (mode === current.mode) return;
+  drafts[current.mode] = current;
+  const next = drafts[mode] || renameRule(mode);
+  change({ ...next, part: current.part });
 }
 function sortBatch(reverse: boolean): void {
   // Keep absolute paths even when two folders contain the same filename.
@@ -408,11 +419,7 @@ export function BulkRenamer(): Element {
     >
       <DialogBody>
         <h2 className="explorer-modal-title">Bulk rename</h2>
-        {choices(
-          ["Number", "Case", "Insert", "Remove", "Replace", "Pattern", "Date"],
-          r.mode,
-          (mode) => change({ ...renameRule(mode), part: r.part })
-        )}
+        {choices(modes, r.mode, switchRule)}
         <div when={r.mode !== "Pattern"}>
           {choices(["Name", "Extension", "Full name"], r.part, (part) =>
             change({ ...r, part })
@@ -478,7 +485,10 @@ export function BulkRenamer(): Element {
           disabled={!!issue || !changed}
           onClick={() => {
             problem.value = submitRenameNames(items, paths, names);
-            if (!problem.value) close();
+            if (!problem.value) {
+              writeData("explorer", "last-renamer", r.mode);
+              close();
+            }
           }}
         >
           Rename

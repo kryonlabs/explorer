@@ -764,6 +764,33 @@ assert.equal(drag.tickDrops(), false);
 assert.deepEqual(inspected, ["/middle/a.txt", "/z2.txt"]);
 host.filesystem = savedFs;
 
+const renameDialog = boot();
+const renameTools = renameDialog.load("./bulk");
+const exampleFile = [{ name: "a.txt", path: "/a.txt", kind: "file" }];
+const bodyOfRename = () => renameTools.BulkRenamer().children[0].children;
+function switchTool(label) {
+  bodyOfRename()[1].children.find((b) => b.children.includes(label)).props.onClick();
+}
+data["last-renamer"] = "unknown";
+renameTools.openBulkRenamer(exampleFile);
+assert.match(JSON.stringify(bodyOfRename()), /a-1.txt/);
+switchTool("Replace");
+bodyOfRename()[3].children[1].props.onInput("draft-name");
+switchTool("Number");
+bodyOfRename()[3].children[1].props.onInput("19");
+switchTool("Replace");
+assert.equal(bodyOfRename()[3].children[1].props.value, "draft-name");
+switchTool("Number");
+assert.match(JSON.stringify(bodyOfRename()), /a-19.txt/);
+renameTools.BulkRenamer().props.onCancel();
+assert.equal(data["last-renamer"], "unknown");
+data["last-renamer"] = "Replace";
+renameTools.openBulkRenamer(exampleFile);
+assert.equal(bodyOfRename()[3].children[1].props.value, "");
+assert.match(JSON.stringify(bodyOfRename()), /Find text/);
+renameTools.BulkRenamer().props.onCancel();
+delete data["last-renamer"];
+
 const pickerApp = boot();
 const batchPicker = pickerApp.load("./bulk-picker");
 tree["/"] = Array.from({ length: 10 }, (_, i) => ({ name: `pic${i}.jpg`, kind: "file" }));

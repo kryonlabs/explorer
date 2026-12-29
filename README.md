@@ -218,7 +218,9 @@ In the Shortcut field press Ctrl+Shift or Ctrl+Alt with an available letter or d
 
 Select multiple files and press F2, or choose File → Bulk Rename. Choose Number,
 Case, Insert, Remove, Replace, Date or Pattern. You can target the name, extension or
-full filename. Check each page of proposed changes before selecting Rename.
+full filename. Switching tools keeps your draft settings until the dialog closes.
+Explorer remembers the last submitted tool without saving the text you entered.
+Check each page of proposed changes before selecting Rename.
 Explorer checks for collisions and verifies file revisions before applying changes.
 When numbering shifts, Explorer frees each name before reusing it. For a circular
 swap, rename one item separately first.
