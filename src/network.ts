@@ -247,7 +247,10 @@ export function remoteName(
   parent = currentTab().cwd
 ): void {
   const next = makeDialog("remoteName");
-  if (item) next.textSelection = renameSelection(item.name, item.browse);
+  if (item) {
+    next.textSelection = renameSelection(item.name, item.browse);
+    next.remoteItems = [item];
+  }
   next.title = item ? "Rename" : file ? "New file" : "New folder";
   if (!item && parent !== currentTab().cwd) next.title += " in " + parent;
   next.text = item ? item.uri : parent;
@@ -255,9 +258,17 @@ export function remoteName(
   promptValue.value = item ? item.name : file ? "New file" : "New Folder";
   openDialog(next);
 }
-export function renameRemote(uri: string, name: string): boolean {
+const missingRevision = "Refresh the server folder and select the items again.";
+export function renameRemote(item: NetworkLocation | undefined, name: string): boolean {
   if (!validName(name)) return false;
-  return beginRemote({ op: "renameRemote", uri, name }, "Renamed to " + name);
+  if (!item?.revision) {
+    error.value = missingRevision;
+    return false;
+  }
+  return beginRemote(
+    { op: "renameRemote", uri: item.uri, expected: item.revision, name },
+    "Renamed to " + name
+  );
 }
 // GIO returns escaped URIs and may include a trailing slash for folders.
 // Only decode for comparison. The host always receives the original URI.
@@ -265,6 +276,7 @@ export function serverRenamePath(uri: string): string {
   return decodeURIComponent(uri.endsWith("/") ? uri.slice(0, -1) : uri);
 }
 export function submitServerRenames(
+  selection: Entry[],
   uris: string[],
   names: string[],
   revision: number
@@ -282,11 +294,21 @@ export function submitServerRenames(
   const paths = uris.map(serverRenamePath);
   for (const path of paths)
     if (!occupied[path]) return "Item no longer listed: " + path;
+  if (
+    selection.length !== uris.length ||
+    selection.some((item, index) => item.path !== uris[index] || !item.revision)
+  )
+    return missingRevision;
   const plan = planRenames(paths, names, (path) => !!occupied[path]);
   if (plan.problem) return plan.problem;
   if (!plan.steps.length) return "No names will change";
   const batch: Transfer[] = plan.steps.map(({ index }) => ({
-    request: { op: "renameRemote", uri: uris[index], name: names[index] },
+    request: {
+      op: "renameRemote",
+      uri: uris[index],
+      expected: selection[index].revision,
+      name: names[index]
+    },
     success: "Renamed"
   }));
   startTransfers(batch);
@@ -335,7 +357,7 @@ export function submitRemotePrompt(pane: number): boolean {
   const name = promptValue.value;
   const accepted =
     current.value === "renameRemote"
-      ? renameRemote(current.text, name)
+      ? renameRemote(current.remoteItems?.[0], name)
       : beginRemote(
           {
             op:
@@ -687,6 +709,10 @@ function startTransfers(batch: Transfer[]): void {
     return;
   }
   for (const { request } of batch) {
+    if ("expected" in request && !request.expected) {
+      error.value = missingRevision;
+      return;
+    }
     if (
       directCopy(true) &&
       (request.op === "upload" ||
@@ -762,7 +788,12 @@ export function downloadFiles(
       return;
     }
     batch.push({
-      request: { op: move ? "moveToLocal" : "download", uri: item.uri, directory },
+      request: {
+        op: move ? "moveToLocal" : "download",
+        uri: item.uri,
+        expected: item.revision,
+        directory
+      },
       success: (move ? "Moved " : "Saved ") + item.name + " to " + directory
     });
   }
@@ -951,6 +982,7 @@ export function remoteCommand(pane: number, command: string): boolean {
         request: {
           op: "copyRemote",
           uri: item.uri,
+          expected: item.revision,
           destination,
           name: duplicateName(item.name)
         },
@@ -961,12 +993,15 @@ export function remoteCommand(pane: number, command: string): boolean {
     return true;
   }
   if (command === "copy" || command === "cut") {
-    const paths = selectedLocations(tab, rows).map((item) => item.uri);
+    const items = selectedLocations(tab, rows);
+    const paths = items.map((item) => item.uri);
     if (!paths.length) return true;
     const result = writeLocations(paths, command === "cut" ? "cut" : "copy");
     error.value = result.ok ? "" : result.message;
-    if (result.ok)
+    if (result.ok) {
+      serverClipboard = { action: command, items };
       status.value = (command === "cut" ? "Cut " : "Copied ") + paths.length + " items";
+    }
     return true;
   }
   if (command === "delete" || command === "trash") {
@@ -1095,7 +1130,11 @@ export function deleteRemoteItems(items: NetworkLocation[], toTrash = false): vo
   const batch: Transfer[] = [];
   for (const item of items)
     batch.push({
-      request: { op: toTrash ? "trashRemote" : "deleteRemote", uri: item.uri },
+      request: {
+        op: toTrash ? "trashRemote" : "deleteRemote",
+        uri: item.uri,
+        expected: item.revision
+      },
       success: (toTrash ? "Moved to server Trash: " : "Deleted ") + item.name
     });
   startTransfers(batch);
@@ -1108,7 +1147,12 @@ function transferOnServer(
   const batch: Transfer[] = [];
   for (const item of items)
     batch.push({
-      request: { op: move ? "moveRemote" : "copyRemote", uri: item.uri, destination },
+      request: {
+        op: move ? "moveRemote" : "copyRemote",
+        uri: item.uri,
+        expected: item.revision,
+        destination
+      },
       success: (move ? "Moved " : "Copied ") + item.name
     });
   startTransfers(batch);
@@ -1152,6 +1196,9 @@ export function transferRemote(
   }
   return true;
 }
+// The desktop clipboard carries only URIs. Reuse the original selections
+// only when the action and every URI still match our own offer.
+let serverClipboard: { action: string; items: NetworkLocation[] } | undefined;
 export function pasteHere(
   destination = currentTab().cwd,
   server = !!mountedParents[destination]
@@ -1161,13 +1208,27 @@ export function pasteHere(
     error.value = data.message;
     return;
   }
-  pasteLocations(data.paths, destination, data.action === "cut", server);
+  if (
+    serverClipboard &&
+    (data.action !== serverClipboard.action ||
+      data.paths.length !== serverClipboard.items.length ||
+      serverClipboard.items.some((item, index) => item.uri !== data.paths[index]))
+  )
+    serverClipboard = undefined;
+  pasteLocations(
+    data.paths,
+    destination,
+    data.action === "cut",
+    server,
+    serverClipboard?.items
+  );
 }
 export function pasteLocations(
   paths: string[],
   destination: string,
   cut: boolean,
-  server: boolean
+  server: boolean,
+  selection?: NetworkLocation[]
 ): void {
   const local = paths.filter((path) => path.charAt(0) === "/");
   if (!server && local.length === paths.length) {
@@ -1183,7 +1244,15 @@ export function pasteLocations(
     return;
   }
   const batch: Transfer[] = [];
-  for (const path of paths) {
+  for (let i = 0; i < paths.length; i++) {
+    const path = paths[i];
+    if (selection && selection[i]?.uri !== path) {
+      error.value = missingRevision;
+      return;
+    }
+    const source = selection
+      ? { uri: path, expected: selection[i].revision }
+      : { uri: path };
     if (path.charAt(0) === "/")
       batch.push({
         request: {
@@ -1195,14 +1264,14 @@ export function pasteLocations(
       });
     else if (server)
       batch.push({
-        request: { op: cut ? "moveRemote" : "copyRemote", uri: path, destination },
+        request: { op: cut ? "moveRemote" : "copyRemote", ...source, destination },
         success: (cut ? "Moved " : "Copied ") + path
       });
     else
       batch.push({
         request: {
           op: cut ? "moveToLocal" : "download",
-          uri: path,
+          ...source,
           directory: destination
         },
         success: (cut ? "Moved to " : "Saved to ") + destination

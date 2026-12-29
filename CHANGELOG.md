@@ -9,7 +9,7 @@
 - Sort names by number, with fewer leading zeros first for equal names. Sort by extension, location or file attributes and customize Details columns in local and mounted folders.
 - Remember size and maximization separately for file browsing and `-B` windows. Optionally use Explorer’s title bar on X11.
 - Choose thumbnail frames, a size limit and whether to fetch visible thumbnails from mounted servers.
-- Move files and folders between local storage and mounted servers with Cut and Paste or Move to other pane.
+- Move files and folders between local storage and mounted servers. Check selected server items for changes before renaming, removing or transferring them.
 - Show the folder name or full path with or without Explorer in the title, use its icon on X11 and protect running transfers when closing a window.
 - Drag folders onto Places to bookmark them, drag bookmarks to reorder them, resize the sidebar, hide devices, bookmarks or shortcuts and middle-click Places, server bookmarks or devices to open a tab or window.
 - Drop items onto Trash with confirmation and optionally confirm keyboard moves too.

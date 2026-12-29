@@ -656,6 +656,7 @@ function NetworkRow(props: {
             : [item];
           return routeDrop({
             paths: draggedItems.map((entry) => entry.uri),
+            selection: draggedItems,
             serverFolders: !draggedItems.some(
               (entry) => !entry.browse || entry.file || entry.link
             ),

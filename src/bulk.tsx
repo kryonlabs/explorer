@@ -543,7 +543,7 @@ export function BulkRenamer(): Element {
           disabled={!!issue || !changed}
           onClick={() => {
             problem.value = serverBatch
-              ? submitServerRenames(paths, names, listingRevision)
+              ? submitServerRenames(items, paths, names, listingRevision)
               : submitRenameNames(items, paths, names);
             if (!problem.value) {
               writeData("explorer", "last-renamer", r.mode);

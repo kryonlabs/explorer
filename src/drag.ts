@@ -1,3 +1,4 @@
+import type { NetworkLocation } from "ziran/desktop/desktop";
 import { bulkOpen, addBatchPaths } from "./bulk";
 import { preferencesOpen } from "./preferences";
 import { marksOpen } from "./marks";
@@ -114,15 +115,24 @@ function sidebarTarget(x: number, y: number): string {
   return "";
 }
 
+type Drop = {
+  selection?: NetworkLocation[];
+  x: number;
+  y: number;
+  paths: string[];
+  serverFolders?: boolean;
+  action: "copy" | "cut" | "link";
+};
+
 function deliver(
-  paths: string[],
+  drop: Drop,
   destination: string,
-  action: "copy" | "cut" | "link",
   server = !!mountedParents[destination]
 ): boolean {
+  const { paths, action } = drop;
   if (paths.length && paths[0].charAt(0) !== "/") {
     if (action === "link") error.value = "Cannot create links to server items";
-    else pasteLocations(paths, destination, action === "cut", server);
+    else pasteLocations(paths, destination, action === "cut", server, drop.selection);
     return true;
   }
   if (destination === "trash:///" || isTrashPath(destination)) {
@@ -167,13 +177,7 @@ export function tickDrops(): boolean {
   }
   return routeDrop(drop);
 }
-export function routeDrop(drop: {
-  x: number;
-  y: number;
-  paths: string[];
-  serverFolders?: boolean;
-  action: "copy" | "cut" | "link";
-}): boolean {
+export function routeDrop(drop: Drop): boolean {
   if (
     sidebarVisible.value &&
     inside("explorer-sidebar", drop.x, drop.y) &&
@@ -196,7 +200,7 @@ export function routeDrop(drop: {
     return true;
   }
   const sidebar = sidebarTarget(drop.x, drop.y);
-  if (sidebar) return deliver(drop.paths, sidebar, drop.action, serverAddress(sidebar));
+  if (sidebar) return deliver(drop, sidebar, serverAddress(sidebar));
   if (
     pathbarVisible.value &&
     !editingLocation.value &&
@@ -204,20 +208,19 @@ export function routeDrop(drop: {
   ) {
     const paths = breadcrumbPaths(currentTab().cwd);
     for (let i = 0; i < paths.length; i++)
-      if (inside("explorer-crumb-" + i, drop.x, drop.y))
-        return deliver(drop.paths, paths[i], drop.action);
+      if (inside("explorer-crumb-" + i, drop.x, drop.y)) return deliver(drop, paths[i]);
   }
   for (let pane = 0; pane < (split.value ? 2 : 1); pane++) {
     const list = paneTabs(pane);
     for (let i = 0; i < list.length; i++) {
       if (inside("explorer-tab-" + list[i].id, drop.x, drop.y))
-        return deliver(drop.paths, list[i].cwd, drop.action);
+        return deliver(drop, list[i].cwd);
     }
     if (!inside("explorer-files-" + pane, drop.x, drop.y)) {
       continue;
     }
     const tab = paneTab(pane);
-    if (isTrashPath(tab.cwd)) return deliver(drop.paths, tab.cwd, drop.action);
+    if (isTrashPath(tab.cwd)) return deliver(drop, tab.cwd);
     if (mountedParents[tab.cwd]) {
       const rows = networkRows(
         pane,
@@ -232,9 +235,9 @@ export function routeDrop(drop: {
           !folder.file &&
           inside("network-row-" + pane + "-" + index, drop.x, drop.y)
         )
-          return deliver(drop.paths, folder.uri, drop.action, true);
+          return deliver(drop, folder.uri, true);
       }
-      return deliver(drop.paths, tab.cwd, drop.action);
+      return deliver(drop, tab.cwd);
     }
     let destination = tab.cwd;
     for (let i = 0; i < tab.entries.length; i++) {
@@ -247,7 +250,7 @@ export function routeDrop(drop: {
       }
     }
     activatePane(pane);
-    return deliver(drop.paths, destination, drop.action);
+    return deliver(drop, destination);
   }
   error.value = "Drop files onto a folder or a file pane";
   return true;

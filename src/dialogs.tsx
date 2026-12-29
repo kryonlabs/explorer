@@ -593,7 +593,7 @@ function renameFromProperties(): void {
   if (!entry || entry.name === name) return;
   const remote = current.remoteItems?.[0];
   if (remote) {
-    if (renameRemote(remote.uri, name)) closeDialog();
+    if (renameRemote(remote, name)) closeDialog();
     else propertyError.value = error.value;
   } else if (entry.path) {
     propertyError.value = submitRenameNames([entry], [entry.path], [name]);

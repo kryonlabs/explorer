@@ -931,6 +931,7 @@ const remote = "dav://files/test/";
 const sample = ["A", "B", "C"].map((name) => ({
   name,
   uri: remote + name,
+  revision: "selected-" + name,
   file: true,
   browse: false
 }));
@@ -950,6 +951,7 @@ policy.intermediateMode.value = 2;
 network.downloadFiles(sample, "/sub");
 policy.intermediateMode.value = 0;
 assert.equal(requests[0].direct, true);
+assert.equal(requests[0].expected, "selected-A");
 s.verifyServerCopies.value = false;
 assert.equal(requests[0].verify, true);
 network.tickNetwork();
@@ -965,7 +967,7 @@ network.downloadFiles([sample[0], { ...sample[1], file: false }], "/sub");
 assert.equal(requests.length, 4);
 assert.match(s.error.value, /mounted server/);
 const previousTab = s.currentTab().id;
-const childFolder = { name: "Folder", uri: remote + "Folder/", browse: true };
+const childFolder = { revision: "folder-version", name: "Folder", uri: remote + "Folder/", browse: true };
 network.downloadFiles([childFolder, sample[0]], "/sub");
 assert.equal(requests[4].uri, childFolder.uri);
 assert.equal(requests[4].verify, undefined);
@@ -1283,6 +1285,7 @@ const deepFolder = { name: "Deep", uri: childFolder.uri + "Deep/", browse: true 
 const textAt = (parent) => ({
   name: "CAFÉ-Straße.txt",
   uri: parent + "1.txt",
+  revision: "original",
   file: true,
   size: 12
 });
@@ -1481,6 +1484,15 @@ host.desktopNetwork = (r) => {
   changes.push(r);
   return { ok: true, pending: r.op !== "pollNetwork", locations: [] };
 };
+network.deleteRemoteItems([textAt(childFolder.uri), { ...textAt(remote), revision: undefined }]);
+assert.match(s.error.value, /Refresh the server folder/);
+assert.equal(changes.length, 0);
+network.remoteName({ ...textAt(remote), revision: undefined });
+s.promptValue.value = "renamed";
+network.submitRemotePrompt(0);
+assert.match(s.dialog.value.note, /Refresh the server folder/);
+assert.equal(changes.length, 0);
+s.closeDialog();
 const templateFs = host.filesystem;
 host.filesystem = ({action}) => action === "stat"
   ? { ok: true, entry: { ...file("note.md"), revision:"changed" } }
@@ -1532,10 +1544,10 @@ network.tickNetwork();
 assert.deepEqual(
   changes.filter((r) => r.op !== "pollNetwork"),
   [
-    { op: "copyRemote", uri: textAt(childFolder.uri).uri, destination: remote },
-    { op: "moveRemote", uri: textAt(childFolder.uri).uri, destination: remote },
-    { op: "trashRemote", uri: textAt(childFolder.uri).uri },
-    { op: "deleteRemote", uri: textAt(childFolder.uri).uri }
+    { op: "copyRemote", expected: "original", uri: textAt(childFolder.uri).uri, destination: remote },
+    { op: "moveRemote", expected: "original", uri: textAt(childFolder.uri).uri, destination: remote },
+    { op: "trashRemote", expected: "original", uri: textAt(childFolder.uri).uri },
+    { op: "deleteRemote", expected: "original", uri: textAt(childFolder.uri).uri }
   ]
 );
 for (let i = 0; i < 8; i++) network.tickNetwork(remote);
@@ -1624,6 +1636,7 @@ assert.equal(changes.length, beforeCancel);
 network.pasteHere("/sub");
 assert.deepEqual(changes.at(-1), {
   op: "moveToLocal",
+  expected: "original",
   uri: textAt(childFolder.uri).uri,
   directory: "/sub"
 });
@@ -1642,6 +1655,7 @@ network.pasteHere(remote);
 network.repeatServerChoice("merge", false);
 assert.equal(changes.at(-1).op, "moveRemote");
 assert.equal(changes.at(-1).interactive, true);
+assert.equal(changes.at(-1).expected, "original");
 assert.equal(network.canPauseServer(), true);
 host.desktopNetwork = beforeMoveMerge;
 network.stopDiscovery();
@@ -1657,6 +1671,7 @@ network.remoteCommand(0, "copy");
 network.pasteHere("/sub");
 assert.deepEqual(changes.at(-1), {
   op: "download",
+  expected: "original",
   uri: textAt(childFolder.uri).uri,
   directory: "/sub"
 });
