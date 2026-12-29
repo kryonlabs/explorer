@@ -6,8 +6,8 @@ import {
   remoteCommand
 } from "./network";
 import { mountedPreview, serverEntry } from "./server-preview";
-import { mountedParents } from "./store";
-import { readData, signal, writeData } from "ziran";
+import { sidebarVisible, mountedParents } from "./store";
+import { readData, signal, writeData, viewport } from "ziran";
 import type { Element } from "ziran";
 import { filesystem } from "ziran/namespace/filesystem";
 import { currentTab, entryPath, selectionCount, targetIndex } from "./store";
@@ -15,6 +15,26 @@ import { entryType, isTextEntry, formatSize, permissions } from "./model";
 import { artwork, PREVIEW_SIZE, requestArtwork, previewSelection } from "./artwork";
 
 export const previewVisible = signal(false);
+export const embeddedPreview = signal(
+  readData<string>("explorer", "embedded-preview", "0") === "1"
+);
+export function togglePlacement(): void {
+  embeddedPreview.value = !embeddedPreview.value;
+  writeData("explorer", "embedded-preview", embeddedPreview.value ? "1" : "0");
+}
+function PreviewControls(): Element {
+  return (
+    <div className="inspector-controls">
+      <button
+        when={sidebarVisible.value && viewport().width > 650}
+        onClick={togglePlacement}
+      >
+        {embeddedPreview.value ? "Move to right" : "Move to sidebar"}
+      </button>
+      <button onClick={togglePreview}>Close preview</button>
+    </div>
+  );
+}
 export function loadPreview(): void {
   previewVisible.value = readData<string>("explorer", "preview-pane", "0") === "1";
 }
@@ -64,7 +84,7 @@ export function PreviewPane(): Element {
             Enlarge preview
           </button>
         ) : null}
-        <button onClick={togglePreview}>Close preview</button>
+        <PreviewControls />
         {preview?.text ? (
           <p className="inspector-excerpt">{preview.text.slice(0, 2048)}</p>
         ) : null}
@@ -78,7 +98,7 @@ export function PreviewPane(): Element {
     return (
       <div className="explorer-inspector" aria-label="Preview">
         <span>{count > 1 ? count + " items selected" : "No selection"}</span>
-        <button onClick={togglePreview}>Close preview</button>
+        <PreviewControls />
       </div>
     );
   const path = entryPath(tab, entry);
@@ -118,7 +138,7 @@ export function PreviewPane(): Element {
       <button when={image || text} onClick={previewSelection}>
         Enlarge preview
       </button>
-      <button onClick={togglePreview}>Close preview</button>
+      <PreviewControls />
       <p when={excerpt !== ""} className="inspector-excerpt">
         {excerpt}
       </p>

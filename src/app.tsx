@@ -11,7 +11,12 @@ import { visibleServerImages } from "./network-view";
 import { tickNetwork } from "./network";
 import { startExplorer, tickStartup, tickManager } from "./startup";
 import { MarksDialog } from "./marks";
-import { loadPreview, PreviewPane, previewVisible } from "./preview-pane";
+import {
+  embeddedPreview,
+  loadPreview,
+  PreviewPane,
+  previewVisible
+} from "./preview-pane";
 import { tickExtensions } from "./extensions";
 import { BulkRenamer } from "./bulk";
 import { tickDevices } from "./devices";
@@ -283,6 +288,11 @@ function wheelZoom(event: WheelEvent): boolean {
 }
 
 export function App(): Element {
+  const embedded =
+    previewVisible.value &&
+    embeddedPreview.value &&
+    sidebarVisible.value &&
+    viewport().width > 650;
   return (
     <div
       id="explorer-view"
@@ -329,7 +339,17 @@ export function App(): Element {
       <MenuBar />
       <ToolBar />
       <div className="explorer-body">
-        <SideBar />
+        {embedded ? (
+          <div
+            className="explorer-sidebar-stack"
+            style={"width:" + (displayedWidth() - 6) + "px"}
+          >
+            <SideBar />
+            <PreviewPane />
+          </div>
+        ) : (
+          <SideBar />
+        )}
         <SidebarDivider />
         <div
           id="explorer-panes"
@@ -339,7 +359,7 @@ export function App(): Element {
           {split.value ? <Splitter /> : <div when={false} />}
           {split.value ? <Pane index={1} /> : <div when={false} />}
         </div>
-        <PreviewPane />
+        {embedded ? null : <PreviewPane />}
       </div>
       <StatusBar />
       <div

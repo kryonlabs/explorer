@@ -232,7 +232,7 @@ After building `build/explorer`, run `sh tests/extensions-native.sh` on a Linux
 host with Thunarx and the image properties provider. The action, location and
 toolbar tests use the same executable and their own private displays.
 
-View → Preview pane (F12) follows the active selection and remembers its visibility.
+View → Preview pane (F12) follows the active selection and remembers its visibility. Choose **Move to sidebar** to place it underneath Places or the folder tree, or **Move to right** for a separate pane. When the sidebar is hidden or the window is narrow, the preview uses a separate pane.
 It reads up to 2,048 characters from recognized text files no larger than 64 KiB.
 On mounted servers, F12 and Ctrl+P read UTF-8 text and images directly into memory.
 Images are limited to 32 MiB and 32 megapixels. Changing selection cancels pending

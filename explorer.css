@@ -1070,3 +1070,40 @@
   text-align: right;
   cursor: se-resize;
 }
+
+.explorer-sidebar-stack,
+.inspector-controls {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-height: 0;
+}
+.inspector-controls {
+  align-items: center;
+  gap: 4px;
+}
+.explorer-sidebar-stack .explorer-sidebar {
+  flex: 1 1 0;
+}
+.explorer-sidebar-stack .explorer-inspector {
+  width: 100%;
+  height: 50%;
+  box-sizing: border-box;
+  padding: 6px;
+  gap: 2px;
+  border-left: 0;
+  border-top: 1px solid var(--mui-divider);
+}
+.explorer-sidebar-stack .inspector-name {
+  flex-shrink: 0;
+}
+.explorer-sidebar-stack .inspector-photo {
+  height: 72px;
+}
+.explorer-sidebar-stack .inspector-icon {
+  height: 32px;
+}
+.explorer .explorer-sidebar-stack .explorer-inspector button {
+  padding: 2px 4px;
+  min-height: 24px;
+}

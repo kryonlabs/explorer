@@ -1,3 +1,4 @@
+import { embeddedPreview, togglePlacement } from "./preview-pane";
 import { shortcutEmblems } from "./marks";
 import { changeWindowIcon } from "./artwork";
 import { automount, hiddenDevices, savedDeviceKeys } from "./devices";
@@ -873,6 +874,9 @@ export function Preferences(): Element {
             }}
           >
             Compact labels · {compactChars.value} characters
+          </button>
+          <button aria-pressed={embeddedPreview.value} onClick={togglePlacement}>
+            {embeddedPreview.value ? "✓ " : ""}Embed preview in the sidebar
           </button>
           <button
             aria-pressed={thumbnails.value}

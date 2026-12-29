@@ -41,7 +41,7 @@
 - Open symbolic links and inspect their resolved targets within the filesystem root.
 - Reveal items in their folders from Recent, search and expanded rows. Remove history entries without deleting files.
 - Customize text and background colors and apply multiple emblems to selections. Show emblems in Places and bookmarks independently.
-- Show image dimensions and preview mounted text and images with F12 or Ctrl+P.
+- Preview local and mounted files in the sidebar or a separate pane with F12 and enlarge with Ctrl+P.
 - Open selected files together and selected folders in separate tabs or windows.
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
 - Start a path with / or ~, complete it in the location bar and customize toolbar buttons and their order.
