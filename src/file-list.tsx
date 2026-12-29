@@ -113,20 +113,33 @@ export function revealFocus(): void {
 
 let typing = { tab: "", folder: "", search: "", prefix: "", at: 0 };
 
+type MountedBand = {
+  initial: boolean[];
+  valid: () => boolean;
+  restore: () => void;
+  apply: (selected: boolean[], focus: number, shift: boolean) => void;
+};
 type Band = {
+  mounted?: MountedBand;
   pane: number;
   tab: Tab;
   start: Point;
   dragging: boolean;
 };
 let band: Band | undefined;
-const outline = signal({ pane: -1, style: "" });
+export const outline = signal({ pane: -1, style: "" });
 
-function startBand(pane: number, index: number, event: PointerEvent): boolean {
+export function startBand(
+  pane: number,
+  index: number,
+  event: PointerEvent,
+  mounted?: MountedBand
+): boolean {
   if (event.button !== 0 || event.pointerType === "touch") return false;
-  const list = bounds("explorer-list-" + pane);
+  const list = bounds((mounted ? "explorer-network-" : "explorer-list-") + pane);
   const tab = currentTab();
-  if (list === undefined || !tab.entries.length) return false;
+  if (list === undefined || !(mounted ? mounted.initial.length : tab.entries.length))
+    return false;
   if (index >= 0) {
     const cell = bounds(rowId(pane, index));
     if (
@@ -146,6 +159,7 @@ function startBand(pane: number, index: number, event: PointerEvent): boolean {
   }
   if (index < 0) resetClick();
   band = {
+    mounted,
     pane,
     tab,
     dragging: false,
@@ -169,24 +183,28 @@ function validBand(b: Band): boolean {
     tab.cwd === b.tab.cwd &&
     tab.entries === b.tab.entries &&
     tab.viewMode === b.tab.viewMode &&
-    tab.zoom === b.tab.zoom
+    tab.zoom === b.tab.zoom &&
+    (!b.mounted || b.mounted.valid())
   );
 }
 
-function finishBand(cancel: boolean): boolean {
+export function finishBand(cancel: boolean): boolean {
   const b = band;
   if (b === undefined) return false;
   band = undefined;
   outline.value = { pane: -1, style: "" };
-  if (cancel && validBand(b)) applyBand(b.tab.selected, b.tab.focus, b.tab.anchor);
+  if (cancel && validBand(b)) {
+    if (b.mounted) b.mounted.restore();
+    else applyBand(b.tab.selected, b.tab.focus, b.tab.anchor);
+  }
   return b.dragging;
 }
 
-function moveBand(event: PointerEvent): boolean {
+export function moveBand(event: PointerEvent): boolean {
   const b = band;
   if (b === undefined) return false;
   const area = bounds("explorer-files-" + b.pane);
-  const list = bounds("explorer-list-" + b.pane);
+  const list = bounds((b.mounted ? "explorer-network-" : "explorer-list-") + b.pane);
   if (!validBand(b) || area === undefined || list === undefined) {
     finishBand(false);
     endDrag();
@@ -205,18 +223,19 @@ function moveBand(event: PointerEvent): boolean {
   const result = bandSelection(
     {
       width: list.width / columns,
-      height: rowHeight(b.pane),
+      height: b.mounted && b.tab.viewMode === "list" ? 48 : rowHeight(b.pane),
       columns,
       icons: b.tab.viewMode === "icons" && !beside.value
     },
     b.start,
     end,
-    b.tab.selected,
+    b.mounted ? b.mounted.initial : b.tab.selected,
     event.ctrlKey,
     event.shiftKey
   );
   const focus = result.focus < 0 ? b.tab.focus : result.focus;
-  applyBand(result.selected, focus, event.shiftKey ? b.tab.anchor : result.focus);
+  if (b.mounted) b.mounted.apply(result.selected, result.focus, event.shiftKey);
+  else applyBand(result.selected, focus, event.shiftKey ? b.tab.anchor : result.focus);
   outline.value = {
     pane: b.pane,
     style:

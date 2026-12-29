@@ -1,6 +1,10 @@
 import { routeDrop } from "./drag";
 import { repeatedClick, resetClick } from "./click";
 import {
+  outline,
+  startBand,
+  moveBand,
+  finishBand,
   compactName,
   scheduleHover,
   cancelHover,
@@ -36,7 +40,14 @@ import {
 import { entryType, serverThumbnails, thumbnails, showThumbnail } from "./model";
 import { serverCount, serverEntry, serverThumbnail } from "./server-preview";
 import { autoColumns, ColumnEditor, columnMeasure } from "./columns";
-import { iconSize, mountedParents, virtualName, reload, userFolder } from "./store";
+import {
+  selectRemote,
+  iconSize,
+  mountedParents,
+  virtualName,
+  reload,
+  userFolder
+} from "./store";
 import { connectServer, deviceBusy } from "./devices";
 import {
   networkAction,
@@ -63,6 +74,7 @@ function navigateRows(
   event: KeyEvent
 ): boolean {
   cancelHover();
+  if (event.key === "Escape" && finishBand(true)) return true;
   if (event.altKey || !rows.length) return false;
   const key = event.key;
   if (!event.ctrlKey && key.length === 1 && key !== " " && key !== "/" && key !== "~") {
@@ -185,6 +197,56 @@ export function Network(props: { pane: number }): Element {
       id={"explorer-files-" + props.pane}
       tabIndex={0}
       aria-label="Network"
+      onPointerDown={(event) => {
+        if (
+          !mounted ||
+          pressedUri ||
+          event.button !== 0 ||
+          event.pointerType === "touch"
+        )
+          return false;
+        const list = bounds("explorer-network-" + props.pane);
+        if (!list || event.clientY < list.y) return false;
+        activatePane(props.pane);
+        cancelHover();
+        resetPrefix();
+        const before = tab.remote || { selected: {}, focus: "", anchor: "" };
+        const captured = startBand(props.pane, -1, event, {
+          initial: rows.map((item) => !!tab.remote?.selected[item.uri]),
+          valid: () =>
+            networkRows(props.pane, paneTab(props.pane), networkListing(path)) === rows,
+          restore: () => selectRemote(before, selected.length),
+          apply: (marks, index, shift) => {
+            const selected: Record<string, boolean> = {};
+            let count = 0;
+            for (let i = 0; i < marks.length; i++)
+              if (marks[i]) {
+                selected[rows[i].uri] = true;
+                count++;
+              }
+            const focus = index < 0 ? before.focus : rows[index].uri;
+            selectRemote(
+              { selected, focus, anchor: shift ? before.anchor : focus },
+              count
+            );
+          }
+        });
+        if (captured && !event.ctrlKey && !event.shiftKey) markLocations(rows, "none");
+        return captured;
+      }}
+      onPointerMove={moveBand}
+      onPointerCancel={() => finishBand(true)}
+      onPointerUp={(event) => {
+        moveBand(event);
+        finishBand(false);
+      }}
+      onContextMenu={(event) => {
+        if (!mounted) return false;
+        activatePane(props.pane);
+        markLocations(rows, "none");
+        remoteMenu(props.pane, event.clientX, event.clientY, -1);
+        return true;
+      }}
       onKeyDown={(event) => navigateRows(props.pane, rows, columns, event)}
     >
       <h2>
@@ -293,31 +355,43 @@ export function Network(props: { pane: number }): Element {
       </div>
       {mounted ? <ColumnEditor pane={props.pane} /> : null}
       {mounted && !grid ? detailHeader(props.pane, true) : null}
-      <VirtualList
-        id={"explorer-network-" + props.pane}
-        count={() => Math.ceil(rows.length / columns)}
-        rowHeight={height}
-        retain={() => (focused < 0 ? [] : [Math.floor(focused / columns)])}
-        rowKey={(row) => rows[row * columns].uri}
-        render={(row) => {
-          const cells: Element[] = [];
-          for (let i = row * columns; i < rows.length && i < (row + 1) * columns; i++) {
-            cells.push(
-              <NetworkRow
-                pane={props.pane}
-                item={rows[i]}
-                mounted={mounted}
-                index={i}
-                rows={rows}
-                grid={grid}
-                columns={columns}
-                height={height}
-              />
-            );
-          }
-          return <div className="explorer-grid-row">{cells}</div>;
-        }}
-      />
+      <div style="position:relative;flex-shrink:0">
+        <VirtualList
+          id={"explorer-network-" + props.pane}
+          count={() => Math.ceil(rows.length / columns)}
+          rowHeight={height}
+          retain={() => (focused < 0 ? [] : [Math.floor(focused / columns)])}
+          rowKey={(row) => rows[row * columns].uri}
+          render={(row) => {
+            const cells: Element[] = [];
+            for (
+              let i = row * columns;
+              i < rows.length && i < (row + 1) * columns;
+              i++
+            ) {
+              cells.push(
+                <NetworkRow
+                  pane={props.pane}
+                  item={rows[i]}
+                  mounted={mounted}
+                  index={i}
+                  rows={rows}
+                  grid={grid}
+                  columns={columns}
+                  height={height}
+                />
+              );
+            }
+            return <div className="explorer-grid-row">{cells}</div>;
+          }}
+        />
+        <div
+          className="explorer-rubber-band"
+          aria-hidden="true"
+          when={outline.value.pane === props.pane}
+          style={outline.value.style}
+        />
+      </div>
       <p when={!available}>Network browsing requires desktop filesystem access.</p>
       <p when={!!listing && !!listing.message}>{listing ? listing.message : ""}</p>
       <p

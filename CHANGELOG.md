@@ -35,7 +35,7 @@
 - Browse servers with the same click settings as local folders, bookmark folders, select by typing or pattern, rename, copy, move and use server Trash when available.
 - Browse Computer for file systems, free space and removable devices.
 - Right-click Back or Forward to jump through history, or right-click tabs and bookmarks for actions.
-- Drag across empty space to select items, use Ctrl to toggle or Shift to add, and Escape to cancel.
+- Drag across empty space to select local or mounted items, use Ctrl to toggle or Shift to add, and Escape to cancel.
 - Choose sort direction in every view and remember status bar visibility.
 - Open relative paths from the terminal, reveal files with --select or choose files across folders with --bulk-rename.
 - Open symbolic links and inspect their resolved targets within the filesystem root.
