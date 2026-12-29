@@ -283,6 +283,18 @@ assert.deepEqual(
   submitted.map((t) => t.destination),
   ["/item-1", "/item-2.txt", "/item-3.png"]
 );
+// A shifted sequence must move into the free name first, with source revisions intact.
+const shiftRows = [file("1"), file("2"), file("3")];
+assert.equal(s.submitRenameNames(shiftRows, ["/1", "/2", "/3"], ["2", "3", "4"]), "");
+assert.deepEqual(submitted.map(t => [t.path, t.destination, t.expected]), [
+  ["/3", "/4", "rev-3"], ["/2", "/3", "rev-2"], ["/1", "/2", "rev-1"]
+]);
+submitted = [];
+assert.match(s.submitRenameNames(shiftRows, ["/1", "/2", "/3"], ["2", "1", "4"]), /cycle/);
+assert.match(s.submitRenameNames(shiftRows, ["/1", "/2", "/3"], ["2", "3", "taken"]), /Already exists/);
+assert.match(s.submitRenameNames(shiftRows, ["/1", "/1", "/3"], ["2", "3", "4"]), /Repeated source/);
+assert.match(s.submitRenameNames(shiftRows, ["/1", "/2", "/2/3"], ["2", "3", "4"]), /separately/);
+assert.deepEqual(submitted, []);
 submitted = [];
 s.pastePaths(["/one/taken", "/two/new.txt", "/three/new.txt"], false, "/");
 assert.equal(s.dialog.value.kind, "conflict");
