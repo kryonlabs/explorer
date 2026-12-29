@@ -7,9 +7,9 @@ ui = true
 
 [dependencies]
 "ziran/bytes" = "c4f58ca2c8ae17dc8f2f0b802d8868a25685c79c"
-"ziran/clipboard" = "f68625a446724efe3265f385d86b4333bd133557"
+"ziran/clipboard" = "30b85fe07c20b8c02bdc6145b296c986ed84a51c"
 "ziran/color" = "81b2e49a0b96c761a0f6c72f8b55bca27c954efd"
-"ziran/desktop" = "c0b02514fb1025ae06d7e8c1d77e687c6a584802"
+"ziran/desktop" = "8f5f123b47985dc5c3f70c65ba9dab57ed03b02c"
 "ziran/host" = "4013643b60acc1ed8115da119fd8483e09e2ee6f"
 "ziran/i18n" = "d81278271c3243d7baece39c8cc832f77e8ac48f"
 "ziran/icons" = "da01df0e2f5fc4381e5b3b5d88e97325a831a65f"
@@ -17,7 +17,7 @@ ui = true
 "ziran/lua" = "6a85381b06808533ab87f7f54ddf469b40d962ba"
 "ziran/math" = "be04f3be38166d1eeff4e9644a6c355ab5b97ae6"
 "ziran/mui" = "e1c99fa599c1b10d0d75209a5596e851553ed238"
-"ziran/namespace" = "8d751dd7d53d7ecb79b97a1d079c5107e974aa9c"
+"ziran/namespace" = "1ed18393767033b1cd63acb3c643d8514fa30bb3"
 "ziran/process" = "1ad1cf7634ae3403c762cb43cba128e8b101ba84"
 "ziran/react" = "0ddc85d85d07b7dce827ecaf0e0924380e867c51"
 "ziran/scroll" = "cdc884d546f534418e95d9f010e4428eafafd40c"
