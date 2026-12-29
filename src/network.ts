@@ -1,3 +1,4 @@
+import { renameSelection } from "./rename";
 import { directCopy } from "./copy-policy";
 import {
   serverEntry,
@@ -227,6 +228,7 @@ export function newFileHere(): void {
 }
 export function remoteName(item?: NetworkLocation, file = false): void {
   const next = makeDialog("remoteName");
+  if (item) next.textSelection = renameSelection(item.name, item.browse);
   next.title = item ? "Rename" : file ? "New file" : "New folder";
   next.text = item ? item.uri : currentTab().cwd;
   next.value = item ? "renameRemote" : file ? "createRemoteFile" : "createRemoteFolder";

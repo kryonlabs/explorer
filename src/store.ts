@@ -3,7 +3,7 @@ import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./ex
 import type { Branch } from "./expanded";
 import { gtkBookmarks, serverAddress, bookmarkAddress, userFolders } from "./locations";
 import { toLower, hiddenNames, isHidden } from "./model";
-import { expandedName } from "./rename";
+import { expandedName, renameSelection } from "./rename";
 import { close, focus, parseJson, readData, signal, writeData } from "ziran";
 import { env } from "ziran/process/command";
 import { filesystem, FileEntry } from "ziran/namespace/filesystem";
@@ -123,6 +123,7 @@ export type Dialog = {
   replacement?: string;
   merge?: string;
   mergeTarget?: string;
+  textSelection?: string;
   propertyItems?: Entry[];
   propertySelection?: Entry[];
   remoteItems?: NetworkLocation[];
@@ -3846,6 +3847,8 @@ export function openPrompt(
     const tab = currentTab();
     next.names = renameSources.map((entry) => entryPath(tab, entry));
     initial = renameSources.length === 1 ? renameSources[0].name : "{n}-{#}{e}";
+    if (renameSources.length === 1)
+      next.textSelection = renameSelection(initial, renameSources[0].kind === "dir");
   }
   promptValue.value = initial;
   next.value = initial;

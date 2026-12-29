@@ -1,3 +1,34 @@
+// The single-item editor selects the stem, including dots inside a folder name.
+// Thunar treats a short extension before a compression suffix as part of it.
+export function stemLength(name: string, folder: boolean): number {
+  if (folder || name.endsWith(".")) return name.length;
+  let previous = 0;
+  let last = 0;
+  for (let i = 1; i < name.length; i++) {
+    if (name.charAt(i) !== ".") continue;
+    previous = last;
+    last = i;
+  }
+  if (!last) return name.length;
+  const length = last - previous - 1;
+  if (
+    previous &&
+    length >= 2 &&
+    length <= 5 &&
+    ["gz", "bz2", "xz", "lzma", "lzo", "lrz", "z"].indexOf(
+      name.slice(last + 1).toLowerCase()
+    ) >= 0
+  )
+    return previous;
+  return last;
+}
+
+// ZX applies each numbered selection once, even across input redraws.
+let selectionRequest = 0;
+export function renameSelection(name: string, folder: boolean): string {
+  return ++selectionRequest + " 0 " + stemLength(name, folder) + " 0";
+}
+
 // Expand the user's pattern in one pass so braces in filenames stay literal.
 export function expandedName(
   pattern: string,

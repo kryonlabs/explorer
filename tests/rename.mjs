@@ -1,5 +1,15 @@
 import assert from "node:assert/strict";
-import { expandedName, bulkName, renameRule, ruleProblem } from "../src/rename.ts";
+import { stemLength, expandedName, bulkName, renameRule, ruleProblem } from "../src/rename.ts";
+
+for (const [name, stem] of [
+  ["résumé.txt", "résumé"], ["a🍃.pdf", "a🍃"], [".profile", ".profile"],
+  [".config.json", ".config"], ["trail.", "trail."], ["a.tar.gz", "a"],
+  ["a.tar.GZ", "a"], ["v1.doc.tar.bz2", "v1.doc"], ["a.tar.zst", "a.tar"],
+  ["file.a.gz", "file.a"], ["file.abcde.xz", "file"], ["file.abcdef.gz", "file.abcdef"]
+]) {
+  assert.equal(name.slice(0, stemLength(name, false)), stem);
+  assert.equal(stemLength(name, true), name.length);
+}
 
 assert.equal(
   expandedName("{n}-{#}{e}", "archive.tar.gz", false, 12),

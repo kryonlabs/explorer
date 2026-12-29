@@ -329,6 +329,7 @@ function PromptDialog(): Element {
         </p>
         <input
           id="explorer-dialog-input"
+          textSelection={dialog.value.textSelection}
           aria-label={dialogTitle()}
           disabled={dialog.value.kind === "permissions" && !!permissionAction.value}
           autoFocus={true}

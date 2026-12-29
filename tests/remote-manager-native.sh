@@ -8,10 +8,13 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   build/explorer --select "${ZX_DAV}Documents/.hidden" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep 1.5 key F2 sleep .3 key ctrl+a
+  xdotool windowfocus "$win" sleep 1.5 key F2 sleep .3
   xdotool type renamed.txt
   xdotool key Return sleep 1
   grep -qx hidden "$HOME/share/Documents/renamed.txt"
+  xdotool key --delay 140 s Escape F2 sleep .4 type updated
+  xdotool key Return sleep 1
+  grep -qx spare "$HOME/share/Documents/updated.txt"
   name=org.freedesktop.FileManager1
   gdbus wait --session --timeout 5 "$name"
   send() {
