@@ -1,3 +1,5 @@
+import { displayedWidth, sidebarMaximum, sidebarWidth, saveSidebar } from "./geometry";
+import { sidebarVisible } from "./store";
 import { tickPicker } from "./bulk-picker";
 import { tickWindows } from "./windows";
 import { tickTree } from "./tree";
@@ -112,6 +114,54 @@ function frame(time: number): boolean {
   );
 }
 
+let sidebarStart = -1;
+function SidebarDivider(): Element {
+  return (
+    <div
+      when={sidebarVisible.value && viewport().width > 650}
+      className="explorer-sidebar-divider"
+      role="separator"
+      aria-label="Resize sidebar"
+      aria-orientation="vertical"
+      aria-valuenow={displayedWidth()}
+      aria-valuemin={112}
+      aria-valuemax={sidebarMaximum()}
+      tabIndex={0}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return false;
+        sidebarStart = sidebarWidth.value;
+        return true;
+      }}
+      onPointerMove={(event) => {
+        if (sidebarStart < 0) return false;
+        sidebarWidth.value = Math.max(
+          112,
+          Math.min(sidebarMaximum(), Math.round(event.clientX + 3))
+        );
+        return true;
+      }}
+      onPointerCancel={() => {
+        if (sidebarStart >= 0) sidebarWidth.value = sidebarStart;
+        sidebarStart = -1;
+      }}
+      onPointerUp={() => {
+        if (sidebarStart >= 0) saveSidebar();
+        sidebarStart = -1;
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Home") sidebarWidth.value = 170;
+        else if (event.key === "ArrowLeft" || event.key === "ArrowRight")
+          sidebarWidth.value = Math.min(
+            sidebarMaximum(),
+            Math.max(112, displayedWidth() + (event.key === "ArrowLeft" ? -10 : 10))
+          );
+        else return false;
+        saveSidebar();
+        return true;
+      }}
+    />
+  );
+}
 let draggingSplit = false;
 
 function Splitter(): Element {
@@ -238,6 +288,7 @@ export function App(): Element {
       <ToolBar />
       <div className="explorer-body">
         <SideBar />
+        <SidebarDivider />
         <div
           id="explorer-panes"
           className={stackPanes.value ? "explorer-panes stacked" : "explorer-panes"}

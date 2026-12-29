@@ -66,3 +66,17 @@ export function trackSize(time: number, closing = false): void {
   }
   if (pending && (closing || time - changed >= 400)) persist();
 }
+
+const savedWidth = Number(readData("explorer", "sidebar-width", "170"));
+export const sidebarWidth = signal(
+  savedWidth >= 112 && savedWidth <= 640 ? Math.floor(savedWidth) : 170
+);
+export function sidebarMaximum(): number {
+  return Math.min(640, Math.floor(viewport().width * 0.45));
+}
+export function displayedWidth(): number {
+  return Math.min(sidebarWidth.value, sidebarMaximum());
+}
+export function saveSidebar(): void {
+  writeData("explorer", "sidebar-width", String(sidebarWidth.value));
+}

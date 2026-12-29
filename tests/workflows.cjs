@@ -207,8 +207,22 @@ assert.equal(request, undefined);
 s.confirmDefault();
 assert.deepEqual(request, { op: "setDefault", path: "/sub/a.png", handler: "viewer" });
 s.reload();
+tree["/Templates"].push(file("Notes", "directory"));
+tree["/Templates/Notes"] = Array.from({ length: 51 }, (_, i) => file(`Form${i}.txt`));
 s.chooseTemplate();
+s.nameDocument(s.dialog.value.names.indexOf("Notes/"));
+assert.equal(s.dialog.value.names.length, 50);
+s.templatePage(1);
+assert.deepEqual(s.dialog.value.names, ["Form50.txt"]);
 s.nameDocument(0);
+assert.equal(s.dialog.value.value, "/Templates/Notes/Form50.txt");
+assert.equal(s.promptValue.value, "Form50.txt");
+s.closeDialog();
+s.chooseTemplate();
+s.nameDocument(s.dialog.value.names.indexOf("Notes/"));
+s.templatePage(0);
+s.nameDocument(s.dialog.value.names.indexOf("note.md"));
+tree["/Templates"].pop();
 s.commitPrompt("report.md");
 assert.deepEqual(submitted, [
   {

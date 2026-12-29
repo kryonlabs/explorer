@@ -5,10 +5,10 @@
 - Browse and search mounted folders with more than 16,384 entries.
 - Sort by extension, location or file attributes in any view and show available server dates in Properties.
 - Remember the last window size unless disabled in Preferences.
-- Show image thumbnails in all views and choose a maximum file size in Preferences.
+- Show image thumbnails in all views and choose a frame and maximum file size in Preferences.
 - Move files and folders between local storage and mounted servers with Cut and Paste or Move to other pane.
 - Show the active folder or its full local path in the title and protect running transfers when closing a window.
-- Right-click Places to choose sidebar shortcuts, or open a place in another tab or window.
+- Resize the sidebar, choose visible shortcuts and open places in another tab or window.
 - Drop items onto Trash with confirmation and optionally confirm keyboard moves too.
 - Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.
 - Confirm before closing a pane or window with several tabs and reopen closed tabs with Ctrl+Shift+T. Set the undo history size.
@@ -17,7 +17,7 @@
 - Open server documents in their default apps, download copies with Ctrl+Shift+D and record local opens in Recent when enabled.
 - Search mounted servers recursively, reveal matches in their folders and inspect selected remote files in Properties.
 - Suggest applications when you right-click a file. Show creation dates and MIME types and change permissions, group or default application from Properties.
-- Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), follow the active folder and drop files onto watched branches.
+- Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), show tree lines and drop files onto watched branches.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.
 - Drag local and server files between folders, tabs, places and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
@@ -25,7 +25,7 @@
 - Open server folders and special locations in separate windows, reopen server bookmarks and preserve server addresses and labels when importing GTK bookmarks.
 - Review programs before running them directly or in Terminal, and inspect and edit desktop launchers.
 - Detach a folder tab into its own window or open a bookmark in a separate window.
-- Choose date formats, binary sizes and case-sensitive sorting, and toggle thumbnails, emblems and highlighting.
+- Choose compact label lengths, date formats, binary sizes and case-sensitive sorting, and toggle thumbnails, emblems and highlighting.
 - Keep the tab bar visible, open windows in split view or restore panes, folders and special locations on startup. Choose stacked panes, background tabs, tab paths, middle-click actions and wheel navigation.
 - Sort Trash by deletion date and use Restore and Show to select restored items in their original folders.
 - Handle local file and folder requests from other Linux applications while Explorer is open.
@@ -51,6 +51,6 @@
 - Inspect selection totals, open folders in tabs and paste directly into folders.
 - Reopen closed tabs, drag tabs to reorder them or move them across panes, close other tabs and transfer files directly between split panes.
 - Resize Details columns manually or automatically as you scroll, and sort by any column.
-- Remember folder views and layout, create documents from templates and choose default applications with confirmation.
+- Remember folder views and layout, browse nested document templates and choose default applications with confirmation.
 - Search by text or wildcard with case and diacritic controls in one folder or all subfolders without a 512-item cutoff.
 - Change groups, correct folder permissions and toggle program execution across files with undo.

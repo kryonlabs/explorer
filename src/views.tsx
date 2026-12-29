@@ -1,3 +1,4 @@
+import { displayedWidth } from "./geometry";
 import { openHelp } from "./help";
 import { closeWindows } from "./windows";
 import { activePane, middleOpen } from "./navigation";
@@ -38,7 +39,7 @@ import {
   openToolbar,
   statusbarVisible
 } from "./preferences";
-import { bounds, focus, signal } from "ziran";
+import { bounds, focus, signal, viewport } from "ziran";
 import { filesystem } from "ziran/namespace/filesystem";
 import type { Element } from "ziran";
 import { Menu } from "ziran/mui/menu";
@@ -1349,6 +1350,7 @@ export function SideBar(): Element {
   return (
     <div
       id="explorer-sidebar"
+      style={viewport().width > 650 ? "width:" + (displayedWidth() - 6) + "px;" : ""}
       onFrame={refreshPlaces}
       className={treeVisible.value ? "explorer-sidebar expanded" : "explorer-sidebar"}
       aria-label="Places and folders"

@@ -142,7 +142,7 @@ export function dateText(
   return result;
 }
 // Positions count Unicode code points. Never split a surrogate pair.
-function offset(
+export function offset(
   text: string,
   start: number,
   count: number,

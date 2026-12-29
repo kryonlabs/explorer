@@ -2746,29 +2746,62 @@ export function chooseTemplate(): void {
     ]);
     return;
   }
+  browseTemplates(path, 0);
+}
+export const templatePageSize = signal(50);
+function browseTemplates(path: string, offset: number): void {
   const listing = listDir(path, false);
   const next = makeDialog("templates");
-  for (let i = 0; i < listing.entries.length; i++) {
-    const item = listing.entries[i];
-    if (item.kind !== "file" || item.link) continue;
-    next.names.push(item.name);
-    next.lines.push(item.revision || "");
-  }
-  if (!listing.ok || next.names.length === 0) {
+  next.value = path;
+  next.title = path === templateFolder ? "Choose a template" : baseName(path);
+  const items = sortedEntries(
+    listing.entries.filter(
+      (item) => !item.link && (item.kind === "file" || item.kind === "dir")
+    ),
+    "name",
+    false
+  );
+  if (path === templateFolder && (!listing.ok || !items.length)) {
     openInfo("Document templates", [
       "Add a file to " + path + " to use it as a template.",
       listing.error
     ]);
     return;
   }
+  const size = templatePageSize.value;
+  next.index = offset < items.length ? offset : 0;
+  if (!listing.ok) next.text = listing.error;
+  else if (!items.length) next.text = "This folder has no templates.";
+  if (next.index + size < items.length) next.note = "more";
+  for (let i = next.index; i < Math.min(items.length, next.index + size); i++) {
+    const item = items[i];
+    next.names.push(item.name + (item.kind === "dir" ? "/" : ""));
+    next.lines.push(item.revision || "");
+  }
   dialog.value = next;
 }
-
+export function templatePage(direction: number): void {
+  const menu = dialog.value;
+  if (menu.kind !== "templates") return;
+  if (direction === 0) {
+    if (menu.value !== templateFolder) browseTemplates(parentPath(menu.value), 0);
+    return;
+  }
+  browseTemplates(
+    menu.value,
+    Math.max(0, menu.index + direction * templatePageSize.value)
+  );
+}
 export function nameDocument(index: number): void {
   const templates = dialog.value;
   if (templates.kind !== "templates" || templates.names[index] === undefined) return;
+  const name = templates.names[index];
+  if (name.endsWith("/")) {
+    browseTemplates(joinPath(templates.value, name.slice(0, -1)), 0);
+    return;
+  }
   const next = makeDialog("document");
-  next.value = joinPath(templateFolder, templates.names[index]);
+  next.value = joinPath(templates.value, name);
   next.text = templates.lines[index];
   promptValue.value = templates.names[index];
   openDialog(next);

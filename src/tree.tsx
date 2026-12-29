@@ -1,3 +1,4 @@
+import { treeLines } from "./preferences";
 import { focus, signal } from "ziran";
 import type { Element } from "ziran";
 import {
@@ -108,10 +109,18 @@ export function DirectoryTree(): Element {
     const branch = branches.value[i];
     rows.push(
       <div className="explorer-tree-row" key={branch.path}>
+        {treeLines.value && branch.depth > 0 ? (
+          <span
+            aria-hidden="true"
+            style={"width:" + branch.depth * 14 + "px;text-align:right;"}
+          >
+            └─
+          </span>
+        ) : null}
         <button
           className="explorer-tree-toggle"
           aria-label={(branch.expanded ? "Collapse " : "Expand ") + branch.path}
-          style={"margin-left:" + branch.depth * 14 + "px"}
+          style={"margin-left:" + (treeLines.value ? 0 : branch.depth * 14) + "px"}
           onClick={() => expand(index)}
         >
           {branch.expanded ? "−" : "+"}

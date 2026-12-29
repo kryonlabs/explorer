@@ -80,6 +80,8 @@ import {
   editGroup,
   groupChoices,
   nameDocument,
+  templatePage,
+  templateFolder,
   context,
   copySelection,
   currentTab,
@@ -739,7 +741,14 @@ function OtherDialogs(): Element {
         onCancel={dismissDialog}
       >
         <DialogBody>
-          <h2 className="explorer-modal-title">Choose a template</h2>
+          <h2 className="explorer-modal-title">{current.title}</h2>
+          <button
+            when={current.value !== templateFolder}
+            onClick={() => templatePage(0)}
+          >
+            Up one folder
+          </button>
+          <p when={!!current.text}>{current.text}</p>
           {current.names.map((name, index) => (
             <button className="explorer-menu-item" onClick={() => nameDocument(index)}>
               {name}
@@ -747,6 +756,12 @@ function OtherDialogs(): Element {
           ))}
         </DialogBody>
         <DialogActions>
+          <button when={current.index > 0} onClick={() => templatePage(-1)}>
+            Previous
+          </button>
+          <button when={!!current.note} onClick={() => templatePage(1)}>
+            Next
+          </button>
           <button className="mui-outlined" onClick={dismissDialog}>
             Cancel
           </button>

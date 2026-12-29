@@ -1,3 +1,4 @@
+import { offset } from "./rename";
 import { repeatedClick, resetClick } from "./click";
 import { bounds, focus, signal } from "ziran";
 import type { ClickEvent, Element, KeyEvent, PointerEvent } from "ziran";
@@ -49,7 +50,14 @@ import {
   paneTab
 } from "./navigation";
 import { emblemText, fileMark, markStyle } from "./marks";
-import { singleClick, beside, hoverDelay, preferencesOpen } from "./preferences";
+import {
+  singleClick,
+  compactChars,
+  frameThumbnails,
+  beside,
+  hoverDelay,
+  preferencesOpen
+} from "./preferences";
 import { artwork, requestArtwork } from "./artwork";
 import { beginDrag, endDrag, moveDrag } from "./drag";
 
@@ -78,7 +86,7 @@ export function fileColumns(pane: number): number {
   const width = paneWidths.value[pane];
   const itemWidth =
     tab.viewMode === "compact" || beside.value
-      ? 160 + iconSize(tab)
+      ? (tab.viewMode === "compact" ? compactChars.value * 8 : 160) + iconSize(tab)
       : Math.max(104, ZOOM_LEVELS[tab.zoom] + 68);
   return Math.max(1, Math.floor(width / itemWidth));
 }
@@ -488,6 +496,10 @@ export function tickFileList(pane: number): boolean {
   return fitColumns(pane, tab, first, end, size) || resized || hovered;
 }
 
+export function compactName(name: string): string {
+  const end = offset(name, 0, compactChars.value, false);
+  return end < name.length ? name.slice(0, end) + "…" : name;
+}
 function EntryCell(props: { pane: number; index: number }): Element {
   const tab = paneTab(props.pane);
   const entry = tab.entries[props.index];
@@ -577,7 +589,16 @@ function EntryCell(props: { pane: number; index: number }): Element {
             aria-hidden="true"
           >
             {image !== undefined && image.image !== undefined ? (
-              <img src={image.image} width={size} height={size} />
+              <img
+                style={
+                  thumbnail && frameThumbnails.value
+                    ? "border:1px solid var(--mui-divider);box-sizing:border-box;"
+                    : ""
+                }
+                src={image.image}
+                width={size}
+                height={size}
+              />
             ) : entry.kind === "dir" ? (
               <span className="explorer-folder-glyph">
                 <span className="explorer-folder-tab" />
@@ -597,7 +618,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
               showHighlights.value ? markStyle(mark.foreground, mark.background) : ""
             }
           >
-            {entry.name}
+            {tab.viewMode === "compact" ? compactName(entry.name) : entry.name}
             {entry.link ? " ↗" : ""}
           </span>
         </span>

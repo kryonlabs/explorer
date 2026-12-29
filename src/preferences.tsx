@@ -17,6 +17,7 @@ import {
   verifyCopies,
   confirmTrash,
   undoLimit,
+  templatePageSize,
   setUndoLimit,
   focusOpenedTabs,
   currentTab,
@@ -88,6 +89,10 @@ type Settings = {
   verifyCopies: boolean;
   confirmClose: boolean;
   undoLimit: number;
+  templatePageSize: number;
+  compactChars: number;
+  frameThumbnails: boolean;
+  treeLines: boolean;
   confirmTrash: boolean;
   recursive: boolean;
   matchAccents?: boolean;
@@ -108,6 +113,9 @@ type Settings = {
   pathbar: boolean;
   tree: boolean;
 };
+export const compactChars = signal(20);
+export const frameThumbnails = signal(false);
+export const treeLines = signal(false);
 export const stackPanes = signal(false);
 export const fullTabPaths = signal(false);
 export const middleClose = signal(true);
@@ -213,6 +221,10 @@ function save(): void {
     verifyCopies: verifyCopies.value,
     confirmClose: confirmClose.value,
     undoLimit: undoLimit.value,
+    templatePageSize: templatePageSize.value,
+    compactChars: compactChars.value,
+    frameThumbnails: frameThumbnails.value,
+    treeLines: treeLines.value,
     confirmTrash: confirmTrash.value,
     recursive: includeSubfolders.value,
     matchCase: matchCase.value,
@@ -269,6 +281,12 @@ export function loadPreferences(): void {
     preferTabs.value = saved.preferTabs === true;
     fullTitle.value = saved.fullTitle === true;
     verifyCopies.value = saved.verifyCopies === true;
+    const page = saved.templatePageSize;
+    templatePageSize.value = page === 20 || page === 100 || page === 200 ? page : 50;
+    const chars = saved.compactChars;
+    compactChars.value = chars === 12 || chars === 32 || chars === 48 ? chars : 20;
+    treeLines.value = saved.treeLines === true;
+    frameThumbnails.value = saved.frameThumbnails === true;
     confirmClose.value = saved.confirmClose === true;
     if (typeof saved.undoLimit === "number") setUndoLimit(saved.undoLimit);
     confirmTrash.value = saved.confirmTrash === true;
@@ -512,6 +530,47 @@ export function Preferences(): Element {
           {alwaysTabs.value ? "✓ " : ""}Always show the tab bar
         </button>
         <button
+          aria-pressed={startSplit.value}
+          onClick={() => {
+            startSplit.value = !startSplit.value;
+            save();
+          }}
+        >
+          {startSplit.value ? "✓ " : ""}Open new windows in split view
+        </button>
+        <button aria-pressed={foldersFirst.value} onClick={toggleFoldersFirst}>
+          {foldersFirst.value ? "✓ " : ""}Sort folders before files
+        </button>
+        <button
+          aria-pressed={singleClick.value}
+          onClick={() => {
+            singleClick.value = !singleClick.value;
+            save();
+          }}
+        >
+          {singleClick.value ? "✓ " : ""}Open items with a single click
+        </button>
+        <button
+          when={singleClick.value}
+          onClick={() => {
+            const delay = hoverDelay.value;
+            hoverDelay.value =
+              delay === 0 ? 250 : delay === 250 ? 500 : delay === 500 ? 1000 : 0;
+            save();
+          }}
+        >
+          Select on hover · {hoverDelay.value ? hoverDelay.value + " ms" : "Off"}
+        </button>
+        <button
+          aria-pressed={verifyCopies.value}
+          onClick={() => {
+            verifyCopies.value = !verifyCopies.value;
+            save();
+          }}
+        >
+          {verifyCopies.value ? "✓ " : ""}Verify local copies before saving
+        </button>
+        <button
           aria-pressed={stackPanes.value}
           onClick={() => {
             stackPanes.value = !stackPanes.value;
@@ -581,47 +640,6 @@ export function Preferences(): Element {
           {wheelHistory.value ? "✓ " : ""}Navigate with horizontal scrolling
         </button>
 
-        <button
-          aria-pressed={startSplit.value}
-          onClick={() => {
-            startSplit.value = !startSplit.value;
-            save();
-          }}
-        >
-          {startSplit.value ? "✓ " : ""}Open new windows in split view
-        </button>
-        <button aria-pressed={foldersFirst.value} onClick={toggleFoldersFirst}>
-          {foldersFirst.value ? "✓ " : ""}Sort folders before files
-        </button>
-        <button
-          aria-pressed={singleClick.value}
-          onClick={() => {
-            singleClick.value = !singleClick.value;
-            save();
-          }}
-        >
-          {singleClick.value ? "✓ " : ""}Open items with a single click
-        </button>
-        <button
-          when={singleClick.value}
-          onClick={() => {
-            const delay = hoverDelay.value;
-            hoverDelay.value =
-              delay === 0 ? 250 : delay === 250 ? 500 : delay === 500 ? 1000 : 0;
-            save();
-          }}
-        >
-          Select on hover · {hoverDelay.value ? hoverDelay.value + " ms" : "Off"}
-        </button>
-        <button
-          aria-pressed={verifyCopies.value}
-          onClick={() => {
-            verifyCopies.value = !verifyCopies.value;
-            save();
-          }}
-        >
-          {verifyCopies.value ? "✓ " : ""}Verify local copies before saving
-        </button>
         <button
           when={desktopCapabilities().windowGroup}
           aria-pressed={preferTabs.value}
@@ -781,6 +799,44 @@ export function Preferences(): Element {
           }}
         >
           {showHighlights.value ? "✓ " : ""}Show file highlighting
+        </button>
+        <button
+          disabled={!thumbnails.value}
+          aria-pressed={frameThumbnails.value}
+          onClick={() => {
+            frameThumbnails.value = !frameThumbnails.value;
+            save();
+          }}
+        >
+          {frameThumbnails.value ? "✓ " : ""}Draw frames around thumbnails
+        </button>
+        <button
+          aria-pressed={treeLines.value}
+          onClick={() => {
+            treeLines.value = !treeLines.value;
+            save();
+          }}
+        >
+          {treeLines.value ? "✓ " : ""}Show folder tree lines
+        </button>
+        <button
+          onClick={() => {
+            const chars = compactChars.value;
+            compactChars.value =
+              chars === 12 ? 20 : chars === 20 ? 32 : chars === 32 ? 48 : 12;
+            save();
+          }}
+        >
+          Compact labels · {compactChars.value} characters
+        </button>
+        <button
+          onClick={() => {
+            const size = templatePageSize.value;
+            templatePageSize.value = size === 20 ? 50 : size === 200 ? 20 : size * 2;
+            save();
+          }}
+        >
+          Templates per page · {templatePageSize.value}
         </button>
         <button onClick={openToolbar}>Configure toolbar…</button>
         <button onClick={openActions}>Configure custom actions…</button>

@@ -513,3 +513,17 @@ windows.closeWindows(false);
 assert.equal(closed, 0);
 windows.confirmWindowClose();
 assert.equal(closed, 1);
+
+const visual = boot();
+visual.button("Templates per page · ").onClick();
+visual.button("Compact labels · ").onClick();
+visual.button("Draw frames around thumbnails").onClick();
+visual.button("Show folder tree lines").onClick();
+const reopened = boot();
+assert.equal(reopened.store.templatePageSize.value, 100);
+assert.equal(reopened.prefs.treeLines.value, true);
+assert.equal(reopened.prefs.frameThumbnails.value, true);
+assert.equal(
+  reopened.list.compactName("x".repeat(31) + "🌿abc"),
+  "x".repeat(31) + "🌿…"
+);

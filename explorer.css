@@ -173,6 +173,17 @@
   border-right: 1px solid var(--mui-divider);
 }
 
+.explorer-sidebar-divider {
+  width: 6px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  background: var(--mui-surface-container);
+}
+.explorer-sidebar-divider:hover,
+.explorer-sidebar-divider:focus {
+  background: var(--mui-primary-main);
+}
+
 .explorer-place-header {
   flex-shrink: 0;
   margin: 9px 8px 4px;
