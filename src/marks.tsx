@@ -21,7 +21,7 @@ const scope = JSON.stringify([
 
 // Device/inode IDs survive renames and are shared by hard links. Use the
 // full virtual path for providers without IDs, including recursive searches.
-function identity(entry: Entry, path: string): string {
+function identity(entry: { id?: string }, path: string): string {
   return scope + (entry.id ? "i:" + entry.id : "p:" + path);
 }
 function validColor(color: string): boolean {
@@ -58,6 +58,62 @@ function indexMarks(rows: Mark[]): Record<string, Mark> {
   return index;
 }
 const marks = signal(indexMarks(readMarks()));
+export const shortcutEmblems = signal(true);
+let checkedMarks: Record<string, Mark> | undefined;
+let checkedPaths: string[] = [];
+let checkedBookmarks: string[] = [];
+let checkedAt = -10000;
+let cursor = 0;
+let badges: Record<string, number> = {};
+export function shortcutBadge(path: string): string {
+  return shortcutEmblems.value ? emblemText(badges[path] || 0, false) : "";
+}
+// Resolve local shortcuts in small batches outside rendering. File identity
+// matters when a bookmarked directory has been replaced under the same name.
+export function refreshBadges(
+  time: number,
+  places: { path: string }[],
+  bookmarks: string[]
+): boolean {
+  if (!shortcutEmblems.value) return false;
+  let changed = false;
+  if (
+    checkedMarks !== marks.value ||
+    checkedBookmarks !== bookmarks ||
+    (cursor >= checkedPaths.length && time - checkedAt >= 5000)
+  ) {
+    checkedAt = time;
+    checkedBookmarks = bookmarks;
+    checkedMarks = marks.value;
+    cursor = 0;
+    checkedPaths = [];
+    const keys = Object.keys(marks.value);
+    for (let i = 0; i < keys.length; i++) {
+      if (!marks.value[keys[i]].emblems) continue;
+      checkedPaths = places.map((place) => place.path).concat(bookmarks);
+      break;
+    }
+    if (!checkedPaths.length) {
+      changed = Object.keys(badges).length > 0;
+      badges = {};
+    }
+  }
+  const end = Math.min(cursor + 4, checkedPaths.length);
+  while (cursor < end) {
+    const path = checkedPaths[cursor++];
+    if (!path.startsWith("/")) continue;
+    const result = filesystem({ action: "stat", path });
+    const bits =
+      result.ok && result.entry
+        ? marks.value[identity(result.entry, path)]?.emblems || 0
+        : 0;
+    if ((badges[path] || 0) !== bits) {
+      badges[path] = bits;
+      changed = true;
+    }
+  }
+  return changed;
+}
 export function fileMark(entry: Entry, path: string): Mark {
   return marks.value[identity(entry, path)] || blank;
 }

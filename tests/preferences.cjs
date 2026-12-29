@@ -50,6 +50,7 @@ function boot() {
     "./toolbar": { loadToolbar() {} },
     "./actions": { actions: host.signal([]), loadActions() {} },
     "./artwork": {
+      changeWindowIcon: host.signal(true),
       imagePreview: host.signal(false),
       artwork() {},
       requestArtwork() {}
@@ -245,6 +246,8 @@ for (const label of [
   "Show file highlighting",
   "Show image thumbnails",
   "Show emblems",
+  "Show emblems in Places and bookmarks",
+  "Use the folder icon for the window",
   "YYYY-MM-DD"
 ])
   display.button(label).onClick();
@@ -533,6 +536,14 @@ visual.button("Show Delete permanently in file menus").onClick();
 visual.button("Show folder item counts in Details").onClick();
 visual.button("Show folder tree lines").onClick();
 const reopened = boot();
+assert.equal(
+  reopened.button("Show emblems in Places and bookmarks")["aria-pressed"],
+  false
+);
+assert.equal(
+  reopened.button("Use the folder icon for the window")["aria-pressed"],
+  false
+);
 assert.equal(reopened.store.templatePageSize.value, 100);
 assert.equal(reopened.prefs.smallToolbar.value, true);
 assert.equal(reopened.prefs.showDelete.value, false);

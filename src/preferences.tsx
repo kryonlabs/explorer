@@ -1,3 +1,4 @@
+import { shortcutEmblems } from "./marks";
 import { changeWindowIcon } from "./artwork";
 import { automount, hiddenDevices, savedDeviceKeys } from "./devices";
 import { rememberSize, toggleSize } from "./geometry";
@@ -80,6 +81,7 @@ type Settings = {
   customDate: string;
   thumbnails: boolean;
   thumbnailLimit: number;
+  shortcutEmblems: boolean;
   emblems: boolean;
   highlights: boolean;
   reopen: boolean;
@@ -243,6 +245,7 @@ function save(): void {
     customDate: customDate.value,
     thumbnails: thumbnails.value,
     thumbnailLimit: thumbnailLimit.value,
+    shortcutEmblems: shortcutEmblems.value,
     emblems: showEmblems.value,
     highlights: showHighlights.value,
     reopen: reopen.value,
@@ -317,6 +320,7 @@ export function loadPreferences(): void {
     const limitMiB = saved.thumbnailLimit;
     thumbnailLimit.value =
       limitMiB === 1 || limitMiB === 4 || limitMiB === 16 ? limitMiB : 32;
+    shortcutEmblems.value = saved.shortcutEmblems !== false;
     showEmblems.value = saved.emblems !== false;
     showHighlights.value = saved.highlights !== false;
     reopen.value = saved.reopen === true;
@@ -880,6 +884,15 @@ export function Preferences(): Element {
             }}
           >
             {showEmblems.value ? "✓ " : ""}Show emblems
+          </button>
+          <button
+            aria-pressed={shortcutEmblems.value}
+            onClick={() => {
+              shortcutEmblems.value = !shortcutEmblems.value;
+              save();
+            }}
+          >
+            {shortcutEmblems.value ? "✓ " : ""}Show emblems in Places and bookmarks
           </button>
           <button
             aria-pressed={showHighlights.value}

@@ -21,7 +21,10 @@ function boot(root, rootId = "1:10") {
   const host = {
     signal: (value) => ({ value }),
     env: () => root,
-    filesystem: () => ({ ok: true, entry: { id: rootId } }),
+    filesystem: ({ path }) => ({
+      ok: true,
+      entry: path === folder.path ? folder : { id: rootId }
+    }),
     readData: () => data,
     writeData: (ns, key, value) => {
       assert.equal(ns, "explorer");
@@ -80,6 +83,12 @@ click("Done");
 click("Apply");
 assert.equal(read(file).emblems, 3);
 assert.equal(read(folder).emblems, 2);
+const shortcuts = [folder.path, "network:///"];
+assert.equal(marks.refreshBadges(0, [], shortcuts), true);
+assert.equal(marks.shortcutBadge(folder.path), "✓");
+marks.shortcutEmblems.value = false;
+assert.equal(marks.shortcutBadge(folder.path), "");
+marks.shortcutEmblems.value = true;
 assert.equal(read(folder).foreground, "");
 assert.equal(read(file).foreground, "#aA1234");
 assert.equal(read({ ...folder, path: "/c/report" }).emblems, 0);
@@ -91,3 +100,5 @@ marks.openMarks();
 click("Clear all");
 click("Apply");
 assert.deepEqual(JSON.parse(data), []);
+assert.equal(marks.refreshBadges(1, [], shortcuts), true);
+assert.equal(marks.shortcutBadge(folder.path), "");

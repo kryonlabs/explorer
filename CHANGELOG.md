@@ -40,7 +40,7 @@
 - Open relative paths from the terminal, reveal files with --select or choose files across folders with --bulk-rename.
 - Open symbolic links and inspect their resolved targets within the filesystem root.
 - Reveal items in their folders from Recent, search and expanded rows. Remove history entries without deleting files.
-- Customize text and background colors and apply multiple emblems to selections.
+- Customize text and background colors and apply multiple emblems to selections. Show emblems in Places and bookmarks independently.
 - Show image dimensions in the status bar and F12 preview alongside file details.
 - Open selected files together and selected folders in separate tabs or windows.
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.

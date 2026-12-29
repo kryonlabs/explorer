@@ -7,7 +7,7 @@ import { activePane, middleWindow } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
 import { remoteCommand, newFolderHere, newFileHere, pasteHere } from "./network";
 import { Network } from "./network-view";
-import { openMarks } from "./marks";
+import { openMarks, refreshBadges, shortcutBadge } from "./marks";
 import { Computer } from "./computer";
 import {
   COMPUTER,
@@ -1259,8 +1259,9 @@ const availablePlaces = signal<boolean[]>([true]);
 let placesTime = -10000;
 
 function refreshPlaces(time: number): boolean {
+  const badgesChanged = refreshBadges(time, PLACES, bookmarks.value);
   if (time - placesTime < 5000) {
-    return false;
+    return badgesChanged;
   }
   placesTime = time;
   const next = [true];
@@ -1281,7 +1282,7 @@ function refreshPlaces(time: number): boolean {
   if (changed) {
     availablePlaces.value = next;
   }
-  return changed;
+  return changed || badgesChanged;
 }
 
 function placePicture(name: string): Element {
@@ -1324,7 +1325,10 @@ export function SideBar(): Element {
         onClick={() => navigateTracked(place.path)}
       >
         {placePicture(placeIcon(place.path))}
-        <span>{place.name}</span>
+        <span>
+          {shortcutBadge(place.path)}
+          {place.name}
+        </span>
       </button>
     );
   }
@@ -1395,7 +1399,10 @@ export function SideBar(): Element {
           onClick={() => enterLocation(mark)}
         >
           {placePicture("folder-bookmarks")}
-          <span>{bookmarkLabel(mark, true)}</span>
+          <span>
+            {shortcutBadge(mark)}
+            {bookmarkLabel(mark, true)}
+          </span>
         </button>
       );
     }
