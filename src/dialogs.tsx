@@ -73,6 +73,7 @@ import {
   closeDialog,
   commitPrompt,
   confirmDelete,
+  confirmRestoreParents,
   skipConflict,
   applyConflicts,
   replaceConflict,
@@ -1009,6 +1010,7 @@ function OtherDialogs(): Element {
     current.kind === "execute" ||
     current.kind === "defaultApp" ||
     current.kind === "closeWindow" ||
+    current.kind === "restoreParents" ||
     current.kind === "closePane" ||
     current.kind === "openMany"
   ) {
@@ -1024,6 +1026,9 @@ function OtherDialogs(): Element {
         <DialogBody>
           <h2 className="explorer-modal-title">{current.title}</h2>
           <p className="explorer-modal-line">{current.text}</p>
+          {current.kind === "restoreParents"
+            ? current.names.map((path) => <p className="explorer-modal-line">{path}</p>)
+            : null}
           {current.kind === "execute" && current.note ? (
             <p className="explorer-modal-line">{current.note}</p>
           ) : null}
@@ -1044,6 +1049,7 @@ function OtherDialogs(): Element {
                 closeDialog();
                 openDocuments(current.remoteItems, true, current.value);
               } else if (current.kind === "openMany") confirmOpen();
+              else if (current.kind === "restoreParents") confirmRestoreParents();
               else if (current.kind === "closeWindow") confirmWindowClose();
               else if (current.kind === "closePane") confirmClosePane();
               else if (current.kind === "execute") confirmRun();
@@ -1051,17 +1057,19 @@ function OtherDialogs(): Element {
               focusFiles();
             }}
           >
-            {current.kind === "closeWindow"
-              ? current.value === "all"
-                ? "Close all windows"
-                : "Close window"
-              : current.kind === "closePane"
-                ? "Close tabs"
-                : current.kind === "openMany"
-                  ? "Open all"
-                  : current.kind === "execute"
-                    ? "Run"
-                    : "Set default"}
+            {current.kind === "restoreParents"
+              ? "Create and Restore"
+              : current.kind === "closeWindow"
+                ? current.value === "all"
+                  ? "Close all windows"
+                  : "Close window"
+                : current.kind === "closePane"
+                  ? "Close tabs"
+                  : current.kind === "openMany"
+                    ? "Open all"
+                    : current.kind === "execute"
+                      ? "Run"
+                      : "Set default"}
           </button>
           <button
             when={

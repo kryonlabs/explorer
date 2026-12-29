@@ -2243,7 +2243,8 @@ function finishOperation(job: FileJob, description: string): void {
     const paths: string[] = [];
     for (let i = 0; i < job.results.length; i++) {
       const outcome = job.results[i];
-      if (outcome.ok && outcome.destination) paths.push(outcome.destination);
+      if (outcome.ok && outcome.destination && outcome.path !== outcome.destination)
+        paths.push(outcome.destination);
     }
     revealPaths.value = paths;
   }
@@ -3009,7 +3010,44 @@ function continueTransfer(): void {
     batch.ready.push(task);
     batch.index++;
   }
-  pendingTransfer = undefined;
+  const missing: string[] = [];
+  const seen: Record<string, boolean> = {};
+  for (const task of batch.ready) {
+    if (task.action !== "restore" || !task.destination) continue;
+    let folder = parentPath(task.destination);
+    const branch: string[] = [];
+    while (folder !== "/" && !seen[folder]) {
+      seen[folder] = true;
+      const entry = filesystem({ action: "stat", path: folder });
+      if (entry.ok || entry.error !== "not-found" || batch.reserved[folder]) break;
+      branch.push(folder);
+      folder = parentPath(folder);
+    }
+    for (let i = branch.length - 1; i >= 0; i--) missing.push(branch[i]);
+  }
+  if (missing.length) {
+    const next = makeDialog("restoreParents");
+    next.names = missing;
+    next.title =
+      missing.length === 1 ? "Recreate missing folder?" : "Recreate missing folders?";
+    next.text = "These folders are needed to restore your selection.";
+    openDialog(next);
+    return;
+  }
+  submitTransfer(batch);
+}
+
+export function confirmRestoreParents(): void {
+  const batch = pendingTransfer;
+  if (!batch || dialog.value.kind !== "restoreParents") return;
+  const parents: FileTask[] = [];
+  for (const path of dialog.value.names)
+    parents.push({ action: "mkdir", path, emptyOnly: true });
+  batch.ready = [...parents, ...batch.ready];
+  submitTransfer(batch);
+}
+
+function submitTransfer(batch: Transfer): void {
   closeDialog();
   if (batch.ready.length === 0) status.value = "No files transferred";
   else {
