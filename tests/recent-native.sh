@@ -23,16 +23,25 @@ PY
   sleep 1
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus --sync "$win" sleep .4
-  xdotool key ctrl+l
+  wait_title() {
+    for attempt in $(seq 1 30); do
+      case "$(xdotool getwindowname "$win")" in "$1 "*) sleep .3; return 0;; esac
+      sleep .1
+    done
+    xdotool getwindowname "$win"
+    exit 1
+  }
+  xdotool key ctrl+t sleep .4 key ctrl+l
   sleep .3
   xdotool key ctrl+a
   xdotool type recent:///
   xdotool key Return
-  sleep .7
-  xdotool key Home shift+F10 sleep .4 key --delay 120 Home Down Return sleep .8 key ctrl+c sleep .3
-  xdotool key ctrl+l sleep .3 key ctrl+a
-  xdotool type "$HOME/files"
-  xdotool key Return sleep .7 key ctrl+v
+  wait_title Recent
+  xdotool key Home shift+F10 sleep .4 key --delay 120 Home Down Return
+  wait_title "${HOME##*/}"
+  xdotool key ctrl+c sleep .3 key ctrl+w
+  wait_title files
+  xdotool key ctrl+v
   for attempt in $(seq 1 40); do
     if test -f "$HOME/files/remember me.txt"; then break; fi
     sleep .1

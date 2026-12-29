@@ -39,6 +39,7 @@ mkdir "$ZX_NAMESPACE_ROOT"
   sleep .6
   cmp "$root/two words.txt" "$root/copied.txt"
   rm "$root/copied.txt"
+  xdotool key F5
   sleep .6
   xdotool key Home shift+F10
   sleep .3
