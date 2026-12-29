@@ -121,6 +121,7 @@ import {
   selectAll,
   clearSelection,
   selectTab,
+  switchTab,
   moveTab,
   setMenuIndex,
   setViewMode,
@@ -161,6 +162,7 @@ import {
   detachTab,
   activatePane,
   closePaneTab,
+  closeTabAt,
   moveTabToOtherPane,
   newWindow,
   otherPane,
@@ -521,7 +523,18 @@ function goItems(): MenuItem[] {
       disabled: !desktopCapabilities().devices || deviceBusy.value
     },
     { id: "location", label: shortcutLabel("Location", "Ctrl+L") },
-    { id: "search", label: shortcutLabel("Search", "Ctrl+F") }
+    { id: "search", label: shortcutLabel("Search", "Ctrl+F") },
+    sep(),
+    {
+      id: "previousTab",
+      label: shortcutLabel("Previous tab", "Ctrl+Shift+Tab"),
+      disabled: tabs.value.length < 2
+    },
+    {
+      id: "nextTab",
+      label: shortcutLabel("Next tab", "Ctrl+Tab"),
+      disabled: tabs.value.length < 2
+    }
   ];
 }
 
@@ -701,7 +714,10 @@ function viewAction(id: string): void {
 }
 
 function goAction(id: string): void {
-  if (id === "back") {
+  if (id === "previousTab" || id === "nextTab") {
+    switchTab(id === "previousTab" ? -1 : 1);
+    focusFiles();
+  } else if (id === "back") {
     goBack();
   } else if (id === "forward") {
     goForward();
@@ -1372,9 +1388,7 @@ export function TabStrip(props: { pane: number }): Element {
               return true;
             }
             if (event.button !== 1 || !middleClose.value) return false;
-            activatePane(props.pane);
-            selectTab(index);
-            closePaneTab();
+            closeTabAt(props.pane, index);
             return true;
           }}
           onPointerMove={(event) => {
@@ -1404,9 +1418,7 @@ export function TabStrip(props: { pane: number }): Element {
           className="explorer-tab-close"
           aria-label="Close tab"
           onClick={() => {
-            activatePane(props.pane);
-            selectTab(index);
-            closePaneTab();
+            closeTabAt(props.pane, index);
             return true;
           }}
         >

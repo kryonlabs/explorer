@@ -52,7 +52,7 @@
 - Inspect recursive folder sizes without counting selected descendants twice, and see when a total is incomplete.
 - Rename directly in Properties or use F2 to edit the name without its extension. Bulk Rename keeps drafts when switching tools, selects by pattern, sorts rows and shifts numbering without overwriting files.
 - Inspect selection totals, open folders in tabs and paste directly into folders.
-- Reopen closed tabs, drag tabs to reorder them or move them across panes, close other tabs and transfer files directly between split panes.
+- Cycle tabs from Go, close background tabs without losing focus, reopen tabs and drag tabs or files across split panes.
 - Resize Details columns manually or automatically as you scroll, and sort by any column.
 - Remember folder views and layout, browse nested document templates and choose default applications from local or server documents with confirmation.
 - Type to select names and use Up or Down to move between matches. Ctrl+S selects by pattern with its own case and diacritic options. Ctrl+F finds words in any order or wildcard patterns across local and mounted subfolders.

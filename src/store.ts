@@ -1103,24 +1103,20 @@ function appendTab(fresh: Tab, foreground = true): void {
   error.value = "";
 }
 
-export function closeTab(): void {
+export function closeTab(index = active.value): void {
+  const closing = tabs.value[index];
+  if (!closing) return;
   if (tabs.value.length === 1) {
     quitWindow();
     return;
   }
-  rememberClosed(currentTab());
-  disposeTab(currentTab());
-  const list: Tab[] = [];
-  for (let i = 0; i < tabs.value.length; i++) {
-    if (i !== active.value) {
-      list.push(tabs.value[i]);
-    }
-  }
+  rememberClosed(closing);
+  disposeTab(closing);
+  const selected = active.value;
+  const list = tabs.value.filter((_, i) => i !== index);
+  active.value = selected > index ? selected - 1 : Math.min(selected, list.length - 1);
   tabs.value = list;
-  if (active.value >= list.length) {
-    active.value = list.length - 1;
-  }
-  status.value = listingMessage(currentTab());
+  if (selected === index) status.value = listingMessage(currentTab());
 }
 
 export function switchTab(delta: number): void {

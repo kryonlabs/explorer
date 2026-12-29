@@ -150,6 +150,20 @@ export function toggleSplit(): void {
   focusFiles();
 }
 
+// Closing a background tab must leave the working folder and pane active.
+export function closeTabAt(pane: number, index: number): void {
+  if (!paneTabs(pane)[index]) return;
+  const previous = activePane.value;
+  activatePane(pane);
+  if (tabs.value.length === 1) {
+    closePaneTab();
+    return;
+  }
+  closeTab(index);
+  activatePane(previous);
+  focusFiles();
+}
+
 export function closePaneTab(): void {
   if (
     !split.value &&
