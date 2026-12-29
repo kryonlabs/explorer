@@ -54,6 +54,7 @@ const host = {
   },
   endDrag: () => false
 };
+const modules = {};
 function load(name) {
   const source = fs.readFileSync(`${__dirname}/../src/${name}`, "utf8");
   const code = ts.transpileModule(source, {
@@ -68,14 +69,17 @@ function load(name) {
   const exports = {};
   const element = (type, props, ...children) => ({ type, ...props, children });
   new Function("require", "exports", "element", code)(
-    (id) => (id === "./rubber-band" ? geometry : id === "./click" ? clickState : host),
+    (id) => modules[id] || host,
     exports,
     element
   );
   return exports;
 }
-const clickState = load("click.ts");
-const geometry = load("rubber-band.ts");
+modules["./click"] = load("click.ts");
+modules["./rubber-band"] = load("rubber-band.ts");
+host.searchKey = load("model.ts").searchKey;
+const typing = load("typeahead.ts");
+modules["./typeahead"] = typing;
 const view = load("file-list.tsx");
 const rows = () => view.FileList({ pane: 0 }).children[2];
 const event = (clientX, clientY, ctrlKey = false, shiftKey = false) => ({
@@ -107,8 +111,19 @@ const check = (indices) =>
     currentTab().selected,
     Array.from("abcde", (_, i) => indices.includes(i))
   );
+function startTyping() {
+  const tab = currentTab();
+  let match = -1;
+  typing.typeahead({ key: "b" }, tab.entries, tab.focus, (index) => {
+    match = index;
+  });
+  assert.equal(match, 1);
+  assert.ok(typing.typeaheadHint.value);
+}
 let box = reset("list");
+startTyping();
 box.onPointerDown(event(250, 260));
+assert.equal(typing.typeaheadHint.value, "");
 box.onPointerMove(event(250, 110));
 check([1, 2, 3, 4]);
 assert.equal(rows().children[2].when, true);
@@ -135,7 +150,9 @@ check([0, 1]);
 box = reset("list");
 const cell = box.children[1].render(1).children[0][0];
 const row = cell.type(cell);
+startTyping();
 row.onPointerDown(event(101, 115, true));
+assert.equal(typing.typeaheadHint.value, "");
 row.onPointerMove(event(200, 140, true));
 row.onPointerUp(event(200, 140, true));
 check([0, 2]);
