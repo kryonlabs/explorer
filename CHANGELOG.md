@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Find preferences under Windows, Views, Display, Behavior and Advanced.
 - Optionally show item counts for visible folders in the Details view.
 - Browse and search mounted folders with more than 16,384 entries.
 - Sort by extension, location or file attributes in any view and show available server dates in Properties.

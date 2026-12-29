@@ -85,11 +85,21 @@ function boot() {
   prefs.loadPreferences();
   store.reload();
   function button(label) {
-    return prefs
-      .Preferences()
-      .children[0].children.find(
+    const body = () => prefs.Preferences().children[0].children;
+    const nav = body().find((item) => item.props?.className === "explorer-pref-tabs");
+    for (const category of nav.children) {
+      category.props.onClick();
+      const pages = body().filter(
+        (item) => item.props?.className === "explorer-pref-page" && item.props.when
+      );
+      assert.equal(pages.length, 1);
+      assert.equal(pages[0].props["aria-label"], category.children[0]);
+      const target = pages[0].children.find(
         (item) => item.type === "button" && item.children.includes(label)
-      ).props;
+      );
+      if (target) return target.props;
+    }
+    assert.fail(`Missing preference ${label}`);
   }
   function click(index, options = {}) {
     const rows = list.FileList({ pane: 0 }).children.at(-1);

@@ -963,3 +963,30 @@
   flex: 1;
   min-width: 0;
 }
+
+.explorer-pref-tabs {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--mui-divider);
+}
+.explorer-pref-tabs button {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 2px;
+}
+.explorer-pref-tabs button[aria-pressed="true"] {
+  background: var(--mui-selected);
+  font-weight: 600;
+}
+.explorer-pref-page {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 8px;
+}
+.explorer-pref-page > button {
+  text-align: left;
+  justify-content: flex-start;
+}

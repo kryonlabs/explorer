@@ -448,7 +448,9 @@ export function openActions(): void {
   manage();
   preferencesOpen.value = true;
 }
+const category = signal("Windows");
 export function openPreferences(): void {
+  category.value = "Windows";
   toolbarEditing.value = false;
   managing.value = false;
   preferencesOpen.value = true;
@@ -486,397 +488,472 @@ export function Preferences(): Element {
       id="explorer-preferences"
       open={() => preferencesOpen.value}
       label={() => "Preferences"}
-      width={() => 420}
+      width={() => 510}
       onCancel={closePreferences}
       scrollable={true}
     >
       <DialogBody>
         <h2 className="explorer-modal-title">Preferences</h2>
-        <div className="explorer-dialog-actions">
+        <div
+          className="explorer-pref-tabs"
+          role="group"
+          aria-label="Preference categories"
+        >
           <button
-            aria-pressed={tab.viewMode === "icons"}
-            onClick={() => setViewMode("icons")}
+            aria-pressed={category.value === "Windows"}
+            onClick={() => {
+              category.value = "Windows";
+            }}
           >
-            Icons
+            Windows
           </button>
           <button
-            aria-pressed={tab.viewMode === "list"}
-            onClick={() => setViewMode("list")}
+            aria-pressed={category.value === "Views"}
+            onClick={() => {
+              category.value = "Views";
+            }}
           >
-            Details
+            Views
           </button>
           <button
-            aria-pressed={tab.viewMode === "compact"}
-            onClick={() => setViewMode("compact")}
+            aria-pressed={category.value === "Display"}
+            onClick={() => {
+              category.value = "Display";
+            }}
           >
-            Compact
+            Display
+          </button>
+          <button
+            aria-pressed={category.value === "Behavior"}
+            onClick={() => {
+              category.value = "Behavior";
+            }}
+          >
+            Behavior
+          </button>
+          <button
+            aria-pressed={category.value === "Advanced"}
+            onClick={() => {
+              category.value = "Advanced";
+            }}
+          >
+            Advanced
           </button>
         </div>
-        <div className="explorer-dialog-actions">
+        <div
+          className="explorer-pref-page"
+          when={category.value === "Windows"}
+          aria-label="Windows"
+        >
           <button
-            aria-label="Zoom out"
-            disabled={tab.zoom === 0}
-            onClick={() => changeZoom(-1)}
+            aria-pressed={reopen.value}
+            onClick={() => {
+              toggleSession();
+              save();
+            }}
           >
-            −
+            {reopen.value ? "✓ " : ""}Reopen folder tabs and split panes
           </button>
-          <button onClick={() => changeZoom(0)}>Reset zoom</button>
+          <button aria-pressed={rememberSize.value} onClick={toggleSize}>
+            {rememberSize.value ? "✓ " : ""}Remember window size
+          </button>
           <button
-            aria-label="Zoom in"
-            disabled={tab.zoom === ZOOM_LEVELS.length - 1}
-            onClick={() => changeZoom(1)}
+            aria-pressed={fullTitle.value}
+            onClick={() => {
+              fullTitle.value = !fullTitle.value;
+              save();
+            }}
           >
-            +
+            {fullTitle.value ? "✓ " : ""}Show full local path in the window title
+          </button>
+          <button
+            aria-pressed={alwaysTabs.value}
+            onClick={() => {
+              alwaysTabs.value = !alwaysTabs.value;
+              save();
+            }}
+          >
+            {alwaysTabs.value ? "✓ " : ""}Always show the tab bar
+          </button>
+          <button
+            aria-pressed={startSplit.value}
+            onClick={() => {
+              startSplit.value = !startSplit.value;
+              save();
+            }}
+          >
+            {startSplit.value ? "✓ " : ""}Open new windows in split view
+          </button>
+          <button
+            aria-pressed={stackPanes.value}
+            onClick={() => {
+              stackPanes.value = !stackPanes.value;
+              save();
+            }}
+          >
+            {stackPanes.value ? "✓ " : ""}Stack split panes vertically
+          </button>
+
+          <button
+            aria-pressed={fullTabPaths.value}
+            onClick={() => {
+              fullTabPaths.value = !fullTabPaths.value;
+              save();
+            }}
+          >
+            {fullTabPaths.value ? "✓ " : ""}Show full paths in folder tabs
+          </button>
+
+          <button
+            when={desktopCapabilities().windowGroup}
+            aria-pressed={preferTabs.value}
+            onClick={() => {
+              preferTabs.value = !preferTabs.value;
+              save();
+            }}
+          >
+            {preferTabs.value ? "✓ " : ""}Open new launches in tabs
+          </button>
+          <button
+            aria-pressed={confirmClose.value}
+            onClick={() => {
+              confirmClose.value = !confirmClose.value;
+              save();
+            }}
+          >
+            {confirmClose.value ? "✓ " : ""}Confirm before closing a window with
+            multiple tabs
           </button>
         </div>
-        <button
-          disabled={tab.searching}
-          aria-pressed={tab.showHidden}
-          onClick={toggleHidden}
+        <div
+          className="explorer-pref-page"
+          when={category.value === "Views"}
+          aria-label="Views"
         >
-          {tab.showHidden ? "✓ " : ""}Show hidden files
-        </button>
-        <button
-          aria-pressed={reopen.value}
-          onClick={() => {
-            toggleSession();
-            save();
-          }}
+          <div className="explorer-dialog-actions">
+            <button
+              aria-pressed={tab.viewMode === "icons"}
+              onClick={() => setViewMode("icons")}
+            >
+              Icons
+            </button>
+            <button
+              aria-pressed={tab.viewMode === "list"}
+              onClick={() => setViewMode("list")}
+            >
+              Details
+            </button>
+            <button
+              aria-pressed={tab.viewMode === "compact"}
+              onClick={() => setViewMode("compact")}
+            >
+              Compact
+            </button>
+          </div>
+          <div className="explorer-dialog-actions">
+            <button
+              aria-label="Zoom out"
+              disabled={tab.zoom === 0}
+              onClick={() => changeZoom(-1)}
+            >
+              −
+            </button>
+            <button onClick={() => changeZoom(0)}>Reset zoom</button>
+            <button
+              aria-label="Zoom in"
+              disabled={tab.zoom === ZOOM_LEVELS.length - 1}
+              onClick={() => changeZoom(1)}
+            >
+              +
+            </button>
+          </div>
+          <button
+            disabled={tab.searching}
+            aria-pressed={tab.showHidden}
+            onClick={toggleHidden}
+          >
+            {tab.showHidden ? "✓ " : ""}Show hidden files
+          </button>
+          <button aria-pressed={foldersFirst.value} onClick={toggleFoldersFirst}>
+            {foldersFirst.value ? "✓ " : ""}Sort folders before files
+          </button>
+          <button
+            aria-pressed={caseSensitive.value}
+            onClick={() => {
+              caseSensitive.value = !caseSensitive.value;
+              reorderPanes();
+            }}
+          >
+            {caseSensitive.value ? "✓ " : ""}Sort names case-sensitively
+          </button>
+          <button
+            aria-pressed={remember.value}
+            onClick={() => {
+              remember.value = !remember.value;
+              if (!remember.value) defaults = snapshot(currentTab());
+              save();
+            }}
+          >
+            {remember.value ? "✓ " : ""}Remember view settings for each folder
+          </button>
+          <button
+            disabled={!remember.value}
+            onClick={() => {
+              defaults = snapshot(currentTab());
+              save();
+            }}
+          >
+            Use this view for new folders
+          </button>
+          <button
+            onClick={() => {
+              folders = [];
+              save();
+              if (!currentTab().searching) restore(currentTab(), false);
+            }}
+          >
+            Clear saved folder views
+          </button>
+        </div>
+        <div
+          className="explorer-pref-page"
+          when={category.value === "Display"}
+          aria-label="Display"
         >
-          {reopen.value ? "✓ " : ""}Reopen folder tabs and split panes
-        </button>
-        <button aria-pressed={rememberSize.value} onClick={toggleSize}>
-          {rememberSize.value ? "✓ " : ""}Remember window size
-        </button>
-        <button
-          aria-pressed={alwaysTabs.value}
-          onClick={() => {
-            alwaysTabs.value = !alwaysTabs.value;
-            save();
-          }}
+          <button
+            aria-pressed={beside.value}
+            onClick={() => {
+              beside.value = !beside.value;
+              save();
+            }}
+          >
+            {beside.value ? "✓ " : ""}Show text beside icons
+          </button>
+          <button
+            aria-pressed={expandable.value}
+            onClick={() => {
+              expandable.value = !expandable.value;
+              reorderPanes();
+            }}
+          >
+            {expandable.value ? "✓ " : ""}Expandable folders in Details view
+          </button>
+          <button
+            aria-pressed={folderCounts.value}
+            onClick={() => {
+              folderCounts.value = !folderCounts.value;
+              save();
+            }}
+          >
+            {folderCounts.value ? "✓ " : ""}Show folder item counts in Details
+          </button>
+          <button
+            aria-pressed={treeLines.value}
+            onClick={() => {
+              treeLines.value = !treeLines.value;
+              save();
+            }}
+          >
+            {treeLines.value ? "✓ " : ""}Show folder tree lines
+          </button>
+          <button
+            onClick={() => {
+              const chars = compactChars.value;
+              compactChars.value =
+                chars === 12 ? 20 : chars === 20 ? 32 : chars === 32 ? 48 : 12;
+              save();
+            }}
+          >
+            Compact labels · {compactChars.value} characters
+          </button>
+          <button
+            aria-pressed={thumbnails.value}
+            onClick={() => {
+              thumbnails.value = !thumbnails.value;
+              save();
+            }}
+          >
+            {thumbnails.value ? "✓ " : ""}Show image thumbnails
+          </button>
+          <button
+            disabled={!thumbnails.value}
+            onClick={() => {
+              const size = thumbnailLimit.value;
+              thumbnailLimit.value = size === 32 ? 1 : size === 16 ? 32 : size * 4;
+              save();
+            }}
+          >
+            Maximum thumbnail file size · {thumbnailLimit.value} MiB
+          </button>
+          <button
+            disabled={!thumbnails.value}
+            aria-pressed={frameThumbnails.value}
+            onClick={() => {
+              frameThumbnails.value = !frameThumbnails.value;
+              save();
+            }}
+          >
+            {frameThumbnails.value ? "✓ " : ""}Draw frames around thumbnails
+          </button>
+          <button
+            aria-pressed={showEmblems.value}
+            onClick={() => {
+              showEmblems.value = !showEmblems.value;
+              save();
+            }}
+          >
+            {showEmblems.value ? "✓ " : ""}Show emblems
+          </button>
+          <button
+            aria-pressed={showHighlights.value}
+            onClick={() => {
+              showHighlights.value = !showHighlights.value;
+              save();
+            }}
+          >
+            {showHighlights.value ? "✓ " : ""}Show file highlighting
+          </button>
+          <button
+            aria-pressed={binarySizes.value}
+            onClick={() => {
+              binarySizes.value = !binarySizes.value;
+              save();
+            }}
+          >
+            {binarySizes.value ? "✓ " : ""}Show sizes in binary units (KiB, MiB)
+          </button>
+          <button
+            onClick={() => {
+              dateFormat.value = (dateFormat.value + 1) % 3;
+              save();
+            }}
+          >
+            Date format ·{" "}
+            {dateFormat.value === 1
+              ? "DD/MM/YYYY"
+              : dateFormat.value === 2
+                ? "MM/DD/YYYY"
+                : "YYYY-MM-DD"}
+          </button>
+        </div>
+        <div
+          className="explorer-pref-page"
+          when={category.value === "Behavior"}
+          aria-label="Behavior"
         >
-          {alwaysTabs.value ? "✓ " : ""}Always show the tab bar
-        </button>
-        <button
-          aria-pressed={startSplit.value}
-          onClick={() => {
-            startSplit.value = !startSplit.value;
-            save();
-          }}
-        >
-          {startSplit.value ? "✓ " : ""}Open new windows in split view
-        </button>
-        <button aria-pressed={foldersFirst.value} onClick={toggleFoldersFirst}>
-          {foldersFirst.value ? "✓ " : ""}Sort folders before files
-        </button>
-        <button
-          aria-pressed={singleClick.value}
-          onClick={() => {
-            singleClick.value = !singleClick.value;
-            save();
-          }}
-        >
-          {singleClick.value ? "✓ " : ""}Open items with a single click
-        </button>
-        <button
-          when={singleClick.value}
-          onClick={() => {
-            const delay = hoverDelay.value;
-            hoverDelay.value =
-              delay === 0 ? 250 : delay === 250 ? 500 : delay === 500 ? 1000 : 0;
-            save();
-          }}
-        >
-          Select on hover · {hoverDelay.value ? hoverDelay.value + " ms" : "Off"}
-        </button>
-        <button
-          aria-pressed={verifyCopies.value}
-          onClick={() => {
-            verifyCopies.value = !verifyCopies.value;
-            save();
-          }}
-        >
-          {verifyCopies.value ? "✓ " : ""}Verify local copies before saving
-        </button>
-        <button
-          aria-pressed={stackPanes.value}
-          onClick={() => {
-            stackPanes.value = !stackPanes.value;
-            save();
-          }}
-        >
-          {stackPanes.value ? "✓ " : ""}Stack split panes vertically
-        </button>
+          <button
+            aria-pressed={singleClick.value}
+            onClick={() => {
+              singleClick.value = !singleClick.value;
+              save();
+            }}
+          >
+            {singleClick.value ? "✓ " : ""}Open items with a single click
+          </button>
+          <button
+            when={singleClick.value}
+            onClick={() => {
+              const delay = hoverDelay.value;
+              hoverDelay.value =
+                delay === 0 ? 250 : delay === 250 ? 500 : delay === 500 ? 1000 : 0;
+              save();
+            }}
+          >
+            Select on hover · {hoverDelay.value ? hoverDelay.value + " ms" : "Off"}
+          </button>
+          <button
+            aria-pressed={middleClose.value}
+            onClick={() => {
+              middleClose.value = !middleClose.value;
+              save();
+            }}
+          >
+            {middleClose.value ? "✓ " : ""}Close tabs with middle-click
+          </button>
 
-        <button
-          aria-pressed={fullTabPaths.value}
-          onClick={() => {
-            fullTabPaths.value = !fullTabPaths.value;
-            save();
-          }}
-        >
-          {fullTabPaths.value ? "✓ " : ""}Show full paths in folder tabs
-        </button>
+          <button
+            aria-pressed={focusOpenedTabs.value}
+            onClick={() => {
+              focusOpenedTabs.value = !focusOpenedTabs.value;
+              save();
+            }}
+          >
+            {focusOpenedTabs.value ? "✓ " : ""}Switch to newly opened folder tabs
+          </button>
 
-        <button
-          aria-pressed={middleClose.value}
-          onClick={() => {
-            middleClose.value = !middleClose.value;
-            save();
-          }}
-        >
-          {middleClose.value ? "✓ " : ""}Close tabs with middle-click
-        </button>
+          <button
+            aria-pressed={middleWindow.value}
+            onClick={() => {
+              middleWindow.value = !middleWindow.value;
+              save();
+            }}
+          >
+            {middleWindow.value ? "✓ " : ""}Middle-click opens folders in new windows
+          </button>
 
-        <button
-          aria-pressed={focusOpenedTabs.value}
-          onClick={() => {
-            focusOpenedTabs.value = !focusOpenedTabs.value;
-            save();
-          }}
-        >
-          {focusOpenedTabs.value ? "✓ " : ""}Switch to newly opened folder tabs
-        </button>
+          <button
+            aria-pressed={wheelZoomEnabled.value}
+            onClick={() => {
+              wheelZoomEnabled.value = !wheelZoomEnabled.value;
+              save();
+            }}
+          >
+            {wheelZoomEnabled.value ? "✓ " : ""}Zoom with Ctrl and the scroll wheel
+          </button>
 
-        <button
-          aria-pressed={middleWindow.value}
-          onClick={() => {
-            middleWindow.value = !middleWindow.value;
-            save();
-          }}
+          <button
+            aria-pressed={wheelHistory.value}
+            onClick={() => {
+              wheelHistory.value = !wheelHistory.value;
+              save();
+            }}
+          >
+            {wheelHistory.value ? "✓ " : ""}Navigate with horizontal scrolling
+          </button>
+        </div>
+        <div
+          className="explorer-pref-page"
+          when={category.value === "Advanced"}
+          aria-label="Advanced"
         >
-          {middleWindow.value ? "✓ " : ""}Middle-click opens folders in new windows
-        </button>
-
-        <button
-          aria-pressed={wheelZoomEnabled.value}
-          onClick={() => {
-            wheelZoomEnabled.value = !wheelZoomEnabled.value;
-            save();
-          }}
-        >
-          {wheelZoomEnabled.value ? "✓ " : ""}Zoom with Ctrl and the scroll wheel
-        </button>
-
-        <button
-          aria-pressed={wheelHistory.value}
-          onClick={() => {
-            wheelHistory.value = !wheelHistory.value;
-            save();
-          }}
-        >
-          {wheelHistory.value ? "✓ " : ""}Navigate with horizontal scrolling
-        </button>
-
-        <button
-          when={desktopCapabilities().windowGroup}
-          aria-pressed={preferTabs.value}
-          onClick={() => {
-            preferTabs.value = !preferTabs.value;
-            save();
-          }}
-        >
-          {preferTabs.value ? "✓ " : ""}Open new launches in tabs
-        </button>
-        <button
-          aria-pressed={confirmClose.value}
-          onClick={() => {
-            confirmClose.value = !confirmClose.value;
-            save();
-          }}
-        >
-          {confirmClose.value ? "✓ " : ""}Confirm before closing a window with multiple
-          tabs
-        </button>
-        <button
-          onClick={() => {
-            setUndoLimit(undoLimit.value === 128 ? 16 : undoLimit.value * 2);
-            save();
-          }}
-        >
-          Undo history · {undoLimit.value} operations
-        </button>
-        <button
-          aria-pressed={confirmTrash.value}
-          onClick={() => {
-            confirmTrash.value = !confirmTrash.value;
-            save();
-          }}
-        >
-          {confirmTrash.value ? "✓ " : ""}Confirm before moving items to Trash
-        </button>
-        <button
-          aria-pressed={fullTitle.value}
-          onClick={() => {
-            fullTitle.value = !fullTitle.value;
-            save();
-          }}
-        >
-          {fullTitle.value ? "✓ " : ""}Show full local path in the window title
-        </button>
-        <button
-          aria-pressed={beside.value}
-          onClick={() => {
-            beside.value = !beside.value;
-            save();
-          }}
-        >
-          {beside.value ? "✓ " : ""}Show text beside icons
-        </button>
-        <button
-          aria-pressed={expandable.value}
-          onClick={() => {
-            expandable.value = !expandable.value;
-            reorderPanes();
-          }}
-        >
-          {expandable.value ? "✓ " : ""}Expandable folders in Details view
-        </button>
-        <button
-          aria-pressed={remember.value}
-          onClick={() => {
-            remember.value = !remember.value;
-            if (!remember.value) defaults = snapshot(currentTab());
-            save();
-          }}
-        >
-          {remember.value ? "✓ " : ""}Remember view settings for each folder
-        </button>
-        <button
-          disabled={!remember.value}
-          onClick={() => {
-            defaults = snapshot(currentTab());
-            save();
-          }}
-        >
-          Use this view for new folders
-        </button>
-        <button
-          onClick={() => {
-            folders = [];
-            save();
-            if (!currentTab().searching) restore(currentTab(), false);
-          }}
-        >
-          Clear saved folder views
-        </button>
-        <button
-          aria-pressed={caseSensitive.value}
-          onClick={() => {
-            caseSensitive.value = !caseSensitive.value;
-            reorderPanes();
-          }}
-        >
-          {caseSensitive.value ? "✓ " : ""}Sort names case-sensitively
-        </button>
-        <button
-          aria-pressed={binarySizes.value}
-          onClick={() => {
-            binarySizes.value = !binarySizes.value;
-            save();
-          }}
-        >
-          {binarySizes.value ? "✓ " : ""}Show sizes in binary units (KiB, MiB)
-        </button>
-        <button
-          onClick={() => {
-            dateFormat.value = (dateFormat.value + 1) % 3;
-            save();
-          }}
-        >
-          Date format ·{" "}
-          {dateFormat.value === 1
-            ? "DD/MM/YYYY"
-            : dateFormat.value === 2
-              ? "MM/DD/YYYY"
-              : "YYYY-MM-DD"}
-        </button>
-        <button
-          aria-pressed={thumbnails.value}
-          onClick={() => {
-            thumbnails.value = !thumbnails.value;
-            save();
-          }}
-        >
-          {thumbnails.value ? "✓ " : ""}Show image thumbnails
-        </button>
-        <button
-          disabled={!thumbnails.value}
-          onClick={() => {
-            const size = thumbnailLimit.value;
-            thumbnailLimit.value = size === 32 ? 1 : size === 16 ? 32 : size * 4;
-            save();
-          }}
-        >
-          Maximum thumbnail file size · {thumbnailLimit.value} MiB
-        </button>
-        <button
-          aria-pressed={showEmblems.value}
-          onClick={() => {
-            showEmblems.value = !showEmblems.value;
-            save();
-          }}
-        >
-          {showEmblems.value ? "✓ " : ""}Show emblems
-        </button>
-        <button
-          aria-pressed={showHighlights.value}
-          onClick={() => {
-            showHighlights.value = !showHighlights.value;
-            save();
-          }}
-        >
-          {showHighlights.value ? "✓ " : ""}Show file highlighting
-        </button>
-        <button
-          disabled={!thumbnails.value}
-          aria-pressed={frameThumbnails.value}
-          onClick={() => {
-            frameThumbnails.value = !frameThumbnails.value;
-            save();
-          }}
-        >
-          {frameThumbnails.value ? "✓ " : ""}Draw frames around thumbnails
-        </button>
-        <button
-          aria-pressed={folderCounts.value}
-          onClick={() => {
-            folderCounts.value = !folderCounts.value;
-            save();
-          }}
-        >
-          {folderCounts.value ? "✓ " : ""}Show folder item counts in Details
-        </button>
-        <button
-          aria-pressed={treeLines.value}
-          onClick={() => {
-            treeLines.value = !treeLines.value;
-            save();
-          }}
-        >
-          {treeLines.value ? "✓ " : ""}Show folder tree lines
-        </button>
-        <button
-          onClick={() => {
-            const chars = compactChars.value;
-            compactChars.value =
-              chars === 12 ? 20 : chars === 20 ? 32 : chars === 32 ? 48 : 12;
-            save();
-          }}
-        >
-          Compact labels · {compactChars.value} characters
-        </button>
-        <button
-          onClick={() => {
-            const size = templatePageSize.value;
-            templatePageSize.value = size === 20 ? 50 : size === 200 ? 20 : size * 2;
-            save();
-          }}
-        >
-          Templates per page · {templatePageSize.value}
-        </button>
-        <button onClick={openToolbar}>Configure toolbar…</button>
-        <button onClick={openActions}>Configure custom actions…</button>
+          <button
+            aria-pressed={verifyCopies.value}
+            onClick={() => {
+              verifyCopies.value = !verifyCopies.value;
+              save();
+            }}
+          >
+            {verifyCopies.value ? "✓ " : ""}Verify local copies before saving
+          </button>
+          <button
+            aria-pressed={confirmTrash.value}
+            onClick={() => {
+              confirmTrash.value = !confirmTrash.value;
+              save();
+            }}
+          >
+            {confirmTrash.value ? "✓ " : ""}Confirm before moving items to Trash
+          </button>
+          <button
+            onClick={() => {
+              setUndoLimit(undoLimit.value === 128 ? 16 : undoLimit.value * 2);
+              save();
+            }}
+          >
+            Undo history · {undoLimit.value} operations
+          </button>
+          <button
+            onClick={() => {
+              const size = templatePageSize.value;
+              templatePageSize.value = size === 20 ? 50 : size === 200 ? 20 : size * 2;
+              save();
+            }}
+          >
+            Templates per page · {templatePageSize.value}
+          </button>
+          <button onClick={openToolbar}>Configure toolbar…</button>
+          <button onClick={openActions}>Configure custom actions…</button>
+        </div>
       </DialogBody>
       <DialogActions>
         <button onClick={closePreferences}>Close</button>

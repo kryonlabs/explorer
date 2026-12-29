@@ -24,6 +24,7 @@ exec ../../ziran/ziran/tools/private-app timeout 45 sh -ec '
     exit 1
   }
   choose Preferences
+  choose Display
   choose counts
   xdotool key Escape sleep .9
   read_size() {

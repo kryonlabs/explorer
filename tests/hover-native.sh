@@ -21,6 +21,10 @@ exec ../../ziran/ziran/tools/private-app timeout 26 sh -ec '
     test -n "$row"
     xdotool mousemove --window "$win" 380 $((row/2+7)) click 1
   }
+  sleep .5
+  point=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i Behavior | head -1 | cut -f7,8)
+  set -- $point
+  xdotool mousemove --window "$win" $(($1/2+5)) $(($2/2+7)) click 1
   setting single
   setting hover
   xdotool key Escape

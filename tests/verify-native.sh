@@ -20,6 +20,7 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
     xdotool mousemove --window "$win" $(($1/2+7)) $(($2/2+6)) click 1
   }
   choose Preferences
+  choose Advanced
   choose Verify
   xdotool key --delay 180 Escape Home ctrl+c ctrl+Tab ctrl+v
   for i in $(seq 1 60); do test ! -f "$root/destination/data" || break; sleep .15; done
