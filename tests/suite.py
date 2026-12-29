@@ -18,6 +18,8 @@ ZX = SDK / 'ziran'
 SOURCE = APP / 'explorer.tsx'
 BUILD = APP / 'build'
 IMAGE = BUILD / 'explorer.zx'
+MOVE_CASE = 'sftp-move-replacement-native.sh'
+EMBEDDED_MOVE = MOVE_CASE + ':embedded'
 
 
 def fingerprint(path):
@@ -66,6 +68,8 @@ def inventory():
         else:
             continue
         cases[path.name] = (group, [*command, path.relative_to(APP)])
+        if path.name == MOVE_CASE:
+            cases[EMBEDDED_MOVE] = ('embedded', [*command, path.relative_to(APP), 'embedded'])
     if not cases:
         raise SystemExit('No tests found')
     return cases
@@ -174,8 +178,8 @@ def main():
             if full and build('web', IMAGE, 'web', BUILD / 'explorer-web', '--sdk-from', SOURCE):
                 if not run('same ZX', ['cmp', IMAGE, BUILD / 'explorer-web-web.zx']):
                     failed.append('same ZX')
-    embedded = 'embedded-tabs-native.sh'
-    embedded_ready = embedded not in filenames or build(
+    embedded = {'embedded-tabs-native.sh', EMBEDDED_MOVE}
+    embedded_ready = embedded.isdisjoint(filenames) or build(
         'embedded tabs', TESTS / 'embedded-tabs.tsx', 'native', BUILD / 'embedded-tabs')
     # Keep the build, unit checks and embedded desktop isolated. Each other
     # case has its own display, test home and bus, and shares only the binary.
@@ -183,7 +187,7 @@ def main():
     independent = []
     for name, group, command in selected:
         if ((group in ('native', 'sftp', 'webdav') and not ready)
-                or (name == embedded and not embedded_ready)):
+                or (name in embedded and not embedded_ready)):
             blocked.append(name)
         elif args.jobs > 1 and group in ('native', 'sftp', 'webdav'):
             independent.append((name, command))

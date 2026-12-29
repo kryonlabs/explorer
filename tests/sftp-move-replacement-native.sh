@@ -7,11 +7,14 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   app=build/explorer
   title=Explorer
   if [ "$0" = embedded ]; then
-    export ZX_NAMESPACE_ROOT="$HOME/guest" ZX_NAMESPACE_HOME=/home
-    mkdir -p "$ZX_NAMESPACE_ROOT/home/left"
-    folder="$ZX_NAMESPACE_ROOT/home/right"
+    # The SFTP fixture supplies a private HOME with desktop network access.
+    # The restricted namespace is checked separately in embedded-tabs-native.sh.
+    test "$ZX_NAMESPACE_ROOT" = /
+    unset ZX_NAMESPACE_HOME
+    mkdir "$HOME/left"
+    folder="$HOME/right"
     app=build/embedded-tabs
-    title="^Embedded /home/left,/home/left,/home/right,/home 2-2-1-36$"
+    title="^Embedded .*/left,.*/left,.*/right,.* 2-2-1-36$"
   fi
   mkdir "$folder"
   local="$folder/document.txt"
@@ -21,6 +24,9 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   "$app" "$folder" & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
   win=$(timeout 12 xdotool search --sync --onlyvisible --name "$title" | head -1)
+  if [ "$0" = embedded ]; then
+    test "$(xdotool getwindowname "$win")" = "Embedded $HOME/left,$HOME/left,$HOME/right,$HOME 2-2-1-36"
+  fi
   xdotool windowfocus "$win" sleep 1.5 key ctrl+a sleep .3 key ctrl+x sleep .5 key ctrl+l sleep .4 key ctrl+a
   xdotool type "$ZX_SFTP"
   xdotool key Return sleep 2 key ctrl+v sleep 1.4
