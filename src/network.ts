@@ -241,11 +241,17 @@ function replayServer(batch: Transfer[], undoing: boolean): boolean {
   nextTransfer();
   return true;
 }
+function rememberBatch(direction: "" | "undo" | "redo", batch: Transfer[]): void {
+  const downloads: string[] = [];
+  for (const { request } of batch)
+    if (request.op === "removeDownload") downloads.push(request.source);
+  recordServerHistory(direction, (undoing) => replayServer(batch, undoing), downloads);
+}
 function finishServerHistory(): void {
   if (inverse.length) {
     // First restore access to parent folders. Redo naturally reverses this order.
     const batch = inverse.reverse();
-    recordServerHistory(replayDirection, (undoing) => replayServer(batch, undoing));
+    rememberBatch(replayDirection, batch);
   } else if (mutated && !replayDirection) recordServerHistory("");
   inverse = [];
   replayDirection = "";
@@ -777,9 +783,7 @@ function transferFailed(
     // Leave blocked actions available for an explicit retry after a conflict.
     const pending = transfers.slice(position - 1);
     if (pending.length)
-      recordServerHistory(replayDirection === "undo" ? "redo" : "undo", (undoing) =>
-        replayServer(pending, undoing)
-      );
+      rememberBatch(replayDirection === "undo" ? "redo" : "undo", pending);
     error.value = message;
     logTransfer("Failed · " + message);
     transfers = [];

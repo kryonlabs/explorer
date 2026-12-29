@@ -33,12 +33,12 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   set -- $point
   xdotool mousemove --window "$win" $(($1/2+5)) $(($2/2+6)) click 1 sleep 1.5
   diff -r "$HOME/source/Batch" "$HOME/received/Batch"
-  xdotool key ctrl+z sleep 1.4
+  xdotool key ctrl+z sleep .4 key Tab sleep .2 key Return sleep 1.4
   test ! -e "$HOME/received/Batch"
   diff -r "$HOME/source/Batch" "$HOME/share/Batch"
   xdotool key ctrl+shift+z sleep 1.4
   diff -r "$HOME/source/Batch" "$HOME/received/Batch"
-  xdotool key ctrl+z sleep 1.4
+  xdotool key ctrl+z sleep .4 key Tab sleep .2 key Return sleep 1.4
   test ! -e "$HOME/received/Batch"
   echo "Folder download undo and redo passed"
   # Same name, size and timestamp under an unchanged root. Re-reading the

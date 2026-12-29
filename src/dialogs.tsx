@@ -569,7 +569,9 @@ function DeleteDialog(): Element {
           ? current.remoteItems
             ? "The server manages recovery of these items."
             : "You can restore these items from Trash."
-          : "These items will be permanently removed. This cannot be undone."}
+          : current.confirmDownloads
+            ? "This permanently deletes the local copies. The server originals stay in place."
+            : "These items will be permanently removed. This cannot be undone."}
       </p>
       {lines}
       <p className="explorer-modal-line" when={rest > 0}>{`and ${rest} more`}</p>
@@ -581,7 +583,8 @@ function DeleteDialog(): Element {
           className={current.toTrash ? "mui-filled" : "mui-filled mui-error"}
           onClick={() => {
             dismissDialog();
-            if (current.remoteItems)
+            if (current.confirmDownloads) current.confirmDownloads();
+            else if (current.remoteItems)
               deleteRemoteItems(current.remoteItems, current.toTrash);
             else confirmDelete(names);
           }}

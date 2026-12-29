@@ -20,7 +20,9 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   cmp "$HOME/share/Documents/file name.txt" "$HOME/share/Moved/file name.txt"
   transfer ctrl+c "$HOME/Downloads"
   cmp "$HOME/share/Moved/file name.txt" "$HOME/Downloads/file name.txt"
-  xdotool key ctrl+z sleep 1.2
+  xdotool key ctrl+z sleep .4 key Escape sleep .3
+  cmp "$HOME/share/Moved/file name.txt" "$HOME/Downloads/file name.txt"
+  xdotool key ctrl+z sleep .4 key Tab sleep .2 key Return sleep 1.2
   test ! -e "$HOME/Downloads/file name.txt"
   xdotool key ctrl+shift+z sleep 1.2
   cmp "$HOME/share/Moved/file name.txt" "$HOME/Downloads/file name.txt"

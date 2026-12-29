@@ -139,6 +139,7 @@ export type Dialog = {
   propertyItems?: Entry[];
   propertySelection?: Entry[];
   remoteItems?: NetworkLocation[];
+  confirmDownloads?: () => void;
   toTrash?: boolean;
   folderTarget?: "tab" | "window";
   nestedConflict?: number;
@@ -2427,7 +2428,7 @@ export function showOperations(): void {
 // A single timeline keeps toolbar, menu and shortcut ordering independent of
 // which folder or pane happens to be active when Undo is pressed.
 type ServerReplay = (undoing: boolean) => boolean;
-type HistoryItem = { local?: FileJob; server?: ServerReplay };
+type HistoryItem = { local?: FileJob; server?: ServerReplay; downloads?: string[] };
 let undoStack: HistoryItem[] = [];
 let redoStack: HistoryItem[] = [];
 export const serverHistoryPending = signal(false);
@@ -2459,12 +2460,13 @@ function updateHistory(): void {
 }
 export function recordServerHistory(
   direction: "" | "undo" | "redo",
-  replay?: ServerReplay
+  replay?: ServerReplay,
+  downloads?: string[]
 ): void {
   if (!direction) redoStack = [];
   if (replay) {
-    if (direction === "undo") redoStack = historyWith(redoStack, { server: replay });
-    else undoStack = historyWith(undoStack, { server: replay });
+    if (direction === "undo") redoStack = historyWith(redoStack, { server: replay, downloads });
+    else undoStack = historyWith(undoStack, { server: replay, downloads });
   }
   updateHistory();
 }
@@ -2599,9 +2601,19 @@ export function cancelOperation(): void {
   advanceOperation();
 }
 
-function reverseLast(undoing: boolean): void {
+function reverseLast(undoing: boolean, approved?: HistoryItem): void {
   const list = undoing ? undoStack : redoStack;
   if (busy.value || serverHistoryPending.value || list.length === 0) {
+    return;
+  }
+  const item = list[list.length - 1];
+  if (approved && item !== approved) return;
+  if (!approved && item.downloads?.length) {
+    const next = makeDialog("delete");
+    next.title = "Delete downloaded copies?";
+    next.names = item.downloads;
+    next.confirmDownloads = () => reverseLast(undoing, item);
+    openDialog(next);
     return;
   }
   const remaining: HistoryItem[] = [];
@@ -2613,7 +2625,6 @@ function reverseLast(undoing: boolean): void {
   } else {
     redoStack = remaining;
   }
-  const item = list[list.length - 1];
   if (item.server) {
     if (!item.server(undoing)) {
       if (undoing) undoStack = list;
