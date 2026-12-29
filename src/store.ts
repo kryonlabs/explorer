@@ -121,6 +121,7 @@ export type Dialog = {
   merge?: string;
   propertyItems?: Entry[];
   remoteItems?: NetworkLocation[];
+  toTrash?: boolean;
   folderTarget?: "tab" | "window";
   foldersOnly?: boolean;
   filesOnly?: boolean;
@@ -161,6 +162,9 @@ export const matchCase = signal(false);
 let nextTabId = 0;
 // Both panes see local commits even on a host without a directory watch.
 let fileChanges = 0;
+export function localFilesChanged(): void {
+  fileChanges++;
+}
 
 function makeTab(cwd: string): Tab {
   nextTabId++;
@@ -1322,6 +1326,7 @@ export function confirmRun(inTerminal: boolean = false): void {
     info.entry.revision !== request.value ||
     !executable(fileEntry(info.entry))
   ) {
+    reload();
     error.value = info.ok
       ? "The program changed. Select it again before running."
       : info.message;
@@ -1893,6 +1898,7 @@ export const canUndo = signal(false);
 export const canRedo = signal(false);
 export const busy = signal(false);
 export const verifyCopies = signal(false);
+export const confirmTrash = signal(false);
 type Waiting = { tasks: FileTask[]; move: boolean; label: string };
 export const queued = signal<Waiting[]>([]);
 export const paused = signal(false);
@@ -2245,7 +2251,9 @@ export function trashSelected(): void {
     error.value = "Use Shift+Delete to permanently delete items in Trash";
     return;
   }
-  startOperation(selectedTasks("trash"), "Move to Trash");
+  const tasks = selectedTasks("trash");
+  if (confirmTrash.value) confirmRemoval(tasks, "Move to Trash?");
+  else startOperation(tasks, "Move to Trash");
 }
 
 export const revealPaths = signal<string[]>([]);
@@ -2265,6 +2273,7 @@ function confirmRemoval(tasks: FileTask[], title: string): void {
   }
   confirmed = tasks;
   const next = makeDialog("delete");
+  next.toTrash = tasks[0].action === "trash";
   next.title = title;
   next.names = tasks.map((item) => item.path);
   openDialog(next);
@@ -2320,7 +2329,11 @@ export function confirmDelete(names: string[]): void {
       return;
     }
   }
-  startOperation(tasks, "Delete permanently");
+  if (tasks.length)
+    startOperation(
+      tasks,
+      tasks[0].action === "trash" ? "Move to Trash" : "Delete permanently"
+    );
 }
 
 export function copySelection(cut: boolean): void {

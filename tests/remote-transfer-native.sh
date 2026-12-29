@@ -28,19 +28,26 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     set -- $point
     xdotool mousemove --window "$win" $(($1/2+5)) $(($2/2+6)) click 1 sleep 1
   }
+  wait_file() {
+    for attempt in $(seq 1 60); do
+      if test -f "$1"; then return; fi
+      sleep .1
+    done
+    echo "Missing $1" >&2
+    exit 1
+  }
   click_word other
+  wait_file "$HOME/received/item249.txt"
+  wait_file "$HOME/received/item250.txt"
   for n in 249 250; do cmp "$HOME/received/item$n.txt" "$HOME/share/Batch/item$n.txt"; done
   test "$(ls -A "$HOME/received" | wc -l)" = 2
   visit Documents
   xdotool key ctrl+s sleep .4 key ctrl+a
   xdotool type "*.txt"
   xdotool key Return sleep .5 key ctrl+shift+d sleep 1
-  test -f "$HOME/Downloads/file name.txt"
+  wait_file "$HOME/Downloads/file name.txt"
   xdotool key Escape sleep .3 key F6 sleep .3 key ctrl+2 sleep .6
   xdotool mousemove --window "$win" 245 154 mousedown 1 sleep .15 mousemove --window "$win" 275 157 sleep .2 mousemove --window "$win" 740 364 sleep .2 mousemove_relative 2 0 sleep .2 mouseup 1
-  for attempt in 1 2 3 4 5; do
-    if test -f "$HOME/share/Documents/item249.txt"; then break; fi
-    sleep .4
-  done
+  wait_file "$HOME/share/Documents/item249.txt"
   cmp "$HOME/received/item249.txt" "$HOME/share/Documents/item249.txt"
 '

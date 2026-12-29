@@ -455,7 +455,9 @@ function DeleteDialog(): Element {
         {current.title === "" ? "Delete permanently?" : current.title}
       </h2>
       <p className="explorer-modal-line">
-        These items will be permanently removed. This cannot be undone.
+        {current.toTrash
+          ? "You can restore these items from Trash."
+          : "These items will be permanently removed. This cannot be undone."}
       </p>
       {lines}
       <p className="explorer-modal-line" when={rest > 0}>{`and ${rest} more`}</p>
@@ -464,14 +466,14 @@ function DeleteDialog(): Element {
           Cancel
         </button>
         <button
-          className="mui-filled mui-error"
+          className={current.toTrash ? "mui-filled" : "mui-filled mui-error"}
           onClick={() => {
             dismissDialog();
             if (current.remoteItems) deleteRemoteItems(current.remoteItems);
             else confirmDelete(names);
           }}
         >
-          Delete permanently
+          {current.toTrash ? "Move to Trash" : "Delete permanently"}
         </button>
       </div>
     </Dialog>

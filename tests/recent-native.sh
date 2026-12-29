@@ -18,7 +18,7 @@ items.set_mime_type(uri,'text/plain')
 items.add_application(uri, 'Viewer', 'viewer %u')
 items.to_file(os.environ['XDG_DATA_HOME']+'/recently-used.xbel')
 PY
-../../ziran/ziran/tools/private-display timeout 16 sh -ec '
+../../ziran/ziran/tools/private-display timeout 26 sh -ec '
   build/explorer --location "$HOME/files" & pid=$!
   sleep 1
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
@@ -32,7 +32,11 @@ PY
   xdotool key Home shift+F10 sleep .4 key --delay 120 Home Down Return sleep .8 key ctrl+c sleep .3
   xdotool key ctrl+l sleep .3 key ctrl+a
   xdotool type "$HOME/files"
-  xdotool key Return sleep .7 key ctrl+v sleep .7
+  xdotool key Return sleep .7 key ctrl+v
+  for attempt in $(seq 1 40); do
+    if test -f "$HOME/files/remember me.txt"; then break; fi
+    sleep .1
+  done
   cmp "$HOME/remember me.txt" "$HOME/files/remember me.txt"
   xdotool key ctrl+l sleep .3 key ctrl+a
   xdotool type recent:///

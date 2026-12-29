@@ -6,7 +6,7 @@ temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 export HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOME="$temp/config" XDG_STATE_HOME="$temp/state" ZX_NAMESPACE_ROOT="$temp/files"
 mkdir "$ZX_NAMESPACE_ROOT"
-../../ziran/ziran/tools/private-display timeout 12 sh -ec '
+../../ziran/ziran/tools/private-display timeout 22 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   export ZX_NAMESPACE_ROOT=/
   file="$root/print name;test"
@@ -29,11 +29,14 @@ mkdir "$ZX_NAMESPACE_ROOT"
   ask
   echo "# changed" >> "$file"
   xdotool key Tab Return
-  sleep .5
+  sleep 1
   test ! -e "$root/launched"
   ask
   xdotool key Tab Return
-  sleep .5
+  for attempt in $(seq 1 40); do
+    if test -s "$root/launched"; then break; fi
+    sleep .1
+  done
   test "$(cat "$root/launched")" = "$root"
   kill "$pid"
 '

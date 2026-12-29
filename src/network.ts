@@ -26,6 +26,7 @@ import {
   status,
   isNetwork,
   networkRevision,
+  localFilesChanged,
   navigateTracked,
   networkNames
 } from "./store";
@@ -105,6 +106,7 @@ type Transfer = { request: NetworkRequest; success: string };
 let transfers: Transfer[] = [];
 let position = 0;
 let changesServer = false;
+let downloads = false;
 function beginRemote(request: NetworkRequest, success: string): boolean {
   if (discovery.value || networkAction.value) {
     error.value = "Finish the current network operation first";
@@ -116,6 +118,7 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
     return false;
   }
   error.value = "";
+  downloads = request.op === "download";
   changesServer = request.op !== "download" && request.op !== "openRemote";
   networkAction.value = success;
   return true;
@@ -601,6 +604,7 @@ export function stopDiscovery(): void {
     networkAction.value = "";
     transfers = [];
     if (changesServer) networkRevision.value++;
+    if (downloads) localFilesChanged();
     return;
   }
   if (!discovery.value || cancelling) return;
@@ -620,6 +624,7 @@ export function tickNetwork(otherPath: string = ""): boolean {
     }
     networkAction.value = "";
     if (changesServer) networkRevision.value++;
+    if (downloads) localFilesChanged();
     if (transfers.length) nextTransfer();
     return true;
   }

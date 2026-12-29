@@ -2,9 +2,10 @@
 
 ## Unreleased
 
+- Optionally confirm moves to Trash in Preferences.
 - Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.
 - Confirm before closing a pane with several tabs and reopen its tabs with Ctrl+Shift+T.
-- Close idle Explorer windows together with Ctrl+Shift+W while keeping active transfers and edits open.
+- Open local paths in an existing window with `--new-tab` or Preferences, and close idle windows with Ctrl+Shift+W or `--quit`.
 - Customize status bar details, reset an individual folder’s view and visit Desktop, Templates or Trash from Go.
 - Open server documents in their default apps, download copies with Ctrl+Shift+D and record local opens in Recent when enabled.
 - Search mounted servers recursively, reveal matches in their folders and inspect selected remote files in Properties.

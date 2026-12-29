@@ -6,9 +6,13 @@ import { resolve } from "ziran/process/path";
 import { filesystem } from "ziran/namespace/filesystem";
 import { toLower, baseName, fileEntry, parentPath } from "./model";
 import type { Entry } from "./model";
-import { desktopCapabilities, pollFileManager } from "ziran/desktop/desktop";
+import {
+  desktopCapabilities,
+  desktopRequest,
+  pollFileManager
+} from "ziran/desktop/desktop";
 import { focusFiles, toggleSplit } from "./navigation";
-import { preferencesOpen, startSplit } from "./preferences";
+import { preferencesOpen, startSplit, preferTabs } from "./preferences";
 import { marksOpen } from "./marks";
 import { imagePreview } from "./artwork";
 import { bulkOpen, openBulkRenamer } from "./bulk";
@@ -28,6 +32,7 @@ import {
   homeDirectory,
   newTab,
   navigateTracked,
+  quitWindow,
   reload,
   resolvePath,
   selectTab,
@@ -104,19 +109,30 @@ export function tickStartup(): boolean {
   return changed;
 }
 
-export function startExplorer(): void {
+let restored = false;
+let forwarded = false;
+export function startExplorer(): boolean {
   const args = argv();
-  if (args.length <= 1 && restoreSession()) return;
   openArguments(args, "");
-  if (startSplit.value) toggleSplit();
+  if (forwarded) {
+    quitWindow();
+    return false;
+  }
+  if (startSplit.value && !restored) toggleSplit();
+  return true;
 }
 
 let lastRequest = -100;
 let listening: boolean | undefined;
+let receiveTabs = false;
 export function tickManager(time: number): boolean {
   if (time - lastRequest < 100) return false;
   lastRequest = time;
-  if (listening === undefined) listening = desktopCapabilities().fileManager;
+  if (listening === undefined) {
+    const desktop = desktopCapabilities();
+    listening = desktop.fileManager;
+    receiveTabs = desktop.windowGroup;
+  }
   if (
     pending.length ||
     busy.value ||
@@ -138,6 +154,15 @@ export function tickManager(time: number): boolean {
     if (failure) error.value = failure;
     focusFiles();
     return true;
+  }
+  if (receiveTabs) {
+    const event = pollFileManager({ op: "pollTabs" });
+    if (!event.ok) receiveTabs = false;
+    else if (event.method) {
+      openArguments(event.paths, event.method);
+      focusFiles();
+      return true;
+    }
   }
   if (!listening) return false;
   const request = pollFileManager({ op: "pollFileManager" });
@@ -171,6 +196,9 @@ function openArguments(args: string[], method: string): void {
   const items: Entry[] = [];
   let select = method === "ShowItems" || method === "ShowItemProperties";
   let bulk = false;
+  let reuse = preferTabs.value;
+  let separate = external;
+  const locations: string[] = [];
   let failure = "";
   let literal = external;
   for (let i = external ? 0 : 1; i < args.length; i++) {
@@ -194,16 +222,25 @@ function openArguments(args: string[], method: string): void {
       if (word !== "--select") bulk = true;
       continue;
     }
-    if (
-      !literal &&
-      (word === "--location" || word === "--new-window" || word === "--new-tab")
-    )
+    if (!literal && (word === "--quit" || word === "-q")) {
+      desktopRequest({ op: "closeWindows" });
+      forwarded = true;
+      return;
+    }
+    if (!literal && word === "--new-tab") {
+      reuse = true;
       continue;
+    }
+    if (!literal && (word === "--location" || word === "--new-window")) {
+      separate = true;
+      continue;
+    }
     if (!external && (word === "trash:///" || serverAddress(word))) {
       servers.push(word);
       continue;
     }
     if (virtualName(word)) {
+      separate = true;
       folders.push({ path: word, wanted: {}, hidden: false, tab: "" });
       continue;
     }
@@ -219,6 +256,7 @@ function openArguments(args: string[], method: string): void {
       failure = path + ": " + (result.ok ? "Not found" : result.message);
       continue;
     }
+    locations.push(path);
     const item = fileEntry(result.entry);
     const reveal = path !== "/" && (select || item.kind !== "dir");
     const dir = reveal ? parentPath(path) : path;
@@ -236,6 +274,28 @@ function openArguments(args: string[], method: string): void {
       if (item.name.charAt(0) === ".") folder.hidden = true;
       items.push(item);
     }
+  }
+  if (
+    reuse &&
+    !separate &&
+    !bulk &&
+    !failure &&
+    !servers.length &&
+    desktopCapabilities().windowGroup
+  ) {
+    if (!locations.length) locations.push(homeDirectory);
+    const result = desktopRequest({
+      op: select ? "selectTabs" : "openTabs",
+      paths: locations
+    });
+    if (result.ok) {
+      forwarded = true;
+      return;
+    }
+  }
+  if (!external && args.length <= 1 && restoreSession()) {
+    restored = true;
+    return;
   }
   if (method === "ShowItemProperties" && items.length) {
     showProperties(items);

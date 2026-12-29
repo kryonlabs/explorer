@@ -45,6 +45,7 @@ import { FileView, MenuBar, SideBar, StatusBar, TabStrip, ToolBar } from "./view
 const appearance = systemTheme();
 
 let booted = false;
+let closing = false;
 
 function boot(): boolean {
   if (booted) {
@@ -53,7 +54,10 @@ function boot(): boolean {
   booted = true;
   loadPreferences();
   loadPreview();
-  startExplorer();
+  if (!startExplorer()) {
+    closing = true;
+    return false;
+  }
   focus("explorer-files-" + activePane.value);
   return true;
 }
@@ -61,6 +65,7 @@ function boot(): boolean {
 function frame(time: number): boolean {
   const themeChanged = appearance.frame(time);
   const started = boot();
+  if (closing) return false;
   saveSession(time);
   if (tickWindows(time)) return true;
   const pickerChanged = tickPicker(time);

@@ -1,3 +1,4 @@
+import { desktopCapabilities } from "ziran/desktop/desktop";
 import { loadShortcuts } from "./shortcuts";
 import { beginShortcuts, ShortcutEditor, editingShortcuts } from "./shortcut-editor";
 import { reopen, toggleSession } from "./session";
@@ -12,6 +13,7 @@ import {
   active,
   statusFields,
   verifyCopies,
+  confirmTrash,
   currentTab,
   includeSubfolders,
   expandable,
@@ -59,7 +61,9 @@ type Settings = {
   reopen: boolean;
   alwaysTabs: boolean;
   startSplit: boolean;
+  preferTabs: boolean;
   verifyCopies: boolean;
+  confirmTrash: boolean;
   recursive: boolean;
   matchAccents?: boolean;
   matchCase?: boolean;
@@ -80,6 +84,7 @@ type Settings = {
 };
 export const alwaysTabs = signal(false);
 export const startSplit = signal(false);
+export const preferTabs = signal(false);
 export const preferencesOpen = signal(false);
 export const statusbarVisible = signal(true);
 export const singleClick = signal(false);
@@ -157,7 +162,9 @@ function save(): void {
     reopen: reopen.value,
     alwaysTabs: alwaysTabs.value,
     startSplit: startSplit.value,
+    preferTabs: preferTabs.value,
     verifyCopies: verifyCopies.value,
+    confirmTrash: confirmTrash.value,
     recursive: includeSubfolders.value,
     matchCase: matchCase.value,
     matchAccents: matchAccents.value,
@@ -197,7 +204,9 @@ export function loadPreferences(): void {
     reopen.value = saved.reopen === true;
     alwaysTabs.value = saved.alwaysTabs === true;
     startSplit.value = saved.startSplit === true;
+    preferTabs.value = saved.preferTabs === true;
     verifyCopies.value = saved.verifyCopies === true;
+    confirmTrash.value = saved.confirmTrash === true;
     includeSubfolders.value = saved.recursive !== false;
     matchCase.value = saved.matchCase === true;
     matchAccents.value = saved.matchAccents === true;
@@ -471,6 +480,25 @@ export function Preferences(): Element {
           }}
         >
           {verifyCopies.value ? "✓ " : ""}Verify local copies before saving
+        </button>
+        <button
+          when={desktopCapabilities().windowGroup}
+          aria-pressed={preferTabs.value}
+          onClick={() => {
+            preferTabs.value = !preferTabs.value;
+            save();
+          }}
+        >
+          {preferTabs.value ? "✓ " : ""}Open new launches in tabs
+        </button>
+        <button
+          aria-pressed={confirmTrash.value}
+          onClick={() => {
+            confirmTrash.value = !confirmTrash.value;
+            save();
+          }}
+        >
+          {confirmTrash.value ? "✓ " : ""}Confirm before moving items to Trash
         </button>
         <button
           aria-pressed={beside.value}
