@@ -2,13 +2,19 @@ import { parseJson, readData, signal, viewport, writeData } from "ziran";
 
 // Read once before the first render. Reapplying the saved size during a
 // redraw would interfere with resizing by the window manager.
-function initialSize(): { width: number; height: number; remember: boolean } {
+function initialSize(): {
+  width: number;
+  height: number;
+  maximized?: boolean;
+  remember: boolean;
+} {
   const parsed = parseJson(readData("explorer", "window-size", "{}"));
   if (parsed.ok && parsed.value && typeof parsed.value === "object") {
     const size = parsed.value as {
       width?: number;
       height?: number;
       remember?: boolean;
+      maximized?: boolean;
     };
     if (size.remember === false) return { width: 960, height: 640, remember: false };
     if (
@@ -16,7 +22,12 @@ function initialSize(): { width: number; height: number; remember: boolean } {
       typeof size.height === "number" &&
       validSize(size.width, size.height)
     )
-      return { width: size.width, height: size.height, remember: true };
+      return {
+        width: size.width,
+        height: size.height,
+        maximized: size.maximized === true,
+        remember: true
+      };
   }
   return { width: 960, height: 640, remember: true };
 }
@@ -36,14 +47,21 @@ export const initialWindow = initialSize();
 export const rememberSize = signal(initialWindow.remember);
 let width = initialWindow.width;
 let height = initialWindow.height;
+let maximized = initialWindow.maximized === true;
+let normalWidth = width;
+let normalHeight = height;
 let pending = false;
 let changed = 0;
 function persist(): void {
+  normalWidth = width;
+  normalHeight = height;
   writeData(
     "explorer",
     "window-size",
     JSON.stringify(
-      rememberSize.value ? { width, height, remember: true } : { remember: false }
+      rememberSize.value
+        ? { width, height, maximized, remember: true }
+        : { remember: false }
     )
   );
   pending = false;
@@ -55,7 +73,18 @@ export function toggleSize(): void {
 export function trackSize(time: number, closing = false): void {
   if (!rememberSize.value) return;
   const size = viewport();
+  if (size.maximized !== maximized) {
+    maximized = size.maximized;
+    // A resize can arrive just before the window manager announces maximization.
+    if (maximized) {
+      width = normalWidth;
+      height = normalHeight;
+    }
+    changed = time;
+    pending = true;
+  }
   if (
+    !maximized &&
     validSize(size.width, size.height) &&
     (size.width !== width || size.height !== height)
   ) {

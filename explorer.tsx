@@ -7,6 +7,7 @@ export default (
   <window
     title={explorerTitle()}
     onCloseRequest={mayCloseWindow}
+    maximized={initialWindow.maximized === true}
     w={initialWindow.width}
     h={initialWindow.height}
   >
