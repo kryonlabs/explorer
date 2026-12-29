@@ -745,6 +745,19 @@ host.readDrop = () => ({ ok: true, paths: ["/z2.txt", "dav://server/remote"] });
 drag.tickDrops();
 assert.match(preview(), /Choose local files/);
 assert.doesNotMatch(preview(), /z2.txt/);
+function batchButton(label) {
+  const header = batch.BulkRenamer().children[0].children.find(
+    (node) => node.props?.className === "explorer-batch-row"
+  );
+  header.children.find((button) => button.children.includes(label)).props.onClick();
+}
+batchButton("A–Z");
+assert.match(preview(), /a-1.txt/);
+assert.match(preview(), /z-2.txt/);
+batchButton("Z–A");
+assert.match(preview(), /a-2.txt/);
+batchButton("Clear list");
+assert.match(preview(), /0 of 0 will change/);
 batch.BulkRenamer().props.onCancel();
 dropped.store.openDialog(dropped.store.makeDialog("rename"));
 assert.equal(drag.tickDrops(), false);

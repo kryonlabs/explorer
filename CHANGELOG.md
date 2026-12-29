@@ -50,7 +50,7 @@
 - Merge one or all folders during copies or moves, compare file dates and sizes, replace with undo, skip conflicts or keep numbered copies in batches.
 - Choose a hover delay for local and mounted folders, text beside icons and use View to toggle highlighting, expandable folders and per-view zoom up to 1,024 px in Icons.
 - Inspect recursive folder sizes without counting selected descendants twice, and see when a total is incomplete.
-- Reorder files, add with Ctrl+O and exclude multiple rows in Bulk Rename and preview numeric or alphabetic sequences, custom dates, case changes and regular expressions.
+- Sort or clear the list, add with Ctrl+O and exclude multiple rows in Bulk Rename and preview numeric or alphabetic sequences, custom dates, case changes and regular expressions.
 - Inspect selection totals, open folders in tabs and paste directly into folders.
 - Reopen closed tabs, drag tabs to reorder them or move them across panes, close other tabs and transfer files directly between split panes.
 - Resize Details columns manually or automatically as you scroll, and sort by any column.

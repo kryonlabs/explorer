@@ -6,7 +6,7 @@ import { signal } from "ziran";
 import type { Element, KeyEvent } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { currentTab, entryPath, isTrash, submitRenameNames, targets } from "./store";
-import { joinPath, parentPath, fileEntry, baseName } from "./model";
+import { joinPath, parentPath, fileEntry, baseName, sortedEntries } from "./model";
 import type { Entry } from "./model";
 import { focusFiles } from "./navigation";
 import { letterStart, bulkName, renameRule, ruleProblem } from "./rename";
@@ -79,6 +79,21 @@ function change(next: RenameRule): void {
   initialFocus = false;
   rule.value = next;
   problem.value = "";
+}
+function sortBatch(reverse: boolean): void {
+  // Keep absolute paths even when two folders contain the same filename.
+  const entries = items.map((item, i) => ({ ...item, path: paths[i] }));
+  items = sortedEntries(entries, "name", reverse);
+  paths = items.map((item) => entryPath(currentTab(), item));
+  page.value = 0;
+  change({ ...rule.value });
+}
+function clearBatch(): void {
+  items = [];
+  paths = [];
+  marked.value = [];
+  page.value = 0;
+  change({ ...rule.value });
 }
 function editBatch(index: number, delta: number): void {
   const target = index + delta;
@@ -385,6 +400,27 @@ export function BulkRenamer(): Element {
         {controls(r)}
         <div className="explorer-batch-row">
           <p>{"Preview · " + changed + " of " + items.length + " will change"}</p>
+          <button
+            when={items.length > 1}
+            title="Sort by name, ascending"
+            onClick={() => sortBatch(false)}
+          >
+            A–Z
+          </button>
+          <button
+            when={items.length > 1}
+            title="Sort by name, descending"
+            onClick={() => sortBatch(true)}
+          >
+            Z–A
+          </button>
+          <button
+            when={items.length > 0}
+            title="Remove all rows from the batch"
+            onClick={clearBatch}
+          >
+            Clear list
+          </button>
           <button when={marked.value.length > 0} onClick={excludeMarked}>
             {"Exclude selected (" + marked.value.length + ")"}
           </button>
