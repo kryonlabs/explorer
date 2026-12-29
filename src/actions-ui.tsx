@@ -155,6 +155,7 @@ export function ActionManager(props: { close: () => void }): Element {
           <p>Command</p>
           <input
             aria-label="Command"
+            style="width:100%;box-sizing:border-box;"
             value={a.command}
             onInput={(command) => {
               draft.value = { ...draft.value, command };
@@ -164,7 +165,7 @@ export function ActionManager(props: { close: () => void }): Element {
             %f path · %n name · %d parent folder · %% literal percent
           </p>
           <p className="explorer-modal-line">
-            Use %F, %N or %D for all items. Quote arguments containing spaces.
+            Multiple selection requires %F, %N or %D as a separate argument.
           </p>
           <div className="explorer-action-options">
             <div>

@@ -66,5 +66,9 @@ export PATH="$temp:$PATH"
   xdotool key Return
   sleep .5
   cmp "$root/two words.txt" "$root/copied.txt"
+  echo other > "$root/another.txt"
+  rm "$root/copied.txt"
+  xdotool key F5 sleep .6 key ctrl+a sleep .3 key ctrl+shift+k sleep .6
+  test ! -e "$root/copied.txt"
   kill "$pid"
 '

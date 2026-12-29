@@ -25,7 +25,12 @@ export function actionTarget(entry: Entry, path: string): Target {
 }
 
 // Parse the template before inserting any file data. No shell sees the result.
-export function actionArgs(command: string, items: Target[]): string[] {
+export function actionArgs(
+  command: string,
+  items: Target[],
+  checkMultiple = false
+): string[] {
+  let multiple = false;
   const args: string[] = [];
   let quote = "",
     word = "",
@@ -58,6 +63,7 @@ export function actionArgs(command: string, items: Target[]): string[] {
             return [];
           plural = "FDN".indexOf(code) >= 0;
           if (plural && word) return [];
+          if (plural) multiple = true;
           for (let j = 0; j < (plural ? items.length : 1); j++) {
             const item = items[j];
             const value =
@@ -74,6 +80,7 @@ export function actionArgs(command: string, items: Target[]): string[] {
       }
     }
   }
+  if ((checkMultiple || items.length > 1) && !multiple) return [];
   return args[0] && args.length <= 512 ? args : [];
 }
 
@@ -89,6 +96,9 @@ function countMatches(range: string, count: number): boolean {
 }
 export function actionMatches(action: Action, items: Target[]): boolean {
   if (!items.length || !countMatches(action.range, items.length)) return false;
+  // Check the template once without expanding the entire selection for each menu item.
+  if (items.length > 1 && !actionArgs(action.command, [items[0]], true).length)
+    return false;
   const patterns = action.patterns.split(";");
   for (let i = 0; i < items.length; i++) {
     if (action.types.indexOf(items[i].type) < 0) return false;

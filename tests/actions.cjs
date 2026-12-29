@@ -40,6 +40,14 @@ const action = {
 };
 assert.equal(a.actionProblem(action), "");
 assert(a.actionMatches(action, items));
+for (const command of ["viewer", "viewer %f", "viewer %n %%F", "viewer %d \\%D"]) {
+  assert(!a.actionMatches({ ...action, command }, items));
+  assert.deepEqual(a.actionArgs(command, items), []);
+  assert(a.actionMatches({ ...action, command, range: "" }, [x]));
+}
+for (const command of ["viewer %F", "viewer %f %N", 'viewer "%D"']) {
+  assert(a.actionMatches({ ...action, command }, items));
+}
 assert(!a.actionMatches(action, [x]));
 assert(!a.actionMatches({ ...action, types: "Text" }, items));
 assert(!a.actionMatches({ ...action, patterns: "*.txt" }, items));
