@@ -49,6 +49,7 @@ import {
 } from "./store";
 import {
   baseName,
+  parentPath,
   formatSize,
   searchMatches,
   matchPattern,
@@ -614,6 +615,19 @@ function startTransfers(batch: Transfer[]): void {
   if (!batch.length) {
     error.value = "Select files to copy";
     return;
+  }
+  for (const { request } of batch) {
+    if (
+      (request.op === "upload" || request.op === "moveToServer") &&
+      isTrashPath(parentPath(request.source))
+    ) {
+      const info = filesystem({ action: "trashInfo", path: request.source });
+      if (!info.ok || !info.path) {
+        error.value = "Missing original location for " + baseName(request.source);
+        return;
+      }
+      if (!request.name) request.name = baseName(info.path);
+    }
   }
   if (verifyServerCopies.value) {
     for (const item of batch) {
@@ -1364,6 +1378,18 @@ function tickListing(otherPath: string): boolean {
     }
     if (!state || state.ok) {
       status.value = networkAction.value + (skipped ? " · Skipped: " + skipped : "");
+      const request = transfers[position - 1]?.request;
+      if (
+        request?.op === "moveToServer" &&
+        isTrashPath(parentPath(request.source)) &&
+        !skipped
+      ) {
+        const cleanup = filesystem({ action: "forget", path: request.source });
+        if (!cleanup.ok)
+          error.value =
+            "Moved to server, but could not remove the Trash record. " +
+            cleanup.message;
+      }
       logTransfer(status.value);
     } else
       transferFailed(
