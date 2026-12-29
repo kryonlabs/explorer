@@ -350,6 +350,15 @@ export const binarySizes = signal(false);
 export const caseSensitive = signal(false);
 export const dateFormat = signal(0);
 export const thumbnails = signal(true);
+export const thumbnailLimit = signal(32);
+export function showThumbnail(entry: Entry): boolean {
+  return (
+    thumbnails.value &&
+    entry.kind === "file" &&
+    entry.size <= thumbnailLimit.value * 1048576 &&
+    entryType(entry) === "Image"
+  );
+}
 export const showEmblems = signal(true);
 export const showHighlights = signal(true);
 

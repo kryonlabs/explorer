@@ -3,7 +3,7 @@ import { bounds, focus, signal } from "ziran";
 import type { ClickEvent, Element, KeyEvent, PointerEvent } from "ziran";
 import { VirtualList } from "ziran/ui/virtual-list";
 import {
-  thumbnails,
+  showThumbnail,
   showEmblems,
   showHighlights,
   entryType,
@@ -476,7 +476,7 @@ export function tickFileList(pane: number): boolean {
       entryPath(tab, entry),
       entry.revision === undefined ? "" + entry.modified : entry.revision,
       size,
-      thumbnails.value && tab.viewMode === "icons" && entryType(entry) === "Image"
+      showThumbnail(entry)
     );
   }
   return fitColumns(pane, tab, first, end, size) || resized || hovered;
@@ -491,7 +491,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
   const badges = emblemText(emblems, false);
   const size = iconSize(tab);
   const type = entryType(entry);
-  const thumbnail = thumbnails.value && tab.viewMode === "icons" && type === "Image";
+  const thumbnail = showThumbnail(entry);
   const revision = entry.revision === undefined ? "" + entry.modified : entry.revision;
   const image = artwork(path, revision, size, thumbnail);
   const mode =

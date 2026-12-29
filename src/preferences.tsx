@@ -38,6 +38,7 @@ import {
   caseSensitive,
   dateFormat,
   thumbnails,
+  thumbnailLimit,
   showEmblems,
   showHighlights,
   foldersFirst
@@ -57,6 +58,7 @@ type Settings = {
   sensitive: boolean;
   date: number;
   thumbnails: boolean;
+  thumbnailLimit: number;
   emblems: boolean;
   highlights: boolean;
   reopen: boolean;
@@ -162,6 +164,7 @@ function save(): void {
     sensitive: caseSensitive.value,
     date: dateFormat.value,
     thumbnails: thumbnails.value,
+    thumbnailLimit: thumbnailLimit.value,
     emblems: showEmblems.value,
     highlights: showHighlights.value,
     reopen: reopen.value,
@@ -206,6 +209,9 @@ export function loadPreferences(): void {
     caseSensitive.value = saved.sensitive === true;
     dateFormat.value = saved.date === 1 ? 1 : saved.date === 2 ? 2 : 0;
     thumbnails.value = saved.thumbnails !== false;
+    const limitMiB = saved.thumbnailLimit;
+    thumbnailLimit.value =
+      limitMiB === 1 || limitMiB === 4 || limitMiB === 16 ? limitMiB : 32;
     showEmblems.value = saved.emblems !== false;
     showHighlights.value = saved.highlights !== false;
     reopen.value = saved.reopen === true;
@@ -605,6 +611,16 @@ export function Preferences(): Element {
           }}
         >
           {thumbnails.value ? "✓ " : ""}Show image thumbnails
+        </button>
+        <button
+          disabled={!thumbnails.value}
+          onClick={() => {
+            const size = thumbnailLimit.value;
+            thumbnailLimit.value = size === 32 ? 1 : size === 16 ? 32 : size * 4;
+            save();
+          }}
+        >
+          Maximum thumbnail file size · {thumbnailLimit.value} MiB
         </button>
         <button
           aria-pressed={showEmblems.value}

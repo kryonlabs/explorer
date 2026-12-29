@@ -213,6 +213,14 @@ for (const label of [
   assert.equal(boot().button(label)["aria-pressed"], true);
 }
 const display = boot();
+const photo = { name: "photo.png", kind: "file", size: 1048576 };
+assert.equal(display.model.showThumbnail(photo), true);
+display.button("Maximum thumbnail file size · ").onClick();
+const limited = boot().model;
+assert.equal(limited.thumbnailLimit.value, 1);
+assert.equal(limited.showThumbnail(photo), true);
+assert.equal(limited.showThumbnail({ ...photo, size: 1048577 }), false);
+assert.equal(limited.showThumbnail({ ...photo, kind: "dir" }), false);
 const sample = [{ name: "a" }, { name: "Z" }];
 assert.equal(display.model.formatSize(1024), "1.0 kB");
 assert.equal(display.model.sortedEntries(sample, "name", false)[0].name, "a");
