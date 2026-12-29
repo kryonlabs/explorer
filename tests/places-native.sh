@@ -26,6 +26,11 @@ exec ../../ziran/ziran/tools/private-app timeout 42 sh -ec '
   xdotool key Return sleep .6
   test -d "$root/Documents/middle"
   xdotool key ctrl+w sleep .5
+  xdotool mousemove --window "$win" 58 $((y*2/5+6)) click 1 sleep .5 key ctrl+shift+n sleep .4 key ctrl+a
+  xdotool type primary
+  xdotool key Return sleep .6
+  test -d "$root/Documents/primary"
+  xdotool key alt+Left sleep .5
   menu Home
   xdotool key --delay 150 End Return sleep .6
   test -z "$(position Home)"

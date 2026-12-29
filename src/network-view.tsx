@@ -309,6 +309,11 @@ function NetworkRow(props: {
           return dragged;
         }}
         onPointerUp={(event) => {
+          if (!mounted && event.button === 0 && !working) {
+            activatePane(props.pane);
+            openLocation(item);
+            return true;
+          }
           if (pressedUri !== item.uri) return false;
           pressedUri = "";
           if (!dragged) {
@@ -356,11 +361,7 @@ function NetworkRow(props: {
         }
         onClick={(event) => {
           activatePane(props.pane);
-          if (mounted && event.button === 0 && event.detail > 0) return;
-          if (!mounted || event.detail === 0) {
-            openLocation(item);
-            return;
-          }
+          if (event.detail === 0) openLocation(item);
         }}
       >
         {resultLabel(props.pane, item)}

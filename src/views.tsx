@@ -1289,10 +1289,12 @@ function placePicture(name: string): Element {
     return <span className="explorer-drive" aria-hidden="true" />;
   return <span className="explorer-folder-small" aria-hidden="true" />;
 }
-function middlePlace(button: number, path: string): boolean {
-  if (button !== 1) return false;
-  const target = path === "trash:///" ? resolveTrash() : path;
-  if (target) middleOpen(target);
+function releasePlace(button: number, path: string): boolean {
+  if (button === 0) enterLocation(path);
+  else if (button === 1) {
+    const target = path === "trash:///" ? resolveTrash() : path;
+    if (target && (target.charAt(0) === "/" || virtualName(target))) middleOpen(target);
+  }
   return true;
 }
 export function SideBar(): Element {
@@ -1313,7 +1315,8 @@ export function SideBar(): Element {
           return true;
         }}
         pointerMiddle={true}
-        onPointerDown={(event) => middlePlace(event.button, place.path)}
+        onPointerDown={() => true}
+        onPointerUp={(event) => releasePlace(event.button, place.path)}
         onClick={() => navigateTracked(place.path)}
       >
         {placePicture(placeIcon(place.path))}
@@ -1331,7 +1334,8 @@ export function SideBar(): Element {
       }}
       when={hasTrash() && visiblePlaces.value[PLACES.length]}
       pointerMiddle={true}
-      onPointerDown={(event) => middlePlace(event.button, "trash:///")}
+      onPointerDown={() => true}
+      onPointerUp={(event) => releasePlace(event.button, "trash:///")}
       onClick={() => showTrash()}
     >
       {placePicture("user-trash")}
@@ -1347,7 +1351,8 @@ export function SideBar(): Element {
         }}
         className={isRecent() ? "explorer-place active" : "explorer-place"}
         pointerMiddle={true}
-        onPointerDown={(event) => middlePlace(event.button, RECENT)}
+        onPointerDown={() => true}
+        onPointerUp={(event) => releasePlace(event.button, RECENT)}
         onClick={() => navigateTracked(RECENT)}
       >
         {placePicture("document-open-recent")}
@@ -1369,9 +1374,8 @@ export function SideBar(): Element {
             return true;
           }}
           pointerMiddle={true}
-          onPointerDown={(event) =>
-            mark.charAt(0) === "/" && middlePlace(event.button, mark)
-          }
+          onPointerDown={() => true}
+          onPointerUp={(event) => releasePlace(event.button, mark)}
           onClick={() => enterLocation(mark)}
         >
           {placePicture("folder-bookmarks")}
@@ -1529,7 +1533,8 @@ function Volumes(): Element {
           id={"explorer-volume-" + i}
           title={volume.path}
           pointerMiddle={true}
-          onPointerDown={(event) => middlePlace(event.button, volume.path)}
+          onPointerDown={() => true}
+          onPointerUp={(event) => releasePlace(event.button, volume.path)}
           onClick={() => navigateTracked(volume.path)}
         >
           {placePicture("drive-harddisk")}
@@ -1548,7 +1553,8 @@ function Volumes(): Element {
             : "explorer-place"
         }
         pointerMiddle={true}
-        onPointerDown={(event) => middlePlace(event.button, "/")}
+        onPointerDown={() => true}
+        onPointerUp={(event) => releasePlace(event.button, "/")}
         onClick={() => navigateTracked("/")}
       >
         {placePicture("drive-harddisk")}
@@ -1559,7 +1565,8 @@ function Volumes(): Element {
           currentTab().cwd === COMPUTER ? "explorer-place active" : "explorer-place"
         }
         pointerMiddle={true}
-        onPointerDown={(event) => middlePlace(event.button, COMPUTER)}
+        onPointerDown={() => true}
+        onPointerUp={(event) => releasePlace(event.button, COMPUTER)}
         onClick={() => navigateTracked(COMPUTER)}
       >
         {placePicture("computer")}
@@ -1572,7 +1579,8 @@ function Volumes(): Element {
           isNetwork(currentTab().cwd) ? "explorer-place active" : "explorer-place"
         }
         pointerMiddle={true}
-        onPointerDown={(event) => middlePlace(event.button, NETWORK)}
+        onPointerDown={() => true}
+        onPointerUp={(event) => releasePlace(event.button, NETWORK)}
         onClick={() => navigateTracked(NETWORK)}
       >
         {placePicture("network-workgroup")}
