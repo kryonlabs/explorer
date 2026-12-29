@@ -1637,13 +1637,48 @@ export function editPermissions(explicit?: Entry[]): void {
   }
   next.text = items.length === 1 ? next.names[0] : items.length + " items";
   permissionAction.value = "";
-  recursivePermissions.value = next.foldersOnly && includePermissionContents.value;
+  commonBits = 511;
+  let any = 0;
+  for (const mode of modes) {
+    commonBits &= mode;
+    any |= mode;
+  }
+  varyingBits = any ^ commonBits;
+  resetPermissionChanges();
+  recursivePermissions.value =
+    next.foldersOnly && includePermissionContents.value && !varyingBits;
   // Require an explicit file mode before applying a saved recursive default.
   childMode.value = recursivePermissions.value ? "" : "644";
   promptValue.value = initial;
   openDialog(next);
 }
 export const permissionAction = signal("");
+let commonBits = 0;
+let varyingBits = 0;
+const grantBits = signal(0);
+const removeBits = signal(0);
+export function resetPermissionChanges(): void {
+  grantBits.value = 0;
+  removeBits.value = 0;
+}
+export function mixedPermissions(): boolean {
+  return (
+    dialog.value.kind === "permissions" &&
+    !!varyingBits &&
+    !permissionAction.value &&
+    !promptValue.value
+  );
+}
+export function permissionMixed(bit: number): boolean {
+  return (
+    mixedPermissions() &&
+    !!(varyingBits & bit) &&
+    !((grantBits.value | removeBits.value) & bit)
+  );
+}
+function patchedMode(mode: number): number {
+  return (mode | grantBits.value) & ~removeBits.value;
+}
 const executeMask = 0o111;
 function correctedMode(mode: number): number {
   if ((mode & executeMask) === ((mode >> 2) & executeMask)) return mode;
@@ -1672,6 +1707,7 @@ function adjustedMode(mode: number): number {
 export function adjustPermissions(): void {
   const modes = dialog.value.modes;
   if (!modes) return;
+  resetPermissionChanges();
   permissionAction.value = permissionAction.value ? "" : permissionShortcut();
   recursivePermissions.value = false;
   let common = "";
@@ -1683,10 +1719,25 @@ export function adjustPermissions(): void {
   promptValue.value = common;
 }
 export function permissionSet(bit: number): boolean {
+  if (mixedPermissions()) return !!(patchedMode(commonBits) & bit);
   const value = permissionMode(promptValue.value);
   return value >= 0 && (value & bit) !== 0;
 }
 export function togglePermission(bit: number): void {
+  if (mixedPermissions()) {
+    recursivePermissions.value = false;
+    // Cycle a varying permission through grant, remove and keep each original.
+    if (permissionSet(bit)) {
+      grantBits.value &= ~bit;
+      removeBits.value |= bit;
+    } else if (varyingBits & bit && removeBits.value & bit) {
+      removeBits.value &= ~bit;
+    } else {
+      removeBits.value &= ~bit;
+      grantBits.value |= bit;
+    }
+    return;
+  }
   const value = permissionMode(promptValue.value);
   if (value >= 0) promptValue.value = digits(value ^ bit);
 }
@@ -1705,6 +1756,8 @@ function permissionMode(value: string): number {
 export function permissionPreview(): string {
   if (dialog.value.kind !== "permissions") return "";
   const mode = permissionMode(promptValue.value);
+  if (mixedPermissions())
+    return "Mixed permissions · A dash keeps each item’s original setting";
   if (mode < 0 && permissionAction.value) return "Keep each item’s other permissions";
   if (mode < 0) return "Enter three digits from 0 to 7";
   const bits = permissions(mode);
@@ -1720,9 +1773,10 @@ export function permissionPreview(): string {
 
 function applyPermissions(current: Dialog, value: string): void {
   const mode = permissionMode(value);
-  const recursive = current.foldersOnly && recursivePermissions.value;
+  const patch = !value && mixedPermissions();
+  const recursive = !patch && current.foldersOnly && recursivePermissions.value;
   const files = permissionMode(childMode.value);
-  const modes = permissionAction.value ? current.modes : undefined;
+  const modes = permissionAction.value || patch ? current.modes : undefined;
   if ((!modes && mode < 0) || (recursive && files < 0)) {
     dialog.value = { ...current, note: "Enter three digits from 0 to 7 for each mode" };
     return;
@@ -1733,12 +1787,17 @@ function applyPermissions(current: Dialog, value: string): void {
   }
   const tasks: FileTask[] = [];
   for (let i = 0; i < current.names.length; i++) {
-    if (modes && adjustedMode(modes[i]) === modes[i]) continue;
+    const target = modes
+      ? patch
+        ? patchedMode(modes[i])
+        : adjustedMode(modes[i])
+      : mode;
+    if (modes && target === modes[i]) continue;
     const task: FileTask = {
       action: "chmod",
       path: current.names[i],
       expected: current.lines[i],
-      mode: modes ? adjustedMode(modes[i]) : mode
+      mode: target
     };
     if (recursive) task.fileMode = files;
     tasks.push(task);

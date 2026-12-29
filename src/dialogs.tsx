@@ -102,6 +102,9 @@ import {
   permissionAction,
   adjustPermissions,
   permissionSet,
+  permissionMixed,
+  mixedPermissions,
+  resetPermissionChanges,
   togglePermission,
   recursivePermissions,
   childMode,
@@ -230,12 +233,17 @@ function PermissionControls(): Element {
         const bit = 1 << (8 - i * 3 - j);
         buttons.push(
           <button
-            disabled={!!permissionAction.value || promptValue.value.length !== 3}
+            disabled={
+              !!permissionAction.value ||
+              (!mixedPermissions() && promptValue.value.length !== 3)
+            }
             aria-pressed={permissionSet(bit)}
-            aria-label={labels[i] + " " + actions[j]}
+            aria-label={
+              labels[i] + " " + actions[j] + (permissionMixed(bit) ? ", mixed" : "")
+            }
             onClick={() => togglePermission(bit)}
           >
-            {permissionSet(bit) ? "✓ " : ""}
+            {permissionMixed(bit) ? "− " : permissionSet(bit) ? "✓ " : ""}
             {actions[j]}
           </button>
         );
@@ -264,7 +272,9 @@ function PermissionControls(): Element {
             : "Remove execute permission for everyone"}
       </button>
       <button
-        when={!!dialog.value.foldersOnly && !permissionAction.value}
+        when={
+          !!dialog.value.foldersOnly && !permissionAction.value && !mixedPermissions()
+        }
         aria-pressed={recursivePermissions.value}
         onClick={() => {
           recursivePermissions.value = !recursivePermissions.value;
@@ -272,7 +282,13 @@ function PermissionControls(): Element {
       >
         {recursivePermissions.value ? "✓ " : ""}Apply to contents including hidden files
       </button>
-      <div when={!!dialog.value.foldersOnly && recursivePermissions.value}>
+      <div
+        when={
+          !!dialog.value.foldersOnly &&
+          recursivePermissions.value &&
+          !mixedPermissions()
+        }
+      >
         <p className="explorer-modal-line">File mode for all enclosed files</p>
         <input
           aria-label="Enclosed file permissions"
@@ -316,6 +332,7 @@ function PromptDialog(): Element {
           autoFocus={true}
           value={promptValue.value}
           onInput={(value) => {
+            if (dialog.value.kind === "permissions") resetPermissionChanges();
             promptValue.value = value;
           }}
           onKeyDown={(event) => {
@@ -385,9 +402,11 @@ function PromptDialog(): Element {
           </div>
         ) : null}
         <p className="explorer-modal-note" when={dialog.value.kind === "permissions"}>
-          {permissionAction.value === "correct"
-            ? "Restore owner read and entry. Group and others may enter only if they can read. Contents stay unchanged."
-            : "Manual modes apply to all selected items. Removing read access can prevent reopening an item."}
+          {mixedPermissions()
+            ? "Toggle a permission to grant or remove it for everyone selected. Enter a three-digit mode to set all permissions."
+            : permissionAction.value === "correct"
+              ? "Restore owner read and entry. Group and others may enter only if they can read. Contents stay unchanged."
+              : "Manual modes apply to all selected items. Removing read access can prevent reopening an item."}
         </p>
         {dialog.value.kind === "conflict"
           ? dialog.value.lines.map((line) => (
