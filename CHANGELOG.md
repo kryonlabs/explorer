@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Right-click Places to choose sidebar shortcuts, or open a place in another tab or window.
 - Optionally confirm moves to Trash in Preferences.
 - Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.
 - Confirm before closing a pane with several tabs and reopen its tabs with Ctrl+Shift+T.

@@ -98,7 +98,7 @@ import {
   openInfo,
   pathbarVisible
 } from "./store";
-import { PLACES } from "./places";
+import { PLACES, visiblePlaces } from "./places";
 import { baseName } from "./model";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import {
@@ -1263,7 +1263,7 @@ function refreshPlaces(time: number): boolean {
 export function SideBar(): Element {
   const body: Element[] = [];
   for (let i = 0; i < PLACES.length; i++) {
-    if (!availablePlaces.value[i]) {
+    if (!visiblePlaces.value[i] || !availablePlaces.value[i]) {
       continue;
     }
     const place = PLACES[i];
@@ -1273,6 +1273,10 @@ export function SideBar(): Element {
         className={
           currentTab().cwd === place.path ? "explorer-place active" : "explorer-place"
         }
+        onContextMenu={(event) => {
+          openContextMenu(event.clientX, event.clientY, i, "place");
+          return true;
+        }}
         onClick={() => navigateTracked(place.path)}
       >
         {i === 0 ? (
@@ -1287,16 +1291,24 @@ export function SideBar(): Element {
   body.push(
     <button
       className={isTrash() ? "explorer-place active" : "explorer-place"}
-      when={hasTrash()}
+      onContextMenu={(event) => {
+        openContextMenu(event.clientX, event.clientY, PLACES.length, "place");
+        return true;
+      }}
+      when={hasTrash() && visiblePlaces.value[PLACES.length]}
       onClick={() => showTrash()}
     >
       <Icon id={() => trashIcon} size={18} label={() => "Trash"} />
       <span>Trash</span>
     </button>
   );
-  if (desktopCapabilities().recent)
+  if (desktopCapabilities().recent && visiblePlaces.value[PLACES.length + 1])
     body.push(
       <button
+        onContextMenu={(event) => {
+          openContextMenu(event.clientX, event.clientY, PLACES.length + 1, "place");
+          return true;
+        }}
         className={isRecent() ? "explorer-place active" : "explorer-place"}
         onClick={() => navigateTracked(RECENT)}
       >
@@ -1332,7 +1344,16 @@ export function SideBar(): Element {
       aria-label="Places and folders"
       when={sidebarVisible.value}
     >
-      <div className="explorer-place-header">Places</div>
+      <div
+        className="explorer-place-header"
+        title="Right-click to choose visible places"
+        onContextMenu={(event) => {
+          openContextMenu(event.clientX, event.clientY, -1, "places");
+          return true;
+        }}
+      >
+        Places
+      </div>
       {body}
       <button
         className="explorer-place"

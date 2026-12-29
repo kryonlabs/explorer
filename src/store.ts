@@ -142,7 +142,15 @@ export function makeDialog(kind: string): Dialog {
 }
 
 export type ContextScope =
-  "status" | "remote" | "files" | "tabs" | "back" | "forward" | "bookmark";
+  | "place"
+  | "places"
+  | "status"
+  | "remote"
+  | "files"
+  | "tabs"
+  | "back"
+  | "forward"
+  | "bookmark";
 export type ContextMenu = MenuState | null;
 type MenuState = {
   x: number;
@@ -1181,6 +1189,7 @@ export function openSelectedFolders(windows: boolean): void {
 export function canOpenWindow(path: string): boolean {
   const caps = desktopCapabilities();
   if (!caps.newWindow || !path) return false;
+  if (path === "trash:///" || isTrashPath(path)) return caps.devices;
   if (path.charAt(0) === "/") return true;
   if (path === RECENT) return caps.recent;
   if (path === COMPUTER) return caps.devices;

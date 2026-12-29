@@ -29,6 +29,7 @@ import type { Element } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { Popover } from "ziran/ui/popover";
 import { desktopRequest, desktopCapabilities } from "ziran/desktop/desktop";
+import { sidebarPlaces, visiblePlaces, togglePlace } from "./places";
 import { canCopyFiles, canPasteFiles, hasTrash } from "./capabilities";
 import {
   activate,
@@ -36,6 +37,7 @@ import {
   openWithApplication,
   statusOptions,
   statusFields,
+  emptyTrash,
   toggleStatusField,
   askDelete,
   entryPath,
@@ -1118,6 +1120,22 @@ function contextAction(id: string, index: number): void {
 }
 
 function navigationItems(scope: string, index: number): MenuEntry[] {
+  if (scope === "places")
+    return sidebarPlaces.map((place, i) => ({
+      id: String(i),
+      label: (visiblePlaces.value[i] ? "✓ " : "") + place.name
+    }));
+  if (scope === "place") {
+    const path = sidebarPlaces[index].path;
+    const items: MenuEntry[] = [
+      { id: "open", label: "Open" },
+      { id: "new", label: "Open in new tab" },
+      { id: "window", label: "Open in new window", disabled: !canOpenWindow(path) }
+    ];
+    if (path === "trash:///") items.push({ id: "empty", label: "Empty Trash…" });
+    items.push({ id: "hide", label: "Hide from Places" });
+    return items;
+  }
   if (scope === "status")
     return statusOptions.map((name, i) => ({
       id: String(i),
@@ -1174,8 +1192,9 @@ function navigationAction(
   distance: number
 ): void {
   if (scope === "status") toggleStatusField(Number(id));
-  else if (scope === "bookmark") {
-    const path = bookmarks.value[index];
+  else if (scope === "places") togglePlace(Number(id));
+  else if (scope === "bookmark" || scope === "place") {
+    const path = scope === "place" ? sidebarPlaces[index].path : bookmarks.value[index];
     if (id === "open") enterLocation(path);
     else if (id === "new") {
       if (path.charAt(0) === "/") newTab(path);
@@ -1184,8 +1203,12 @@ function navigationAction(
         newTab();
         if (previous !== currentTab().id) enterLocation(path);
       }
-    } else if (id === "window") openFolderWindow(bookmarks.value[index]);
-    else if (id === "rename") {
+    } else if (id === "window") openFolderWindow(path);
+    else if (id === "hide") togglePlace(index);
+    else if (id === "empty") {
+      emptyTrash();
+      return;
+    } else if (id === "rename") {
       openBookmarkRename(index);
       return;
     } else if (id === "remove") removeBookmark(index);

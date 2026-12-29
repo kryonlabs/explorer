@@ -1,4 +1,5 @@
 import { desktopCapabilities } from "ziran/desktop/desktop";
+import { visiblePlaces } from "./places";
 import { loadShortcuts } from "./shortcuts";
 import { beginShortcuts, ShortcutEditor, editingShortcuts } from "./shortcut-editor";
 import { reopen, toggleSession } from "./session";
@@ -79,6 +80,7 @@ type Settings = {
   menubar: boolean;
   statusbar: boolean;
   statusFields?: boolean[];
+  places?: boolean[];
   pathbar: boolean;
   tree: boolean;
 };
@@ -143,6 +145,7 @@ function chromeKey(): string {
     sidebarVisible.value +
     menubarVisible.value +
     statusbarVisible.value +
+    visiblePlaces.value.join("") +
     statusFields.value.join("") +
     pathbarVisible.value +
     treeVisible.value +
@@ -180,6 +183,7 @@ function save(): void {
     menubar: menubarVisible.value,
     statusbar: statusbarVisible.value,
     statusFields: statusFields.value,
+    places: visiblePlaces.value,
     pathbar: pathbarVisible.value,
     tree: treeVisible.value
   };
@@ -226,6 +230,9 @@ export function loadPreferences(): void {
     sidebarVisible.value = saved.sidebar !== false;
     menubarVisible.value = saved.menubar !== false;
     statusbarVisible.value = saved.statusbar !== false;
+    const places = saved.places;
+    if (Array.isArray(places))
+      visiblePlaces.value = visiblePlaces.value.map((_, i) => places[i] !== false);
     const fields = saved.statusFields;
     if (Array.isArray(fields))
       statusFields.value = statusFields.value.map((value, i) =>
