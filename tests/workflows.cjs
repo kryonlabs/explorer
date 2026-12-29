@@ -794,6 +794,13 @@ XDG_PICTURES_DIR="relative"
 const modelSearch = load("./model");
 assert.equal(modelSearch.searchMatches("[a-c]*.txt", "B.txt", true, false), true);
 assert.equal(modelSearch.searchMatches("[a-c]*.txt", "B.txt", true, true), false);
+assert.equal(modelSearch.searchMatches("[a-c][1-3].txt", "B2.txt", true, false), true);
+assert.equal(modelSearch.searchMatches("[a-c][1-3].txt", "B5.txt", true, false), false);
+assert.equal(modelSearch.searchMatches("*?.txt", "🌸.txt", true, false), true);
+assert.equal(modelSearch.searchMatches("*??.txt", "🌸.txt", true, false), false);
+assert.equal(modelSearch.matchSelectionPattern("?.txt", "🌸.txt", false, false), true);
+assert.equal(modelSearch.matchSelectionPattern("[ab].txt", "a.txt", false, false), false);
+assert.equal(modelSearch.matchSelectionPattern("[ab].txt", "[AB].txt", false, false), true);
 const shortcuts = load("./shortcuts");
 for (const [id, name] of shortcuts.commands) {
   if (id.startsWith("menu.")) {
@@ -1272,6 +1279,19 @@ assert.deepEqual(browsed, [
   deepFolder.uri
 ]);
 assert.match(s.currentTab().search.remote.message, /Denied/);
+// Selection flags are per prompt, including on a mounted search result page.
+for (const [patternCase, patternAccents, expected] of [
+  [true, false, 0], [false, true, 0], [false, false, 2]
+]) {
+  s.openPrompt("pattern", "cafe-*.txt");
+  assert.equal(s.dialog.value.patternCase, undefined);
+  assert.equal(s.dialog.value.patternAccents, undefined);
+  s.dialog.value = { ...s.dialog.value, patternCase, patternAccents };
+  assert.equal(network.submitRemotePrompt(0), true);
+  assert.equal(Object.keys(s.currentTab().remote.selected).length, expected);
+  assert.equal(s.matchAccents.value, false);
+  assert.equal(s.matchCase.value, false);
+}
 network.remoteCommand(0, "selectAll");
 network.remoteCommand(0, "properties");
 assert.match(s.dialog.value.lines.join(" "), /24 bytes/);

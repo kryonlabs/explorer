@@ -59,7 +59,7 @@ import {
   parentPath,
   formatSize,
   searchMatches,
-  matchPattern,
+  matchSelectionPattern,
   sortedEntries,
   modifiedLabel,
   foldersFirst,
@@ -281,7 +281,12 @@ export function submitRemotePrompt(pane: number): boolean {
   const tab = currentTab();
   if (current.kind === "pattern" && mountedParents[tab.cwd]) {
     const matches = networkRows(pane, tab, networkListing(tab.cwd)).filter((item) =>
-      matchPattern(promptValue.value, item.name)
+      matchSelectionPattern(
+        promptValue.value,
+        item.name,
+        !!current.patternAccents,
+        !!current.patternCase
+      )
     );
     const selected: Record<string, boolean> = {};
     for (const item of matches) selected[item.uri] = true;

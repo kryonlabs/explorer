@@ -1,4 +1,5 @@
 import { zoneDate } from "ziran/lua/os";
+import { offset } from "./rename";
 import { transform } from "ziran/text/standards";
 import { signal, localTime } from "ziran";
 import { filesystem, FileEntry } from "ziran/namespace/filesystem";
@@ -190,7 +191,20 @@ export function toLower(text: string): string {
 export function matchPattern(pattern: string, name: string): boolean {
   return glob(searchKey(pattern, true, false), searchKey(name, true, false));
 }
-function glob(lowPattern: string, lowName: string): boolean {
+// Thunar's Select by Pattern uses only * and ?. Brackets are filename text.
+export function matchSelectionPattern(
+  pattern: string,
+  name: string,
+  accents: boolean,
+  sensitive: boolean
+): boolean {
+  return glob(
+    searchKey(pattern, accents, sensitive),
+    searchKey(name, accents, sensitive),
+    false
+  );
+}
+function glob(lowPattern: string, lowName: string, ranges = true): boolean {
   let at = 0;
   let other = 0;
   let star = -1;
@@ -206,12 +220,13 @@ function glob(lowPattern: string, lowName: string): boolean {
       }
       if (token === "?") {
         at++;
-        other++;
+        other = offset(lowName, other, 1, false);
         continue;
       }
-      if (token === "[") {
-        const close = lowPattern.indexOf("]", at + 1);
-        if (close > at + 1) {
+      if (ranges && token === "[") {
+        let close = at + 1;
+        while (close < lowPattern.length && lowPattern.charAt(close) !== "]") close++;
+        if (close < lowPattern.length && close > at + 1) {
           const matched = matchRange(
             lowPattern.slice(at + 1, close),
             lowName.charAt(other)
@@ -230,7 +245,7 @@ function glob(lowPattern: string, lowName: string): boolean {
     }
     if (star >= 0) {
       at = star + 1;
-      starred++;
+      starred = offset(lowName, starred, 1, false);
       other = starred;
       continue;
     }

@@ -62,6 +62,7 @@ Type the start of a name in a local or mounted folder to select the first match.
 
 Ctrl+H reveals dotfiles, regular backup files ending in `~` and names listed one per line in a local folder’s `.hidden` file. These rules also apply to recursive searches. Folders ending in `~` remain visible.
 
+Ctrl+S selects matching names in the current view. Use `*` for any text and `?` for a single character. Brackets match literally. Each selection starts with Match case and Match diacritics off, independently of your search preferences.
 
 Ctrl+F searches recursively by default. Enable Match case or Match diacritics to narrow matches. For example, `cafe` finds `CAFÉ` with both controls off. Search supports `*`, `?` and bracket ranges such as `[a-c]`.
 

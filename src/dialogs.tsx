@@ -306,6 +306,14 @@ function PermissionControls(): Element {
   );
 }
 
+// Ctrl+S options belong to this prompt. Ctrl+F options are preferences.
+function caseEnabled(): boolean {
+  return dialog.value.kind === "pattern" ? !!dialog.value.patternCase : matchCase.value;
+}
+function accentsEnabled(): boolean {
+  return dialog.value.kind === "pattern" ? !!dialog.value.patternAccents : matchAccents.value;
+}
+
 function PromptDialog(): Element {
   return (
     <Dialog
@@ -348,9 +356,12 @@ function PromptDialog(): Element {
             return false;
           }}
         />
-        <div className="explorer-action-options" when={dialog.value.kind === "search"}>
+        <div
+          className="explorer-action-options"
+          when={dialog.value.kind === "search" || dialog.value.kind === "pattern"}
+        >
           <button
-            when={!isRecent()}
+            when={dialog.value.kind === "search" && !isRecent()}
             aria-pressed={searchSubfolders()}
             onClick={() => {
               toggleSearchSubfolders();
@@ -360,22 +371,26 @@ function PromptDialog(): Element {
             {searchSubfolders() ? "✓ " : ""}Include subfolders
           </button>
           <button
-            aria-pressed={matchCase.value}
+            aria-pressed={caseEnabled()}
             onClick={() => {
-              matchCase.value = !matchCase.value;
+              if (dialog.value.kind === "pattern")
+                dialog.value = { ...dialog.value, patternCase: !caseEnabled() };
+              else matchCase.value = !matchCase.value;
               focus("explorer-dialog-input");
             }}
           >
-            {matchCase.value ? "✓ " : ""}Match case
+            {caseEnabled() ? "✓ " : ""}Match case
           </button>
           <button
-            aria-pressed={matchAccents.value}
+            aria-pressed={accentsEnabled()}
             onClick={() => {
-              matchAccents.value = !matchAccents.value;
+              if (dialog.value.kind === "pattern")
+                dialog.value = { ...dialog.value, patternAccents: !accentsEnabled() };
+              else matchAccents.value = !matchAccents.value;
               focus("explorer-dialog-input");
             }}
           >
-            {matchAccents.value ? "✓ " : ""}Match diacritics
+            {accentsEnabled() ? "✓ " : ""}Match diacritics
           </button>
         </div>
         <p className="explorer-modal-line" when={dialog.value.kind === "permissions"}>

@@ -52,7 +52,7 @@ import {
   directoryEntries,
   fileEntry,
   listDir,
-  matchPattern,
+  matchSelectionPattern,
   parentPath,
   SortMode,
   ViewMode
@@ -129,6 +129,8 @@ export type Dialog = {
   merge?: string;
   mergeTarget?: string;
   textSelection?: string;
+  patternCase?: boolean;
+  patternAccents?: boolean;
   renameItem?: Entry;
   propertyItems?: Entry[];
   propertySelection?: Entry[];
@@ -1168,7 +1170,7 @@ export function clearSelection(): void {
   commit(next, listingMessage(next), "");
 }
 
-export function selectPattern(pattern: string): void {
+export function selectPattern(pattern: string, accents = false, sensitive = false): void {
   const tab = currentTab();
   const selected: boolean[] = [];
   for (let i = 0; i < tab.selected.length; i++) {
@@ -1176,7 +1178,7 @@ export function selectPattern(pattern: string): void {
   }
   let count = 0;
   for (let i = 0; i < tab.entries.length; i++) {
-    if (matchPattern(pattern, tab.entries[i].name)) {
+    if (matchSelectionPattern(pattern, tab.entries[i].name, accents, sensitive)) {
       selected[i] = true;
       count++;
     }
@@ -3942,7 +3944,7 @@ export function commitPrompt(value: string): void {
   } else if (current.kind === "search") {
     runSearch(value);
   } else if (current.kind === "pattern") {
-    selectPattern(value);
+    selectPattern(value, !!current.patternAccents, !!current.patternCase);
   } else if (current.kind === "bookmarkRename") {
     renameBookmark(current.index, value);
   }
