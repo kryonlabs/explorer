@@ -79,6 +79,7 @@ Choose Edit → Keyboard shortcuts to change a binding. Focus a field and press 
 | Move to Trash, request permanent removal | Delete, Shift+Delete |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
 | Open, cycle or close a tab | Ctrl+T, Ctrl+Tab or Ctrl+Page Up/Down, Ctrl+W |
+| Close this window or all idle windows in the same desktop session | Ctrl+Q, Ctrl+Shift+W |
 | Open selected folders in tabs or windows | Ctrl+Shift+P, Ctrl+Shift+O |
 | Reopen closed tab, move tab left or right, jump to tab | Ctrl+Shift+T, Ctrl+Shift+Page Up/Down, Alt+1…9 |
 | Open Terminal in the selected folder or current directory | F4 |
@@ -161,6 +162,8 @@ Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Pla
 Edit → Preferences controls saved folder views. Explorer keeps up to 128 folder settings and the last 20 closed tabs for reopening during this session.
 Enable Reopen folder tabs and split panes to restore local folders in the same namespace on startup. Explicit launch paths take precedence. The session omits selections, search terms, Trash and virtual locations. Disabling this setting clears the saved session.
 Preferences also lets you change the date order, switch between decimal and binary sizes, sort names by case and hide thumbnails, emblems or highlighting without deleting file marks.
+Close all windows applies to the same Linux executable, display and filesystem root. Other windows with transfers or unfinished edits stay open.
+
 Right-click a folder tab and choose Detach tab to move its folder into a new window. The original tab closes only after the desktop accepts the launch. Open in new window keeps both tabs. You can also open mounted server folders and the Computer, Network, Recent and Trash views in separate windows.
 
 ## Local checks

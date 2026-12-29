@@ -1,3 +1,4 @@
+import { tickWindows } from "./windows";
 import { tickTree } from "./tree";
 import { saveSession } from "./session";
 import { tickNetwork } from "./network";
@@ -60,6 +61,7 @@ function frame(time: number): boolean {
   const themeChanged = appearance.frame(time);
   const started = boot();
   saveSession(time);
+  if (tickWindows(time)) return true;
   const preferencesChanged = tickPreferences();
   const filesystemChanged = tickFilesystem(time);
   const selected = tickStartup();

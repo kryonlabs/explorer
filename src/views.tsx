@@ -1,3 +1,4 @@
+import { closeWindows } from "./windows";
 import { activePane } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
 import { remoteCommand, newFolderHere, pasteHere } from "./network";
@@ -200,6 +201,12 @@ function fileItems(): MenuItem[] {
     },
     { id: "closeOthers", label: "Close other tabs", disabled: tabs.value.length < 2 },
     { id: "closeTab", label: shortcutLabel("Close tab", "Ctrl+W") },
+    { id: "closeWindow", label: shortcutLabel("Close window", "Ctrl+Q") },
+    {
+      id: "closeWindows",
+      label: shortcutLabel("Close all windows", "Ctrl+Shift+W"),
+      disabled: !desktopCapabilities().windowGroup
+    },
     sep(),
     ...opening,
     sep(),
@@ -451,6 +458,8 @@ function fileAction(id: string): void {
     reopenTab();
   } else if (id === "closeOthers") {
     closeOtherTabs();
+  } else if (id === "closeWindow" || id === "closeWindows") {
+    closeWindows(id === "closeWindows");
   } else if (id === "closeTab") {
     closePaneTab();
   } else if (id === "rename") {

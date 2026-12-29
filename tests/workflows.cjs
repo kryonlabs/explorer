@@ -553,7 +553,9 @@ for (const [id, name] of shortcuts.commands) {
   assert(shortcuts.allowed(id), id);
   assert.equal(shortcuts.shortcutOwner({}, id), name);
 }
-assert.equal(shortcuts.allowed("Ctrl+Q"), false);
+assert.equal(shortcuts.shortcutOwner({}, "Ctrl+Q"), "Close window");
+assert.equal(shortcuts.shortcutOwner({}, "Ctrl+Shift+W"), "Close all windows");
+assert.equal(shortcuts.allowed("Ctrl+R"), false);
 assert.equal(shortcuts.allowed("F10"), false);
 assert.equal(shortcuts.allowed("Ctrl+Alt+K"), true);
 const savedKeys = host.readData;
@@ -567,6 +569,10 @@ assert.equal(shortcuts.resolveShortcut("F3"), "");
 host.readData = () => JSON.stringify({ F2: "F3" });
 shortcuts.loadShortcuts();
 assert.equal(shortcuts.resolveShortcut("F2"), "F2");
+host.readData = () => JSON.stringify({ "Ctrl+Shift+W": "Ctrl+K" });
+shortcuts.loadShortcuts();
+assert.equal(shortcuts.resolveShortcut("Ctrl+K"), "Ctrl+Q");
+assert.equal(shortcuts.resolveShortcut("Ctrl+Shift+W"), "");
 host.readData = savedKeys;
 
 assert.deepEqual(shortcuts.withoutConflicts({}, [{ shortcut: "Ctrl+Shift+A" }]), {

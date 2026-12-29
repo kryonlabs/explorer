@@ -1,3 +1,4 @@
+import { closeWindows } from "./windows";
 import { activePane } from "./navigation";
 import { chord, resolveShortcut } from "./shortcuts";
 import { remoteCommand, newFolderHere, pasteHere } from "./network";
@@ -42,7 +43,6 @@ import {
   openInfo,
   openPrompt,
   openTerminalHere,
-  quitWindow,
   reload,
   selectAll,
   selectedEntry,
@@ -329,7 +329,7 @@ function handleCtrlShift(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "w") {
-    quitWindow();
+    closeWindows(true);
     return true;
   }
   if (key === "PageUp" || key === "PageDown") {
@@ -405,7 +405,7 @@ function handleCtrl(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "q") {
-    quitWindow();
+    closeWindows(false);
     return true;
   }
   if (key === "w") {

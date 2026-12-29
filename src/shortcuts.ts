@@ -10,7 +10,8 @@ export const commands = [
   ["Ctrl+N", "New window"],
   ["Ctrl+W", "Close tab"],
   ["Ctrl+Shift+T", "Reopen closed tab"],
-  ["Ctrl+Shift+W", "Close window"],
+  ["Ctrl+Q", "Close window"],
+  ["Ctrl+Shift+W", "Close all windows"],
   ["Ctrl+X", "Cut"],
   ["Ctrl+C", "Copy"],
   ["Ctrl+V", "Paste"],
@@ -82,7 +83,7 @@ export function allowed(value: string): boolean {
     return true;
   const key = value.slice(-1);
   if ("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".indexOf(key) < 0) return false;
-  if (["Ctrl+Q", "Ctrl+R", "Ctrl+0"].indexOf(value) >= 0) return false;
+  if (["Ctrl+R", "Ctrl+0"].indexOf(value) >= 0) return false;
   return (
     ["Ctrl+", "Ctrl+Alt+", "Ctrl+Shift+", "Ctrl+Alt+Shift+"].indexOf(
       value.slice(0, -1)
@@ -113,6 +114,16 @@ export function loadShortcuts(actions: { shortcut?: string }[] = []): void {
     const value = saved[id];
     if (typeof value === "string" && allowed(value)) next[id] = value;
   }
+  // Older shortcut files used Ctrl+Shift+W for the current window. Keep custom
+  // bindings scoped to one window when restoring those files.
+  if (
+    saved["Ctrl+Q"] === undefined &&
+    next["Ctrl+Shift+W"] !== undefined &&
+    next["Ctrl+Shift+W"] !== "Ctrl+Shift+W"
+  ) {
+    next["Ctrl+Q"] = next["Ctrl+Shift+W"];
+    next["Ctrl+Shift+W"] = "";
+  }
   const seen: string[] = [];
   for (const command of commands) {
     const value = assigned(next, command[0]);
@@ -125,7 +136,11 @@ export function draftBindings(): Bindings {
   return { ...bindings.value };
 }
 export function saveBindings(next: Bindings): void {
-  writeData("explorer", "shortcuts", JSON.stringify(next));
+  writeData(
+    "explorer",
+    "shortcuts",
+    JSON.stringify({ ...next, "Ctrl+Q": assigned(next, "Ctrl+Q") })
+  );
   bindings.value = next;
 }
 export function resolveShortcut(value: string): string {
