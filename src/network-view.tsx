@@ -280,9 +280,19 @@ function NetworkRow(props: {
         id={"network-item-" + props.pane + "-" + props.index}
         className="explorer-storage-name"
         title={item.uri}
+        pointerMiddle={true}
         onPointerDown={(event) => {
           dragged = false;
           pressedUri = "";
+          if (event.button === 1) {
+            activatePane(props.pane);
+            resetClick();
+            if (mounted && item.browse) {
+              if (middleWindow.value) openFolderWindow(item.uri);
+              else openRemoteTab(item, paneTab(props.pane).cwd);
+            }
+            return true;
+          }
           if (!mounted || event.button !== 0 || working) return false;
           pressX = event.clientX;
           pressY = event.clientY;
@@ -347,14 +357,6 @@ function NetworkRow(props: {
         onClick={(event) => {
           activatePane(props.pane);
           if (mounted && event.button === 0 && event.detail > 0) return;
-          if (event.button === 1) {
-            resetClick();
-            if (mounted && item.browse) {
-              if (middleWindow.value) openFolderWindow(item.uri);
-              else openRemoteTab(item, paneTab(props.pane).cwd);
-            }
-            return;
-          }
           if (!mounted || event.detail === 0) {
             openLocation(item);
             return;

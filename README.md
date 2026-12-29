@@ -62,7 +62,7 @@ Drag a tab label onto another tab to reorder it or across the divider to transfe
 
 Open a server address such as `sftp://host/folder/` from the location bar or command line. Press Ctrl+D to save the folder. The Bookmarks menu can import GTK bookmarks with their labels. Omit passwords, queries and fragments from addresses.
 
-Open `computer:///` from Go, the sidebar or the location bar to view file systems and mounted devices. Right-click Back or Forward to jump to an earlier location. Right-click a tab or bookmark for actions. Middle-click a tab to close it.
+Open `computer:///` from Go, the sidebar or the location bar to view file systems and mounted devices. Right-click Back or Forward to jump to an earlier location. Right-click a tab or bookmark for actions. Middle-click a folder or a local sidebar shortcut to open it in a new tab. Middle-click a tab to close it. Linux uses desktop theme icons for the standard user folders and devices.
 
 Choose Edit → Keyboard shortcuts to change a binding. Focus a field and press a function key or a Ctrl combination. Delete clears the binding. Explorer checks for conflicts with other commands and custom actions. Save applies your changes across restarts.
 

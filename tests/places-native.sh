@@ -4,7 +4,7 @@ unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 42 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
-  mkdir "$root/docs"
+  mkdir "$root/docs" "$root/Documents"
   launch() {
     build/explorer /docs & pid=$!
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
@@ -19,6 +19,13 @@ exec ../../ziran/ziran/tools/private-app timeout 42 sh -ec '
     xdotool mousemove --window "$win" 55 $((y*2/5+6)) click 3 sleep .4
   }
   launch
+  y=$(position Documents)
+  test -n "$y"
+  xdotool mousemove --window "$win" 58 $((y*2/5+6)) click 2 sleep .5 key ctrl+shift+n sleep .4 key ctrl+a
+  xdotool type middle
+  xdotool key Return sleep .6
+  test -d "$root/Documents/middle"
+  xdotool key ctrl+w sleep .5
   menu Home
   xdotool key --delay 150 End Return sleep .6
   test -z "$(position Home)"

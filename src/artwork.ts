@@ -1,3 +1,4 @@
+import { placeIcon } from "./places";
 import { signal } from "ziran";
 import type { ImageHandle } from "ziran";
 import {
@@ -152,11 +153,18 @@ export function tickArtwork(): boolean {
       item.error = "Artwork unavailable on this host";
       continue;
     }
-    const reply = desktopArtwork({
-      op: item.thumbnail ? "thumbnail" : "icon",
-      path: item.path,
-      size: item.size
-    });
+    const theme = item.thumbnail
+      ? ""
+      : item.path.startsWith("theme:")
+        ? item.path.slice(6)
+        : placeIcon(item.path);
+    const reply = theme
+      ? desktopArtwork({ op: "themeIcon", name: theme, size: item.size })
+      : desktopArtwork({
+          op: item.thumbnail ? "thumbnail" : "icon",
+          path: item.path,
+          size: item.size
+        });
     if (reply.ok) {
       item.image = reply.image;
       if (reply.sourceWidth && reply.sourceHeight)
@@ -207,4 +215,10 @@ export function imageDimensions(): string {
   const revision = entry.revision === undefined ? "" + entry.modified : entry.revision;
   const picture = artwork(entryPath(tab, entry), revision, iconSize(tab), true);
   return picture?.dimensions ? " · " + picture.dimensions : "";
+}
+
+export function sidebarImage(name: string): ImageHandle | undefined {
+  const key = "theme:" + name;
+  requestArtwork(key, "", 20, false);
+  return artwork(key, "", 20, false)?.image;
 }

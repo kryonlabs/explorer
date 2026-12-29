@@ -688,6 +688,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
         return false;
       }}
       onClick={(event) => selectEntry(props.pane, props.index, event)}
+      pointerMiddle={true}
       onPointerDown={(event) => {
         hover = undefined;
         typing.prefix = "";

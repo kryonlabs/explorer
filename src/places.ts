@@ -22,3 +22,19 @@ export function togglePlace(index: number): void {
     i === index ? !shown : shown
   );
 }
+
+const placeIcons = [
+  "user-home",
+  "user-desktop",
+  "folder-documents",
+  "folder-download",
+  "folder-music",
+  "folder-pictures",
+  "folder-videos"
+];
+export function placeIcon(path: string): string {
+  for (let i = 0; i < PLACES.length; i++) {
+    if (PLACES[i].path === path) return placeIcons[i];
+  }
+  return "";
+}

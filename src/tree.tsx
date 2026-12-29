@@ -153,6 +153,7 @@ export function DirectoryTree(): Element {
           aria-level={branch.depth + 1}
           aria-expanded={branch.expanded}
           aria-selected={currentTab().cwd === branch.path}
+          pointerMiddle={true}
           onPointerDown={(event) => {
             if (event.button === 1) middleOpen(branch.path);
             return true;

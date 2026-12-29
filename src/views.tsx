@@ -1,4 +1,6 @@
-import { imageDimensions } from "./artwork";
+import { placeIcon } from "./places";
+import { resolveTrash } from "./store";
+import { imageDimensions, sidebarImage } from "./artwork";
 import { displayedWidth } from "./geometry";
 import { openHelp } from "./help";
 import { closeWindows } from "./windows";
@@ -1165,6 +1167,7 @@ export function TabStrip(props: { pane: number }): Element {
             openContextMenu(event.clientX, event.clientY, index, "tabs");
             return true;
           }}
+          pointerMiddle={true}
           onPointerDown={(event) => {
             if (event.button === 0) {
               pressedTab = tab.id;
@@ -1265,6 +1268,24 @@ function refreshPlaces(time: number): boolean {
   return changed;
 }
 
+function placePicture(name: string): Element {
+  const image = sidebarImage(name);
+  if (image !== undefined)
+    return <img src={image} width={20} height={20} aria-hidden="true" />;
+  if (name === "user-home")
+    return <Icon id={() => homeIcon} size={20} label={() => "Home"} />;
+  if (name === "user-trash")
+    return <Icon id={() => trashIcon} size={20} label={() => "Trash"} />;
+  if (name === "drive-harddisk" || name === "computer")
+    return <span className="explorer-drive" aria-hidden="true" />;
+  return <span className="explorer-folder-small" aria-hidden="true" />;
+}
+function middlePlace(button: number, path: string): boolean {
+  if (button !== 1) return false;
+  const target = path === "trash:///" ? resolveTrash() : path;
+  if (target) middleOpen(target);
+  return true;
+}
 export function SideBar(): Element {
   const body: Element[] = [];
   for (let i = 0; i < PLACES.length; i++) {
@@ -1282,15 +1303,11 @@ export function SideBar(): Element {
           openContextMenu(event.clientX, event.clientY, i, "place");
           return true;
         }}
-        onClick={(event) =>
-          event.button === 1 ? middleOpen(place.path) : navigateTracked(place.path)
-        }
+        pointerMiddle={true}
+        onPointerDown={(event) => middlePlace(event.button, place.path)}
+        onClick={() => navigateTracked(place.path)}
       >
-        {i === 0 ? (
-          <Icon id={() => homeIcon} size={20} label={() => "Home"} />
-        ) : (
-          <span className="explorer-folder-small" aria-hidden="true" />
-        )}
+        {placePicture(placeIcon(place.path))}
         <span>{place.name}</span>
       </button>
     );
@@ -1304,9 +1321,11 @@ export function SideBar(): Element {
         return true;
       }}
       when={hasTrash() && visiblePlaces.value[PLACES.length]}
+      pointerMiddle={true}
+      onPointerDown={(event) => middlePlace(event.button, "trash:///")}
       onClick={() => showTrash()}
     >
-      <Icon id={() => trashIcon} size={18} label={() => "Trash"} />
+      {placePicture("user-trash")}
       <span>Trash</span>
     </button>
   );
@@ -1318,9 +1337,12 @@ export function SideBar(): Element {
           return true;
         }}
         className={isRecent() ? "explorer-place active" : "explorer-place"}
+        pointerMiddle={true}
+        onPointerDown={(event) => middlePlace(event.button, RECENT)}
         onClick={() => navigateTracked(RECENT)}
       >
-        Recent
+        {placePicture("document-open-recent")}
+        <span>Recent</span>
       </button>
     );
   const marks = bookmarks.value;
@@ -1337,13 +1359,14 @@ export function SideBar(): Element {
             openContextMenu(event.clientX, event.clientY, i, "bookmark");
             return true;
           }}
-          onClick={(event) =>
-            event.button === 1 && mark.charAt(0) === "/"
-              ? middleOpen(mark)
-              : enterLocation(mark)
+          pointerMiddle={true}
+          onPointerDown={(event) =>
+            mark.charAt(0) === "/" && middlePlace(event.button, mark)
           }
+          onClick={() => enterLocation(mark)}
         >
-          {bookmarkLabel(mark, true)}
+          {placePicture("folder-bookmarks")}
+          <span>{bookmarkLabel(mark, true)}</span>
         </button>
       );
     }
@@ -1496,9 +1519,12 @@ function Volumes(): Element {
           className="explorer-place"
           id={"explorer-volume-" + i}
           title={volume.path}
+          pointerMiddle={true}
+          onPointerDown={(event) => middlePlace(event.button, volume.path)}
           onClick={() => navigateTracked(volume.path)}
         >
-          {volume.name}
+          {placePicture("drive-harddisk")}
+          <span>{volume.name}</span>
         </button>
       );
   }
@@ -1512,18 +1538,23 @@ function Volumes(): Element {
             ? "explorer-place active"
             : "explorer-place"
         }
+        pointerMiddle={true}
+        onPointerDown={(event) => middlePlace(event.button, "/")}
         onClick={() => navigateTracked("/")}
       >
-        <span className="explorer-drive" aria-hidden="true" />
+        {placePicture("drive-harddisk")}
         <span>File System</span>
       </button>
       <button
         className={
           currentTab().cwd === COMPUTER ? "explorer-place active" : "explorer-place"
         }
+        pointerMiddle={true}
+        onPointerDown={(event) => middlePlace(event.button, COMPUTER)}
         onClick={() => navigateTracked(COMPUTER)}
       >
-        Computer
+        {placePicture("computer")}
+        <span>Computer</span>
       </button>
       {items}
       <button
@@ -1531,9 +1562,12 @@ function Volumes(): Element {
         className={
           isNetwork(currentTab().cwd) ? "explorer-place active" : "explorer-place"
         }
+        pointerMiddle={true}
+        onPointerDown={(event) => middlePlace(event.button, NETWORK)}
         onClick={() => navigateTracked(NETWORK)}
       >
-        Browse Network
+        {placePicture("network-workgroup")}
+        <span>Browse Network</span>
       </button>
       <button
         className="explorer-place"
