@@ -642,6 +642,19 @@ const restoredDate = boot().model;
 assert.equal(restoredDate.dateFormat.value, 3);
 assert.equal(restoredDate.customDate.value, "%a %F %T");
 
+data.preferences = JSON.stringify({ intermediateMode: -1 });
+const staged = boot();
+assert.equal(staged.load("./copy-policy").intermediateMode.value, 0);
+staged.button("Always").onClick();
+const servers = boot();
+assert.equal(servers.load("./copy-policy").directCopy(true), false);
+assert.equal(servers.load("./copy-policy").directCopy(false), true);
+servers.button("Server transfers only").onClick();
+const direct = boot();
+assert.equal(direct.load("./copy-policy").directCopy(true), true);
+direct.button("Never for new files").onClick();
+assert.equal(JSON.parse(data.preferences).intermediateMode, 0);
+
 data.preferences = JSON.stringify({ concurrentCopies: true });
 const legacyCopies = boot();
 assert.equal(legacyCopies.load("./copy-policy").copyMode.value, 1);

@@ -1,4 +1,9 @@
-import { copyMode, copyModes } from "./copy-policy";
+import {
+  intermediateMode,
+  intermediateModes,
+  copyMode,
+  copyModes
+} from "./copy-policy";
 import { embeddedPreview, togglePlacement } from "./preview-pane";
 import { shortcutEmblems } from "./marks";
 import { changeWindowIcon } from "./artwork";
@@ -115,6 +120,7 @@ type Settings = {
   askScripts: boolean;
   concurrentCopies?: boolean;
   copyMode: number;
+  intermediateMode: number;
   verifyCopies: boolean;
   includePermissionContents: boolean;
   verifyServerCopies: boolean;
@@ -288,6 +294,7 @@ function save(): void {
     titleSuffix: titleSuffix.value,
     askScripts: askScripts.value,
     copyMode: copyMode.value,
+    intermediateMode: intermediateMode.value,
     verifyCopies: verifyCopies.value,
     includePermissionContents: includePermissionContents.value,
     verifyServerCopies: verifyServerCopies.value,
@@ -373,6 +380,9 @@ export function loadPreferences(): void {
     fullTitle.value = saved.fullTitle === true;
     titleSuffix.value = saved.titleSuffix !== false;
     askScripts.value = saved.askScripts === true;
+    const intermediate = saved.intermediateMode;
+    intermediateMode.value =
+      intermediate === 1 || intermediate === 2 ? intermediate : 0;
     const mode = saved.copyMode;
     copyMode.value =
       mode === 0 || mode === 1 || mode === 2 || mode === 3 || mode === 4
@@ -1105,6 +1115,16 @@ export function Preferences(): Element {
             }}
           >
             {includeServerSubfolders.value ? "✓ " : ""}Search server subfolders
+          </button>
+          <button
+            title="Direct copies can be visible before completion. Replacements always use intermediate files."
+            onClick={() => {
+              intermediateMode.value =
+                (intermediateMode.value + 1) % intermediateModes.length;
+              save();
+            }}
+          >
+            Use intermediate files · {intermediateModes[intermediateMode.value]}
           </button>
           <button
             aria-pressed={verifyCopies.value}

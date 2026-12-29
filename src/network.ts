@@ -1,3 +1,4 @@
+import { directCopy } from "./copy-policy";
 import {
   serverEntry,
   cancelPreview,
@@ -617,6 +618,16 @@ function startTransfers(batch: Transfer[]): void {
     return;
   }
   for (const { request } of batch) {
+    if (
+      directCopy(true) &&
+      (request.op === "upload" ||
+        request.op === "download" ||
+        request.op === "copyRemote" ||
+        request.op === "moveRemote" ||
+        request.op === "moveToServer" ||
+        request.op === "moveToLocal")
+    )
+      request.direct = true;
     if (
       (request.op === "upload" || request.op === "moveToServer") &&
       isTrashPath(parentPath(request.source))

@@ -4,6 +4,16 @@ import { filesystem } from "ziran/namespace/filesystem";
 import type { FileTask } from "ziran/namespace/operations";
 import { parentPath } from "./model";
 
+export const intermediateModes = [
+  "Always",
+  "Server transfers only",
+  "Never for new files"
+];
+export const intermediateMode = signal(0);
+export function directCopy(server: boolean): boolean {
+  return intermediateMode.value === 2 || (intermediateMode.value === 1 && !server);
+}
+
 export const copyModes = [
   "One at a time",
   "Independent copies",

@@ -280,6 +280,13 @@ if a transfer is cancelled during staging.
 
 Edit → File operations shows the current server transfer, waiting copies and recent results. Additional downloads, uploads and server copies wait in order. Remove a waiting batch before it starts or cancel the active batch independently. Queued jobs read the source when they start. Moves and deletions require an idle server. Pause stops streamed copies at a file or buffer boundary. Resume continues the transfer. A final verification or rename already in progress can finish while the remaining items stay paused. The byte count includes nested files and resets for each selected item. Verification reads do not increase it. When an item fails in a batch, choose **Skip** to continue with the next item or **Cancel remaining** to stop. Skipping leaves existing destination files untouched. If the destination name already exists, edit the suggested name and choose **Keep both**. **Skip all** and **Keep both for all** apply only to name conflicts in this batch. Explorer tries up to 100 numbered names before asking again. **Replace all files** permanently replaces conflicting regular files. **Merge all folders** combines matching folders and asks about nested conflicts. Inside a merge, each “all” choice applies only within the current folder tree. These choices do not carry over to queued batches. Use **Duplicate** to copy a server item in its own folder.
 
+In Preferences → Advanced, **Use intermediate files** defaults to Always. Server
+transfers only writes local copies under their final names as they grow. Never
+for new files also writes directly to and from servers, including between mounted
+folders. Replacements always use an intermediate file. Direct transfers can expose
+incomplete data to other apps. An abrupt exit or a failed server write can leave
+an incomplete file behind.
+
 Enable Verify local copies before saving in Edit → Preferences to read back regular files before committing local copies and cross-filesystem moves. This adds read time and can use filesystem caches. The comparison also applies to nested files. Moves that only rename an entry skip this check.
 
 Enable **Verify copies to and from servers** separately for downloads, uploads and copies between mounted folders. Explorer reads both sides after copying, which adds network traffic. If verification fails, it reports the error and keeps both copies for inspection. Moves between local and mounted storage always verify files before removing the originals.

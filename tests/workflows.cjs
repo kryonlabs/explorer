@@ -176,9 +176,12 @@ assert.deepEqual(
 s.clickRow(1, false, false);
 s.setSortMode("name");
 assert.equal(s.selectedEntry().path, "/sub/a.png");
+load("./copy-policy").intermediateMode.value = 1;
 s.verifyCopies.value = true;
 s.transferSelection("/elsewhere", true);
 assert.equal(submitted[0].verify, true);
+assert.equal(submitted[0].direct, true);
+load("./copy-policy").intermediateMode.value = 0;
 s.verifyCopies.value = false;
 assert.equal(submitted[0].path, "/sub/a.png");
 assert.equal(submitted[0].destination, "/elsewhere/a.png");
@@ -812,7 +815,10 @@ host.desktopNetwork = (r) => {
   return { ok: true, pending: r.op === "download", locations: [] };
 };
 s.verifyServerCopies.value = true;
+policy.intermediateMode.value = 2;
 network.downloadFiles(sample, "/sub");
+policy.intermediateMode.value = 0;
+assert.equal(requests[0].direct, true);
 s.verifyServerCopies.value = false;
 assert.equal(requests[0].verify, true);
 network.tickNetwork();

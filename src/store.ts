@@ -1,4 +1,4 @@
-import { copyMode, allowParallelCopy, mountedDevices } from "./copy-policy";
+import { directCopy, copyMode, allowParallelCopy, mountedDevices } from "./copy-policy";
 import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./expanded";
 import type { Branch } from "./expanded";
 import { gtkBookmarks, serverAddress, bookmarkAddress, userFolders } from "./locations";
@@ -2132,10 +2132,15 @@ function independentCopy(tasks: FileTask[]): boolean {
   return allowParallelCopy(primaryTasks, tasks);
 }
 function checkedTasks(tasks: FileTask[]): FileTask[] {
-  if (!verifyCopies.value) return tasks;
-  return tasks.map((task) =>
-    task.action === "copy" || task.action === "move" ? { ...task, verify: true } : task
-  );
+  const direct = directCopy(false);
+  if (!verifyCopies.value && !direct) return tasks;
+  return tasks.map((task) => {
+    if (task.action !== "copy" && task.action !== "move") return task;
+    const copy = { ...task };
+    if (verifyCopies.value) copy.verify = true;
+    if (direct && !task.replace) copy.direct = true;
+    return copy;
+  });
 }
 function advanceSecond(): void {
   if (!second) return;
