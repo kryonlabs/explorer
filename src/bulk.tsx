@@ -5,10 +5,29 @@ import { zoneDate } from "ziran/lua/os";
 import { signal, readData, writeData } from "ziran";
 import type { Element, KeyEvent } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
-import { currentTab, entryPath, isTrash, submitRenameNames, targets } from "./store";
+import {
+  currentTab,
+  entryPath,
+  isTrash,
+  submitRenameNames,
+  targets,
+  mountedParents,
+  networkRevision,
+  openPrompt,
+  error
+} from "./store";
+import {
+  networkListing,
+  networkRows,
+  selectedLocations,
+  remoteName,
+  submitServerRenames,
+  serverRenamePath
+} from "./network";
+import { serverEntry } from "./server-preview";
 import { joinPath, parentPath, fileEntry, baseName, sortedEntries } from "./model";
 import type { Entry } from "./model";
-import { focusFiles } from "./navigation";
+import { activePane, focusFiles } from "./navigation";
 import { letterStart, bulkName, renameRule, ruleProblem } from "./rename";
 import type { RenameRule } from "./rename";
 
@@ -40,6 +59,7 @@ function excludeMarked(): void {
 }
 export function bulkKey(event: KeyEvent): boolean {
   if (
+    serverBatch ||
     pickingFiles() ||
     event.altKey ||
     event.shiftKey ||
@@ -55,9 +75,31 @@ let initialFocus = false;
 let items: Entry[] = [];
 let paths: string[] = [];
 
-export function openBulkRenamer(initial?: Entry[]): void {
+let serverBatch = false;
+let listingRevision = 0;
+export function renameSelected(forceBulk = false): void {
+  const tab = currentTab();
+  if (!mountedParents[tab.cwd]) {
+    if (forceBulk || targets().length > 1) openBulkRenamer();
+    else openPrompt("rename", "");
+    return;
+  }
+  const rows = networkRows(activePane.value, tab, networkListing(tab.cwd));
+  const selection = selectedLocations(tab, rows);
+  if (!selection.length) error.value = "Select server items to rename";
+  else if (!forceBulk && selection.length === 1) remoteName(selection[0]);
+  else
+    openBulkRenamer(
+      selection.map((item) => ({ ...serverEntry(item), path: item.uri })),
+      true
+    );
+}
+
+export function openBulkRenamer(initial?: Entry[], server = false): void {
   if (isTrash() || bulkOpen.value) return;
   const tab = currentTab();
+  serverBatch = server;
+  listingRevision = networkRevision.value;
   items = initial === undefined ? targets() : initial.slice();
   initialFocus = items.length > 0;
   openedAt = Math.floor(Date.now() / 1000);
@@ -74,6 +116,7 @@ function close(): void {
   closePicker();
   marked.value = [];
   bulkOpen.value = false;
+  serverBatch = false;
   drafts = {};
   items = [];
   paths = [];
@@ -138,6 +181,10 @@ function addCopiedFiles(): void {
 }
 export function addBatchPaths(incoming: string[]): void {
   if (!bulkOpen.value || pickingFiles()) return;
+  if (serverBatch) {
+    problem.value = "Select items in the mounted folder before starting Bulk Rename";
+    return;
+  }
   const added: Entry[] = [];
   const sources: string[] = [];
   for (const path of incoming) {
@@ -356,7 +403,8 @@ export function BulkRenamer(): Element {
       const name = bulkName(item.name, item.kind === "dir", applied, i);
       names.push(name);
       if (name !== item.name) changed++;
-      const path = joinPath(parentPath(paths[i]), name);
+      const source = serverBatch ? serverRenamePath(paths[i]) : paths[i];
+      const path = joinPath(parentPath(source), name);
       if (!issue && (!name || name === "." || name === ".." || name.indexOf("/") >= 0))
         issue = "Invalid name for " + item.name;
       if (!issue && seen[path]) issue = "Duplicate destination: " + name;
@@ -472,19 +520,31 @@ export function BulkRenamer(): Element {
             Next
           </button>
         </div>
+        <p when={serverBatch}>
+          Server changes cannot be undone. Completed renames stay in place if a later
+          item fails.
+        </p>
         <p when={!!issue || !!problem.value}>{issue || problem.value}</p>
       </DialogBody>
       <DialogActions>
-        <button title="Add files · Ctrl+O" onClick={() => chooseFiles(paths)}>
+        <button
+          when={!serverBatch}
+          title="Add files · Ctrl+O"
+          onClick={() => chooseFiles(paths)}
+        >
           Add files…
         </button>
-        <button onClick={addCopiedFiles}>Add copied files</button>
+        <button when={!serverBatch} onClick={addCopiedFiles}>
+          Add copied files
+        </button>
         <button onClick={close}>Cancel</button>
         <button
           autoFocus={initialFocus}
           disabled={!!issue || !changed}
           onClick={() => {
-            problem.value = submitRenameNames(items, paths, names);
+            problem.value = serverBatch
+              ? submitServerRenames(paths, names, listingRevision)
+              : submitRenameNames(items, paths, names);
             if (!problem.value) {
               writeData("explorer", "last-renamer", r.mode);
               close();

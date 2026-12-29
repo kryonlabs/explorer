@@ -40,8 +40,7 @@ import {
   matchCase
 } from "./store";
 import { ExtensionDialog, showExtensions } from "./extensions";
-import { openBulkRenamer } from "./bulk";
-import { targets } from "./store";
+import { renameSelected } from "./bulk";
 import {
   actions,
   actionMenu,
@@ -124,7 +123,6 @@ import {
   copySelection,
   currentTab,
   dialog,
-  openPrompt,
   promptValue,
   reload,
   selectAll,
@@ -1351,6 +1349,12 @@ function remoteItems(): MenuEntry[] {
         label: items.length === 1 ? "Open in new window" : "Open in new windows",
         disabled: items.some((item) => !canOpenWindow(item.uri))
       });
+      if (items.length === 1)
+        menu.push({
+          id: "into",
+          label: "Paste into folder",
+          disabled: !canPasteFiles()
+        });
       menu.push({ id: "bookmark", label: "Add bookmark" });
     }
     menu.push({ id: "cut", label: "Cut", disabled: !canCopyFiles() });
@@ -1363,8 +1367,8 @@ function remoteItems(): MenuEntry[] {
       menu.push({ id: "delete", label: "Delete permanently…" });
     if (items.length === 1) {
       if (tab.search?.remote) menu.push({ id: "parent", label: "Open Item Location" });
-      menu.push({ id: "rename", label: "Rename…" });
     }
+    menu.push({ id: "rename", label: items.length === 1 ? "Rename…" : "Bulk Rename…" });
   }
   menu.push({ id: "properties", label: "Properties" });
   return menu;
@@ -1526,9 +1530,7 @@ function contextAction(id: string, index: number): void {
   } else if (id === "copy") {
     copySelection(false);
   } else if (id === "rename") {
-    const entry = currentTab().entries[index];
-    if (targets().length > 1) openBulkRenamer();
-    else openPrompt("rename", entry === undefined ? "" : entry.name);
+    renameSelected();
   } else if (id === "restoreTo") {
     restoreToFolder();
   } else if (id === "restoreShow") {

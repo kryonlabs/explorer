@@ -37,7 +37,7 @@ import { showExtensions, sendSelectedFoldersOrLinks } from "./extensions";
 import { toolbar } from "./toolbar";
 import { clearLocation, locationKey, tickLocation, updateLocation } from "./location";
 import { LocationList } from "./location-list";
-import { openBulkRenamer } from "./bulk";
+import { renameSelected } from "./bulk";
 import { showHighlights, parentPath } from "./model";
 import {
   canRun,
@@ -595,11 +595,8 @@ function fileAction(id: string): void {
     closeWindows(id === "closeWindows");
   } else if (id === "closeTab") {
     closePaneTab();
-  } else if (id === "rename") {
-    if (targets().length > 1) openBulkRenamer();
-    else openPrompt("rename", focusedName());
-  } else if (id === "bulk") {
-    openBulkRenamer();
+  } else if (id === "rename" || id === "bulk") {
+    renameSelected(id === "bulk");
   } else if (id === "sendTo") {
     showExtensions("sendTo");
   } else if (id === "renamers") {
@@ -609,12 +606,6 @@ function fileAction(id: string): void {
   } else if (id === "preview") {
     previewSelection();
   }
-}
-
-function focusedName(): string {
-  const tab = currentTab();
-  const entry = tab.entries[tab.focus];
-  return entry === undefined ? "" : entry.name;
 }
 
 function editAction(id: string): void {

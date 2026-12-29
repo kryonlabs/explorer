@@ -1,3 +1,4 @@
+import { planRenames } from "./rename-plan";
 import { directCopy, copyMode, allowParallelCopy, mountedDevices } from "./copy-policy";
 import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./expanded";
 import type { Branch } from "./expanded";
@@ -2608,50 +2609,18 @@ export function submitRenameNames(
   if (busy.value) return "Wait for the current file operation to finish";
   if (!items.length || items.length !== paths.length || items.length !== names.length)
     return "Select items to rename";
-  const tasks: FileTask[] = [];
-  const sources: Record<string, number> = {};
-  const destinations: Record<string, number> = {};
-  const targets: string[] = [];
-  for (let i = 0; i < items.length; i++) {
-    const name = names[i];
-    if (!validName(name)) return error.value;
-    const path = paths[i];
-    if (sources[path]) return "Repeated source: " + path;
-    sources[path] = i + 1;
-    const destination = joinPath(parentPath(path), name);
-    if (destinations[destination]) return "Duplicate destination: " + name;
-    destinations[destination] = i + 1;
-    targets.push(destination);
-  }
-  // Every source has at most one predecessor. Start each chain at its free
-  // destination and walk backward so undo can replay the exact reverse order.
-  let changed = 0;
-  for (let i = 0; i < items.length; i++) {
-    if (paths[i] === targets[i]) continue;
-    changed++;
-    let parent = parentPath(paths[i]);
-    while (parent !== "/") {
-      if (sources[parent] && sources[parent] !== destinations[parent])
-        return "Rename the folder and its contents separately: " + parent;
-      parent = parentPath(parent);
-    }
-    if (sources[targets[i]]) continue;
-    const existing = filesystem({ action: "stat", path: targets[i] });
-    if (existing.ok) return "Already exists: " + names[i];
-    let next = i + 1;
-    while (next) {
-      const index = next - 1;
-      tasks.push({
-        action: "rename",
-        path: paths[index],
-        destination: targets[index],
-        expected: items[index].revision
-      });
-      next = destinations[paths[index]];
-    }
-  }
-  if (tasks.length !== changed)
-    return "Names form a cycle. Rename one item separately first.";
+  const plan = planRenames(
+    paths,
+    names,
+    (path) => filesystem({ action: "stat", path }).ok
+  );
+  if (plan.problem) return plan.problem;
+  const tasks: FileTask[] = plan.steps.map(({ index, destination }) => ({
+    action: "rename",
+    path: paths[index],
+    destination,
+    expected: items[index].revision
+  }));
   closeDialog();
   startOperation(tasks, "Rename");
   return "";

@@ -7,8 +7,7 @@ import { actionShortcut } from "./actions";
 import { runShortcut } from "./dialogs";
 import { marksOpen } from "./marks";
 import { togglePreview } from "./preview-pane";
-import { bulkKey, bulkOpen, openBulkRenamer } from "./bulk";
-import { targets } from "./store";
+import { bulkKey, bulkOpen, renameSelected } from "./bulk";
 import { preferencesOpen } from "./preferences";
 import { updateLocation } from "./location";
 import { focus, viewport } from "ziran";
@@ -46,7 +45,6 @@ import {
   openTerminalHere,
   reload,
   selectAll,
-  selectedEntry,
   setMenuIndex,
   setViewMode,
   showProperties,
@@ -191,7 +189,7 @@ function dispatchKey(event: KeyEvent): boolean {
     return true;
   }
   if (key === "F2") {
-    if (!remoteCommand(activePane.value, "rename")) beginRename();
+    renameSelected();
     return true;
   }
   if (key === "F4") {
@@ -458,12 +456,6 @@ function handleCtrl(event: KeyEvent, key: string): boolean {
     return true;
   }
   return false;
-}
-
-function beginRename(): void {
-  const entry = selectedEntry();
-  if (targets().length > 1) openBulkRenamer();
-  else openPrompt("rename", entry === undefined ? "" : entry.name);
 }
 
 function openWindowFromSelection(): void {

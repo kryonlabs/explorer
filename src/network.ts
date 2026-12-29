@@ -1,3 +1,4 @@
+import { planRenames } from "./rename-plan";
 import { renameSelection } from "./rename";
 import { directCopy } from "./copy-policy";
 import {
@@ -241,6 +242,39 @@ export function renameRemote(uri: string, name: string): boolean {
   if (!validName(name)) return false;
   return beginRemote({ op: "renameRemote", uri, name }, "Renamed to " + name);
 }
+// GIO returns escaped URIs and may include a trailing slash for folders.
+// Only decode for comparison. The host always receives the original URI.
+export function serverRenamePath(uri: string): string {
+  return decodeURIComponent(uri.endsWith("/") ? uri.slice(0, -1) : uri);
+}
+export function submitServerRenames(
+  uris: string[],
+  names: string[],
+  revision: number
+): string {
+  if (revision !== networkRevision.value)
+    return "Server listing changed. Select the items again.";
+  if (discovery.value || networkAction.value || serverQueue.value.length)
+    return "Finish the current network operation first";
+  const tab = currentTab();
+  const listing = tab.search?.remote || networkListing(tab.cwd);
+  if (!listing || !mountedParents[tab.cwd])
+    return "Open a mounted folder to rename items";
+  const occupied: Record<string, boolean> = {};
+  for (const item of listing.locations) occupied[serverRenamePath(item.uri)] = true;
+  const paths = uris.map(serverRenamePath);
+  for (const path of paths)
+    if (!occupied[path]) return "Item no longer listed: " + path;
+  const plan = planRenames(paths, names, (path) => !!occupied[path]);
+  if (plan.problem) return plan.problem;
+  if (!plan.steps.length) return "No names will change";
+  const batch: Transfer[] = plan.steps.map(({ index }) => ({
+    request: { op: "renameRemote", uri: uris[index], name: names[index] },
+    success: "Renamed"
+  }));
+  startTransfers(batch);
+  return "";
+}
 export function submitRemotePrompt(pane: number): boolean {
   const current = dialog.value;
   const tab = currentTab();
@@ -307,15 +341,17 @@ export function serverProgress(): string {
   if (!networkAction.value || !transfers.length) return "";
   const request = transfers[position - 1].request;
   const action =
-    request.op === "openRemote"
-      ? "Opening"
-      : request.op === "deleteRemote"
-        ? "Deleting"
-        : request.op === "trashRemote"
-          ? "Moving to Trash"
-          : request.op.startsWith("move")
-            ? "Moving"
-            : "Copying";
+    request.op === "renameRemote"
+      ? "Renaming"
+      : request.op === "openRemote"
+        ? "Opening"
+        : request.op === "deleteRemote"
+          ? "Deleting"
+          : request.op === "trashRemote"
+            ? "Moving to Trash"
+            : request.op.startsWith("move")
+              ? "Moving"
+              : "Copying";
   return (
     (serverPaused.value ? "Paused · " : "") +
     action +
@@ -496,6 +532,8 @@ function transferFailed(
   mergeable = false,
   replaceable = false
 ): void {
+  // A failed rename never offers copy, merge or replacement actions.
+  if (transfers[position - 1]?.request.op === "renameRemote") exists = false;
   if (
     exists &&
     transfers.length &&
@@ -1023,10 +1061,11 @@ export function remoteCommand(pane: number, command: string): boolean {
           : "Select folders to open in tabs";
     return true;
   }
-  if (command === "rename") {
-    const selected = selectedLocations(tab, rows);
-    if (selected.length === 1) remoteName(selected[0]);
-    else error.value = "Select one item to rename";
+  if (command === "into") {
+    const selection = selectedLocations(tab, rows);
+    if (selection.length === 1 && selection[0].browse && !selection[0].file)
+      pasteHere(selection[0].uri, true);
+    else error.value = "Select one folder to paste into";
     return true;
   }
   return false;
@@ -1092,18 +1131,16 @@ export function transferRemote(
   }
   return true;
 }
-export function pasteHere(destination = currentTab().cwd): void {
+export function pasteHere(
+  destination = currentTab().cwd,
+  server = !!mountedParents[destination]
+): void {
   const data = readLocations();
   if (!data.ok) {
     error.value = data.message;
     return;
   }
-  pasteLocations(
-    data.paths,
-    destination,
-    data.action === "cut",
-    !!mountedParents[destination]
-  );
+  pasteLocations(data.paths, destination, data.action === "cut", server);
 }
 export function pasteLocations(
   paths: string[],
