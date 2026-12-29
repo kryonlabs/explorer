@@ -1,3 +1,7 @@
+import { bulkOpen, addBatchPaths } from "./bulk";
+import { preferencesOpen } from "./preferences";
+import { marksOpen } from "./marks";
+import { imagePreview } from "./artwork";
 import { uploadFiles, networkRows, networkListing, pasteLocations } from "./network";
 import { filesystem } from "ziran/namespace/filesystem";
 import { serverAddress } from "./locations";
@@ -13,6 +17,7 @@ import {
   addFolderBookmarks,
   bookmarks,
   breadcrumbPaths,
+  dialog,
   editingLocation,
   pathbarVisible,
   confirmTrashDrop,
@@ -147,6 +152,18 @@ export function tickDrops(): boolean {
       return true;
     }
     return false;
+  }
+  // A drop over a modal must never transfer files into the obscured pane.
+  if (
+    dialog.value.kind ||
+    preferencesOpen.value ||
+    marksOpen.value ||
+    imagePreview.value
+  )
+    return false;
+  if (bulkOpen.value) {
+    addBatchPaths(drop.paths);
+    return true;
   }
   return routeDrop(drop);
 }

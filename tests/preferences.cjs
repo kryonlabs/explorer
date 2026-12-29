@@ -720,3 +720,33 @@ for (const label of ["Show file highlighting", "Expandable folders in Details vi
   option.onClick();
   assert.equal(boot().button(label)["aria-pressed"], !option["aria-pressed"]);
 }
+
+// A drop adds unique paths to the batch, never to the obscured folder.
+const dropped = boot();
+const batch = dropped.load("./bulk");
+const drag = dropped.load("./drag");
+const savedFs = host.filesystem;
+let inspected = [];
+host.fileCapabilities = () => ({ drag: true });
+host.readDrop = () => ({ ok: true, x: 4, y: 5, action: "cut", paths: ["/middle/a.txt", "/middle/a.txt"] });
+host.filesystem = ({ action, path }) => {
+  assert.equal(action, "stat");
+  inspected.push(path);
+  return { ok: true, entry: tree["/middle"][0] };
+};
+batch.openBulkRenamer([{ name: "z.txt", path: "/z.txt", kind: "file" }]);
+assert.equal(drag.tickDrops(), true);
+assert.deepEqual(inspected, ["/middle/a.txt"]);
+const preview = () => JSON.stringify(batch.BulkRenamer());
+assert.match(preview(), /a-2.txt/);
+drag.tickDrops();
+assert.match(preview(), /already in the batch/);
+host.readDrop = () => ({ ok: true, paths: ["/z2.txt", "dav://server/remote"] });
+drag.tickDrops();
+assert.match(preview(), /Choose local files/);
+assert.doesNotMatch(preview(), /z2.txt/);
+batch.BulkRenamer().props.onCancel();
+dropped.store.openDialog(dropped.store.makeDialog("rename"));
+assert.equal(drag.tickDrops(), false);
+assert.deepEqual(inspected, ["/middle/a.txt", "/z2.txt"]);
+host.filesystem = savedFs;

@@ -108,9 +108,13 @@ function addCopiedFiles(): void {
     problem.value = "Copy files before adding them to the batch";
     return;
   }
+  addBatchPaths(data.paths);
+}
+export function addBatchPaths(incoming: string[]): void {
+  if (!bulkOpen.value || pickingFiles()) return;
   const added: Entry[] = [];
   const sources: string[] = [];
-  for (const path of data.paths) {
+  for (const path of incoming) {
     if (paths.indexOf(path) >= 0 || sources.indexOf(path) >= 0) continue;
     if (path === "/" || path.charAt(0) !== "/") {
       problem.value = "Choose local files or folders";
@@ -128,7 +132,7 @@ function addCopiedFiles(): void {
     sources.push(path);
   }
   if (!added.length) {
-    problem.value = "Copy additional files first";
+    problem.value = "These files are already in the batch";
     return;
   }
   addItems(added);

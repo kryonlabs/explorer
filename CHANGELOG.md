@@ -37,7 +37,7 @@
 - Right-click Back or Forward to jump through history, or right-click tabs and bookmarks for actions.
 - Drag across empty space to select local or mounted items, use Ctrl to toggle or Shift to add, and Escape to cancel.
 - Choose sort direction in every view and remember status bar visibility.
-- Open relative paths from the terminal, reveal files with --select or choose files across folders with --bulk-rename.
+- Open relative paths from the terminal, reveal files with --select or drop files from other folders into Bulk Rename.
 - Open symbolic links and inspect their resolved targets within the filesystem root.
 - Reveal items in their folders from Recent, search and expanded rows. Remove history entries without deleting files.
 - Customize text and background colors and apply multiple emblems to selections. Show emblems in Places and bookmarks independently.
