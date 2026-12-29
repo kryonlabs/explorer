@@ -3,7 +3,7 @@ import { closeWindows } from "./windows";
 import { activePane } from "./navigation";
 import { chord, resolveShortcut } from "./shortcuts";
 import { remoteMenu, remoteCommand, newFolderHere, pasteHere } from "./network";
-import { actionShortcut } from "./actions";
+import { actions } from "./actions";
 import { runShortcut } from "./dialogs";
 import { marksOpen } from "./marks";
 import { togglePreview } from "./preview-pane";
@@ -127,7 +127,10 @@ function dispatchKey(event: KeyEvent): boolean {
   }
   const pressed = chord(event);
   const command = resolveShortcut(pressed);
-  if (!command) {
+  if (
+    !command ||
+    (command === pressed && actions.value.some((action) => action.shortcut === pressed))
+  ) {
     runShortcut(pressed);
     return true;
   }
@@ -144,16 +147,9 @@ function dispatchKey(event: KeyEvent): boolean {
     };
   }
   const key = event.key.length === 1 ? toLower(event.key) : event.key;
-  if (event.ctrlKey && event.altKey)
-    return runShortcut(actionShortcut(true, true, event.shiftKey, key));
-  if (event.altKey && !event.ctrlKey) {
-    return handleAlt(event, key);
-  }
-  if (event.ctrlKey && event.shiftKey) {
-    return (
-      handleCtrlShift(event, key) || runShortcut(actionShortcut(true, false, true, key))
-    );
-  }
+  if (event.ctrlKey && event.altKey) return false;
+  if (event.altKey) return handleAlt(event, key);
+  if (event.ctrlKey && event.shiftKey) return handleCtrlShift(event, key);
   if (event.ctrlKey) {
     return handleCtrl(event, key);
   }

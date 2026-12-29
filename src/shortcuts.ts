@@ -1,6 +1,6 @@
 import { bookmarkLabel, bookmarks, sortOptions, statusOptions } from "./store";
 import { parseJson, readData } from "ziran";
-import { assigned, bindings, bookmarkCommand } from "./bindings";
+import { assigned, bindings, bookmarkCommand, keyCombination } from "./bindings";
 import type { Bindings } from "./bindings";
 import type { KeyEvent } from "ziran";
 
@@ -186,17 +186,7 @@ export function chord(event: KeyEvent): string {
 export function allowed(value: string): boolean {
   if (!value) return true;
   for (const [id] of commands) if (!id.startsWith("menu.") && value === id) return true;
-  if (
-    ["F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F11", "F12"].indexOf(value) >= 0
-  )
-    return true;
-  const key = value.slice(-1);
-  if ("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".indexOf(key) < 0) return false;
-  return (
-    ["Ctrl+", "Ctrl+Alt+", "Ctrl+Shift+", "Ctrl+Alt+Shift+"].indexOf(
-      value.slice(0, -1)
-    ) >= 0
-  );
+  return keyCombination(value);
 }
 export function withoutConflicts(
   map: Bindings,

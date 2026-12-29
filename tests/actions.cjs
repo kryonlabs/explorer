@@ -81,11 +81,12 @@ assert.deepEqual(a.actions.value, [action]);
 data = "[null,{},12]";
 a.loadActions();
 assert.deepEqual(a.actions.value, []);
-assert.equal(a.actionShortcut(true, false, true, "n"), "");
-assert.equal(a.actionShortcut(true, true, false, "n"), "Ctrl+Alt+N");
-assert.equal(a.actionShortcut(true, false, true, "k"), "Ctrl+Shift+K");
-assert.equal(a.actionShortcut(false, true, true, "k"), "");
-assert(a.actionProblem({ ...action, shortcut: "Ctrl+Shift+N" }));
+for (const shortcut of ["Ctrl+Alt+N", "Ctrl+Shift+K", "Alt+Shift+K", "Ctrl+F7", "Shift+F8", "Alt+J"]) {
+  assert.equal(a.actionProblem({ ...action, shortcut }), "", shortcut);
+}
+for (const shortcut of ["K", "Shift+K", "Shift+F10", "Alt+3", "Escape", "Ctrl+F13"]) {
+  assert.ok(a.actionProblem({ ...action, shortcut }), shortcut);
+}
 a.saveActions([{ ...action, shortcut: "Ctrl+Shift+K" }]);
 a.loadActions();
 assert.equal(a.actions.value[0].shortcut, "Ctrl+Shift+K");

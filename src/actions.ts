@@ -1,4 +1,5 @@
 import { parseJson, readData, signal, writeData } from "ziran";
+import { keyCombination } from "./bindings";
 import { entryType, matchPattern, parentPath } from "./model";
 import type { Entry } from "./model";
 
@@ -141,26 +142,6 @@ export function actionMenu(selection: Target[], group: string): ActionItem[] {
   }
   return result;
 }
-export function actionShortcut(
-  ctrl: boolean,
-  alt: boolean,
-  shift: boolean,
-  key: string
-): string {
-  if (!ctrl || (!alt && !shift) || key.length !== 1) return "";
-  const letter = key.toUpperCase();
-  if ("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".indexOf(letter) < 0) return "";
-  if (!alt && "ENOPIZWT".indexOf(letter) >= 0) return "";
-  return "Ctrl+" + (alt ? "Alt+" : "") + (shift ? "Shift+" : "") + letter;
-}
-export function validShortcut(value: string): boolean {
-  if (!value || typeof value !== "string") return false;
-  const key = value.slice(-1);
-  return (
-    value ===
-    actionShortcut(true, value.indexOf("Alt+") >= 0, value.indexOf("Shift+") >= 0, key)
-  );
-}
 export function actionProblem(a: Action): string {
   if (a.icon) {
     const allowed = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.";
@@ -170,8 +151,8 @@ export function actionProblem(a: Action): string {
       if (allowed.indexOf(a.icon.charAt(i)) < 0)
         return "Use an icon name such as document-open, without a path.";
   }
-  if (a.shortcut && !validShortcut(a.shortcut))
-    return "Choose an available Ctrl+Shift or Ctrl+Alt letter or digit.";
+  if (a.shortcut && !keyCombination(a.shortcut))
+    return "Choose a function key, Ctrl or Alt with a letter, or Ctrl with a digit.";
   if (a.submenu && a.submenu.split("/").some((part) => !part.trim()))
     return "Enter a name for each submenu, separated by a slash.";
   if (!a.name.trim()) return "Enter a name.";

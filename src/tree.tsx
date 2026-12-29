@@ -191,7 +191,7 @@ export function DirectoryTree(): Element {
           onKeyDown={(event) => {
             if (
               event.key === "ContextMenu" ||
-              (event.shiftKey && event.key === "F10")
+              (!event.ctrlKey && !event.altKey && event.shiftKey && event.key === "F10")
             ) {
               const row = bounds("explorer-tree-" + branch.path);
               if (row) openTreeMenu(row.x + 24, row.y + row.height, branch.path);

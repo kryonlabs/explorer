@@ -520,7 +520,10 @@ function listKey(pane: number, event: KeyEvent): boolean {
   }
   const tab = currentTab();
   const entry = tab.entries[tab.focus];
-  if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+  if (
+    event.key === "ContextMenu" ||
+    (!event.ctrlKey && event.shiftKey && event.key === "F10")
+  ) {
     const row = bounds(rowId(pane, tab.focus));
     if (entry !== undefined && !tab.selected[tab.focus])
       clickRow(tab.focus, false, false);

@@ -108,7 +108,7 @@ Drop folders on the Places or Bookmarks heading to save them without moving them
 
 Open `computer:///` from Go, the sidebar or the location bar to view file systems and mounted devices. Right-click Back or Forward to jump to an earlier location. Right-click a tab or bookmark for actions. Middle-click a folder or a local sidebar shortcut to open it in a new tab. Middle-click a tab to close it. Closing a background tab leaves the active folder and pane unchanged. Go → Previous tab and Go → Next tab cycle within the active pane. Linux uses desktop theme icons for the standard user folders and devices.
 
-Choose Edit → Keyboard shortcuts to filter by command or key and assign shortcuts, including sort fields, sort direction, individual status-bar fields and menu actions without a default key. Focus a field and press a function key, a Ctrl combination or a supported navigation shortcut. Delete clears the binding. Explorer checks for conflicts with other commands and custom actions. Search for a bookmark by its name or path to assign it a shortcut. The key follows the folder when you rename or reorder the bookmark. Removing the bookmark frees its key. Save applies your changes across restarts.
+Choose Edit → Keyboard shortcuts to filter by command or key and assign shortcuts, including sort fields, sort direction, individual status-bar fields and menu actions without a default key. Focus a field and press F1–F12 with or without modifiers, Ctrl or Alt with a letter, Ctrl with a digit, or a supported navigation shortcut. Shift+F10 opens the context menu and Alt+1 through Alt+9 switch tabs. Delete clears the binding. Explorer checks for conflicts with other commands and custom actions. Search for a bookmark by its name or path to assign it a shortcut. The key follows the folder when you rename or reorder the bookmark. Removing the bookmark frees its key. Save applies your changes across restarts.
 
 | Task | Default keys |
 | --- | --- |
@@ -305,7 +305,7 @@ With the Xfce launcher editor installed, press F2 on a local `.desktop` file and
 
 Edit → Configure Custom Actions creates commands for the context menu. Filter by file type, semicolon-separated patterns and selection count. Enter a desktop theme icon name such as `folder` or `document-open` to display it beside a command. Use a submenu such as `Tools/Images` to group matching commands. Right and Left move into and out of submenus. The optional description appears when you hover over a command. Enable **Startup notification** for graphical applications that support desktop launch feedback. `%f`, `%d` and `%n` insert the first path, parent and filename. `%F`, `%D` and `%N` insert each value as a separate argument. Only commands with a plural substitution are available for multiple selections. `%%` inserts a percent sign. The executable receives the arguments directly, without shell interpretation.
 
-In the Shortcut field press Ctrl+Shift or Ctrl+Alt with an available letter or digit. Press Delete to remove a binding. Shortcuts use the same filters as the context menu. With no selection they act on the current folder.
+In the Shortcut field press an available function key or combination such as Ctrl+F7, Shift+F8, Alt+J or Ctrl+Shift+K. Press Delete to remove a binding. Shortcuts use the same filters as the context menu. With no selection they act on the current folder.
 
 ## Bulk rename
 

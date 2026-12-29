@@ -17,8 +17,11 @@ export const editingShortcuts = signal(false);
 const draft = signal<Bindings>({});
 const message = signal("");
 const filter = signal("");
+// A search by the previous key must not remove the input during assignment.
+const lastEdited = signal("");
 export function beginShortcuts(): void {
   filter.value = "";
+  lastEdited.value = "";
   draft.value = draftBindings();
   message.value = "";
   editingShortcuts.value = true;
@@ -31,7 +34,7 @@ function assign(id: string, event: KeyEvent): boolean {
     (key === "Delete" && !event.shiftKey) || key === "Backspace" ? "" : chord(event);
   if (!allowed(value)) {
     message.value =
-      "Use a function key or Ctrl with a letter or digit. Some keys are reserved.";
+      "Use a function key, Ctrl or Alt with a letter, or Ctrl with a digit.";
     return true;
   }
   if (value && assigned(draft.value, id) !== value) {
@@ -44,6 +47,7 @@ function assign(id: string, event: KeyEvent): boolean {
     }
   }
   message.value = "";
+  lastEdited.value = id;
   draft.value = { ...draft.value, [id]: value };
   return true;
 }
@@ -56,6 +60,7 @@ export function ShortcutEditor(props: { close: () => void }): Element {
     const name = commands[i][1];
     if (
       query &&
+      id !== lastEdited.value &&
       !(name + " " + displayBinding(assigned(draft.value, id)))
         .toLowerCase()
         .includes(query)
@@ -93,6 +98,7 @@ export function ShortcutEditor(props: { close: () => void }): Element {
           placeholder="Filter by action or key"
           value={filter.value}
           onInput={(value) => {
+            lastEdited.value = "";
             filter.value = value;
           }}
         />
@@ -105,6 +111,7 @@ export function ShortcutEditor(props: { close: () => void }): Element {
         </p>
         <button
           onClick={() => {
+            lastEdited.value = "";
             draft.value = withoutConflicts({}, actions.value);
             message.value = "";
           }}

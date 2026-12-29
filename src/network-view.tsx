@@ -92,7 +92,7 @@ function navigateRows(
   )
     return true;
   if (event.altKey) return false;
-  if (key === "ContextMenu" || (event.shiftKey && key === "F10")) {
+  if (key === "ContextMenu" || (!event.ctrlKey && event.shiftKey && key === "F10")) {
     const tab = paneTab(pane);
     if (!mountedParents[tab.cwd]) return false;
     if (index >= 0 && !tab.remote?.selected[rows[index].uri])

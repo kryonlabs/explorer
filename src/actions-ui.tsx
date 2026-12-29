@@ -1,11 +1,11 @@
-import { activeOwner } from "./shortcuts";
+import { keyCombination } from "./bindings";
+import { activeOwner, chord } from "./shortcuts";
 import { signal } from "ziran";
 import type { Element } from "ziran";
 import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import {
   actions,
-  actionShortcut,
   actionProblem,
   actionTypes,
   saveActions
@@ -212,7 +212,7 @@ export function ActionManager(props: { close: () => void }): Element {
               />
             </div>
             <div>
-              <p>Shortcut (Ctrl+Shift or Ctrl+Alt)</p>
+              <p>Keyboard shortcut</p>
               <input
                 aria-label="Action shortcut"
                 value={a.shortcut || ""}
@@ -222,18 +222,14 @@ export function ActionManager(props: { close: () => void }): Element {
                   if (key === "Escape" || key === "Tab") return false;
                   if (key === "Control" || key === "Alt" || key === "Shift")
                     return true;
-                  const shortcut = actionShortcut(
-                    event.ctrlKey,
-                    event.altKey,
-                    event.shiftKey,
-                    key
-                  );
-                  if (shortcut || key === "Delete" || key === "Backspace") {
+                  const shortcut =
+                    key === "Delete" || key === "Backspace" ? "" : chord(event);
+                  if (!shortcut || keyCombination(shortcut)) {
                     draft.value = { ...draft.value, shortcut };
                     problem.value = "";
                   } else
                     problem.value =
-                      "Choose an unused Ctrl+Shift or Ctrl+Alt letter or digit.";
+                      "Use a function key, Ctrl or Alt with a letter, or Ctrl with a digit.";
                   return true;
                 }}
               />

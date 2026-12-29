@@ -81,6 +81,8 @@ const host = {
   signal,
   currentTab: () => tab,
   activePane: signal(0),
+  actions: signal([]),
+  runShortcut: (value) => calls.push(["runShortcut", value]),
   remoteCommand: () => false,
   toLower: (key) => key.toLowerCase(),
   bookmarks: signal([]),
@@ -181,4 +183,20 @@ for (const [path, command] of [
   assert.equal(shortcuts.resolveShortcut("Delete"), "Delete");
   assert.equal(shortcuts.resolveShortcut("Ctrl+X"), "Ctrl+X");
   modules["./bindings"].bindings.value = {};
+}
+
+// Custom actions receive the physical key, never the default key of a command
+// that was moved to another binding. Both assignments can coexist.
+const keys = modules["./keys"];
+host.actions.value = [{ shortcut: "Ctrl+F7" }, { shortcut: "Alt+J" }, { shortcut: "Ctrl+N" }];
+modules["./bindings"].bindings.value = { "Ctrl+N": "Shift+F8" };
+for (const [event, expectedCall] of [
+  [{ ctrlKey: true, key: "F7" }, ["runShortcut", "Ctrl+F7"]],
+  [{ altKey: true, key: "j" }, ["runShortcut", "Alt+J"]],
+  [{ shiftKey: true, key: "F8" }, ["newWindow", false]],
+  [{ ctrlKey: true, key: "n" }, ["runShortcut", "Ctrl+N"]]
+]) {
+  calls.length = 0;
+  assert.equal(keys.handleKey(event), true);
+  assert.deepEqual(calls, [expectedCall]);
 }
