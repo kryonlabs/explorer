@@ -350,6 +350,8 @@ function fileItems(): MenuItem[] {
 }
 
 function editItems(): MenuItem[] {
+  const mounted = !!mountedParents[currentTab().cwd];
+  const localTarget = !busy.value && !isTrash() && !mounted && targets().length > 0;
   return [
     { id: "undo", label: shortcutLabel("Undo", "Ctrl+Z"), disabled: !canUndo.value },
     {
@@ -379,8 +381,12 @@ function editItems(): MenuItem[] {
     },
     { id: "selectAll", label: shortcutLabel("Select all", "Ctrl+A") },
     { id: "unselect", label: shortcutLabel("Unselect all", "Ctrl+Shift+A") },
-    { id: "duplicate", label: "Duplicate" },
-    { id: "makeLink", label: "Make link", disabled: !desktopCapabilities().links },
+    { id: "duplicate", label: "Duplicate", disabled: !mounted && !localTarget },
+    {
+      id: "makeLink",
+      label: "Make link",
+      disabled: !localTarget || !desktopCapabilities().links
+    },
     sep(),
     { id: "pattern", label: shortcutLabel("Select by pattern", "Ctrl+S") },
     { id: "invert", label: shortcutLabel("Invert selection", "Ctrl+Shift+I") },

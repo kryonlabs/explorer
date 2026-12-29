@@ -129,6 +129,8 @@ Open Properties with Alt+Enter. For a selected local or mounted item, edit Name 
 
 Properties measures folders recursively, including hidden contents. It skips linked directories and marks incomplete totals. Close the dialog to stop measuring. For multiple selections in local and mounted folders, page through names and link targets. Server sizes are marked partial if any file size is unavailable. Items from different folders show their full paths. Selecting a folder and its children counts their contents once.
 
+Right-click a local selection and choose Duplicate or Make link. Explorer numbers copies and links when a name is taken. Duplicating `project.v1` as a folder keeps the whole name and creates `project.v1 copy`. After Ctrl+S, Shift+F10 opens the menu on the matched selection.
+
 Copy and move jobs transfer binary data in chunks. Choose Keep both to edit a conflicting name, Skip to omit that item, or Cancel to abandon the whole batch before it starts. A collision during transfer leaves the
 existing destination in place. Cancelling stops the remaining work and
 reports items already committed. Undo checks that the destination is still

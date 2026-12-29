@@ -127,6 +127,8 @@ import {
   toggleTemplateHelp,
   context,
   copySelection,
+  duplicateSelection,
+  makeLink,
   currentTab,
   dialog,
   promptValue,
@@ -1476,6 +1478,16 @@ function contextItems(index: number): MenuEntry[] {
     { id: "cut", label: "Cut", disabled: !canCopyFiles() },
     { id: "copy", label: "Copy", disabled: !canCopyFiles() },
     { id: "paste", label: "Paste", disabled: !canPasteFiles() },
+    {
+      id: "duplicate",
+      label: shortcutLabel("Duplicate", "menu.2.duplicate"),
+      disabled: busy.value || isTrash()
+    },
+    {
+      id: "makeLink",
+      label: shortcutLabel("Make link", "menu.2.makeLink"),
+      disabled: busy.value || isTrash() || !desktopCapabilities().links
+    },
     { id: "rename", label: "Rename" },
     { id: "preview", label: "Preview" },
     { id: "openWith", label: "Open with…", disabled: !desktopCapabilities().handlers },
@@ -1589,6 +1601,10 @@ function contextAction(id: string, index: number): void {
     copySelection(true);
   } else if (id === "copy") {
     copySelection(false);
+  } else if (id === "duplicate") {
+    duplicateSelection();
+  } else if (id === "makeLink") {
+    makeLink();
   } else if (id === "rename") {
     renameSelected();
   } else if (id === "restoreTo") {

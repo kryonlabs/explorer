@@ -38,7 +38,7 @@
 - Drag across empty space to select local or mounted items, use Ctrl to toggle or Shift to add, and Escape to cancel.
 - Choose sort direction in every view and remember status bar visibility.
 - Complete local file URLs and names in mounted folders with Tab, open relative paths from the terminal and reveal files with --select.
-- Open symbolic links and inspect their resolved targets within the filesystem root.
+- Duplicate files and make links from the selection menu without overwriting existing names. Inspect link targets inside the filesystem root.
 - Reveal items in their folders from Recent, search and expanded rows. Remove history entries without deleting files.
 - Customize text and background colors and apply multiple emblems to selections. Show emblems in Places and bookmarks independently.
 - Preview local and mounted files in the sidebar or a separate pane with F12 and enlarge with Ctrl+P.

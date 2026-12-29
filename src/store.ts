@@ -1185,7 +1185,9 @@ export function selectPattern(pattern: string, accents = false, sensitive = fals
       count++;
     }
   }
-  const next = selectionTab(tab, selected, tab.focus, tab.anchor);
+  // Keep keyboard commands on the pattern matches, even if the old focus was elsewhere.
+  const focus = count && !selected[tab.focus] ? selected.indexOf(true) : tab.focus;
+  const next = selectionTab(tab, selected, focus, focus);
   commit(next, "Select " + pattern + ": " + count + " items", "");
 }
 
@@ -2959,13 +2961,31 @@ function beginTransfer(tasks: FileTask[], move: boolean, reveal = false): void {
   continueTransfer();
 }
 
-function availableCopy(batch: Transfer, path: string): string {
+type CopyNames = {
+  reserved: Record<string, boolean>;
+  numbers: Record<string, number>;
+};
+function availableCopy(
+  batch: CopyNames,
+  path: string,
+  link = false,
+  directory = false
+): string {
   const folder = parentPath(path);
   const name = baseName(path);
   let number = batch.numbers[path] || 1;
   // Remember the next suffix for repeated basenames in recursive selections.
   for (let attempt = 0; attempt < 256; attempt++) {
-    const candidate = joinPath(folder, duplicateName(name, number++));
+    const suffix = number === 1 ? "" : " " + number;
+    const candidate = joinPath(
+      folder,
+      link
+        ? "Link" + suffix + " to " + name
+        : directory
+          ? name + " copy" + suffix
+          : duplicateName(name, number)
+    );
+    number++;
     if (
       !batch.reserved[candidate] &&
       !filesystem({ action: "stat", path: candidate }).ok
@@ -3311,16 +3331,22 @@ export function transferSelection(destination: string, move: boolean): void {
 }
 
 function duplicateOrLink(link: boolean): void {
+  if (busy.value || isTrash()) return;
   const list = targets();
   const tasks: FileTask[] = [];
-  for (let i = 0; i < list.length; i++) {
-    const entry = list[i];
+  const names: CopyNames = { reserved: {}, numbers: {} };
+  for (const entry of list) {
     const path = entryPath(currentTab(), entry);
-    const name = link ? "Link to " + entry.name : duplicateName(entry.name);
+    const destination = availableCopy(names, path, link, entry.kind === "dir");
+    if (!destination) {
+      error.value = "Cannot find an unused name for " + entry.name;
+      return;
+    }
+    names.reserved[destination] = true;
     tasks.push({
       action: link ? "link" : "copy",
-      path: path,
-      destination: joinPath(parentPath(path), name),
+      path,
+      destination,
       expected: entry.revision
     });
   }
