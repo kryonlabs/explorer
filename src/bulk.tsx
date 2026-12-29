@@ -8,7 +8,7 @@ import { currentTab, entryPath, isTrash, submitRenameNames, targets } from "./st
 import { joinPath, parentPath, fileEntry, baseName } from "./model";
 import type { Entry } from "./model";
 import { focusFiles } from "./navigation";
-import { dateText, bulkName, renameRule, ruleProblem } from "./rename";
+import { letterStart, dateText, bulkName, renameRule, ruleProblem } from "./rename";
 import type { RenameRule } from "./rename";
 
 export const bulkOpen = signal(false);
@@ -167,9 +167,11 @@ function controls(r: RenameRule): Element {
       (option) => change({ ...r, option })
     );
   const number = r.mode === "Number";
+  const textLabel =
+    r.option === "Text first" || r.option === "Text last" ? "Text" : "Separator";
   const pattern = r.mode === "Pattern";
   const first = number
-    ? "Start at"
+    ? "Start at · number or letter (a–z, A–Z)"
     : pattern
       ? "Pattern · {n} name · {N} upper · {l} lower · {#} number · {e} extension"
       : r.mode === "Replace"
@@ -200,7 +202,7 @@ function controls(r: RenameRule): Element {
         value={r.first}
         onInput={(first) => change({ ...rule.value, first })}
       />
-      <div when={!pattern}>
+      <div when={!pattern && !(number && letterStart(r.first))}>
         <p className="explorer-modal-line">{second}</p>
         <input
           id="explorer-bulk-second"
@@ -248,16 +250,18 @@ function controls(r: RenameRule): Element {
       </div>
       <div when={number}>
         <div when={r.option !== "Only"}>
-          <p className="explorer-modal-line">Separator</p>
+          <p className="explorer-modal-line">{textLabel}</p>
           <input
             id="explorer-bulk-separator"
-            aria-label="Separator"
+            aria-label={textLabel}
             value={r.separator || ""}
             onInput={(separator) => change({ ...rule.value, separator })}
           />
         </div>
-        {choices(["Prefix", "Suffix", "Only"], r.option, (option) =>
-          change({ ...r, option })
+        {choices(
+          ["Prefix", "Suffix", "Only", "Text first", "Text last"],
+          r.option,
+          (option) => change({ ...r, option })
         )}
       </div>
     </div>

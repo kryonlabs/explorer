@@ -60,6 +60,26 @@ export function renameRule(mode: string): RenameRule {
     option: mode === "Case" ? "Uppercase" : "Suffix"
   };
 }
+const alphabet = "abcdefghijklmnopqrstuvwxyz";
+export function letterStart(value: string): boolean {
+  return value.length === 1 && alphabet.indexOf(value.toLowerCase()) >= 0;
+}
+function sequence(rule: RenameRule, index: number): string {
+  if (letterStart(rule.first)) {
+    let value = alphabet.indexOf(rule.first.toLowerCase()) + index + 1;
+    let letters = "";
+    while (value > 0) {
+      value--;
+      letters = alphabet.charAt(value % 26) + letters;
+      value = Math.floor(value / 26);
+    }
+    return rule.first === rule.first.toUpperCase() ? letters.toUpperCase() : letters;
+  }
+  let number = "" + (Number(rule.first) + index);
+  const width = Math.min(12, Number(rule.second));
+  while (number.length < width) number = "0" + number;
+  return number;
+}
 function natural(value: string): boolean {
   if (!value || value.length > 9) return false;
   for (let i = 0; i < value.length; i++)
@@ -100,6 +120,11 @@ export function ruleProblem(rule: RenameRule): string {
     }
   }
   if (rule.mode === "Number" || rule.mode === "Remove" || rule.mode === "Insert") {
+    if (rule.mode === "Number") {
+      if (letterStart(rule.first)) return "";
+      if (!natural(rule.first))
+        return "Start with a single letter A–Z or a number of up to nine digits.";
+    }
     if (!natural(rule.first))
       return "Enter a nonnegative whole number (up to nine digits).";
     if (rule.mode !== "Insert" && (!natural(rule.second) || Number(rule.second) < 1))
@@ -176,11 +201,11 @@ export function offset(
 }
 function transform(text: string, rule: RenameRule, index: number): string {
   if (rule.mode === "Number") {
-    let number = "" + (Number(rule.first) + index);
-    const width = Math.min(12, Number(rule.second));
-    while (number.length < width) number = "0" + number;
+    const number = sequence(rule, index);
     if (rule.option === "Only") return number;
     const separator = rule.separator === undefined ? "-" : rule.separator;
+    if (rule.option === "Text first") return separator + number;
+    if (rule.option === "Text last") return number + separator;
     return rule.option === "Prefix"
       ? number + separator + text
       : text + separator + number;

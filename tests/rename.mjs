@@ -74,3 +74,9 @@ assert.equal(
   "$1$1ab.txt"
 );
 assert(ruleProblem({ ...renameRule("Replace"), first: "(", regex: true }));
+
+assert.equal(rename("Number", { first: "a" }), "Abc.tar-c.GZ");
+assert.equal(rename("Number", { first: "Y", option: "Prefix" }), "AA-Abc.tar.GZ");
+assert.equal(rename("Number", { first: "z", option: "Text first", separator: "shot_" }), "shot_ab.GZ");
+assert.equal(rename("Number", { first: "6", second: "3", option: "Text last", separator: "_scan" }), "008_scan.GZ");
+assert(ruleProblem({ ...renameRule("Number"), first: "ab" }));

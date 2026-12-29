@@ -216,9 +216,16 @@ In the Shortcut field press Ctrl+Shift or Ctrl+Alt with an available letter or d
 ## Bulk rename
 
 Select multiple files and press F2, or choose File → Bulk Rename. Choose Number,
-Case, Insert, Remove, Replace or Pattern. You can target the name, extension or
+Case, Insert, Remove, Replace, Date or Pattern. You can target the name, extension or
 full filename. Check each page of proposed changes before selecting Rename.
 Explorer checks for collisions and verifies file revisions before applying changes.
+
+In Number, start with a digit or a letter. After `z`, the sequence continues
+with `aa`, `ab` and so on. Text first and Text last replace the selected part
+with your text and the counter. Prefix and Suffix preserve the original text.
+Press Ctrl+O to add files. Mark rows and choose Exclude selected to leave
+those files unchanged. Delete while focused on a row selector only removes
+rows from the batch.
 
 ## Extensions and Send To
 
