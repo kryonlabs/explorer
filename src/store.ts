@@ -160,7 +160,12 @@ type MenuState = {
   y: number;
   index: number;
   scope: ContextScope;
-  applications?: { path: string; defaults: string; alternatives: DesktopHandler[] };
+  applications?: {
+    remote?: NetworkLocation;
+    path: string;
+    defaults: string;
+    alternatives: DesktopHandler[];
+  };
 };
 
 export const ZOOM_LEVELS = [16, 22, 28, 34, 40, 48, 56, 64, 72, 84, 96, 112];
@@ -3187,23 +3192,27 @@ export function openContextMenu(
   x: number,
   y: number,
   index: number,
-  scope: ContextScope = "files"
+  scope: ContextScope = "files",
+  remoteDocument?: NetworkLocation
 ): void {
   const menu: MenuState = { x, y, index, scope };
   const tab = currentTab();
   const item = tab.entries[index];
   if (
-    scope === "files" &&
-    item &&
-    item.kind === "file" &&
-    !item.link &&
-    !isTrash() &&
-    !isLauncher(item) &&
-    desktopCapabilities().handlers &&
-    targets().length === 1
+    (remoteDocument?.file ||
+      (scope === "files" &&
+        item &&
+        item.kind === "file" &&
+        !item.link &&
+        !isTrash() &&
+        !isLauncher(item) &&
+        targets().length === 1)) &&
+    desktopCapabilities().handlers
   ) {
-    const path = entryPath(tab, item);
-    const apps = desktopHandlers({ op: "handlers", path });
+    const path = remoteDocument ? remoteDocument.uri : entryPath(tab, item);
+    const apps = remoteDocument
+      ? desktopHandlers({ op: "handlers", uri: path })
+      : desktopHandlers({ op: "handlers", path });
     if (apps.ok) {
       const alternatives: DesktopHandler[] = [];
       let defaults = "";
@@ -3211,7 +3220,7 @@ export function openContextMenu(
         if (app.id === apps.defaultHandler) defaults = app.name;
         else if (alternatives.length < 3) alternatives.push(app);
       }
-      menu.applications = { path, defaults, alternatives };
+      menu.applications = { path, defaults, alternatives, remote: remoteDocument };
     }
   }
   context.value = menu;

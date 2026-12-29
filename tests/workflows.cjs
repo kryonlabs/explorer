@@ -940,6 +940,28 @@ host.desktopNetwork = (r) => {
   changes.push(r);
   return { ok: true, pending: true };
 };
+host.desktopCapabilities = () => ({network: true, handlers: true, choose: true});
+host.desktopHandlers = (r) => {
+  assert.deepEqual(r, { op: "handlers", uri: textAt(childFolder.uri).uri });
+  return { ok: true, defaultHandler: "", handlers: [{ name: "Editor", id: "editor.desktop" }] };
+};
+network.remoteMenu(0, 10, 10, -1);
+assert.equal(s.context.value.applications.remote.uri, textAt(childFolder.uri).uri);
+assert.equal(s.context.value.applications.alternatives[0].id, "editor.desktop");
+s.closeContextMenu();
+host.chooseHandler = (r) => {
+  assert.deepEqual(r, { op: "choose", uri: textAt(childFolder.uri).uri });
+  return { ok: true, handler: { id: "editor.desktop", name: "Editor" } };
+};
+network.remoteCommand(0, "openWith");
+assert.deepEqual(changes.at(-1), {
+  op: "openRemote", uri: textAt(childFolder.uri).uri, handler: "editor.desktop"
+});
+network.stopDiscovery();
+const beforeCancel = changes.length;
+host.chooseHandler = () => ({ ok: false, error: "cancelled" });
+network.remoteCommand(0, "openWith");
+assert.equal(changes.length, beforeCancel);
 network.pasteHere("/sub");
 assert.deepEqual(changes.at(-1), {
   op: "moveToLocal",
@@ -995,13 +1017,16 @@ host.desktopNetwork = (r) => {
   sent.push(r);
   return { ok: true, pending: r.op === "openRemote", locations: [] };
 };
-network.openDocuments(documents);
+network.openDocuments(documents, false, "viewer.desktop");
 assert.equal(s.dialog.value.kind, "openMany");
 assert.equal(sent.length, 0);
 const pendingDocuments = s.dialog.value.remoteItems;
+const pendingHandler = s.dialog.value.value;
+assert.equal(pendingHandler, "viewer.desktop");
 s.closeDialog();
-network.openDocuments(pendingDocuments, true);
+network.openDocuments(pendingDocuments, true, pendingHandler);
 for (const item of documents) network.tickNetwork();
+for (const r of sent) if (r.op === "openRemote") assert.equal(r.handler, pendingHandler);
 assert.deepEqual(
   sent.filter((r) => r.op === "openRemote").map((r) => r.uri),
   documents.map((item) => item.uri)

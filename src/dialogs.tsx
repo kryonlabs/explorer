@@ -810,7 +810,7 @@ function OtherDialogs(): Element {
             onClick={() => {
               if (current.kind === "openMany" && current.remoteItems) {
                 closeDialog();
-                openDocuments(current.remoteItems, true);
+                openDocuments(current.remoteItems, true, current.value);
               } else if (current.kind === "openMany") confirmOpen();
               else if (current.kind === "closeWindow") confirmWindowClose();
               else if (current.kind === "closePane") confirmClosePane();
@@ -956,8 +956,11 @@ function remoteItems(): MenuEntry[] {
     menu.push({ id: "paste", label: "Paste", disabled: !canPasteFiles() });
     menu.push({ id: "selectAll", label: "Select all" });
   } else {
-    if (!items.some((item) => !item.file))
+    if (!items.some((item) => !item.file)) {
       menu.push({ id: "open", label: shortcutLabel("Open", "Ctrl+O") });
+      if (desktopCapabilities().choose)
+        menu.push({ id: "openWith", label: "Open with…" });
+    }
     if (!items.some((item) => !item.browse || item.file)) {
       if (items.length === 1) menu.push({ id: "open", label: "Open" });
       menu.push({
@@ -1386,7 +1389,9 @@ export function ContextMenuPanel(): Element {
         onClick={() => {
           closeContextMenu();
           if (applications && item.id.indexOf("app-") === 0) {
-            openWithApplication(applications.path, item.id.slice(4));
+            if (applications.remote)
+              openDocuments([applications.remote], false, item.id.slice(4));
+            else openWithApplication(applications.path, item.id.slice(4));
             return;
           }
           if (scope === "remote" && remoteCommand(activePane.value, item.id)) return;

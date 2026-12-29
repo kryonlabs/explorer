@@ -2,7 +2,7 @@ import { openMenu } from "./views";
 import { closeWindows } from "./windows";
 import { activePane } from "./navigation";
 import { chord, resolveShortcut } from "./shortcuts";
-import { remoteCommand, newFolderHere, pasteHere } from "./network";
+import { remoteMenu, remoteCommand, newFolderHere, pasteHere } from "./network";
 import { actionShortcut } from "./actions";
 import { runShortcut } from "./dialogs";
 import { marksOpen } from "./marks";
@@ -167,12 +167,9 @@ function dispatchKey(event: KeyEvent): boolean {
     if (key === "F10") {
       const vp = viewport();
       const tab = currentTab();
-      openContextMenu(
-        vp.width / 2,
-        vp.height / 2,
-        tab.focus,
-        mountedParents[tab.cwd] ? "remote" : "files"
-      );
+      if (mountedParents[tab.cwd])
+        remoteMenu(activePane.value, vp.width / 2, vp.height / 2, tab.focus);
+      else openContextMenu(vp.width / 2, vp.height / 2, tab.focus);
       return true;
     }
     return false;

@@ -253,7 +253,7 @@ function fileItems(): MenuItem[] {
     {
       id: "openWith",
       label: "Open with…",
-      disabled: mounted || !desktopCapabilities().choose
+      disabled: !desktopCapabilities().choose
     },
     {
       id: "terminal",

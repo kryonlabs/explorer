@@ -1,9 +1,14 @@
 import { focus, signal } from "ziran";
-import { desktopCapabilities, desktopNetwork } from "ziran/desktop/desktop";
+import {
+  chooseHandler,
+  desktopCapabilities,
+  desktopNetwork
+} from "ziran/desktop/desktop";
 import { readLocations, writeLocations } from "ziran/clipboard/clipboard";
 import type { NetworkRequest, NetworkLocation } from "ziran/desktop/desktop";
 import {
   currentTab,
+  openContextMenu,
   openInfo,
   runSearch,
   addFolderBookmarks,
@@ -340,6 +345,17 @@ function tickMeasurement(job: Measurement): boolean {
   if (done) measurement = undefined;
   return true;
 }
+export function remoteMenu(pane: number, x: number, y: number, index: number): void {
+  const tab = currentTab();
+  const items = selectedLocations(tab, networkRows(pane, tab, networkListing(tab.cwd)));
+  openContextMenu(
+    x,
+    y,
+    index,
+    "remote",
+    items.length === 1 && items[0].file ? items[0] : undefined
+  );
+}
 export function remoteCommand(pane: number, command: string): boolean {
   const tab = currentTab();
   if (!mountedParents[tab.cwd]) return false;
@@ -364,6 +380,17 @@ export function remoteCommand(pane: number, command: string): boolean {
     next.names = items.map((item) => item.uri);
     next.remoteItems = items;
     openDialog(next);
+    return true;
+  }
+  if (command === "openWith") {
+    const items = selectedLocations(tab, rows);
+    if (!items.length || items.some((item) => !item.file)) {
+      error.value = "Select documents to open";
+      return true;
+    }
+    const choice = chooseHandler({ op: "choose", uri: items[0].uri });
+    if (choice.ok) openDocuments(items, false, choice.handler.id);
+    else if (choice.error !== "cancelled") error.value = choice.message;
     return true;
   }
   if (command === "download") {
@@ -605,7 +632,8 @@ function openRemoteTabs(items: NetworkLocation[], parent: string): void {
 }
 export function openDocuments(
   items: NetworkLocation[],
-  confirmed: boolean = false
+  confirmed: boolean = false,
+  handler = ""
 ): void {
   if (!items.length || items.some((item) => !item.file)) {
     error.value = "Select documents to open";
@@ -614,6 +642,7 @@ export function openDocuments(
   if (!confirmed && items.length > 5) {
     const request = makeDialog("openMany");
     request.remoteItems = items;
+    request.value = handler;
     request.title = "Open " + items.length + " documents?";
     request.text = "This may open several application windows.";
     openDialog(request);
@@ -622,7 +651,9 @@ export function openDocuments(
   const batch: Transfer[] = [];
   for (const item of items)
     batch.push({
-      request: { op: "openRemote", uri: item.uri },
+      request: handler
+        ? { op: "openRemote", uri: item.uri, handler }
+        : { op: "openRemote", uri: item.uri },
       success: "Opened " + item.name
     });
   startTransfers(batch);

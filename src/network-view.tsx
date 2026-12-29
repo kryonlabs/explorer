@@ -15,16 +15,11 @@ import {
   openFolderWindow
 } from "./navigation";
 import { formatSize } from "./model";
-import {
-  openContextMenu,
-  mountedParents,
-  virtualName,
-  reload,
-  userFolder
-} from "./store";
+import { mountedParents, virtualName, reload, userFolder } from "./store";
 import { connectServer, deviceBusy } from "./devices";
 import {
   networkAction,
+  remoteMenu,
   downloadFiles,
   markLocations,
   selectedLocations,
@@ -266,7 +261,7 @@ function NetworkRow(props: {
         resetClick();
         activatePane(props.pane);
         if (!marked) markLocations(props.rows, "row", props.index);
-        openContextMenu(event.clientX, event.clientY, props.index, "remote");
+        remoteMenu(props.pane, event.clientX, event.clientY, props.index);
         return true;
       }}
     >
