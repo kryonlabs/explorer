@@ -8,7 +8,9 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   build/explorer "$ZX_DAV" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep 1.5 key ctrl+f sleep .4 key ctrl+a
+  xdotool windowfocus "$win" sleep 1.5 key alt+Return sleep 1.2
+  import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null | grep -i "19 bytes"
+  xdotool key Escape sleep .4 key ctrl+f sleep .4 key ctrl+a
   xdotool type "*.txt"
   xdotool key Return sleep 1.5 key ctrl+a sleep .4 key alt+Return sleep .5
   import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null | grep -i "11 bytes"

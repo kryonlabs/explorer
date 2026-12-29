@@ -39,7 +39,7 @@ import {
   caseSensitive
 } from "./model";
 import type { Entry } from "./model";
-import type { Tab, RemoteResults } from "./store";
+import type { Tab, RemoteResults, Dialog } from "./store";
 import { enterLocation } from "./devices";
 
 export const networkAction = signal("");
@@ -270,6 +270,67 @@ export function markLocations(
   }
   selectRemote({ selected, focus, anchor }, count);
 }
+type Measurement = {
+  owner: Dialog;
+  details: string[];
+  folders: string[];
+  head: number;
+  seen: Record<string, boolean>;
+  bytes: number;
+  files: number;
+  missed: number;
+  reading: boolean;
+};
+let measurement: Measurement | undefined;
+function countRemote(job: Measurement, item: NetworkLocation): void {
+  const key = item.uri.endsWith("/") ? item.uri.slice(0, -1) : item.uri;
+  if (job.seen[key]) return;
+  job.seen[key] = true;
+  if (item.file) {
+    job.files++;
+    if (item.size === undefined) job.missed++;
+    else job.bytes += item.size;
+  } else if (item.browse) job.folders.push(item.uri);
+}
+function measureRemote(items: NetworkLocation[]): void {
+  const job: Measurement = {
+    owner: dialog.value,
+    details: dialog.value.lines,
+    folders: [],
+    head: 0,
+    seen: {},
+    bytes: 0,
+    files: 0,
+    missed: 0,
+    reading: false
+  };
+  for (const item of items) countRemote(job, item);
+  if (job.folders.length) measurement = job;
+}
+function tickMeasurement(job: Measurement): boolean {
+  const folder = job.folders[job.head];
+  const reply = job.reading
+    ? desktopNetwork({ op: "pollNetwork" })
+    : desktopNetwork({ op: "browseMounted", uri: folder, pageSize });
+  job.reading = reply.ok && reply.pending;
+  discovery.value = job.reading ? folder : "";
+  if (!job.reading) job.head++;
+  if (!reply.ok) job.missed++;
+  else if (reply.locations?.length) {
+    for (const item of reply.locations) countRemote(job, item);
+  } else if (job.reading) return false;
+  const done = job.head >= job.folders.length;
+  const lines = job.details.map((line) => line);
+  lines.push("Files: " + job.files);
+  lines.push(
+    (done && !job.missed ? "Size: " : "Partial size: ") + job.bytes + " bytes"
+  );
+  if (job.missed) lines.push("Unavailable folders or file sizes: " + job.missed);
+  job.owner = { ...job.owner, lines };
+  dialog.value = job.owner;
+  if (done) measurement = undefined;
+  return true;
+}
 export function remoteCommand(pane: number, command: string): boolean {
   const tab = currentTab();
   if (!mountedParents[tab.cwd]) return false;
@@ -318,6 +379,8 @@ export function remoteCommand(pane: number, command: string): boolean {
         "Location: " + tab.cwd,
         (tab.searching ? "Matches: " : "Visible items: ") + rows.length
       ]);
+      if (!tab.searching)
+        measureRemote([{ uri: tab.cwd, name: tab.cwd, browse: true }]);
     } else if (items.length === 1) {
       const item = items[0];
       const lines = [
@@ -331,6 +394,7 @@ export function remoteCommand(pane: number, command: string): boolean {
       if (item.accessed) lines.push("Accessed: " + modifiedLabel(item.accessed));
       if (item.changed) lines.push("Changed: " + modifiedLabel(item.changed));
       openInfo(item.name, lines);
+      if (item.browse) measureRemote(items);
     } else {
       let files = 0;
       let bytes = 0;
@@ -339,10 +403,17 @@ export function remoteCommand(pane: number, command: string): boolean {
           files++;
           bytes += item.size || 0;
         }
+      if (files < items.length) {
+        openInfo(items.length + " selected items", [
+          "Selected folders: " + (items.length - files)
+        ]);
+        measureRemote(items);
+        return true;
+      }
       openInfo(items.length + " selected items", [
         "Folders: " + (items.length - files),
         "Files: " + files,
-        "Size excluding folder contents: " + bytes + " bytes"
+        "Size: " + bytes + " bytes"
       ]);
     }
     return true;
@@ -661,6 +732,13 @@ export function tickNetwork(otherPath: string = ""): boolean {
     if (changesLocal) localFilesChanged();
     if (transfers.length) nextTransfer();
     return true;
+  }
+  if (measurement) {
+    if (dialog.value !== measurement.owner) {
+      if (measurement.reading) stopDiscovery();
+      measurement = undefined;
+    } else if (measurement.reading || (!discovery.value && !cancelling))
+      return tickMeasurement(measurement);
   }
   const tab = currentTab();
   const results = tab.search?.remote;

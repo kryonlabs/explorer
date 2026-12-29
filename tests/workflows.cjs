@@ -822,6 +822,19 @@ assert.deepEqual(network.selectedLocations(s.currentTab(), siblings), [
   textAt(childFolder.uri)
 ]);
 assert.equal(revealed, "network-item-0-" + siblings.findIndex((item) => item.file));
+network.markLocations(siblings,"all");
+network.remoteCommand(0,"properties");
+for(let i=0;i<16;i++)network.tickNetwork();
+assert.ok(s.dialog.value.lines.includes("Partial size: 24 bytes"));
+assert.ok(s.dialog.value.lines.includes("Files: 2"));
+s.closeDialog();
+network.remoteCommand(0,"properties");
+network.tickNetwork();
+s.closeDialog();
+network.tickNetwork();
+assert.equal(pendingUri,"");
+assert.equal(s.dialog.value.kind,"");
+network.markLocations(siblings,"row",siblings.findIndex(item=>item.file));
 const changes = [];
 host.desktopNetwork = (r) => {
   changes.push(r);
