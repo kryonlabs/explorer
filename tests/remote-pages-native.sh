@@ -4,7 +4,7 @@ unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
   for n in alpha bravo charlie delta echo foxtrot golf $(seq -f "sample%03g" 1 513); do echo x > "$HOME/share/Documents/$n.bin"; done
-  build/explorer "${ZX_DAV}Documents/" & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 2
@@ -14,10 +14,12 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     echo "$text" | grep -Ei "Files: *$1|$1 selected items"
     echo "$text" | grep -iF "$2"
     if test "$1" = 521; then
-      words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | cut -f7,8,12)
+      # Read distinct controls as sparse text, separate from the file list.
+      words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 11 tsv 2>/dev/null | cut -f7,8,12)
       echo "$words" | grep -i Location
       echo "$words" | grep -iF alpha.bin
       set -- $(echo "$words" | grep -iw Next | tail -1)
+      test "$#" = 3 || { echo "Next button missing from selection properties"; exit 1; }
       xdotool mousemove --window "$win" $(($1/2+6)) $(($2/2+5)) click 1 sleep .5
       import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null | grep -iF golf.bin
     fi
