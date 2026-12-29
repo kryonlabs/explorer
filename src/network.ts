@@ -16,7 +16,12 @@ import {
   desktopNetwork
 } from "ziran/desktop/desktop";
 import { readLocations, writeLocations } from "ziran/clipboard/clipboard";
-import type { NetworkRequest, NetworkLocation } from "ziran/desktop/desktop";
+import type {
+  NetworkRequest,
+  NetworkLocation,
+  NetworkChange,
+  NetworkState
+} from "ziran/desktop/desktop";
 import {
   currentTab,
   openContextMenu,
@@ -51,6 +56,8 @@ import {
   localFilesChanged,
   duplicateName,
   recordOperation,
+  serverHistoryPending,
+  recordServerHistory,
   verifyServerCopies,
   validName,
   navigateTracked,
@@ -181,6 +188,8 @@ type Transfer = {
   follow?: { tab: string; parent: string; single: boolean };
   choice?: ConflictChoice;
   templateRevision?: string;
+  recreate?: NetworkRequest;
+  sourceRevision?: string;
   original?: string;
   attempt?: number;
   nestedChoice?: "replace" | "skip" | "keep";
@@ -205,7 +214,106 @@ export function removeServerBatch(index: number): void {
 }
 let transfers: Transfer[] = [];
 let position = 0;
-let completedImmediately = false;
+let completedImmediately: NetworkState | undefined;
+let currentRequest: NetworkRequest | undefined;
+let inverse: Transfer[] = [];
+let replayDirection: "" | "undo" | "redo" = "";
+let mutated = false;
+
+function replayServer(batch: Transfer[], undoing: boolean): boolean {
+  if (
+    discovery.value ||
+    networkAction.value ||
+    interrupted ||
+    serverQueue.value.length
+  ) {
+    error.value = "Finish the current network operation first";
+    return false;
+  }
+  replayDirection = undoing ? "undo" : "redo";
+  transfers = batch;
+  position = 0;
+  nextTransfer();
+  return true;
+}
+function finishServerHistory(): void {
+  if (inverse.length) {
+    // First restore access to parent folders. Redo naturally reverses this order.
+    const batch = inverse.reverse();
+    recordServerHistory(replayDirection, (undoing) => replayServer(batch, undoing));
+  } else if (mutated && !replayDirection) recordServerHistory("");
+  inverse = [];
+  replayDirection = "";
+  mutated = false;
+  currentRequest = undefined;
+  completedImmediately = undefined;
+  serverHistoryPending.value = false;
+}
+function collectInverse(
+  request: NetworkRequest,
+  changes: NetworkChange[],
+  item?: Transfer
+): void {
+  for (const change of changes) {
+    const uri = change.uri;
+    const expected = change.revision;
+    const success = replayDirection === "undo" ? "Redo" : "Undo";
+    if (request.op === "chmodRemote" && change.previousMode !== undefined) {
+      inverse.push({
+        request: {
+          op: "chmodRemote",
+          uri,
+          expected,
+          mode: change.previousMode
+        },
+        success
+      });
+    } else if (request.op === "renameRemote" || request.op === "moveRemote") {
+      const path = request.uri.endsWith("/") ? request.uri.slice(0, -1) : request.uri;
+      const name = decodeURIComponent(baseName(path));
+      if (request.op === "renameRemote")
+        inverse.push({
+          request: { op: "renameRemote", uri, expected, name },
+          success
+        });
+      else if (!request.merge && !request.replace)
+        inverse.push({
+          request: {
+            op: "moveRemote",
+            uri,
+            expected,
+            name,
+            destination: parentPath(path) + "/"
+          },
+          success
+        });
+    } else if (
+      change.digest &&
+      (request.op === "createRemoteFile" ||
+        request.op === "createRemoteFolder" ||
+        request.op === "linkRemote" ||
+        request.op === "copyRemote" ||
+        request.op === "upload")
+    ) {
+      if (
+        (request.op === "copyRemote" || request.op === "upload") &&
+        (request.merge || request.replace)
+      )
+        continue;
+      inverse.push({
+        request: {
+          op: "removeCreatedRemote",
+          uri,
+          expected,
+          digest: change.digest
+        },
+        success,
+        recreate: request,
+        sourceRevision: item?.sourceRevision
+      });
+    }
+  }
+}
 let changesServer = false;
 let changesLocal = false;
 function beginRemote(request: NetworkRequest, success: string): boolean {
@@ -228,7 +336,8 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
     return false;
   }
   serverBytes.value = result.transferred || 0;
-  completedImmediately = !result.pending;
+  completedImmediately = result.pending ? undefined : result;
+  currentRequest = request;
   error.value = "";
   changesLocal =
     request.op === "download" ||
@@ -238,6 +347,7 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
     request.op !== "download" &&
     request.op !== "openRemote" &&
     request.op !== "resolveRemote";
+  if (changesServer) serverHistoryPending.value = true;
   networkAction.value = success;
   return true;
 }
@@ -340,7 +450,8 @@ export function submitRemotePrompt(pane: number): boolean {
               op: "chmodRemote",
               uri: task.path,
               expected: task.expected,
-              mode: task.mode
+              mode: task.mode,
+              fileMode: task.fileMode
             },
             success: "Changed permissions for " + task.path
           }))
@@ -415,8 +526,11 @@ function written(): string {
 export function serverProgress(): string {
   if (!networkAction.value || !transfers.length) return "";
   const request = transfers[position - 1].request;
-  const action =
-    request.op === "chmodRemote"
+  const action = replayDirection
+    ? replayDirection === "undo"
+      ? "Undo"
+      : "Redo"
+    : request.op === "chmodRemote"
       ? "Changing permissions"
       : request.op === "renameRemote"
         ? "Renaming"
@@ -611,6 +725,20 @@ function transferFailed(
 ): void {
   // A failed rename never offers copy, merge or replacement actions.
   const op = transfers[position - 1]?.request.op;
+  if (replayDirection) {
+    // History never offers to replace, merge or rename an unrelated destination.
+    // Leave blocked actions available for an explicit retry after a conflict.
+    const pending = transfers.slice(position - 1);
+    if (pending.length)
+      recordServerHistory(replayDirection === "undo" ? "redo" : "undo", (undoing) =>
+        replayServer(pending, undoing)
+      );
+    error.value = message;
+    logTransfer("Failed · " + message);
+    transfers = [];
+    finishServerHistory();
+    return;
+  }
   if (op === "renameRemote" || op === "linkRemote") exists = false;
   if (
     exists &&
@@ -641,6 +769,7 @@ function transferFailed(
     openDialog(owner);
   }
   transfers = [];
+  if (!interrupted) finishServerHistory();
 }
 export function renameServerTransfer(): void {
   if (nestedPrompt) return answerNested("keep", false);
@@ -698,13 +827,23 @@ function nextTransfer(): void {
   while (position < transfers.length) {
     const item = transfers[position++];
     const request = item.request;
-    if (item.templateRevision !== undefined && request.op === "upload") {
+    if (request.op === "upload") {
       const stat = filesystem({ action: "stat", path: request.source });
       if (
-        !stat.ok ||
-        stat.entry?.kind !== "file" ||
-        stat.entry.link ||
-        stat.entry.revision !== item.templateRevision
+        replayDirection &&
+        (!item.sourceRevision ||
+          !stat.ok ||
+          stat.entry?.revision !== item.sourceRevision)
+      ) {
+        transferFailed("The upload source changed. Select it again.", false);
+        continue;
+      }
+      if (
+        item.templateRevision !== undefined &&
+        (!stat.ok ||
+          stat.entry?.kind !== "file" ||
+          stat.entry.link ||
+          stat.entry.revision !== item.templateRevision)
       ) {
         transferFailed(
           "Template changed. Choose it again before creating the document.",
@@ -712,6 +851,7 @@ function nextTransfer(): void {
         );
         continue;
       }
+      if (stat.ok) item.sourceRevision = stat.entry?.revision;
     }
     if (
       beginRemote(
@@ -722,6 +862,7 @@ function nextTransfer(): void {
       return;
   }
   transfers = [];
+  if (!interrupted) finishServerHistory();
 }
 function startTransfers(batch: Transfer[]): void {
   const waiting =
@@ -1547,6 +1688,7 @@ export function stopDiscovery(): void {
     resetPause();
     networkAction.value = "";
     transfers = [];
+    finishServerHistory();
     if (changesServer) networkRevision.value++;
     if (changesLocal) localFilesChanged();
     return;
@@ -1615,6 +1757,7 @@ function tickListing(otherPath: string): boolean {
   if (interrupted) {
     if (dialog.value === interrupted.owner) return false;
     interrupted = undefined;
+    finishServerHistory();
   }
   if (networkAction.value) {
     if (nestedPrompt) {
@@ -1634,18 +1777,18 @@ function tickListing(otherPath: string): boolean {
     const state = decision
       ? desktopNetwork(decision)
       : completedImmediately
-        ? undefined
+        ? completedImmediately
         : pauseChanged
           ? desktopNetwork({ op: "pollNetwork", paused: serverPaused.value })
           : desktopNetwork({ op: "pollNetwork" });
     if (!decision) pauseChanged = false;
-    if (decision && state && !state.ok && state.error === "invalid") {
+    if (decision && !state.ok && state.error === "invalid") {
       stopDiscovery();
       error.value = state.message;
       return true;
     }
     let skipped = 0;
-    if (state && state.ok) {
+    if (state.ok) {
       skipped = state.skipped || 0;
       const bytes = state.transferred || 0;
       const changed = bytes !== serverBytes.value;
@@ -1653,12 +1796,23 @@ function tickListing(otherPath: string): boolean {
       if (state.collision && !serverPaused.value) return askNested(state.collision);
       if (state.pending) return changed && dialog.value.kind === "operations";
     }
-    if (!state || state.ok) {
+    const transfer = transfers[position - 1];
+    const request = currentRequest;
+    if (request && state.changes?.length)
+      collectInverse(request, state.changes, transfer);
+    if (state.ok) {
+      if (changesServer && (request?.op !== "chmodRemote" || state.changes?.length))
+        mutated = true;
+      if (request?.op === "removeCreatedRemote" && transfer?.recreate) {
+        inverse.push({
+          request: transfer.recreate,
+          success: "Redo",
+          sourceRevision: transfer.sourceRevision
+        });
+      }
       status.value = networkAction.value + (skipped ? " · Skipped: " + skipped : "");
-      const transfer = transfers[position - 1];
-      const request = transfer?.request;
       const follow = transfer?.follow;
-      if (follow && state && state.ok) {
+      if (follow) {
         const target = state.locations[0];
         if (target?.file) {
           transfers.push({
@@ -1705,6 +1859,7 @@ function tickListing(otherPath: string): boolean {
     resetPause();
     networkAction.value = "";
     if (transfers.length) nextTransfer();
+    else if (!interrupted) finishServerHistory();
     return true;
   }
   if (

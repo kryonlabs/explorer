@@ -30,12 +30,23 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool mousemove --window "$win" $(($1/2+5)) $(($2/2+6)) click 1 sleep .6
   import -window "$win" png:- | convert - -resize 220% png:- | tesseract stdin stdout --psm 6 2>/dev/null | grep -i "7 bytes written"
   xdotool key Escape sleep .3
+  xdotool key ctrl+z sleep 1.5
+  test ! -e "$HOME/share/Target/Batch"
+  grep -qx sample "$HOME/share/Source/Batch/Notes/text"
+  xdotool key ctrl+shift+z sleep 1.5
+  diff -r "$HOME/share/Source/Batch" "$HOME/share/Target/Batch"
   xdotool key F6 sleep .5 key ctrl+a sleep .4 key Delete sleep .5 key Escape sleep .4
   test -f "$HOME/share/Target/Batch/Notes/text"
   xdotool key Delete sleep .5 key Tab sleep .3 key Return sleep 1.5
   test ! -e "$HOME/share/Target/Batch"
   xdotool key F6 sleep .5
   transfer 2
+  test ! -e "$HOME/share/Source/Batch"
+  grep -qx sample "$HOME/share/Target/Batch/Notes/text"
+  xdotool key ctrl+z sleep 1.5
+  test ! -e "$HOME/share/Target/Batch"
+  grep -qx sample "$HOME/share/Source/Batch/Notes/text"
+  xdotool key ctrl+shift+z sleep 1.5
   test ! -e "$HOME/share/Source/Batch"
   grep -qx sample "$HOME/share/Target/Batch/Notes/text"
   visit Documents

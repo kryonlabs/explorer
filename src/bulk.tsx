@@ -521,8 +521,8 @@ export function BulkRenamer(): Element {
           </button>
         </div>
         <p when={serverBatch}>
-          Server changes cannot be undone. Completed renames stay in place if a later
-          item fails.
+          If a rename fails, completed renames stay in place. Press Ctrl+Z after the
+          batch finishes to undo them.
         </p>
         <p when={!!issue || !!problem.value}>{issue || problem.value}</p>
       </DialogBody>

@@ -1727,7 +1727,7 @@ export function editPermissions(explicit?: Entry[], remote?: NetworkLocation[]):
   varyingBits = any ^ commonBits;
   resetPermissionChanges();
   recursivePermissions.value =
-    !remote && next.foldersOnly && includePermissionContents.value && !varyingBits;
+    next.foldersOnly && includePermissionContents.value && !varyingBits;
   // Require an explicit file mode before applying a saved recursive default.
   childMode.value = recursivePermissions.value ? "" : "644";
   promptValue.value = initial;
@@ -1866,7 +1866,10 @@ export function permissionChanges(
   const mode = permissionMode(value);
   const patch = !value && mixedPermissions();
   const recursive =
-    !current.remoteItems && !patch && current.foldersOnly && recursivePermissions.value;
+    !patch &&
+    !permissionAction.value &&
+    current.foldersOnly &&
+    recursivePermissions.value;
   const files = permissionMode(childMode.value);
   const modes = permissionAction.value || patch ? current.modes : undefined;
   if ((!modes && mode < 0) || (recursive && files < 0)) {
@@ -2417,8 +2420,13 @@ export function showOperations(): void {
   dialog.value = makeDialog("operations");
 }
 
-let undoStack: FileJob[] = [];
-let redoStack: FileJob[] = [];
+// A single timeline keeps toolbar, menu and shortcut ordering independent of
+// which folder or pane happens to be active when Undo is pressed.
+type ServerReplay = (undoing: boolean) => boolean;
+type HistoryItem = { local?: FileJob; server?: ServerReplay };
+let undoStack: HistoryItem[] = [];
+let redoStack: HistoryItem[] = [];
+export const serverHistoryPending = signal(false);
 let running: FileJob | undefined = undefined;
 let reversing: FileJob | undefined = undefined;
 let direction = "";
@@ -2432,13 +2440,29 @@ export function setUndoLimit(limit: number): void {
   if (undoStack.length > limit) undoStack = undoStack.slice(undoStack.length - limit);
   if (redoStack.length > limit) redoStack = redoStack.slice(redoStack.length - limit);
 }
-function historyWith(stack: FileJob[], job: FileJob): FileJob[] {
-  const result: FileJob[] = [];
+function historyWith(stack: HistoryItem[], job: HistoryItem): HistoryItem[] {
+  const result: HistoryItem[] = [];
   for (let i = Math.max(0, stack.length - undoLimit.value + 1); i < stack.length; i++) {
     result.push(stack[i]);
   }
   result.push(job);
   return result;
+}
+
+function updateHistory(): void {
+  canUndo.value = undoStack.length > 0;
+  canRedo.value = redoStack.length > 0;
+}
+export function recordServerHistory(
+  direction: "" | "undo" | "redo",
+  replay?: ServerReplay
+): void {
+  if (!direction) redoStack = [];
+  if (replay) {
+    if (direction === "undo") redoStack = historyWith(redoStack, { server: replay });
+    else undoStack = historyWith(undoStack, { server: replay });
+  }
+  updateHistory();
 }
 
 function jobProgress(job: FileJob, label: string): string {
@@ -2486,24 +2510,23 @@ function finishOperation(job: FileJob, description: string): void {
   }
   if (reversing !== undefined && job.committed === 0) {
     if (direction === "undo") {
-      undoStack = historyWith(undoStack, reversing);
+      undoStack = historyWith(undoStack, { local: reversing });
     } else {
-      redoStack = historyWith(redoStack, reversing);
+      redoStack = historyWith(redoStack, { local: reversing });
     }
   }
   reversing = undefined;
   if (job.inverse.length > 0) {
     if (direction === "undo") {
-      redoStack = historyWith(redoStack, job);
+      redoStack = historyWith(redoStack, { local: job });
     } else {
-      undoStack = historyWith(undoStack, job);
+      undoStack = historyWith(undoStack, { local: job });
     }
   }
   if (direction === "" && job.committed > 0) {
     redoStack = [];
   }
-  canUndo.value = undoStack.length > 0;
-  canRedo.value = redoStack.length > 0;
+  updateHistory();
   const errors: string[] = [];
   for (let i = 0; i < job.results.length; i++) {
     const result = job.results[i];
@@ -2574,10 +2597,10 @@ export function cancelOperation(): void {
 
 function reverseLast(undoing: boolean): void {
   const list = undoing ? undoStack : redoStack;
-  if (busy.value || list.length === 0) {
+  if (busy.value || serverHistoryPending.value || list.length === 0) {
     return;
   }
-  const remaining: FileJob[] = [];
+  const remaining: HistoryItem[] = [];
   for (let i = 0; i < list.length - 1; i++) {
     remaining.push(list[i]);
   }
@@ -2586,9 +2609,19 @@ function reverseLast(undoing: boolean): void {
   } else {
     redoStack = remaining;
   }
+  const item = list[list.length - 1];
+  if (item.server) {
+    if (!item.server(undoing)) {
+      if (undoing) undoStack = list;
+      else redoStack = list;
+    }
+    updateHistory();
+    return;
+  }
+  if (!item.local) return;
   direction = undoing ? "undo" : "redo";
   description = undoing ? "Undo" : "Redo";
-  reversing = list[list.length - 1];
+  reversing = item.local;
   running = reverseFileJob(reversing);
   busy.value = true;
   advanceOperation();

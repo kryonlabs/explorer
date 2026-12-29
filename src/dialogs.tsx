@@ -289,10 +289,7 @@ function PermissionControls(): Element {
       </button>
       <button
         when={
-          !!dialog.value.foldersOnly &&
-          !dialog.value.remoteItems &&
-          !permissionAction.value &&
-          !mixedPermissions()
+          !!dialog.value.foldersOnly && !permissionAction.value && !mixedPermissions()
         }
         aria-pressed={recursivePermissions.value}
         onClick={() => {
@@ -304,7 +301,6 @@ function PermissionControls(): Element {
       <div
         when={
           !!dialog.value.foldersOnly &&
-          !dialog.value.remoteItems &&
           recursivePermissions.value &&
           !mixedPermissions()
         }
@@ -440,8 +436,8 @@ function PromptDialog(): Element {
           </div>
         ) : null}
         <p className="explorer-modal-note" when={dialog.value.kind === "permissions"}>
-          {dialog.value.remoteItems
-            ? "Changes apply to the selected items only and cannot be undone. "
+          {dialog.value.remoteItems && recursivePermissions.value
+            ? "Symbolic links are skipped. "
             : ""}
           {mixedPermissions()
             ? "Toggle a permission to grant or remove it for everyone selected. Enter a three-digit mode to set all permissions."

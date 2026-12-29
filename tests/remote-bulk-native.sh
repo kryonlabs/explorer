@@ -23,4 +23,13 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   test ! -e "$folder/file name.txt"
   test ! -e "$folder/second.txt"
   test ! -d "$folder/Inbox"
+  xdotool key ctrl+z sleep 2
+  cmp "$HOME/Downloads/file name.txt" "$folder/Inbox/file name.txt"
+  cmp "$HOME/Downloads/file name.txt" "$folder/file name.txt"
+  grep -qx second "$folder/second.txt"
+  test ! -e "$folder/Inbox-1"
+  xdotool key ctrl+shift+z sleep 2
+  cmp "$HOME/Downloads/file name.txt" "$folder/Inbox-1/file name.txt"
+  cmp "$HOME/Downloads/file name.txt" "$folder/file name-2.txt"
+  grep -qx second "$folder/second-3.txt"
 '

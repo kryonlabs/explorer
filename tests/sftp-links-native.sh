@@ -22,6 +22,11 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   }
   edit Make
   test "$(readlink "$HOME/share/Link to document.txt")" = document.txt
+  xdotool key ctrl+z sleep 1.2
+  test ! -L "$HOME/share/Link to document.txt"
+  test -f "$HOME/share/document.txt"
+  xdotool key ctrl+shift+z sleep 1.2
+  test "$(readlink "$HOME/share/Link to document.txt")" = document.txt
   xdotool key ctrl+2 sleep .3 key End sleep .3 key Return sleep 1.2
   test "$(cat "$HOME/opened")" = "${ZX_SFTP}document.txt"
   xdotool key End sleep .3

@@ -18,6 +18,10 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool key Return sleep 1
   test -f "$HOME/share/Documents/Meeting notes.txt"
   test ! -s "$HOME/share/Documents/Meeting notes.txt"
+  xdotool key ctrl+z sleep 1
+  test ! -e "$HOME/share/Documents/Meeting notes.txt"
+  xdotool key ctrl+shift+z sleep 1
+  test -f "$HOME/share/Documents/Meeting notes.txt"
   choose() {
     point=$(import -window "$win" png:- | convert - +repage -resize 200% png:- | tesseract stdin stdout --psm 11 tsv 2>/dev/null | grep -i "$1" | head -1 | cut -f7,8)
     test -n "$point" || { echo "Missing $1"; exit 1; }
@@ -32,4 +36,13 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool type "Proposal.txt"
   xdotool key Return sleep 1.5
   cmp "$HOME/Templates/Letters/Brief.txt" "$HOME/share/Documents/Proposal.txt"
+  xdotool key ctrl+z sleep 1.2
+  test ! -e "$HOME/share/Documents/Proposal.txt"
+  xdotool key ctrl+shift+z sleep 1.2
+  cmp "$HOME/Templates/Letters/Brief.txt" "$HOME/share/Documents/Proposal.txt"
+  xdotool key ctrl+z sleep 1.2
+  echo "Updated template" > "$HOME/Templates/Letters/Brief.txt"
+  xdotool key ctrl+shift+z sleep 1.2
+  test ! -e "$HOME/share/Documents/Proposal.txt"
+  import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 11 2>/dev/null | grep -i "upload source changed"
 '
