@@ -16,7 +16,9 @@ import type { Bindings } from "./shortcuts";
 export const editingShortcuts = signal(false);
 const draft = signal<Bindings>({});
 const message = signal("");
+const filter = signal("");
 export function beginShortcuts(): void {
+  filter.value = "";
   draft.value = draftBindings();
   message.value = "";
   editingShortcuts.value = true;
@@ -46,9 +48,15 @@ function assign(id: string, event: KeyEvent): boolean {
 }
 export function ShortcutEditor(props: { close: () => void }): Element {
   const rows: Element[] = [];
+  const query = filter.value.trim().toLowerCase();
   for (let i = 0; i < commands.length; i++) {
     const id = commands[i][0];
     const name = commands[i][1];
+    if (
+      query &&
+      !(name + " " + assigned(draft.value, id)).toLowerCase().includes(query)
+    )
+      continue;
     rows.push(
       <div className="explorer-tool-row">
         <p style="flex:1">{name}</p>
@@ -75,6 +83,16 @@ export function ShortcutEditor(props: { close: () => void }): Element {
       <DialogBody>
         <h2 className="explorer-modal-title">Keyboard shortcuts</h2>
         <p>Press a new shortcut in a field or Delete to clear it.</p>
+        <input
+          id="shortcut-filter"
+          aria-label="Filter shortcuts"
+          placeholder="Filter by action or key"
+          value={filter.value}
+          onInput={(value) => {
+            filter.value = value;
+          }}
+        />
+        <p when={rows.length === 0}>No matching shortcuts</p>
         {rows}
       </DialogBody>
       <DialogActions>

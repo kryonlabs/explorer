@@ -691,8 +691,7 @@ export function aboutExplorer(): void {
   );
 }
 
-export function openMenu(index: number): void {
-  const names = ["file", "edit", "view", "go", "bookmarks", "help"];
+function menuItems(index: number): MenuItem[] {
   const items =
     index === 1
       ? fileItems()
@@ -705,6 +704,31 @@ export function openMenu(index: number): void {
             : index === 5
               ? bookmarkItems()
               : helpItems();
+  for (const item of items) {
+    item.label = shortcutLabel(item.label, "menu." + index + "." + item.id);
+  }
+  return items;
+}
+
+// Use the same eligibility checks for keyboard and menu activation.
+export function runMenuShortcut(command: string): boolean {
+  const parts = command.split(".");
+  const index = Number(parts[1]);
+  const id = parts[2];
+  const item = menuItems(index).find((row) => row.id === id);
+  if (!item || item.kind === "separator" || item.disabled) return true;
+  if (index === 1) fileAction(id);
+  else if (index === 2) editAction(id);
+  else if (index === 3) viewAction(id);
+  else if (index === 4) goAction(id);
+  else if (index === 5) bookmarkAction(id);
+  else if (index === 6) helpAction(id);
+  return true;
+}
+
+export function openMenu(index: number): void {
+  const names = ["file", "edit", "view", "go", "bookmarks", "help"];
+  const items = menuItems(index);
   setMenuIndex(index);
   for (const item of items) {
     if (item.kind !== "separator" && !item.disabled) {
@@ -725,7 +749,7 @@ export function MenuBar(): Element {
         label={() => "File"}
         open={() => menuIndex.value === 1}
         onOpenChange={(value) => setMenuIndex(value ? 1 : 0)}
-        items={fileItems}
+        items={() => menuItems(1)}
         onSelect={fileAction}
       />
       <Menu
@@ -733,7 +757,7 @@ export function MenuBar(): Element {
         label={() => "Edit"}
         open={() => menuIndex.value === 2}
         onOpenChange={(value) => setMenuIndex(value ? 2 : 0)}
-        items={editItems}
+        items={() => menuItems(2)}
         onSelect={editAction}
       />
       <Menu
@@ -741,7 +765,7 @@ export function MenuBar(): Element {
         label={() => "View"}
         open={() => menuIndex.value === 3}
         onOpenChange={(value) => setMenuIndex(value ? 3 : 0)}
-        items={viewItems}
+        items={() => menuItems(3)}
         onSelect={viewAction}
       />
       <Menu
@@ -749,7 +773,7 @@ export function MenuBar(): Element {
         label={() => "Go"}
         open={() => menuIndex.value === 4}
         onOpenChange={(value) => setMenuIndex(value ? 4 : 0)}
-        items={goItems}
+        items={() => menuItems(4)}
         onSelect={goAction}
       />
       <Menu
@@ -757,7 +781,7 @@ export function MenuBar(): Element {
         label={() => "Bookmarks"}
         open={() => menuIndex.value === 5}
         onOpenChange={(value) => setMenuIndex(value ? 5 : 0)}
-        items={bookmarkItems}
+        items={() => menuItems(5)}
         onSelect={bookmarkAction}
       />
       <Menu
@@ -765,7 +789,7 @@ export function MenuBar(): Element {
         label={() => "Help"}
         open={() => menuIndex.value === 6}
         onOpenChange={(value) => setMenuIndex(value ? 6 : 0)}
-        items={helpItems}
+        items={() => menuItems(6)}
         onSelect={helpAction}
       />
     </div>

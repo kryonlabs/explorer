@@ -686,6 +686,10 @@ assert.equal(modelSearch.searchMatches("[a-c]*.txt", "B.txt", true, false), true
 assert.equal(modelSearch.searchMatches("[a-c]*.txt", "B.txt", true, true), false);
 const shortcuts = load("./shortcuts");
 for (const [id, name] of shortcuts.commands) {
+  if (id.startsWith("menu.")) {
+    assert.equal(shortcuts.assigned({}, id), "");
+    continue;
+  }
   assert(shortcuts.allowed(id), id);
   assert.equal(shortcuts.shortcutOwner({}, id), name);
 }
@@ -695,6 +699,11 @@ assert.equal(shortcuts.allowed("Ctrl+R"), false);
 assert.equal(shortcuts.allowed("F10"), false);
 assert.equal(shortcuts.allowed("Ctrl+Alt+K"), true);
 const savedKeys = host.readData;
+host.readData = () => JSON.stringify({ "menu.1.newFile": "F8", "menu.4.templates": "Ctrl+Alt+K" });
+shortcuts.loadShortcuts();
+assert.equal(shortcuts.resolveShortcut("F8"), "menu.1.newFile");
+assert.equal(shortcuts.resolveShortcut("Ctrl+Alt+K"), "menu.4.templates");
+assert.equal(shortcuts.shortcutLabel("New file", "menu.1.newFile"), "New file  F8");
 host.readData = () => JSON.stringify({ F2: "F7", F3: "", "Ctrl+Shift+N": "Ctrl+K" });
 shortcuts.loadShortcuts();
 assert.equal(shortcuts.resolveShortcut("F2"), "");

@@ -26,6 +26,9 @@ exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
   click_word Keyboard
   click_word folder 270
   xdotool key F7 sleep .4
+  click_word Filter
+  xdotool type "New file"
+  xdotool sleep .4 key Tab sleep .3 key F8 sleep .4
   click_word Save
   kill "$pid"
   wait "$pid" || true
@@ -36,5 +39,9 @@ exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
   xdotool type reassigned
   xdotool key Return sleep .6
   test -d "$root/reassigned"
+  xdotool key F8 sleep .4 key ctrl+a
+  xdotool type "shortcut.txt"
+  xdotool key Return sleep .6
+  test -f "$root/shortcut.txt"
   kill "$pid"
 '

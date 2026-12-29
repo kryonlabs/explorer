@@ -43,12 +43,54 @@ export const commands = [
   ["F5", "Reload"],
   ["F6", "Other pane"],
   ["F9", "Toggle sidebar"],
-  ["F12", "Preview pane"]
+  ["F12", "Preview pane"],
+  ["menu.1.newFile", "New file"],
+  ["menu.1.template", "Create from template"],
+  ["menu.1.closeOthers", "Close other tabs"],
+  ["menu.1.bulk", "Bulk Rename"],
+  ["menu.1.restore", "Restore from Trash"],
+  ["menu.1.restoreShow", "Restore and Show"],
+  ["menu.1.emptyTrash", "Empty Trash"],
+  ["menu.1.defaultApp", "Set default application"],
+  ["menu.1.openWith", "Open with"],
+  ["menu.1.marks", "Emblems and highlighting"],
+  ["menu.1.sendTo", "Send To"],
+  ["menu.1.renamers", "Rename with extension"],
+  ["menu.2.copyPane", "Copy to other pane"],
+  ["menu.2.moveFiles", "Move to other pane"],
+  ["menu.2.duplicate", "Duplicate"],
+  ["menu.2.makeLink", "Make link"],
+  ["menu.2.actions", "Configure Custom Actions"],
+  ["menu.2.extensionSettings", "Extension settings"],
+  ["menu.2.shortcuts", "Keyboard shortcuts"],
+  ["menu.2.preferences", "Preferences"],
+  ["menu.2.operations", "File operations"],
+  ["menu.3.sort", "Sort by"],
+  ["menu.3.clearView", "Reset folder view"],
+  ["menu.3.columns", "Configure columns"],
+  ["menu.3.toolbar", "Configure toolbar"],
+  ["menu.3.movePane", "Move tab to other pane"],
+  ["menu.3.statusbar", "Status bar"],
+  ["menu.3.pathbar", "Pathbar"],
+  ["menu.4.desktop", "Desktop"],
+  ["menu.4.templates", "Templates"],
+  ["menu.4.trash", "Open Trash"],
+  ["menu.4.recent", "Recent"],
+  ["menu.4.network", "Browse Network"],
+  ["menu.4.computer", "Computer"],
+  ["menu.4.fileSystem", "File System"],
+  ["menu.4.connect", "Connect to Server"],
+  ["menu.5.renameMark", "Rename bookmark"],
+  ["menu.5.removeMark", "Remove bookmark"],
+  ["menu.5.upMark", "Move bookmark up"],
+  ["menu.5.downMark", "Move bookmark down"],
+  ["menu.5.import", "Import GTK bookmarks"],
+  ["menu.6.about", "About Explorer"]
 ];
 export type Bindings = Record<string, string>;
 const bindings = signal<Bindings>({});
 export function assigned(map: Bindings, id: string): string {
-  return typeof map[id] === "string" ? map[id] : id;
+  return typeof map[id] === "string" ? map[id] : id.startsWith("menu.") ? "" : id;
 }
 export function shortcut(id: string): string {
   return assigned(bindings.value, id);
@@ -144,6 +186,7 @@ export function saveBindings(next: Bindings): void {
   bindings.value = next;
 }
 export function resolveShortcut(value: string): string {
+  if (!value) return "";
   let removed = false;
   for (const command of commands) {
     const id = command[0];

@@ -1,4 +1,4 @@
-import { openMenu } from "./views";
+import { openMenu, runMenuShortcut } from "./views";
 import { closeWindows } from "./windows";
 import { activePane } from "./navigation";
 import { chord, resolveShortcut } from "./shortcuts";
@@ -137,6 +137,7 @@ function dispatchKey(event: KeyEvent): boolean {
     runShortcut(pressed);
     return true;
   }
+  if (command.startsWith("menu.")) return runMenuShortcut(command);
   if (command !== pressed) {
     const parts = command.split("+");
     const key = parts[parts.length - 1];

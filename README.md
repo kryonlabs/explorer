@@ -68,7 +68,7 @@ Right-click the Places, Bookmarks or Devices heading to choose which sidebar ent
 
 Open `computer:///` from Go, the sidebar or the location bar to view file systems and mounted devices. Right-click Back or Forward to jump to an earlier location. Right-click a tab or bookmark for actions. Middle-click a folder or a local sidebar shortcut to open it in a new tab. Middle-click a tab to close it. Linux uses desktop theme icons for the standard user folders and devices.
 
-Choose Edit → Keyboard shortcuts to change a binding. Focus a field and press a function key or a Ctrl combination. Delete clears the binding. Explorer checks for conflicts with other commands and custom actions. Save applies your changes across restarts.
+Choose Edit → Keyboard shortcuts to filter by command or key and assign shortcuts, including to menu actions without a default key. Focus a field and press a function key or a Ctrl combination. Delete clears the binding. Explorer checks for conflicts with other commands and custom actions. Save applies your changes across restarts.
 
 | Task | Default keys |
 | --- | --- |
