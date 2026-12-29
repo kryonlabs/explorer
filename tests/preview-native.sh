@@ -8,23 +8,27 @@ exec ../../ziran/ziran/tools/private-app timeout 22 sh -ec '
   echo preview waterfall > "$ZX_NAMESPACE_ROOT/docs/b.txt"
   launch() {
     build/explorer --location /docs & pid=$!
-    sleep 1
-    win=$(xdotool search --onlyvisible --name Explorer | head -1)
-    xdotool windowfocus "$win"
+    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    xdotool windowfocus "$win" sleep .7
     xdotool key Home
   }
-  readpane() {
-    sleep .5
-    import -window "$win" -gravity East -crop 285x600+0+0 png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6
+  expect_preview() {
+    for attempt in 1 2 3 4; do
+      sleep .4
+      text=$(import -window "$win" -gravity East -crop 285x600+0+0 png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6)
+      echo "$text"
+      if echo "$text" | grep -iq "$1"; then return; fi
+    done
+    exit 1
   }
   launch
   xdotool key F12
-  readpane | tee /dev/stderr | grep -iq sunflower
+  expect_preview sunflower
   xdotool key ctrl+2 Down
-  readpane | tee /dev/stderr | grep -iq waterfall
+  expect_preview waterfall
   kill "$pid"
   wait "$pid" || true
   launch
-  readpane | tee /dev/stderr | grep -iq sunflower
+  expect_preview sunflower
   kill "$pid"
 '
