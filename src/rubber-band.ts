@@ -1,5 +1,11 @@
 export type Point = { x: number; y: number };
-export type Grid = { width: number; height: number; columns: number; icons: boolean };
+export type Grid = {
+  width: number;
+  height: number;
+  columns: number;
+  rows?: number;
+  icons: boolean;
+};
 
 // Leave the cell padding available for starting a band even in a full pane.
 export function inCell(grid: Grid, x: number, y: number): boolean {
@@ -20,15 +26,25 @@ export function bandSelection(
   const top = Math.min(start.y, end.y);
   const right = Math.max(start.x, end.x) + 1;
   const bottom = Math.max(start.y, end.y) + 1;
-  // Only run geometric tests for rows crossed by the drag, including unmounted rows.
-  const first = Math.max(0, Math.floor(top / grid.height) * grid.columns);
-  const limit = Math.min(initial.length, Math.ceil(bottom / grid.height) * grid.columns);
+  // Test only the rows or columns crossed by the drag, including unmounted cells.
+  const first = Math.max(
+    0,
+    grid.rows
+      ? Math.floor(left / grid.width) * grid.rows
+      : Math.floor(top / grid.height) * grid.columns
+  );
+  const limit = Math.min(
+    initial.length,
+    grid.rows
+      ? Math.ceil(right / grid.width) * grid.rows
+      : Math.ceil(bottom / grid.height) * grid.columns
+  );
   const selected = initial.map((value) => (ctrl || shift) && value);
   let focus = -1;
   let nearest = 0;
   for (let i = first; i < limit; i++) {
-    const x = (i % grid.columns) * grid.width;
-    const y = Math.floor(i / grid.columns) * grid.height;
+    const x = (grid.rows ? Math.floor(i / grid.rows) : i % grid.columns) * grid.width;
+    const y = (grid.rows ? i % grid.rows : Math.floor(i / grid.columns)) * grid.height;
     // Test the point in the rectangle closest to this cell's centre.
     const cx = x + grid.width / 2;
     const cy = y + grid.height / 2;

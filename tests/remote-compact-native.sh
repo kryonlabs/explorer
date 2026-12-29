@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
+export HARMONY_DESKTOP_RECOVERY=0
+exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
+  folder="$HOME/share/Documents"
+  for n in $(seq 101 203); do echo "$n" > "$folder/$n"; done
+  "${EXPLORER_TEST_BINARY:-build/explorer}" "${ZX_DAV}Documents/" & pid=$!
+  trap "kill $pid" EXIT
+  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  xdotool windowfocus "$win" sleep 1.8 key ctrl+3 sleep .6
+  xdotool key --delay 110 Home Down Right Left ctrl+shift+d sleep 1.5
+  cmp "$folder/102" "$HOME/Downloads/102"
+  rm "$HOME/Downloads/102"
+  xdotool key --delay 110 Home Down ctrl+shift+d sleep 1.5
+  cmp "$folder/102" "$HOME/Downloads/102"
+  rm "$HOME/Downloads/102"
+  xdotool key --delay 110 End ctrl+shift+d sleep 1.5
+  cmp "$folder/file name.txt" "$HOME/Downloads/file name.txt"
+'

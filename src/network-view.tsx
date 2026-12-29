@@ -9,6 +9,10 @@ import {
   displayedIcon,
   mountedHeight,
   compactName,
+  compactLayout,
+  compactTarget,
+  compactWheel,
+  CompactList,
   scheduleHover,
   cancelHover,
   detailHeader,
@@ -125,7 +129,8 @@ function navigateRows(
         ? selectedLocations(tab, rows).length > 0
         : tab.remote?.selected[rows[index].uri];
     if (selected && mountedParents[tab.cwd]) {
-      const tabs = event.ctrlKey && (index < 0 || rows[index].browse || rows[index].link);
+      const tabs =
+        event.ctrlKey && (index < 0 || rows[index].browse || rows[index].link);
       remoteCommand(pane, tabs ? "openTab" : "open");
     } else if (index < 0) return false;
     else if (event.ctrlKey && (rows[index].browse || rows[index].link))
@@ -134,15 +139,20 @@ function navigateRows(
     if (paneTab(pane).id !== tab.id || paneTab(pane).cwd !== tab.cwd) focusFiles();
     return true;
   }
-  if (key === "Home") index = 0;
-  if (key === "End") index = rows.length - 1;
-  if (key === "ArrowRight") index++;
-  if (key === "ArrowLeft") index--;
-  if (key === "ArrowDown") index = index < 0 ? 0 : index + columns;
-  if (key === "ArrowUp") index -= columns;
-  if (key === "PageDown") index += 8 * columns;
-  if (key === "PageUp") index -= 8 * columns;
-  index = Math.min(rows.length - 1, Math.max(0, index));
+  const tab = paneTab(pane);
+  if (tab.viewMode === "compact" && mountedParents[tab.cwd]) {
+    index = compactTarget(pane, key, index, rows.length);
+  } else {
+    if (key === "Home") index = 0;
+    if (key === "End") index = rows.length - 1;
+    if (key === "ArrowRight") index++;
+    if (key === "ArrowLeft") index--;
+    if (key === "ArrowDown") index = index < 0 ? 0 : index + columns;
+    if (key === "ArrowUp") index -= columns;
+    if (key === "PageDown") index += 8 * columns;
+    if (key === "PageUp") index -= 8 * columns;
+    index = Math.min(rows.length - 1, Math.max(0, index));
+  }
   markLocations(
     rows,
     event.ctrlKey && (details || !event.shiftKey) && key !== " " ? "focus" : "row",
@@ -171,10 +181,15 @@ export function visibleServerItems(): NetworkLocation[] {
     const rows = networkRows(pane, tab, networkListing(tab.cwd));
     const height = tab.viewMode === "list" ? mountedHeight(pane) : rowHeight(pane);
     const columns = fileColumns(pane);
-    const first = Math.max(0, Math.floor((area.y - list.y) / height)) * columns;
+    const compact = tab.viewMode === "compact" ? compactLayout.value[pane] : undefined;
+    const first = compact
+      ? compact.first * compact.rows
+      : Math.max(0, Math.floor((area.y - list.y) / height)) * columns;
     const end = Math.min(
       rows.length,
-      Math.ceil((area.y + area.height - list.y) / height) * columns
+      compact
+        ? compact.end * compact.rows
+        : Math.ceil((area.y + area.height - list.y) / height) * columns
     );
     for (let i = first; i < end && visible.length < 48; i++) {
       const item = rows[i];
@@ -199,6 +214,7 @@ export function Network(props: { pane: number }): Element {
   const rows = networkRows(props.pane, paneTab(props.pane), listing);
   const selected = selectedLocations(tab, rows);
   const grid = mounted && tab.viewMode !== "list";
+  const compact = mounted && tab.viewMode === "compact";
   const columns = grid ? fileColumns(props.pane) : 1;
   const height = grid
     ? rowHeight(props.pane)
@@ -373,36 +389,65 @@ export function Network(props: { pane: number }): Element {
       </div>
       {mounted ? <ColumnEditor pane={props.pane} /> : null}
       {mounted && !grid ? detailHeader(props.pane, true) : null}
-      <div style="position:relative;flex-shrink:0">
-        <VirtualList
-          id={"explorer-network-" + props.pane}
-          count={() => Math.ceil(rows.length / columns)}
-          rowHeight={height}
-          retain={() => (focused < 0 ? [] : [Math.floor(focused / columns)])}
-          rowKey={(row) => rows[row * columns].uri}
-          render={(row) => {
-            const cells: Element[] = [];
-            for (
-              let i = row * columns;
-              i < rows.length && i < (row + 1) * columns;
-              i++
-            ) {
-              cells.push(
-                <NetworkRow
-                  pane={props.pane}
-                  item={rows[i]}
-                  mounted={mounted}
-                  index={i}
-                  rows={rows}
-                  grid={grid}
-                  columns={columns}
-                  height={height}
-                />
-              );
-            }
-            return <div className="explorer-grid-row">{cells}</div>;
-          }}
-        />
+      <div
+        id={compact ? "explorer-server-columns-" + props.pane : ""}
+        onWheel={(event) => compact && compactWheel(props.pane, true, event)}
+        style={
+          compact
+            ? "position:relative;flex:1;min-height:0;overflow:auto;"
+            : "position:relative;flex-shrink:0"
+        }
+      >
+        {compact ? (
+          <CompactList
+            pane={props.pane}
+            id={"explorer-network-" + props.pane}
+            count={rows.length}
+            focused={focused}
+            render={(index) => (
+              <NetworkRow
+                pane={props.pane}
+                item={rows[index]}
+                mounted={mounted}
+                index={index}
+                rows={rows}
+                grid={grid}
+                columns={columns}
+                height={height}
+              />
+            )}
+          />
+        ) : (
+          <VirtualList
+            id={"explorer-network-" + props.pane}
+            count={() => Math.ceil(rows.length / columns)}
+            rowHeight={height}
+            retain={() => (focused < 0 ? [] : [Math.floor(focused / columns)])}
+            rowKey={(row) => rows[row * columns].uri}
+            render={(row) => {
+              const cells: Element[] = [];
+              for (
+                let i = row * columns;
+                i < rows.length && i < (row + 1) * columns;
+                i++
+              ) {
+                cells.push(
+                  <NetworkRow
+                    pane={props.pane}
+                    item={rows[i]}
+                    mounted={mounted}
+                    index={i}
+                    rows={rows}
+                    grid={grid}
+                    columns={columns}
+                    height={height}
+                  />
+                );
+              }
+              return <div className="explorer-grid-row">{cells}</div>;
+            }}
+          />
+        )}
         <div
           className="explorer-rubber-band"
           aria-hidden="true"

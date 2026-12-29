@@ -127,6 +127,10 @@ Choose Edit → Keyboard shortcuts to filter by command or key and assign shortc
 | Zoom in, zoom out or restore normal size | Ctrl++, Ctrl+−, Ctrl+0 |
 | Change view, toggle sidebar, focus menus, open Help | Ctrl+1/2/3, F9, F10, F1 |
 
+Compact List fills each column from top to bottom in local and mounted folders.
+Use Up and Down to follow names in order, Left and Right to cross columns and
+Page Up or Page Down to move within a column. The wheel scrolls horizontally.
+
 Press F2 to rename a single item. Typing replaces the name and leaves the extension intact, including combinations such as `.tar.gz`. Ctrl+A selects the entire name. Dotted folder names are selected in full.
 
 Select multiple items and press F2 to open Bulk Rename. Sort by name with A–Z or Z–A, or use the arrows to change numbering order. Clear list empties the preview and keeps the rename rule. In Add files, enter a name pattern such as `*.jpg` and choose Select matches to select across pages. The default `*` selects all eligible items in the folder. Exclude removes an item from the batch without changing the file. Drag local files from another window into the batch, or use Add copied files to include files from the clipboard. In Replace, enable Regular expression to use capture groups such as `$1` and `$2` in the replacement. In Pattern, preview a rename before applying it. Use `{n}` for the name without its last extension, `{e}` for the extension including its dot and `{#}` for the sequence number. `{N}` and `{l}` change the name to upper or lower case. Folder names stay whole.

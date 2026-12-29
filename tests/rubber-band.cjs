@@ -143,14 +143,17 @@ for (const changed of [{ id: "replacement" }, { revision: "changed" }, { path: "
   check([]);
   assert.equal(rows().children[2].when, false);
 }
+area.height = 100;
 box = reset("compact");
-box.onPointerDown(event(130, 220, true));
+assert.equal(view.compactLayout.value[0].rows, 3);
+box.onPointerDown(event(130, 152, true));
 box.onPointerMove(event(450, 110, true));
-check([0, 1, 2, 3, 4]);
+check([0, 2, 4]);
 box.onPointerMove(event(130, 110, true));
-check([0, 1, 2, 4]);
+check([0, 2]);
 box.onPointerCancel();
 check([0, 1]);
+area.height = 300;
 box = reset("icons");
 box.onPointerDown(event(420, 300, false, true));
 box.onPointerMove(event(420, 120, false, true));

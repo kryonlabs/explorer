@@ -3,7 +3,8 @@ import { clearCounts, tickCounts, folderLabel } from "./folder-counts";
 import { offset } from "./rename";
 import { repeatedClick, resetClick } from "./click";
 import { bounds, focus, signal } from "ziran";
-import type { ClickEvent, Element, KeyEvent, PointerEvent } from "ziran";
+import type { ClickEvent, Element, KeyEvent, PointerEvent, WheelEvent } from "ziran";
+import { scrollTo } from "ziran/scroll/index";
 import { VirtualList } from "ziran/ui/virtual-list";
 import {
   showThumbnail,
@@ -83,17 +84,130 @@ import {
 
 const paneWidths = signal<number[]>([0, 0]);
 
+// Compact view fills a column before moving right. Only the visible columns,
+// one neighbour on either side and the focused column need live cells.
+const initialCompact = { rows: 1, width: 180, first: 0, end: 1 };
+export const compactLayout = signal([initialCompact, initialCompact]);
+
+function measureCompact(pane: number): boolean {
+  const server = bounds("explorer-server-columns-" + pane);
+  const area = server || bounds("explorer-files-" + pane);
+  if (!area || !area.height || !area.width) return false;
+  const list = bounds((server ? "explorer-network-" : "explorer-list-") + pane);
+  const width = Math.min(area.width, compactChars.value * 8 + displayedIcon(pane) + 24);
+  const rows = Math.max(1, Math.floor((area.height - 16) / rowHeight(pane)));
+  const offset = list ? Math.max(0, area.x - list.x) : 0;
+  const first = Math.floor(offset / width);
+  const end = Math.ceil((offset + area.width) / width);
+  const old = compactLayout.value[pane];
+  if (
+    old.rows === rows &&
+    old.width === width &&
+    old.first === first &&
+    old.end === end
+  )
+    return false;
+  const next = [...compactLayout.value];
+  next[pane] = { rows, width, first, end };
+  compactLayout.value = next;
+  return true;
+}
+
+export function compactWheel(
+  pane: number,
+  remote: boolean,
+  event: WheelEvent
+): boolean {
+  if (
+    paneTab(pane).viewMode !== "compact" ||
+    event.ctrlKey ||
+    event.altKey ||
+    !event.deltaY ||
+    Math.abs(event.deltaX) > Math.abs(event.deltaY)
+  )
+    return false;
+  const id = (remote ? "explorer-server-columns-" : "explorer-files-") + pane;
+  const area = bounds(id);
+  const list = bounds((remote ? "explorer-network-" : "explorer-list-") + pane);
+  if (!area || !list || list.width <= area.width) return false;
+  return scrollTo(id, area.x - list.x + event.deltaY, null);
+}
+
+export function compactTarget(
+  pane: number,
+  key: string,
+  index: number,
+  count: number
+): number {
+  const rows = compactLayout.value[pane].rows;
+  if (key === "End") return count - 1;
+  if (key === "Home" || index < 0) return 0;
+  if (key === "ArrowUp") return Math.max(0, index - 1);
+  if (key === "ArrowDown") return Math.min(count - 1, index + 1);
+  if (key === "ArrowLeft" && index >= rows) return index - rows;
+  if (key === "ArrowRight" && index + rows < count) return index + rows;
+  const start = index - (index % rows);
+  // Thunar leaves an adjacent boundary item for the arrow keys.
+  if (key === "PageUp" && index > start + 1) return start;
+  const last = Math.min(count, start + rows) - 1;
+  if (key === "PageDown" && index < last - 1) return last;
+  return index;
+}
+
+export function CompactList(props: {
+  pane: number;
+  id: string;
+  count: number;
+  focused: number;
+  render: (index: number) => Element;
+}): Element {
+  const { rows, width, first, end } = compactLayout.value[props.pane];
+  const count = Math.ceil(props.count / rows);
+  const focusColumn = Math.floor(props.focused / rows);
+  const columns: Element[] = [];
+  function column(col: number): void {
+    const cells: Element[] = [];
+    for (let i = col * rows; i < Math.min(props.count, (col + 1) * rows); i++)
+      cells.push(props.render(i));
+    columns.push(
+      <div
+        key={"column-" + col}
+        style={
+          "position:absolute;top:0;left:" + col * width + "px;width:" + width + "px;"
+        }
+      >
+        {cells}
+      </div>
+    );
+  }
+  if (focusColumn >= 0 && focusColumn < first - 1 && focusColumn < count)
+    column(focusColumn);
+  for (let col = Math.max(0, first - 1); col < Math.min(count, end + 1); col++)
+    column(col);
+  if (focusColumn > end && focusColumn < count) column(focusColumn);
+  return (
+    <div
+      id={props.id}
+      style={
+        "position:relative;flex-shrink:0;width:" +
+        count * width +
+        "px;height:" +
+        Math.min(rows, props.count) * rowHeight(props.pane) +
+        "px;"
+      }
+    >
+      {columns}
+    </div>
+  );
+}
+
 export function fileColumns(pane: number): number {
   const tab = paneTab(pane);
-  if (tab.viewMode === "list") {
-    return 1;
-  }
-  const width = paneWidths.value[pane];
-  const itemWidth =
-    tab.viewMode === "compact" || beside.value
-      ? (tab.viewMode === "compact" ? compactChars.value * 8 : 160) + iconSize(tab)
-      : Math.max(104, ZOOM_LEVELS[tab.zoom] + 68);
-  return Math.max(1, Math.floor(width / itemWidth));
+  if (tab.viewMode !== "icons") return 1;
+  const itemWidth = beside.value
+    ? 160 + iconSize(tab)
+    : Math.max(104, ZOOM_LEVELS[tab.zoom] + 68);
+  return Math.max(1, Math.floor(paneWidths.value[pane] / itemWidth));
 }
 
 export function mountedHeight(pane: number): number {
@@ -196,7 +310,8 @@ function validBand(b: Band): boolean {
     tab.cwd !== b.tab.cwd ||
     tab.viewMode !== b.tab.viewMode ||
     tab.zoom !== b.tab.zoom
-  ) return false;
+  )
+    return false;
   if (b.mounted) return b.mounted.valid();
   // A watch retry can publish an unchanged directory during a drag. Check
   // the row identities once per new listing before reusing the selection.
@@ -211,7 +326,8 @@ function validBand(b: Band): boolean {
       before.path !== after.path ||
       before.name !== after.name ||
       before.kind !== after.kind
-    ) return false;
+    )
+      return false;
   }
   b.entries = tab.entries;
   return true;
@@ -232,7 +348,11 @@ export function finishBand(cancel: boolean): boolean {
 export function moveBand(event: PointerEvent): boolean {
   const b = band;
   if (b === undefined) return false;
-  const area = bounds("explorer-files-" + b.pane);
+  const area = bounds(
+    (b.mounted && b.tab.viewMode === "compact"
+      ? "explorer-server-columns-"
+      : "explorer-files-") + b.pane
+  );
   const list = bounds((b.mounted ? "explorer-network-" : "explorer-list-") + b.pane);
   if (!validBand(b) || area === undefined || list === undefined) {
     finishBand(false);
@@ -248,10 +368,13 @@ export function moveBand(event: PointerEvent): boolean {
   resetClick();
   b.dragging = true;
   endDrag();
+  const compact =
+    b.tab.viewMode === "compact" ? compactLayout.value[b.pane] : undefined;
   const columns = fileColumns(b.pane);
   const result = bandSelection(
     {
-      width: list.width / columns,
+      width: compact ? compact.width : list.width / columns,
+      rows: compact?.rows,
       height:
         b.mounted && b.tab.viewMode === "list"
           ? mountedHeight(b.pane)
@@ -430,9 +553,27 @@ function listKey(pane: number, event: KeyEvent): boolean {
       }
     }
   }
-  if (tab.viewMode === "list" && (event.key === "ArrowLeft" || event.key === "ArrowRight"))
+  if (
+    tab.viewMode === "list" &&
+    (event.key === "ArrowLeft" || event.key === "ArrowRight")
+  )
     return false;
-  if (event.key === "ArrowDown") {
+  if (tab.viewMode === "compact") {
+    if (
+      ![
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "PageUp",
+        "PageDown",
+        "Home",
+        "End"
+      ].includes(event.key)
+    )
+      return false;
+    delta = compactTarget(pane, event.key, tab.focus, tab.entries.length) - tab.focus;
+  } else if (event.key === "ArrowDown") {
     delta = columns;
   } else if (event.key === "ArrowUp") {
     delta = -columns;
@@ -449,7 +590,7 @@ function listKey(pane: number, event: KeyEvent): boolean {
   } else if (event.key === "End") {
     delta = currentTab().entries.length;
   }
-  if (delta !== 0) {
+  if (delta !== 0 || tab.viewMode === "compact") {
     moveFocus(delta, event.shiftKey, event.ctrlKey);
     revealFocus();
     return true;
@@ -522,13 +663,14 @@ export function tickFileList(pane: number): boolean {
     return false;
   }
   const hovered = selectHovered(pane);
-  const resized = paneWidths.value[pane] !== area.width;
+  let resized = paneWidths.value[pane] !== area.width;
   if (resized) {
     const widths = paneWidths.value.map((value) => value);
     widths[pane] = area.width;
     paneWidths.value = widths;
   }
   const tab = paneTab(pane);
+  if (tab.viewMode === "compact" && measureCompact(pane)) resized = true;
   if (!tab.entries.length && tab.viewMode === "list" && autoColumns.value) {
     const remote = bounds("explorer-network-" + pane);
     if (remote) {
@@ -556,10 +698,15 @@ export function tickFileList(pane: number): boolean {
   const offset = list === undefined ? 0 : Math.max(0, area.y - list.y);
   const height = rowHeight(pane);
   const columns = fileColumns(pane);
-  const first = Math.floor(offset / height) * columns;
+  const compact = tab.viewMode === "compact" ? compactLayout.value[pane] : undefined;
+  const first = compact
+    ? compact.first * compact.rows
+    : Math.floor(offset / height) * columns;
   const end = Math.min(
     tab.entries.length,
-    Math.ceil((offset + area.height) / height) * columns
+    compact
+      ? compact.end * compact.rows
+      : Math.ceil((offset + area.height) / height) * columns
   );
   const size = iconSize(tab);
   for (let i = first; i < end; i++) {
@@ -924,6 +1071,7 @@ export function FileList(props: { pane: number }): Element {
           finishBand(false);
         }}
         onPointerCancel={cancelPointer}
+        onWheel={(event) => compactWheel(pane, false, event)}
         onKeyDown={(event) => listKey(pane, event)}
         onContextMenu={(event) => {
           activatePane(pane);
@@ -940,31 +1088,41 @@ export function FileList(props: { pane: number }): Element {
         >
           {tab.searching ? "No matching files" : "No items"}
         </p>
-        <VirtualList
-          id={"explorer-list-" + pane}
-          count={() => Math.ceil(paneTab(pane).entries.length / columns)}
-          rowHeight={rowHeight(pane)}
-          retain={() => [Math.floor(paneTab(pane).focus / columns)]}
-          rowKey={(row) => {
-            const entry = paneTab(pane).entries[row * columns];
-            return entry === undefined
-              ? "empty"
-              : (entry.id === undefined ? "" : entry.id) +
-                  ":" +
-                  entryPath(paneTab(pane), entry);
-          }}
-          render={(row) => {
-            const cells: Element[] = [];
-            for (
-              let i = row * columns;
-              i < paneTab(pane).entries.length && i < (row + 1) * columns;
-              i++
-            ) {
-              cells.push(<EntryCell pane={pane} index={i} />);
-            }
-            return <div className="explorer-grid-row">{cells}</div>;
-          }}
-        />
+        {tab.viewMode === "compact" ? (
+          <CompactList
+            pane={pane}
+            id={"explorer-list-" + pane}
+            count={tab.entries.length}
+            focused={tab.focus}
+            render={(index) => <EntryCell pane={pane} index={index} />}
+          />
+        ) : (
+          <VirtualList
+            id={"explorer-list-" + pane}
+            count={() => Math.ceil(paneTab(pane).entries.length / columns)}
+            rowHeight={rowHeight(pane)}
+            retain={() => [Math.floor(paneTab(pane).focus / columns)]}
+            rowKey={(row) => {
+              const entry = paneTab(pane).entries[row * columns];
+              return entry === undefined
+                ? "empty"
+                : (entry.id === undefined ? "" : entry.id) +
+                    ":" +
+                    entryPath(paneTab(pane), entry);
+            }}
+            render={(row) => {
+              const cells: Element[] = [];
+              for (
+                let i = row * columns;
+                i < paneTab(pane).entries.length && i < (row + 1) * columns;
+                i++
+              ) {
+                cells.push(<EntryCell pane={pane} index={i} />);
+              }
+              return <div className="explorer-grid-row">{cells}</div>;
+            }}
+          />
+        )}
         <div
           className="explorer-rubber-band"
           aria-hidden="true"

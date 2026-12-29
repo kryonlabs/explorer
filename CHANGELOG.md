@@ -28,7 +28,7 @@
 - Reveal server items from desktop applications or --select, open server folders and special locations in separate windows, reopen server bookmarks and preserve server addresses and labels when importing GTK bookmarks.
 - Optionally prompt to run executable shell scripts and show application names and icons. F2 can change a launcher’s display name or its filename.
 - Detach a folder tab into its own window or open a bookmark in a separate window.
-- Choose compact label lengths, date formats, binary sizes and case-sensitive sorting, and toggle thumbnails, emblems and highlighting.
+- Browse Compact List from top to bottom in sliding columns, choose label lengths, dates, sizes and sorting, and toggle thumbnails, emblems and highlighting.
 - Keep the tab bar visible, open windows in split view or restore panes, folders and special locations on startup. Double-click the divider to equalize panes. Choose stacked panes, background tabs, tab paths, middle-click actions and wheel navigation.
 - Sort Trash by date, restore and reveal files, recreate missing folders, keep both or replace with undo. Restore unchanged server Trash items when the server provides a verifiable location.
 - Handle local file and folder requests from other Linux applications while Explorer is open.

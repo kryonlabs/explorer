@@ -329,8 +329,8 @@ assert.equal(
   }
   const rows = app.list.FileList({ pane: 0 }).children.at(-1);
   const cell = rows.children
-    .find((child) => typeof child?.props?.render === "function")
-    .props.render(2).children[0];
+    .find((child) => child?.type === app.list.CompactList)
+    .props.render(2);
   const row = cell.type(cell.props).props;
   const clock = Date.now;
   let time = 100;
