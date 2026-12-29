@@ -34,7 +34,9 @@ import {
   newFolderHere,
   newFileHere,
   pasteHere,
-  submitRemotePrompt
+  submitRemotePrompt,
+  serverSpace,
+  type ServerSpace
 } from "./network";
 import { mountedParents, canSortBy, sortCommand, sortOptions,
   canSearchWithCatfish,
@@ -625,8 +627,8 @@ function renameFromProperties(): void {
   else focus("explorer-property-name");
 }
 
-function VolumeUsage(props: { path: string }): Element | null {
-  const volume = volumeAt(props.path);
+function VolumeUsage(props: { volume?: ServerSpace }): Element | null {
+  const volume = props.volume;
   if (!volume || volume.size <= 0) return null;
   const used = Math.max(0, volume.size - volume.free);
   const share = Math.floor((used * 100) / volume.size);
@@ -692,7 +694,10 @@ function InfoDialog(): Element {
   for (let i = 0; i < lines.length; i++) {
     body.push(<p className="explorer-modal-line">{lines[i]}</p>);
   }
-  if (current.volumePath) body.push(<VolumeUsage path={current.volumePath} />);
+  if (current.volumePath)
+    body.push(<VolumeUsage volume={volumeAt(current.volumePath)} />);
+  else if (current.kind === "info" && remote?.length === 1 && remote[0].browse)
+    body.push(<VolumeUsage volume={serverSpace(currentTab().cwd)} />);
   const total = current.propertySelection?.length ?? 0;
   if (total) {
     for (const name of current.names)

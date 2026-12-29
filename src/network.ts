@@ -117,7 +117,13 @@ function resetPause(): void {
 }
 export const networkAction = signal("");
 export const discovery = signal("");
-type Listing = { locations: NetworkLocation[]; message: string; revision?: number };
+export type ServerSpace = { size: number; free: number };
+type Listing = {
+  locations: NetworkLocation[];
+  message: string;
+  revision?: number;
+  space?: ServerSpace;
+};
 const cache = signal<Record<string, Listing>>({});
 const recentFolders: string[] = [];
 function remember(uri: string, listing: Listing): void {
@@ -176,6 +182,10 @@ const pageSize = 512;
 let pages: NetworkLocation[] = [];
 export function networkListing(uri: string): Listing | undefined {
   return cache.value[uri];
+}
+// Total and free space of the mounted server holding an open folder.
+export function serverSpace(uri: string): ServerSpace | undefined {
+  return mountedParents[uri] ? networkListing(uri)?.space : undefined;
 }
 export function currentListing(uri: string): Listing | undefined {
   const listing = networkListing(uri);
@@ -2197,7 +2207,12 @@ function tickListing(otherPath: string): boolean {
   if (fresh) pages = [];
   const result = fresh
     ? mountedParents[uri]
-      ? desktopNetwork({ op: "browseMounted", uri, pageSize })
+      ? desktopNetwork({
+          op: "browseMounted",
+          uri,
+          pageSize,
+          space: desktopCapabilities().serverSpace || undefined
+        })
       : desktopNetwork({ op: "browseNetwork", uri })
     : desktopNetwork({ op: "pollNetwork" });
   // Keep the previous folder snapshot available while the next one is read.
@@ -2214,6 +2229,7 @@ function tickListing(otherPath: string): boolean {
     ? { locations: pages, message: "" }
     : { locations: last ? last.locations : [], message: result.message };
   pages = [];
+  if (result.ok) listing.space = result.space;
   listing.revision = revision;
   remember(uri, listing);
   if (reveal && reveal.tab === tab.id && reveal.parent === uri) {

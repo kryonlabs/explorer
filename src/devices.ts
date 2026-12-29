@@ -160,6 +160,8 @@ function checkNewVolumes(items: DesktopDevice[]): void {
   }
 }
 let lastRefresh = -10000;
+// A drive can leave the list a moment after its action finishes.
+let settling = 0;
 let sourceTab = "";
 let sourcePath = "";
 let removedPath = "";
@@ -209,8 +211,8 @@ export function volumeAt(path: string): DesktopVolume | undefined {
     if (item.path.length > best.path.length && within(path, item.path)) return undefined;
   return best;
 }
-export function freeSpace(path: string): string {
-  const volume = volumeAt(path);
+export function freeSpace(path: string, server?: { free: number }): string {
+  const volume = server || volumeAt(path);
   return volume ? formatSize(volume.free) + " free" : "";
 }
 
@@ -220,6 +222,7 @@ function receive(result: DeviceState | DesktopError): void {
   const target = connection;
   connection = undefined;
   lastRefresh = -10000;
+  settling = 4;
   if (!result.ok) {
     if (result.error !== "cancelled") error.value = result.message;
     return;
@@ -335,7 +338,8 @@ export function tickDevices(time: number): boolean {
     changed = !deviceBusy.value;
   }
   if (runVolumeManager(time)) changed = true;
-  if (time - lastRefresh < 5000) return changed;
+  if (time - lastRefresh < (settling ? 500 : 5000)) return changed;
+  if (settling) settling--;
   lastRefresh = time;
   const caps = desktopCapabilities();
   let failure = "";

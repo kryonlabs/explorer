@@ -16,7 +16,8 @@ import {
   remoteCommand,
   newFolderHere,
   newFileHere,
-  pasteHere
+  pasteHere,
+  serverSpace
 } from "./network";
 import { Network } from "./network-view";
 import { openMarks, refreshBadges, shortcutBadge } from "./marks";
@@ -2169,7 +2170,9 @@ export function StatusBar(): Element {
         Cancel device operation
       </button>
       <span className="explorer-free-space">
-        {statusFields.value[6] ? freeSpace(currentTab().cwd) : ""}
+        {statusFields.value[6]
+          ? freeSpace(currentTab().cwd, serverSpace(currentTab().cwd))
+          : ""}
       </span>
       <span className="explorer-status-path" when={statusFields.value[7]}>
         {currentTab().cwd}

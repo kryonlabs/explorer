@@ -589,6 +589,8 @@ plugged = [...plugged, { ...removable, id:72, volumeId:72 }];
 d.tickDevices(36000);
 assert.equal(deviceRequests.length, oldRequestCount + 1);
 assert.equal(d.ejectLabel({ canEject: true }), "Eject");
+assert.match(d.freeSpace("dav://host/", { free: 2048 }), /free$/);
+assert.equal(d.freeSpace("dav://host/"), "");
 assert.equal(d.ejectLabel({ canEject: true, stop: "remove" }), "Safely Remove");
 {
   const before = host.desktopRequest;
