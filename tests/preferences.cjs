@@ -392,9 +392,16 @@ function clickRemote(options = {}) {
   const network = share.load("./network-view").Network({ pane: 0 });
   const row = network.children.find((c) => c?.props?.render).props.render(0);
   const name = row.type(row.props).children[1];
-  name.props.onClick({ button: 0, detail: 1, ...options });
+  const event = { button: 0, detail: 1, clientX: 12, clientY: 10, ...options };
+  if (name.props.onPointerDown(event)) {
+    if (options.cancel) name.props.onPointerCancel();
+    else name.props.onPointerUp(event);
+  }
+  name.props.onClick(event);
 }
 share.prefs.singleClick.value = false;
+clickRemote({ cancel: true });
+assert.equal(share.store.currentTab().cwd, rootUri);
 clickRemote();
 assert.equal(share.store.currentTab().cwd, rootUri);
 assert.equal(share.store.currentTab().remote.selected[child.uri], true);

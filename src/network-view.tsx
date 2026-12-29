@@ -301,7 +301,31 @@ function NetworkRow(props: {
         onPointerUp={(event) => {
           if (pressedUri !== item.uri) return false;
           pressedUri = "";
-          if (!dragged) return false;
+          if (!dragged) {
+            activatePane(props.pane);
+            const repeat = repeatedClick(
+              paneTab(props.pane).id,
+              props.pane,
+              item.uri,
+              event
+            );
+            if (!repeat)
+              markLocations(
+                props.rows,
+                "row",
+                props.index,
+                event.ctrlKey,
+                event.shiftKey
+              );
+            if (
+              !event.ctrlKey &&
+              !event.shiftKey &&
+              !event.altKey &&
+              repeat !== singleClick.value
+            )
+              openLocation(item);
+            return true;
+          }
           resetClick();
           const paths = marked
             ? selectedLocations(paneTab(props.pane), props.rows).map(
@@ -322,7 +346,7 @@ function NetworkRow(props: {
         }
         onClick={(event) => {
           activatePane(props.pane);
-          if (dragged && event.detail > 0) return;
+          if (mounted && event.button === 0 && event.detail > 0) return;
           if (event.button === 1) {
             resetClick();
             if (mounted && item.browse) {
@@ -335,27 +359,6 @@ function NetworkRow(props: {
             openLocation(item);
             return;
           }
-          const repeat = repeatedClick(
-            paneTab(props.pane).id,
-            props.pane,
-            item.uri,
-            event
-          );
-          if (!repeat)
-            markLocations(
-              props.rows,
-              "row",
-              props.index,
-              event.ctrlKey,
-              event.shiftKey
-            );
-          if (
-            !event.ctrlKey &&
-            !event.shiftKey &&
-            !event.altKey &&
-            repeat !== singleClick.value
-          )
-            openLocation(item);
         }}
       >
         {resultLabel(props.pane, item)}
