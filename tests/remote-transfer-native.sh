@@ -30,7 +30,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     xdotool key Return sleep 1.5
   }
   visit Batch
-  xdotool key --delay 230 End shift+Up sleep .5
+  xdotool key --delay 230 End shift+Left sleep .5
   xdotool key alt+e sleep .5
   wait_file() {
     for attempt in $(seq 1 60); do

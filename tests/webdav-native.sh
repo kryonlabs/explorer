@@ -13,7 +13,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 1.3 key --delay 180 ctrl+a ctrl+c sleep .4 key ctrl+l sleep .3 key ctrl+a
   xdotool type "$ZX_DAV"
-  xdotool key Return
+  xdotool key Return sleep .7 key ctrl+2
   click_row() {
     for attempt in 1 2 3 4; do
       sleep .7
@@ -36,10 +36,11 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   read_names | tee /dev/stderr | grep -iq hidden
   xdotool key ctrl+h
   click_row Documents
+  xdotool sleep .7 key ctrl+2
   click_row name.txt 315
   sleep .7
   test ! -e "$HOME/opened-uri"
-  click_row name.txt
+  xdotool click --repeat 2 --delay 125 1
   sleep 1
   test "$(cat "$HOME/opened-uri")" = "${ZX_DAV}Documents/file%20name.txt"
   test ! -e "$HOME/Downloads/file name.txt"
@@ -50,6 +51,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool key Return sleep .8
   test -d "$HOME/share/Incoming"
   click_row Incoming
+  xdotool sleep .7 key ctrl+2
   for attempt in 1 2 3 4 5; do
     sleep .4
     if read_names | grep -iq empty; then break; fi

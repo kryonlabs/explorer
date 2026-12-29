@@ -33,3 +33,13 @@
 .explorer-storage-row.marked {
   background: var(--mui-selected);
 }
+
+.explorer-server-cell {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}

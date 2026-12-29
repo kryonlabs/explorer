@@ -164,18 +164,21 @@ export function routeDrop(drop: {
     const tab = paneTab(pane);
     if (isTrashPath(tab.cwd)) return deliver(drop.paths, tab.cwd, drop.action);
     if (mountedParents[tab.cwd]) {
-      const rows = networkRows(pane, tab, networkListing(tab.cwd));
-      const area = bounds("explorer-network-" + pane);
-      const index = area === undefined ? -1 : Math.floor((drop.y - area.y) / 48);
-      const folder = index >= 0 && index < rows.length ? rows[index] : undefined;
+      const rows = networkRows(
+        pane,
+        tab,
+        tab.search?.remote || networkListing(tab.cwd)
+      );
       activatePane(pane);
-      if (
-        folder &&
-        folder.browse &&
-        !folder.file &&
-        inside("network-row-" + pane + "-" + index, drop.x, drop.y)
-      )
-        return deliver(drop.paths, folder.uri, drop.action, true);
+      for (let index = 0; index < rows.length; index++) {
+        const folder = rows[index];
+        if (
+          folder.browse &&
+          !folder.file &&
+          inside("network-row-" + pane + "-" + index, drop.x, drop.y)
+        )
+          return deliver(drop.paths, folder.uri, drop.action, true);
+      }
       return deliver(drop.paths, tab.cwd, drop.action);
     }
     let destination = tab.cwd;

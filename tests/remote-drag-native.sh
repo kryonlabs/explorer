@@ -10,7 +10,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 1 key --delay 200 ctrl+2 F3 F6 ctrl+l sleep .4 key ctrl+a
   xdotool type "$ZX_DAV"
-  xdotool key Return sleep 2
+  xdotool key Return sleep 2 key ctrl+2 sleep .4
   words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep "^5" | cut -f7,8,12)
   echo "$words" | tail -24
   row() {

@@ -95,7 +95,7 @@ export function fileColumns(pane: number): number {
   return Math.max(1, Math.floor(width / itemWidth));
 }
 
-function rowHeight(pane: number): number {
+export function rowHeight(pane: number): number {
   const tab = paneTab(pane);
   return tab.viewMode === "icons" && !beside.value
     ? ZOOM_LEVELS[tab.zoom] + 44
@@ -614,16 +614,8 @@ function EntryCell(props: { pane: number; index: number }): Element {
                 width={size}
                 height={size}
               />
-            ) : entry.kind === "dir" ? (
-              <span className="explorer-folder-glyph">
-                <span className="explorer-folder-tab" />
-                <span className="explorer-folder-front" />
-              </span>
             ) : (
-              <span className="explorer-file-glyph">
-                <span className="explorer-file-line" />
-                <span className="explorer-file-line" />
-              </span>
+              <FileGlyph folder={entry.kind === "dir"} />
             )}
             {emblems ? <span className="explorer-emblems">{badges}</span> : null}
           </span>
@@ -881,5 +873,19 @@ export function FileList(props: { pane: number }): Element {
         />
       </div>
     </div>
+  );
+}
+
+export function FileGlyph(props: { folder: boolean }): Element {
+  return props.folder ? (
+    <span className="explorer-folder-glyph">
+      <span className="explorer-folder-tab" />
+      <span className="explorer-folder-front" />
+    </span>
+  ) : (
+    <span className="explorer-file-glyph">
+      <span className="explorer-file-line" />
+      <span className="explorer-file-line" />
+    </span>
   );
 }

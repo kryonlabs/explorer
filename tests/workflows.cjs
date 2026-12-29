@@ -408,6 +408,7 @@ host.desktopVolumes = () => ({
 d.tickDevices(0);
 assert.equal(d.freeSpace("/disk/a"), "200 bytes free");
 assert.equal(d.freeSpace("/disk2"), "100 bytes free");
+assert.equal(d.freeSpace("dav://files/Documents/"), "");
 let deviceRequests = [];
 host.desktopDevice = (r) => {
   deviceRequests.push(r);

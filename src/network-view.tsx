@@ -1,6 +1,7 @@
 import { routeDrop } from "./drag";
 import { repeatedClick, resetClick } from "./click";
-import { singleClick } from "./preferences";
+import { compactName, fileColumns, FileGlyph, rowHeight } from "./file-list";
+import { singleClick, beside } from "./preferences";
 import { VirtualList } from "ziran/ui/virtual-list";
 import type { NetworkLocation } from "ziran/desktop/desktop";
 import { focus } from "ziran";
@@ -15,7 +16,7 @@ import {
   openFolderWindow
 } from "./navigation";
 import { formatSize } from "./model";
-import { mountedParents, virtualName, reload, userFolder } from "./store";
+import { iconSize, mountedParents, virtualName, reload, userFolder } from "./store";
 import { connectServer, deviceBusy } from "./devices";
 import {
   networkAction,
@@ -35,13 +36,29 @@ import {
   stopRemoteSearch,
   stopDiscovery
 } from "./network";
-function navigateRows(pane: number, rows: NetworkLocation[], event: KeyEvent): boolean {
+function navigateRows(
+  pane: number,
+  rows: NetworkLocation[],
+  columns: number,
+  event: KeyEvent
+): boolean {
   if (event.altKey || !rows.length) return false;
   const key = event.key;
+  const horizontal = key === "ArrowLeft" || key === "ArrowRight";
+  if (horizontal && paneTab(pane).viewMode === "list") return false;
   if (
-    ["ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", " ", "Enter"].indexOf(
-      key
-    ) < 0
+    [
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowUp",
+      "ArrowDown",
+      "Home",
+      "End",
+      "PageUp",
+      "PageDown",
+      " ",
+      "Enter"
+    ].indexOf(key) < 0
   )
     return false;
   activatePane(pane);
@@ -56,10 +73,12 @@ function navigateRows(pane: number, rows: NetworkLocation[], event: KeyEvent): b
   }
   if (key === "Home") index = 0;
   if (key === "End") index = rows.length - 1;
-  if (key === "ArrowDown") index++;
-  if (key === "ArrowUp") index--;
-  if (key === "PageDown") index += 8;
-  if (key === "PageUp") index -= 8;
+  if (key === "ArrowRight") index++;
+  if (key === "ArrowLeft") index--;
+  if (key === "ArrowDown") index = index < 0 ? 0 : index + columns;
+  if (key === "ArrowUp") index -= columns;
+  if (key === "PageDown") index += 8 * columns;
+  if (key === "PageUp") index -= 8 * columns;
   index = Math.min(rows.length - 1, Math.max(0, index));
   markLocations(
     rows,
@@ -82,6 +101,9 @@ export function Network(props: { pane: number }): Element {
   const available = desktopCapabilities().network;
   const rows = networkRows(props.pane, paneTab(props.pane), listing);
   const selected = selectedLocations(tab, rows);
+  const grid = mounted && tab.viewMode !== "list";
+  const columns = grid ? fileColumns(props.pane) : 1;
+  const height = grid ? rowHeight(props.pane) : 48;
   const focused = tab.remote
     ? rows.findIndex((item) => item.uri === tab.remote?.focus)
     : -1;
@@ -92,7 +114,7 @@ export function Network(props: { pane: number }): Element {
       id={"explorer-files-" + props.pane}
       tabIndex={0}
       aria-label="Network"
-      onKeyDown={(event) => navigateRows(props.pane, rows, event)}
+      onKeyDown={(event) => navigateRows(props.pane, rows, columns, event)}
     >
       <h2>
         {results
@@ -200,19 +222,28 @@ export function Network(props: { pane: number }): Element {
       </div>
       <VirtualList
         id={"explorer-network-" + props.pane}
-        count={() => rows.length}
-        rowHeight={48}
-        retain={() => (focused < 0 ? [] : [focused])}
-        rowKey={(i) => rows[i].uri}
-        render={(i) => (
-          <NetworkRow
-            pane={props.pane}
-            item={rows[i]}
-            mounted={mounted}
-            index={i}
-            rows={rows}
-          />
-        )}
+        count={() => Math.ceil(rows.length / columns)}
+        rowHeight={height}
+        retain={() => (focused < 0 ? [] : [Math.floor(focused / columns)])}
+        rowKey={(row) => rows[row * columns].uri}
+        render={(row) => {
+          const cells: Element[] = [];
+          for (let i = row * columns; i < rows.length && i < (row + 1) * columns; i++) {
+            cells.push(
+              <NetworkRow
+                pane={props.pane}
+                item={rows[i]}
+                mounted={mounted}
+                index={i}
+                rows={rows}
+                grid={grid}
+                columns={columns}
+                height={height}
+              />
+            );
+          }
+          return <div className="explorer-grid-row">{cells}</div>;
+        }}
       />
       <p when={!available}>Network browsing requires desktop filesystem access.</p>
       <p when={!!listing && !!listing.message}>{listing ? listing.message : ""}</p>
@@ -245,17 +276,39 @@ function NetworkRow(props: {
   rows: NetworkLocation[];
   index: number;
   mounted: boolean;
+  grid: boolean;
+  columns: number;
+  height: number;
 }): Element {
   const item = props.item;
-  const state = paneTab(props.pane).remote;
+  const tab = paneTab(props.pane);
+  const state = tab.remote;
+  const size = iconSize(tab);
+  const label = resultLabel(props.pane, item);
+  const mode = tab.viewMode === "icons" && !beside.value ? " icon" : " compact";
   const marked = !!state && state.selected[item.uri] === true;
   const mounted = props.mounted;
   const working = !!networkAction.value || !!discovery.value;
   return (
     <div
       id={"network-row-" + props.pane + "-" + props.index}
-      className={marked ? "explorer-storage-row marked" : "explorer-storage-row"}
-      style="height:48px;box-sizing:border-box"
+      className={
+        props.grid
+          ? "explorer-row" +
+            mode +
+            (marked ? " selected" : "") +
+            (state?.focus === item.uri ? " focused" : "")
+          : marked
+            ? "explorer-storage-row marked"
+            : "explorer-storage-row"
+      }
+      style={
+        "height:" +
+        props.height +
+        "px;box-sizing:border-box;width:" +
+        100 / props.columns +
+        "%;"
+      }
       onContextMenu={(event) => {
         if (!mounted) return false;
         resetClick();
@@ -266,7 +319,7 @@ function NetworkRow(props: {
       }}
     >
       <button
-        when={mounted}
+        when={mounted && !props.grid}
         aria-pressed={marked}
         aria-label={"Select " + item.name}
         onClick={(event) => {
@@ -282,9 +335,17 @@ function NetworkRow(props: {
       >
         {marked ? "✓" : "○"}
       </button>
-      <button
+      <div
+        role="option"
+        tabIndex={-1}
         id={"network-item-" + props.pane + "-" + props.index}
-        className="explorer-storage-name"
+        className={
+          props.grid
+            ? "explorer-cell-name explorer-server-cell"
+            : "explorer-storage-name"
+        }
+        aria-label={label}
+        aria-selected={marked}
         title={item.uri}
         pointerMiddle={true}
         onPointerDown={(event) => {
@@ -315,7 +376,12 @@ function NetworkRow(props: {
           return dragged;
         }}
         onPointerUp={(event) => {
-          if (!mounted && event.button === 0 && !working) {
+          if (
+            !mounted &&
+            event.button === 0 &&
+            !working &&
+            (item.browse || !deviceBusy.value)
+          ) {
             activatePane(props.pane);
             openLocation(item);
             return true;
@@ -360,7 +426,7 @@ function NetworkRow(props: {
             action: event.shiftKey ? (event.ctrlKey ? "link" : "cut") : "copy"
           });
         }}
-        disabled={
+        aria-disabled={
           item.file
             ? !!networkAction.value || !!discovery.value
             : !item.browse && deviceBusy.value
@@ -370,9 +436,19 @@ function NetworkRow(props: {
           if (event.detail === 0) openLocation(item);
         }}
       >
-        {resultLabel(props.pane, item)}
-      </button>
-      <span when={!split.value}>
+        {props.grid ? (
+          <span
+            className="explorer-art"
+            style={"width:" + size + "px;height:" + size + "px"}
+          >
+            <FileGlyph folder={!item.file} />
+          </span>
+        ) : null}
+        <span className="explorer-name">
+          {props.grid && tab.viewMode === "compact" ? compactName(label) : label}
+        </span>
+      </div>
+      <span when={!props.grid && !split.value}>
         {item.file
           ? "Open · " + formatSize(item.size || 0)
           : item.browse
@@ -380,7 +456,7 @@ function NetworkRow(props: {
             : "Connect"}
       </span>
       <button
-        when={mounted}
+        when={mounted && !props.grid}
         disabled={working}
         onClick={() => {
           activatePane(props.pane);

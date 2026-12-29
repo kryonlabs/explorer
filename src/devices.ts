@@ -161,6 +161,7 @@ function within(path: string, root: string): boolean {
 }
 
 export function freeSpace(path: string): string {
+  if (!path.startsWith("/")) return "";
   let best = "";
   let free = 0;
   for (let i = 0; i < volumes.value.length; i++) {
