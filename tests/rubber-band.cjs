@@ -127,10 +127,22 @@ assert.equal(typing.typeaheadHint.value, "");
 box.onPointerMove(event(250, 110));
 check([1, 2, 3, 4]);
 assert.equal(rows().children[2].when, true);
+// A directory reread with the same rows must not end the drag.
+tabs.value = [{ ...currentTab(), entries: currentTab().entries.map(e => ({ ...e })) }];
 box.onPointerUp(event(250, 140));
 check([2, 3, 4]);
 assert.equal(currentTab().focus, 2);
 assert.equal(rows().children[2].when, false);
+for (const changed of [{ id: "replacement" }, { revision: "changed" }, { path: "/new/a" }, { name: "renamed" }]) {
+  box = reset("list");
+  box.onPointerDown(event(250, 260));
+  const entries = currentTab().entries.slice();
+  entries[0] = { ...entries[0], ...changed };
+  tabs.value = [{ ...currentTab(), entries }];
+  box.onPointerMove(event(250, 110));
+  check([]);
+  assert.equal(rows().children[2].when, false);
+}
 box = reset("compact");
 box.onPointerDown(event(130, 220, true));
 box.onPointerMove(event(450, 110, true));

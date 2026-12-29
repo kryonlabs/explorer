@@ -134,6 +134,7 @@ type Band = {
   mounted?: MountedBand;
   pane: number;
   tab: Tab;
+  entries: Entry[];
   start: Point;
   dragging: boolean;
 };
@@ -173,6 +174,7 @@ export function startBand(
     mounted,
     pane,
     tab,
+    entries: tab.entries,
     dragging: false,
     start: { x: event.clientX - list.x, y: event.clientY - list.y }
   };
@@ -188,15 +190,31 @@ function applyBand(selected: boolean[], focus: number, anchor: number): void {
 
 function validBand(b: Band): boolean {
   const tab = currentTab();
-  return (
-    activePane.value === b.pane &&
-    tab.id === b.tab.id &&
-    tab.cwd === b.tab.cwd &&
-    tab.entries === b.tab.entries &&
-    tab.viewMode === b.tab.viewMode &&
-    tab.zoom === b.tab.zoom &&
-    (!b.mounted || b.mounted.valid())
-  );
+  if (
+    activePane.value !== b.pane ||
+    tab.id !== b.tab.id ||
+    tab.cwd !== b.tab.cwd ||
+    tab.viewMode !== b.tab.viewMode ||
+    tab.zoom !== b.tab.zoom
+  ) return false;
+  if (b.mounted) return b.mounted.valid();
+  // A watch retry can publish an unchanged directory during a drag. Check
+  // the row identities once per new listing before reusing the selection.
+  if (tab.entries === b.entries) return true;
+  if (tab.entries.length !== b.entries.length) return false;
+  for (let i = 0; i < b.entries.length; i++) {
+    const before = b.entries[i];
+    const after = tab.entries[i];
+    if (
+      before.id !== after.id ||
+      before.revision !== after.revision ||
+      before.path !== after.path ||
+      before.name !== after.name ||
+      before.kind !== after.kind
+    ) return false;
+  }
+  b.entries = tab.entries;
+  return true;
 }
 
 export function finishBand(cancel: boolean): boolean {

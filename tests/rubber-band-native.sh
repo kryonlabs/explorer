@@ -13,7 +13,9 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
   for mode in 1 2 3; do
     xdotool key ctrl+$mode
     sleep .5
-    xdotool mousemove --window "$win" 800 430 mousedown 1 sleep .1 mousemove --window "$win" 625 310 sleep .1 mousemove --window "$win" 228 107 sleep .2 mouseup 1
+    xdotool mousemove --window "$win" 800 430 mousedown 1 sleep .1 mousemove --window "$win" 625 310 sleep .1
+    if test "$mode" = 2; then xdotool key F5 sleep .4; fi
+    xdotool mousemove --window "$win" 228 107 sleep .2 mouseup 1
     sleep .3
     xdotool key ctrl+c
     sleep .3

@@ -35,7 +35,7 @@
 - Open mixed server selections, rename batches with F2 and paste into mounted folders without opening them. Select by typing or pattern and use server Trash when available.
 - Browse Computer for file systems, free space and removable devices.
 - Right-click Back or Forward to jump through history, or right-click tabs and bookmarks for actions.
-- Drag across empty space to select local or mounted items, use Ctrl to toggle or Shift to add, and Escape to cancel.
+- Drag across empty space to select local or mounted items, use Ctrl to toggle or Shift to add, and Escape to cancel. Unchanged local folder refreshes preserve the drag.
 - Choose sort direction in every view and remember status bar visibility.
 - Complete local file URLs and names in mounted folders with Tab, open relative paths from the terminal and reveal files with --select.
 - Duplicate files and make links from the selection menu without overwriting existing names. Inspect link targets inside the filesystem root.
