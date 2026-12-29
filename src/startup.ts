@@ -1,3 +1,4 @@
+import { beginResident, sleeping, wake } from "./resident";
 import { focus, print } from "ziran";
 import { enterLocation, deviceBusy, setManagerActive } from "./devices";
 import { localFilePath, serverAddress } from "./locations";
@@ -212,6 +213,12 @@ let restored = false;
 let forwarded = false;
 export function startExplorer(): boolean {
   const args = argv();
+  if (args.length === 2 && args[1] === "--daemon") {
+    if (beginResident()) return true;
+    print("Explorer --daemon requires desktop window control and a session bus");
+    quitWindow();
+    return false;
+  }
   openArguments(args, "");
   if (forwarded) {
     quitWindow();
@@ -294,7 +301,10 @@ function launchDirectory(): string {
 
 function openArguments(args: string[], method: string): void {
   const external = method !== "";
-  const first = external ? tabs.value.length : 0;
+  const resuming = external && sleeping();
+  if (resuming) wake();
+  const replace = resuming && tabs.value.length === 1;
+  const first = external && !replace ? tabs.value.length : 0;
   const folders: Folder[] = [];
   const items: Entry[] = [];
   let select = method === "ShowItems" || method === "ShowItemProperties";
@@ -327,6 +337,7 @@ function openArguments(args: string[], method: string): void {
     }
     if (!literal && (word === "--help" || word === "--help-all" || word === "-h")) {
       print("Usage: explorer [OPTIONS] [--] [FILE OR FOLDER]...");
+      print("  --daemon                 Wait for desktop requests without a window");
       print("  --select                 Select each item in its parent folder");
       print("  -B, --bulk-rename        Open the bulk renamer");
       print("  -w, --window, --new-window    Open a separate window");
@@ -435,6 +446,7 @@ function openArguments(args: string[], method: string): void {
     restored = true;
     return;
   }
+  if (resuming && (!folders.length || method === "ShowItemProperties")) reload();
   if (method === "ShowItemProperties" && items.length) {
     showProperties(items);
     if (failure) error.value = failure;
@@ -443,9 +455,12 @@ function openArguments(args: string[], method: string): void {
   if (!folders.length && !external) reload();
   for (let i = 0; i < folders.length; i++) {
     const folder = folders[i];
-    if (i === 0 && !external) {
-      tabs.value = [{ ...currentTab(), cwd: folder.path }];
-      reload();
+    if (i === 0 && (!external || replace)) {
+      if (replace) navigateTracked(folder.path);
+      else {
+        tabs.value = [{ ...currentTab(), cwd: folder.path }];
+        reload();
+      }
     } else newTab(folder.path);
     if (error.value) {
       failure = error.value;

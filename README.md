@@ -271,7 +271,7 @@ Properties shows the resolved path or the reason resolution failed. Renaming,
 copying and deleting a link still operate on the link itself.
 
 Use local `file:` addresses in the location bar or launch arguments. On a full Linux desktop, Bookmarks → Import GTK bookmarks adds local folders, server locations and labels from the GTK 3 bookmarks file. It preserves existing entries and skips addresses containing passwords.
-On Linux, `--new-tab` sends local paths to a running Explorer window in the same session, display and filesystem root. Enable **Open new launches in tabs** in Preferences to do this by default. `--new-window` always opens a separate window. `--quit` or `-q` asks idle Explorer windows to close.
+On Linux, `--new-tab` sends local paths to a running Explorer window in the same session, display and filesystem root. Enable **Open new launches in tabs** in Preferences to do this by default. `--new-window` always opens a separate window. `--quit` or `-q` asks idle Explorer windows to close. Run `explorer --daemon` on its own to wait for desktop file-manager requests and `--new-tab` launches without an open window. Closing the window returns that process to waiting. Use `explorer --quit` to stop it. This requires a session bus and window visibility support.
 
 Pass several absolute paths to open each folder in its own tab. `--select`
 reveals items in their parent folders. `--bulk-rename` or `-B` opens the

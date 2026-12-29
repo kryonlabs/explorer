@@ -1,3 +1,4 @@
+import { withdraw } from "./resident";
 import { deviceBusy } from "./devices";
 import { serverQueue, networkAction, remoteCommand, transferRemote } from "./network";
 import { focus, signal } from "ziran";
@@ -162,6 +163,7 @@ export function closePaneTab(): void {
     error.value = "Finish or cancel the current operation before closing this window";
     return;
   }
+  if (!split.value && tabs.value.length === 1 && withdraw()) return;
   if (tabs.value.length === 1 && split.value) {
     rememberClosed(currentTab());
     disposeTab(currentTab());

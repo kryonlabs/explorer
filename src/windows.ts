@@ -1,3 +1,4 @@
+import { sleeping, withdraw } from "./resident";
 import { paneTabs, split } from "./navigation";
 import { trackSize } from "./geometry";
 import {
@@ -50,9 +51,9 @@ function tabCount(): number {
   return paneTabs(0).length + (split.value ? paneTabs(1).length : 0);
 }
 export function mayCloseWindow(): boolean {
-  return requestClose(false, false);
+  return requestClose(false, false) && !withdraw();
 }
-function requestClose(all: boolean, confirmed: boolean): boolean {
+function requestClose(all: boolean, confirmed: boolean, exiting = false): boolean {
   if (working()) {
     error.value = "Finish or cancel the current operation before closing this window";
     return false;
@@ -72,7 +73,7 @@ function requestClose(all: boolean, confirmed: boolean): boolean {
     request.title = all ? "Close all windows?" : "Close this window?";
     request.text = "This window has " + count + " open tabs.";
     request.index = count;
-    request.value = all ? "all" : "";
+    request.value = all ? "all" : exiting ? "exit" : "";
     openDialog(request);
     return false;
   }
@@ -83,10 +84,13 @@ export function confirmWindowClose(): void {
   const request = dialog.value;
   if (request.kind !== "closeWindow") return;
   closeDialog();
-  closeWindows(request.value === "all", request.index === tabCount());
+  if (request.value === "exit") {
+    if (requestClose(false, request.index === tabCount(), true)) quitWindow();
+  } else closeWindows(request.value === "all", request.index === tabCount());
 }
 export function closeWindows(all: boolean, confirmed = false): void {
   if (!requestClose(all, confirmed)) return;
+  if (!all && withdraw()) return;
   if (all) {
     const result = desktopRequest({ op: "closeWindows" });
     if (!result.ok) {
@@ -101,13 +105,18 @@ let last = -100;
 export function tickWindows(time: number): boolean {
   if (time - last < 100) return false;
   last = time;
-  trackSize(time);
+  if (!sleeping()) trackSize(time);
   if (enabled === undefined) enabled = desktopCapabilities().windowGroup;
   if (!enabled) return false;
   const event = pollWindows({ op: "pollWindows" });
   if (!event.ok) {
+    if (sleeping()) quitWindow();
     enabled = false;
     return false;
+  }
+  if (event.closeRequested && sleeping()) {
+    quitWindow();
+    return true;
   }
   // Consume the request immediately. A busy window must not close later when an edit ends.
   if (
@@ -123,6 +132,6 @@ export function tickWindows(time: number): boolean {
     imagePreview.value
   )
     return false;
-  closeWindows(false);
+  if (requestClose(false, false, true)) quitWindow();
   return true;
 }

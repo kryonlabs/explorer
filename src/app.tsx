@@ -1,3 +1,4 @@
+import { sleeping } from "./resident";
 import { clientFrame, loadFrame, windowControl } from "./geometry";
 import { explorerTitle, closeWindows as closeFrame } from "./windows";
 import { clearCounts } from "./folder-counts";
@@ -95,6 +96,7 @@ function frame(time: number): boolean {
   const themeChanged = appearance.frame(time);
   const started = boot();
   if (closing) return false;
+  if (sleeping()) return tickWindows(time) || tickManager(time);
   saveSession(time);
   if (tickWindows(time)) return true;
   const pickerChanged = tickPicker(time);
