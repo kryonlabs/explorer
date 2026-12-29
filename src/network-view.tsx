@@ -2,6 +2,8 @@ import { routeDrop } from "./drag";
 import { repeatedClick, resetClick } from "./click";
 import {
   compactName,
+  scheduleHover,
+  cancelHover,
   detailHeader,
   detailColumns,
   detailText,
@@ -55,6 +57,7 @@ function navigateRows(
   columns: number,
   event: KeyEvent
 ): boolean {
+  cancelHover();
   if (event.altKey || !rows.length) return false;
   const key = event.key;
   if (!event.ctrlKey && key.length === 1 && key !== " " && key !== "/" && key !== "~") {
@@ -452,7 +455,26 @@ function NetworkRow(props: {
         aria-selected={marked}
         title={item.uri}
         pointerMiddle={true}
+        onPointerEnter={(event) =>
+          mounted &&
+          !pressedUri &&
+          scheduleHover(props.pane, props.index, event, () => {
+            if (
+              pressedUri ||
+              networkAction.value ||
+              discovery.value ||
+              tab.remote?.selected[item.uri]
+            )
+              return false;
+            const rows = networkRows(props.pane, tab, networkListing(tab.cwd));
+            if (rows[props.index] !== item) return false;
+            markLocations(rows, "row", props.index);
+            return true;
+          })
+        }
+        onPointerLeave={() => cancelHover(props.index)}
         onPointerDown={(event) => {
+          cancelHover();
           resetPrefix();
           dragged = false;
           pressedUri = "";

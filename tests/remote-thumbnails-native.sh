@@ -18,7 +18,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   kill "$pid"; wait "$pid" || true
   trap - EXIT
   db="$XDG_DATA_HOME/ziran/explorer/data.db"
-  sqlite3 "$db" "insert or replace into app_state values(\"main\",\"preferences\",1,0,json_object(\"serverThumbnails\",json(\"true\")))"
+  sqlite3 "$db" "insert or replace into app_state values(\"main\",\"preferences\",1,0,json_object(\"serverThumbnails\",json(\"true\"),\"singleClick\",json(\"true\"),\"hover\",500))"
   launch
   teal
   xdotool key ctrl+2 sleep .7
@@ -26,6 +26,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool key ctrl+3 sleep .7
   teal
   test -z "$(ls -A "$HOME/Downloads")"
-  xdotool key Home sleep .3 key ctrl+shift+d sleep 1
+  # Leaving the image before the delay expires must keep the text file selected.
+  xdotool mousemove --window "$win" 250 246 sleep .9 mousemove --window "$win" 413 246 sleep .1 mousemove --window "$win" 690 400 sleep .7 key ctrl+shift+d sleep 1
   cmp "$HOME/share/Documents/file name.txt" "$HOME/Downloads/file name.txt"
 '

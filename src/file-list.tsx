@@ -278,7 +278,29 @@ function openEntry(index: number): void {
   }
 }
 
-let hover: { tab: Tab; row: number; due: number } | undefined;
+let hover: { tab: Tab; row: number; due: number; select?: () => boolean } | undefined;
+export function scheduleHover(
+  pane: number,
+  row: number,
+  event: PointerEvent,
+  select?: () => boolean
+): boolean {
+  if (
+    singleClick.value &&
+    hoverDelay.value &&
+    pane === activePane.value &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey &&
+    event.pointerType !== "touch"
+  )
+    hover = { tab: paneTab(pane), row, due: Date.now() + hoverDelay.value, select };
+  return false;
+}
+export function cancelHover(row = -1): boolean {
+  if (row < 0 || hover?.row === row) hover = undefined;
+  return false;
+}
 function selectHovered(pane: number): boolean {
   if (!hover || pane !== activePane.value || Date.now() < hover.due) return false;
   const pending = hover;
@@ -293,10 +315,11 @@ function selectHovered(pane: number): boolean {
     menuIndex.value ||
     context.value ||
     dialog.value.kind ||
-    band ||
-    pending.tab.selected[pending.row]
+    band
   )
     return false;
+  if (pending.select) return pending.select();
+  if (pending.tab.selected[pending.row]) return false;
   clickRow(pending.row, false, false);
   return true;
 }
@@ -500,7 +523,9 @@ export function tickFileList(pane: number): boolean {
           first,
           first + Math.ceil(area.height / 48) + 1,
           iconSize(tab)
-        ) || resized
+        ) ||
+        resized ||
+        hovered
       );
     }
   }
@@ -714,23 +739,8 @@ function EntryCell(props: { pane: number; index: number }): Element {
         "px;" +
         (tab.viewMode === "list" ? "" : "width:" + 100 / fileColumns(props.pane) + "%;")
       }
-      onPointerEnter={(event) => {
-        if (
-          singleClick.value &&
-          hoverDelay.value &&
-          props.pane === activePane.value &&
-          !event.ctrlKey &&
-          !event.shiftKey &&
-          !event.altKey &&
-          event.pointerType !== "touch"
-        )
-          hover = { tab, row: props.index, due: Date.now() + hoverDelay.value };
-        return false;
-      }}
-      onPointerLeave={() => {
-        if (hover?.row === props.index) hover = undefined;
-        return false;
-      }}
+      onPointerEnter={(event) => scheduleHover(props.pane, props.index, event)}
+      onPointerLeave={() => cancelHover(props.index)}
       onClick={(event) => selectEntry(props.pane, props.index, event)}
       pointerMiddle={true}
       onPointerDown={(event) => {

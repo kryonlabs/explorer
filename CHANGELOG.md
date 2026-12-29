@@ -48,7 +48,7 @@
 - Optionally mount newly connected removable drives, unmount and eject devices, connect to servers and see free disk space.
 - Filter shortcuts, assign keys to sorting, status fields and menu actions, and group custom actions in submenus with theme icons, descriptions, selection filters and literal filename arguments.
 - Merge folders during copies or moves, replace files with undo, skip conflicts or keep numbered copies in batches.
-- Choose hover selection delay, text beside icons, expandable folders and independent zoom levels for each view.
+- Choose a hover delay for local and mounted folders, text beside icons, expandable folders and per-view zoom.
 - Inspect recursive folder sizes without counting selected descendants twice, and see when a total is incomplete.
 - Reorder, add and exclude files in Bulk Rename and preview numbering, dates, case changes and regular expressions.
 - Inspect selection totals, open folders in tabs and paste directly into folders.
