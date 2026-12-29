@@ -96,11 +96,24 @@ export function fileColumns(pane: number): number {
   return Math.max(1, Math.floor(width / itemWidth));
 }
 
+export function mountedHeight(pane: number): number {
+  return Math.max(48, iconSize(paneTab(pane)) + 16);
+}
+export function displayedIcon(pane: number): number {
+  const tab = paneTab(pane);
+  const size = iconSize(tab);
+  const width = paneWidths.value[pane];
+  if (!width || tab.viewMode !== "icons") return size;
+  return Math.min(
+    size,
+    Math.max(16, Math.floor(width / fileColumns(pane)) - (beside.value ? 160 : 48))
+  );
+}
 export function rowHeight(pane: number): number {
   const tab = paneTab(pane);
   return tab.viewMode === "icons" && !beside.value
-    ? ZOOM_LEVELS[tab.zoom] + 44
-    : Math.max(22, iconSize(tab) + 8);
+    ? displayedIcon(pane) + 44
+    : Math.max(22, displayedIcon(pane) + 8);
 }
 
 function rowId(pane: number, index: number): string {
@@ -223,7 +236,10 @@ export function moveBand(event: PointerEvent): boolean {
   const result = bandSelection(
     {
       width: list.width / columns,
-      height: b.mounted && b.tab.viewMode === "list" ? 48 : rowHeight(b.pane),
+      height:
+        b.mounted && b.tab.viewMode === "list"
+          ? mountedHeight(b.pane)
+          : rowHeight(b.pane),
       columns,
       icons: b.tab.viewMode === "icons" && !beside.value
     },
@@ -535,13 +551,14 @@ export function tickFileList(pane: number): boolean {
     const remote = bounds("explorer-network-" + pane);
     if (remote) {
       clearCounts(pane);
-      const first = Math.max(0, Math.floor((area.y - remote.y) / 48));
+      const height = mountedHeight(pane);
+      const first = Math.max(0, Math.floor((area.y - remote.y) / height));
       return (
         fitColumns(
           pane,
           tab,
           first,
-          first + Math.ceil(area.height / 48) + 1,
+          first + Math.ceil(area.height / height) + 1,
           iconSize(tab)
         ) ||
         resized ||
@@ -625,11 +642,11 @@ function EntryCell(props: { pane: number; index: number }): Element {
   const mark = fileMark(entry, path);
   const emblems = showEmblems.value ? mark.emblems : 0;
   const badges = emblemText(emblems, false);
-  const size = iconSize(tab);
+  const size = displayedIcon(props.pane);
   const type = entryType(entry);
   const thumbnail = showThumbnail(entry);
   const revision = entry.revision === undefined ? "" + entry.modified : entry.revision;
-  const image = artwork(path, revision, size, thumbnail);
+  const image = artwork(path, revision, iconSize(tab), thumbnail);
   const label =
     image?.launcherName && launcherNames.value ? image.launcherName : entry.name;
   const mode =

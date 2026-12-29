@@ -5,6 +5,8 @@ import {
   startBand,
   moveBand,
   finishBand,
+  displayedIcon,
+  mountedHeight,
   compactName,
   scheduleHover,
   cancelHover,
@@ -40,14 +42,7 @@ import {
 import { entryType, serverThumbnails, thumbnails, showThumbnail } from "./model";
 import { serverCount, serverEntry, serverThumbnail } from "./server-preview";
 import { autoColumns, ColumnEditor, columnMeasure } from "./columns";
-import {
-  selectRemote,
-  iconSize,
-  mountedParents,
-  virtualName,
-  reload,
-  userFolder
-} from "./store";
+import { selectRemote, mountedParents, virtualName, reload, userFolder } from "./store";
 import { connectServer, deviceBusy } from "./devices";
 import {
   networkAction,
@@ -155,7 +150,7 @@ export function visibleServerItems(): NetworkLocation[] {
     const area = bounds("explorer-files-" + pane);
     if (!list || !area) continue;
     const rows = networkRows(pane, tab, networkListing(tab.cwd));
-    const height = tab.viewMode === "list" ? 48 : rowHeight(pane);
+    const height = tab.viewMode === "list" ? mountedHeight(pane) : rowHeight(pane);
     const columns = fileColumns(pane);
     const first = Math.max(0, Math.floor((area.y - list.y) / height)) * columns;
     const end = Math.min(
@@ -186,7 +181,11 @@ export function Network(props: { pane: number }): Element {
   const selected = selectedLocations(tab, rows);
   const grid = mounted && tab.viewMode !== "list";
   const columns = grid ? fileColumns(props.pane) : 1;
-  const height = grid ? rowHeight(props.pane) : 48;
+  const height = grid
+    ? rowHeight(props.pane)
+    : mounted
+      ? mountedHeight(props.pane)
+      : 48;
   const focused = tab.remote
     ? rows.findIndex((item) => item.uri === tab.remote?.focus)
     : -1;
@@ -430,13 +429,13 @@ function NetworkRow(props: {
   const item = props.item;
   const tab = paneTab(props.pane);
   const state = tab.remote;
-  const size = iconSize(tab);
+  const size = displayedIcon(props.pane);
   const label = resultLabel(props.pane, item) + (item.link ? " ↗" : "");
   const mode = tab.viewMode === "icons" && !beside.value ? " icon" : " compact";
   const marked = !!state && state.selected[item.uri] === true;
   const mounted = props.mounted;
   const image = mounted && item.file ? serverThumbnail(item) : undefined;
-  const thumbSize = props.grid ? size : Math.min(size, 32);
+  const thumbSize = size;
   const thumbnail =
     image !== undefined ? (
       <img

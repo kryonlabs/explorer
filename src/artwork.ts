@@ -84,7 +84,7 @@ export function requestArtwork(
   const item: Artwork = {
     key,
     path,
-    size,
+    size: Math.min(size, PREVIEW_SIZE),
     thumbnail,
     error: "",
     ready: false,
@@ -95,9 +95,7 @@ export function requestArtwork(
 }
 
 function releaseUnused(): void {
-  if (items.length <= RETAINED_ICONS) {
-    return;
-  }
+  // Large thumbnails are expensive even when the cache contains few items.
   let first = 0;
   while (first < items.length && items[first].seen >= frame - 1) {
     first++;
@@ -110,7 +108,7 @@ function releaseUnused(): void {
   let excess = items.length - RETAINED_ICONS;
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
-    if (excess > 0 && item.seen < frame - 1) {
+    if ((excess > 0 || item.size > 128) && item.seen < frame - 1) {
       if (item.image !== undefined) {
         desktopRequest({ op: "release", image: item.image });
       }
@@ -120,6 +118,7 @@ function releaseUnused(): void {
       index[item.key] = item;
     }
   }
+  if (kept.length === items.length) return;
   items = kept;
   cache.value = index;
 }

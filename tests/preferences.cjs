@@ -590,6 +590,13 @@ for (const [mode, expected] of [
   assert.equal(zoomBoot.store.currentTab().zoom, expected);
 }
 
+for (const mode of ["list", "compact", "icons"]) {
+  zoomBoot.store.setViewMode(mode);
+  zoomBoot.store.changeZoom(100);
+  assert.equal(zoomBoot.store.iconSize(zoomBoot.store.currentTab()), mode === "icons" ? 1024 : 128);
+  zoomBoot.store.changeZoom(-100);
+  assert.equal(zoomBoot.store.iconSize(zoomBoot.store.currentTab()), mode === "icons" ? 16 : 12);
+}
 const counts = reopened.load("./folder-counts");
 const folder = { kind: "dir", name: "count", revision: "a" };
 const listing = {
