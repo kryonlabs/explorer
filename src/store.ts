@@ -40,7 +40,8 @@ import { writeFiles } from "ziran/clipboard/clipboard";
 import {
   byteCount,
   formatSize,
-  propertySize,
+  addAllocation,
+  appendSizes,
   searchKey,
   searchMatches,
   permissions,
@@ -1903,6 +1904,7 @@ type Measurement = {
   cursor: number;
   files: number;
   bytes: number;
+  allocated: number | undefined;
   skipped: number;
 };
 let measurement: Measurement | undefined;
@@ -1941,6 +1943,7 @@ function tickProperties(): boolean {
       } else {
         scan.files++;
         scan.bytes += item.size;
+        scan.allocated = addAllocation(scan.allocated, item.allocatedSize);
       }
     }
   }
@@ -1948,9 +1951,7 @@ function tickProperties(): boolean {
   if (scan.head < scan.folders.length) return true;
   const lines = scan.owner.lines.map((line) => line);
   lines.push("Files and other items: " + scan.files);
-  lines.push(
-    (scan.skipped > 0 ? "Partial size: " : "Size: ") + propertySize(scan.bytes)
-  );
+  appendSizes(lines, scan.bytes, scan.allocated, scan.skipped > 0);
   if (scan.skipped > 0) lines.push("Folders skipped or incomplete: " + scan.skipped);
   measurement = undefined;
   dialog.value = { ...scan.owner, lines };
@@ -2062,6 +2063,7 @@ export function showProperties(explicit?: Entry[]): void {
   const folders: string[] = [];
   let files = 0;
   let bytes = 0;
+  let allocated: number | undefined = 0;
   if (!items.length) {
     openInfo(
       "Folder properties",
@@ -2090,6 +2092,7 @@ export function showProperties(explicit?: Entry[]): void {
       else {
         files++;
         bytes += item.size;
+        allocated = addAllocation(allocated, item.allocatedSize);
       }
     }
     if (items.length > 1) {
@@ -2097,7 +2100,7 @@ export function showProperties(explicit?: Entry[]): void {
       const lines = ["Selected folders: " + selectedCount];
       if (folders.length === 0) {
         lines.push("Files and other items: " + files);
-        lines.push("Size: " + propertySize(bytes));
+        appendSizes(lines, bytes, allocated);
       }
       showSelectionProperties(selection, lines);
     } else {
@@ -2115,7 +2118,7 @@ export function showProperties(explicit?: Entry[]): void {
       lines.push("Type: " + (entry.link ? "Symbolic link" : entryType(entry)));
       lines.push("Permissions: " + permissions(entry.mode));
       lines.push("Path: " + path);
-      if (folders.length === 0) lines.push("Size: " + propertySize(bytes));
+      if (folders.length === 0) appendSizes(lines, bytes, allocated);
       if (entry.uid !== undefined && entry.gid !== undefined)
         lines.push(
           "Owner: " +
@@ -2166,6 +2169,7 @@ export function showProperties(explicit?: Entry[]): void {
       cursor: 0,
       files,
       bytes,
+      allocated,
       skipped: 0
     };
   }

@@ -408,8 +408,11 @@ assert.equal(sizes.propertySize(1000), "1.0 kB (1,000 bytes)");
 assert.equal(sizes.propertySize(4096), "4.1 kB (4,096 bytes)");
 assert.equal(sizes.propertySize(1999), "2.0 kB (1,999 bytes)");
 const large = { ...file("large.bin"), size: 16777216 };
-s.showProperties([{ ...file("a.png"), path: "/sub/a.png", size: large.size }]);
+s.showProperties([{ ...file("a.png"), path: "/sub/a.png", size: large.size, allocatedSize: 4096 }]);
 assert.ok(s.dialog.value.lines.includes("Size: 16.8 MB (16,777,216 bytes)"));
+assert.ok(s.dialog.value.lines.includes("Size on disk: 4.1 kB (4,096 bytes)"));
+s.showProperties([{ ...file("a.png"), path: "/sub/a.png", size: large.size, allocatedSize: 0 }]);
+assert.ok(s.dialog.value.lines.includes("Size on disk: 0 bytes"));
 sizes.binarySizes.value = true;
 assert.equal(sizes.propertySize(1023), "1023 bytes");
 assert.equal(sizes.propertySize(1024), "1.0 KiB (1,024 bytes)");
@@ -417,10 +420,14 @@ tree["/sub"].push(large);
 s.showProperties([{ ...file("sub"), kind: "dir", path: "/sub" }]);
 s.tickFilesystem(4);
 assert.ok(s.dialog.value.lines.includes("Size: 16.0 MiB (16,777,228 bytes)"));
+assert.ok(!s.dialog.value.lines.some(line => line.startsWith("Size on disk:")));
 tree["/sub"].pop();
+tree["/sub"][0].allocatedSize = 4096;
+tree["/sub"][1].allocatedSize = 4096;
+tree["/sub"][2].allocatedSize = 0;
 sizes.binarySizes.value = false;
 s.showProperties([
-  { ...file("sub"), kind: "dir", path: "/sub", mode: 0o750 },
+  { ...file("sub"), kind: "dir", path: "/sub", mode: 0o750, allocatedSize: 4096 },
   { ...file("a.png"), path: "/sub/a.png", mode: 0o640 }
 ]);
 s.tickFilesystem(4);
@@ -428,6 +435,7 @@ assert.deepEqual(s.dialog.value.names, ["/sub", "/sub/a.png"]);
 assert.ok(s.dialog.value.lines.includes("Location: Multiple folders"));
 assert.ok(s.dialog.value.lines.includes("Type: Mixed"));
 assert.ok(s.dialog.value.lines.includes("Size: 12 bytes"));
+assert.ok(s.dialog.value.lines.includes("Size on disk: 8.2 kB (8,192 bytes)"));
 assert.ok(s.dialog.value.lines.includes("Files and other items: 3"));
 const inspected = s.dialog.value.propertyItems;
 s.closeDialog();
@@ -477,6 +485,7 @@ host.filesystem = () => ({ ok: false, message: "Denied" });
 s.showProperties();
 s.tickFilesystem(6);
 assert.ok(s.dialog.value.lines.includes("Partial size: 0 bytes"));
+assert.ok(!s.dialog.value.lines.some(line => line.startsWith("Size on disk:")));
 const d = load("./devices");
 const drive = d.deviceKey({ id: 1, uuid: "volume-1", path: "" });
 d.toggleDevice(drive);
@@ -1367,14 +1376,21 @@ assert.deepEqual(s.dialog.value.names.slice().sort(), [
   textAt(remote).uri, textAt(childFolder.uri).uri
 ].sort());
 const unknownSize = s.currentTab().search.remote.locations[0];
+assert.ok(!s.dialog.value.lines.some(line => line.startsWith("Size on disk:")));
+unknownSize.allocatedSize = 0;
+s.currentTab().search.remote.locations[1].allocatedSize = 4096;
 unknownSize.size = 16777204;
 network.remoteCommand(0, "properties");
 assert.ok(s.dialog.value.lines.includes("Size: 16.8 MB (16,777,216 bytes)"));
+assert.ok(s.dialog.value.lines.includes("Size on disk: 4.1 kB (4,096 bytes)"));
 delete unknownSize.size;
 network.remoteCommand(0, "properties");
 assert.ok(s.dialog.value.lines.includes("Partial size: 12 bytes"));
+assert.ok(!s.dialog.value.lines.some(line => line.startsWith("Size on disk:")));
 assert.ok(s.dialog.value.lines.includes("Unavailable folders or file sizes: 1"));
 unknownSize.size = 12;
+delete unknownSize.allocatedSize;
+delete s.currentTab().search.remote.locations[1].allocatedSize;
 s.closeDialog();
 s.toggleSearchSubfolders();
 assert.equal(s.includeSubfolders.value, true);

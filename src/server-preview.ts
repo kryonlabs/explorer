@@ -40,6 +40,7 @@ export function serverEntry(item: NetworkLocation): Entry {
     kind: item.link ? "other" : item.file ? "file" : "dir",
     link: item.link,
     size: item.size || 0,
+    allocatedSize: item.allocatedSize,
     accessed: item.accessed,
     created: item.created,
     changed: item.changed,

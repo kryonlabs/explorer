@@ -35,6 +35,7 @@ export type Entry = {
   name: string;
   kind: Kind;
   size: number;
+  allocatedSize?: number;
   id?: string;
   revision?: string;
   mode?: number;
@@ -123,6 +124,7 @@ export function fileEntry(item: FileEntry): Entry {
     name: item.name,
     kind: item.kind === "directory" ? "dir" : item.kind === "file" ? "file" : "other",
     size: item.size,
+    allocatedSize: item.allocatedSize,
     id: item.id,
     revision: item.revision,
     link: item.link,
@@ -449,6 +451,28 @@ export function propertySize(size: number): string {
     grouped += digits.charAt(i);
   }
   return short + " (" + grouped + " bytes)";
+}
+
+// A missing allocation is different from a sparse file with zero blocks.
+export function addAllocation(
+  total: number | undefined,
+  bytes: number | undefined
+): number | undefined {
+  if (total === undefined || bytes === undefined || total + bytes > 9007199254740991)
+    return undefined;
+  return total + bytes;
+}
+
+export function appendSizes(
+  lines: string[],
+  size: number | undefined,
+  allocated: number | undefined,
+  partial = false
+): void {
+  if (size !== undefined)
+    lines.push((partial ? "Partial size: " : "Size: ") + propertySize(size));
+  if (!partial && allocated !== undefined)
+    lines.push("Size on disk: " + propertySize(allocated));
 }
 
 // File names sort by text segments, dots, and numbers. Compare the number of

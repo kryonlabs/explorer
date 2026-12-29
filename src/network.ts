@@ -60,7 +60,8 @@ import {
   baseName,
   parentPath,
   formatSize,
-  propertySize,
+  addAllocation,
+  appendSizes,
   permissions,
   searchMatches,
   matchSelectionPattern,
@@ -876,6 +877,7 @@ type Measurement = {
   head: number;
   seen: Record<string, boolean>;
   bytes: number;
+  allocated: number | undefined;
   files: number;
   links: number;
   missed: number;
@@ -886,11 +888,12 @@ function countRemote(job: Measurement, item: NetworkLocation): void {
   const key = item.uri.endsWith("/") ? item.uri.slice(0, -1) : item.uri;
   if (job.seen[key]) return;
   job.seen[key] = true;
-  if (item.link) job.links++;
-  else if (item.file) {
-    job.files++;
+  if (item.link || item.file) {
+    if (item.link) job.links++;
+    else job.files++;
     if (item.size === undefined) job.missed++;
     else job.bytes += item.size;
+    job.allocated = addAllocation(job.allocated, item.allocatedSize);
   } else if (item.browse) job.folders.push(item.uri);
 }
 function measureRemote(items: NetworkLocation[]): void {
@@ -901,6 +904,7 @@ function measureRemote(items: NetworkLocation[]): void {
     head: 0,
     seen: {},
     bytes: 0,
+    allocated: 0,
     files: 0,
     links: 0,
     missed: 0,
@@ -940,9 +944,7 @@ function publishMeasurement(job: Measurement): void {
   const lines = job.details.map((line) => line);
   lines.push("Files: " + job.files);
   if (job.links) lines.push("Symbolic links: " + job.links);
-  lines.push(
-    (done && !job.missed ? "Size: " : "Partial size: ") + propertySize(job.bytes)
-  );
+  appendSizes(lines, job.bytes, job.allocated, !done || job.missed > 0);
   if (job.missed) lines.push("Unavailable folders or file sizes: " + job.missed);
   job.owner = { ...job.owner, lines };
   dialog.value = job.owner;
@@ -1124,7 +1126,7 @@ export function remoteCommand(pane: number, command: string): boolean {
         "Location: " + item.uri
       ];
       if (item.file) {
-        if (item.size !== undefined) lines.push("Size: " + propertySize(item.size));
+        appendSizes(lines, item.size, item.allocatedSize);
         addApplicationDetails(lines, { uri: item.uri });
       }
       if (item.mode !== undefined) lines.push("Permissions: " + permissions(item.mode));
@@ -1396,6 +1398,7 @@ export function openServerItems(
 }
 function showRemoteLink(item: NetworkLocation): void {
   const lines = ["Type: Symbolic link", "Location: " + item.uri];
+  appendSizes(lines, item.size, item.allocatedSize);
   if (item.linkTarget) lines.push("Target: " + item.linkTarget);
   if (item.modified) lines.push("Modified: " + modifiedLabel(item.modified));
   openInfo(item.name, lines);
