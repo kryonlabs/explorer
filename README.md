@@ -64,11 +64,11 @@ Drag a tab label onto another tab to reorder it or across the divider to transfe
 
 Open a server address such as `sftp://host/folder/` from the location bar or command line. Press Ctrl+D to save the folder. The Bookmarks menu can import GTK bookmarks with their labels. Omit passwords, queries and fragments from addresses.
 
-Right-click the Places, Bookmarks or Devices heading to choose which sidebar entries to show. Hidden bookmarks remain available in the Bookmarks menu. Explorer remembers hidden drives by volume UUID when available. Devices without a stable identifier or address can be hidden for the current session.
+Drop folders on the Places or Bookmarks heading to save them without moving them. Drag one bookmark onto another to reorder the list. Right-click the Places, Bookmarks or Devices heading to choose which sidebar entries to show. Hidden bookmarks remain available in the Bookmarks menu. Explorer remembers hidden drives by volume UUID when available. Devices without a stable identifier or address can be hidden for the current session.
 
 Open `computer:///` from Go, the sidebar or the location bar to view file systems and mounted devices. Right-click Back or Forward to jump to an earlier location. Right-click a tab or bookmark for actions. Middle-click a folder or a local sidebar shortcut to open it in a new tab. Middle-click a tab to close it. Linux uses desktop theme icons for the standard user folders and devices.
 
-Choose Edit → Keyboard shortcuts to filter by command or key and assign shortcuts, including sort fields, sort direction, individual status-bar fields and menu actions without a default key. Focus a field and press a function key or a Ctrl combination. Delete clears the binding. Explorer checks for conflicts with other commands and custom actions. Save applies your changes across restarts.
+Choose Edit → Keyboard shortcuts to filter by command or key and assign shortcuts, including sort fields, sort direction, individual status-bar fields and menu actions without a default key. Focus a field and press a function key, a Ctrl combination or a supported navigation shortcut. Delete clears the binding. Explorer checks for conflicts with other commands and custom actions. Save applies your changes across restarts.
 
 | Task | Default keys |
 | --- | --- |
@@ -90,6 +90,7 @@ Choose Edit → Keyboard shortcuts to filter by command or key and assign shortc
 | Open Terminal in the selected folder or current directory | F4 |
 | Split the view, switch panes, open a window | F3, F6, Ctrl+N |
 | Switch to Places or the folder tree | Ctrl+B, Ctrl+E |
+| Zoom in, zoom out or restore normal size | Ctrl++, Ctrl+−, Ctrl+0 |
 | Change view, toggle sidebar, focus menus, open Help | Ctrl+1/2/3, F9, F10, F1 |
 
 Select multiple items and press F2 to open Bulk Rename. Use the arrows to change numbering order. Exclude removes an item from the batch without changing the file. Add copied files includes local files from the clipboard. In Replace, enable Regular expression to use capture groups such as `$1` and `$2` in the replacement. In Pattern, preview a rename before applying it. Use `{n}` for the name without its last extension, `{e}` for the extension including its dot and `{#}` for the sequence number. `{N}` and `{l}` change the name to upper or lower case. Folder names stay whole.
@@ -240,7 +241,7 @@ and matching desktop handlers from the XDG `Thunar/sendto` directories.
 
 Use Tab to complete a path, then Up or Down to select a suggestion. Press Escape
 to dismiss it. Right-click the toolbar or choose View → Configure toolbar to hide,
-reorder or restore its buttons.
+reorder or restore its buttons. Optional buttons include Menu, New window, View switcher and all three zoom controls.
 
 After building `build/explorer`, run `sh tests/extensions-native.sh` on a Linux
 host with Thunarx and the image properties provider. The action, location and

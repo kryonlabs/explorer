@@ -32,9 +32,17 @@ import "ziran/mui/navigation.css";
 import { systemTheme } from "ziran/mui/system";
 import { ContextMenuPanel, Dialogs } from "./dialogs";
 import { handleKey } from "./keys";
-import { changeZoom, tickFilesystem, dialog, goBack, goForward } from "./store";
+import {
+  currentTab,
+  changeZoom,
+  tickFilesystem,
+  dialog,
+  goBack,
+  goForward
+} from "./store";
 import {
   activePane,
+  focusFiles,
   activatePane,
   paneTab,
   split,
@@ -101,7 +109,15 @@ function frame(time: number): boolean {
     activePane.value,
     visibleServerItems()
   );
+  const beforeMount = currentTab();
   const devicesChanged = tickDevices(time);
+  if (
+    devicesChanged &&
+    (beforeMount.cwd !== currentTab().cwd || beforeMount.id !== currentTab().id) &&
+    !dialog.value.kind &&
+    !preferencesOpen.value
+  )
+    focusFiles();
   const panesChanged = tickPanes(time);
   const treeChanged = tickTree(time);
   const resized = tickFileList(0);

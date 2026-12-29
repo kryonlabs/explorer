@@ -3622,9 +3622,9 @@ export function moveBookmark(index: number, delta: number): void {
     return;
   }
   const marks = bookmarks.value.map((item) => item);
-  const swap = marks[index];
-  marks[index] = marks[target];
-  marks[target] = swap;
+  const mark = marks[index];
+  marks.splice(index, 1);
+  marks.splice(target, 0, mark);
   bookmarks.value = marks;
   saveBookmarks();
 }

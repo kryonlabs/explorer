@@ -1,4 +1,5 @@
 import { uploadFiles, networkRows, networkListing, pasteLocations } from "./network";
+import { filesystem } from "ziran/namespace/filesystem";
 import { serverAddress } from "./locations";
 import { branches } from "./tree";
 import { offerDrop } from "./extensions";
@@ -9,6 +10,7 @@ import { PLACES } from "./places";
 import { devices, volumes } from "./devices";
 import { activatePane, paneTab, paneTabs, split } from "./navigation";
 import {
+  addFolderBookmarks,
   bookmarks,
   breadcrumbPaths,
   editingLocation,
@@ -152,8 +154,30 @@ export function routeDrop(drop: {
   x: number;
   y: number;
   paths: string[];
+  serverFolders?: boolean;
   action: "copy" | "cut" | "link";
 }): boolean {
+  if (
+    sidebarVisible.value &&
+    inside("explorer-sidebar", drop.x, drop.y) &&
+    (inside("explorer-places-heading", drop.x, drop.y) ||
+      inside("explorer-bookmarks-heading", drop.x, drop.y))
+  ) {
+    for (const path of drop.paths) {
+      if (drop.serverFolders && serverAddress(path)) continue;
+      if (path.charAt(0) !== "/" || isTrashPath(path)) {
+        error.value = "Drop folders here to add bookmarks";
+        return true;
+      }
+      const info = filesystem({ action: "stat", path });
+      if (!info.ok || info.entry?.kind !== "directory") {
+        error.value = info.ok ? "Only folders can be bookmarked" : info.message;
+        return true;
+      }
+    }
+    addFolderBookmarks(drop.paths);
+    return true;
+  }
   const sidebar = sidebarTarget(drop.x, drop.y);
   if (sidebar) return deliver(drop.paths, sidebar, drop.action, serverAddress(sidebar));
   if (

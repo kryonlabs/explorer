@@ -153,6 +153,7 @@ import { configureColumns } from "./columns";
 import { FileList } from "./file-list";
 import { DirectoryTree } from "./tree";
 import {
+  focusFiles,
   canDetach,
   detachTab,
   activatePane,
@@ -1479,9 +1480,31 @@ function placePicture(name: string): Element {
   return <span className="explorer-folder-small" aria-hidden="true" />;
 }
 function releasePlace(button: number, path: string): boolean {
-  if (button === 0) enterLocation(path);
-  else if (button === 1) enterLocation(path, middleWindow.value ? "window" : "tab");
+  if (button === 0) {
+    enterLocation(path);
+    focusFiles();
+  } else if (button === 1) enterLocation(path, middleWindow.value ? "window" : "tab");
   return true;
+}
+let pressedBookmark = "";
+const bookmarkDestination = signal("");
+function bookmarkAt(x: number, y: number): string {
+  for (let i = 0; i < bookmarks.value.length; i++) {
+    const box = bounds("explorer-bookmark-" + i);
+    if (
+      box &&
+      x >= box.x &&
+      y >= box.y &&
+      x < box.x + box.width &&
+      y < box.y + box.height
+    )
+      return bookmarks.value[i];
+  }
+  return "";
+}
+function endBookmarkDrag(): void {
+  pressedBookmark = "";
+  bookmarkDestination.value = "";
 }
 export function SideBar(): Element {
   const body: Element[] = [];
@@ -1553,7 +1576,8 @@ export function SideBar(): Element {
     body.push(
       <div
         className="explorer-place-header"
-        title="Right-click to choose visible bookmarks"
+        id="explorer-bookmarks-heading"
+        title="Drop folders to bookmark them. Right-click to choose visible bookmarks"
         onContextMenu={(event) => {
           openContextMenu(event.clientX, event.clientY, -1, "bookmarks");
           return true;
@@ -1567,7 +1591,11 @@ export function SideBar(): Element {
       if (hiddenBookmarks.value.indexOf(mark) >= 0) continue;
       body.push(
         <button
-          className="explorer-place"
+          className={
+            bookmarkDestination.value === mark
+              ? "explorer-place active"
+              : "explorer-place"
+          }
           id={"explorer-bookmark-" + i}
           title={mark}
           onContextMenu={(event) => {
@@ -1575,8 +1603,26 @@ export function SideBar(): Element {
             return true;
           }}
           pointerMiddle={true}
-          onPointerDown={() => true}
-          onPointerUp={(event) => releasePlace(event.button, mark)}
+          onPointerDown={(event) => {
+            if (event.button === 0) pressedBookmark = mark;
+            return true;
+          }}
+          onPointerMove={(event) => {
+            if (pressedBookmark !== mark) return false;
+            const target = bookmarkAt(event.clientX, event.clientY);
+            bookmarkDestination.value = target === mark ? "" : target;
+            return true;
+          }}
+          onPointerCancel={endBookmarkDrag}
+          onPointerUp={(event) => {
+            if (event.button !== 0) return releasePlace(event.button, mark);
+            if (pressedBookmark !== mark) return false;
+            const target = bookmarkAt(event.clientX, event.clientY);
+            endBookmarkDrag();
+            if (target === mark) return releasePlace(0, mark);
+            if (target) moveBookmark(i, marks.indexOf(target) - i);
+            return true;
+          }}
           onClick={() => enterLocation(mark)}
         >
           {placePicture("folder-bookmarks")}
@@ -1599,7 +1645,8 @@ export function SideBar(): Element {
     >
       <div
         className="explorer-place-header"
-        title="Right-click to choose visible places"
+        id="explorer-places-heading"
+        title="Drop folders to bookmark them. Right-click to choose visible places"
         onContextMenu={(event) => {
           openContextMenu(event.clientX, event.clientY, -1, "places");
           return true;

@@ -11,7 +11,7 @@
 - Choose thumbnail frames, a size limit and whether to fetch visible thumbnails from mounted servers.
 - Move files and folders between local storage and mounted servers with Cut and Paste or Move to other pane.
 - Show the folder name or full path with or without Explorer in the title, use its icon on X11 and protect running transfers when closing a window.
-- Resize the sidebar, hide devices, bookmarks or shortcuts and middle-click Places, server bookmarks or devices to open a tab or window.
+- Drag folders onto Places to bookmark them, drag bookmarks to reorder them, resize the sidebar, hide devices, bookmarks or shortcuts and middle-click Places, server bookmarks or devices to open a tab or window.
 - Drop items onto Trash with confirmation and optionally confirm keyboard moves too.
 - Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.
 - Confirm before closing a pane or window with several tabs and reopen closed tabs with Ctrl+Shift+T. Set the undo history size.

@@ -636,13 +636,14 @@ function NetworkRow(props: {
             return true;
           }
           resetClick();
-          const paths = marked
-            ? selectedLocations(paneTab(props.pane), props.rows).map(
-                (entry) => entry.uri
-              )
-            : [item.uri];
+          const draggedItems = marked
+            ? selectedLocations(paneTab(props.pane), props.rows)
+            : [item];
           return routeDrop({
-            paths,
+            paths: draggedItems.map((entry) => entry.uri),
+            serverFolders: !draggedItems.some(
+              (entry) => !entry.browse || entry.file || entry.link
+            ),
             x: event.clientX,
             y: event.clientY,
             action: event.shiftKey ? (event.ctrlKey ? "link" : "cut") : "copy"
