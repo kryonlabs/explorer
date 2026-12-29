@@ -1,14 +1,15 @@
 import { BulkPicker, chooseFiles, pickingFiles, closePicker } from "./bulk-picker";
 import { readFiles } from "ziran/clipboard/clipboard";
 import { filesystem } from "ziran/namespace/filesystem";
-import { signal, localTime } from "ziran";
+import { zoneDate } from "ziran/lua/os";
+import { signal } from "ziran";
 import type { Element, KeyEvent } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { currentTab, entryPath, isTrash, submitRenameNames, targets } from "./store";
 import { joinPath, parentPath, fileEntry, baseName } from "./model";
 import type { Entry } from "./model";
 import { focusFiles } from "./navigation";
-import { letterStart, dateText, bulkName, renameRule, ruleProblem } from "./rename";
+import { letterStart, bulkName, renameRule, ruleProblem } from "./rename";
 import type { RenameRule } from "./rename";
 
 export const bulkOpen = signal(false);
@@ -183,7 +184,7 @@ function controls(r: RenameRule): Element {
           : "Position (0 is the start)";
   const second =
     r.mode === "Date"
-      ? "Format · %Y %m %d %H %M %S"
+      ? "Format · %F date · %a weekday · %B month · %H%M%S time"
       : number
         ? "Minimum digits"
         : r.mode === "Replace"
@@ -293,11 +294,13 @@ export function BulkRenamer(): Element {
           issue = r.option + " date unavailable for " + item.name;
           break;
         }
-        applied = {
-          ...r,
-          mode: "Insert",
-          second: dateText(r.second, localTime(seconds))
-        };
+        // A leading ! is literal filename text, not Lua's UTC flag.
+        const formatted = zoneDate(" " + r.second, seconds);
+        if (typeof formatted !== "string" || !formatted.length) {
+          issue = "Cannot format the date for " + item.name;
+          break;
+        }
+        applied = { ...r, mode: "Insert", second: formatted.slice(1) };
       }
       const name = bulkName(item.name, item.kind === "dir", applied, i);
       names.push(name);

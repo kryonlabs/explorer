@@ -33,18 +33,8 @@ assert.equal(rename("Pattern", { first: "{N}_{#}{e}" }), "ABC.TAR_3.GZ");
 assert(ruleProblem({ ...renameRule("Remove"), first: "-2" }));
 assert(ruleProblem({ ...renameRule("Number"), second: "13" }));
 assert(ruleProblem(renameRule("Replace")));
-import { dateText } from "../src/rename.ts";
-assert.equal(
-  dateText("%Y-%m-%d_%H%M%S-%%-%y", {
-    year: 2026,
-    month: 3,
-    day: 4,
-    hour: 9,
-    minute: 8,
-    second: 7
-  }),
-  "2026-03-04_090807-%-26"
-);
+assert.equal(ruleProblem({ ...renameRule("Date"), second: "%F_%a_%B_%H%M%S_%%_%G-%V" }), "");
+assert(ruleProblem({ ...renameRule("Date"), second: "%Y%" }));
 assert(ruleProblem({ ...renameRule("Date"), second: "%Q" }));
 assert.equal(rename("Insert", { first: "2", second: "X" }, "a🍃b.txt"), "a🍃Xb.txt");
 assert.equal(

@@ -105,8 +105,11 @@ export function ruleProblem(rule: RenameRule): string {
     for (let i = 0; i < rule.second.length; i++) {
       if (rule.second.charAt(i) !== "%") continue;
       i++;
-      if (i === rule.second.length || "YymdHMS%".indexOf(rule.second.charAt(i)) < 0)
-        return "Unknown date format. Use %Y %y %m %d %H %M %S or %%.";
+      if (
+        i === rule.second.length ||
+        "aAbBcCdeFgGhHIjklmMpPrRsSTuUVwWXyYzZ%".indexOf(rule.second.charAt(i)) < 0
+      )
+        return "Unknown date format. Try %F, %a, %B, %H%M or %% for a percent sign.";
     }
   }
   if (rule.mode === "Replace") {
@@ -133,38 +136,6 @@ export function ruleProblem(rule: RenameRule): string {
       return "Use at most 12 digits.";
   }
   return "";
-}
-function two(value: number): string {
-  return (value < 10 ? "0" : "") + value;
-}
-export function dateText(
-  pattern: string,
-  time: {
-    year: number;
-    month: number;
-    day: number;
-    hour: number;
-    minute: number;
-    second: number;
-  }
-): string {
-  let result = "";
-  for (let i = 0; i < pattern.length; i++) {
-    if (pattern.charAt(i) !== "%") {
-      result += pattern.charAt(i);
-      continue;
-    }
-    const code = pattern.charAt(++i);
-    if (code === "Y") result += time.year;
-    if (code === "y") result += two(time.year % 100);
-    if (code === "m") result += two(time.month);
-    if (code === "d") result += two(time.day);
-    if (code === "H") result += two(time.hour);
-    if (code === "M") result += two(time.minute);
-    if (code === "S") result += two(time.second);
-    if (code === "%") result += "%";
-  }
-  return result;
 }
 // Positions count Unicode code points. Never split a surrogate pair.
 export function offset(
