@@ -901,3 +901,30 @@ assert.equal(mountedStore.currentTab().cwd, baseAddress);
   folders.branches.value[1].id = "dir-2";
   assert.equal(branch().props["aria-label"], "renamed");
 }
+
+// A desktop mount may expose a namespace path instead of a GIO URI. Do not
+// offer the first page as a partial batch or lose the order of the arguments.
+{
+  const app = boot();
+  const startup = app.load("./startup");
+  const bulk = app.load("./bulk");
+  const folder = "dav://example.test/share/";
+  host.argv = () => ["explorer", "-B", folder + "last.txt", folder + "first.txt"];
+  tree["/mounted"] = [{ name: "first.txt", kind: "file", id: "a" }];
+  app.load("./devices").enterLocation = (path, destination, request) => {
+    assert.equal(path, folder);
+    assert.equal(destination, "current");
+    request.opened = "/mounted";
+    app.store.navigateTracked(request.opened);
+  };
+  assert.equal(startup.startExplorer(), true);
+  const directory = app.store.currentTab().directory;
+  directory.loading = true;
+  assert.equal(startup.tickStartup(), false);
+  assert.equal(bulk.bulkOpen.value, false);
+  directory.entries.push({ name: "last.txt", kind: "file", id: "b" });
+  directory.loading = false;
+  assert.equal(startup.tickStartup(), true);
+  assert.equal(bulk.bulkOpen.value, true);
+  assert.match(JSON.stringify(bulk.BulkRenamer()), /last-1.txt.*first-2.txt/);
+}

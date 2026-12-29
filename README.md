@@ -306,7 +306,9 @@ On Linux, `--new-tab` sends local paths to a running Explorer window in the same
 
 Pass several absolute paths to open each folder in its own tab. `--select`
 reveals items in their parent folders. `--bulk-rename` or `-B` opens the
-renamer with the listed items in argument order across folders. Without arguments it opens a file picker. Use Add files to include more items across folders in selection order. Changes require
+renamer in argument order. Local files can come from several folders. For server addresses,
+pass items from one mounted folder per batch. Explorer checks the entire list before
+showing the preview and numbers duplicate arguments only once. Without arguments it opens a file picker. Use Add files to include more items across folders in selection order. Changes require
 confirmation in the preview.
 
 When copying or moving folders, Merge folders combines their contents and asks about

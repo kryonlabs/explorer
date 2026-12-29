@@ -23,6 +23,7 @@ import {
   pollFileManager
 } from "ziran/desktop/desktop";
 import { networkListing, networkRows, remoteCommand } from "./network";
+import { serverEntry } from "./server-preview";
 import { activePane, focusFiles, toggleSplit } from "./navigation";
 import { preferencesOpen, startSplit, preferTabs } from "./preferences";
 import { marksOpen } from "./marks";
@@ -67,28 +68,33 @@ type ServerRequest = {
   opened: string;
   names: string[];
   properties: boolean;
+  bulk: boolean;
   tab: string;
 };
 const servers: ServerRequest[] = [];
 let opening: ServerRequest | undefined;
-function queueServer(uri: string, select: boolean, properties: boolean): void {
+function queueServer(
+  uri: string,
+  select: boolean,
+  properties: boolean,
+  bulk: boolean
+): string {
   const end = uri.endsWith("/") ? uri.slice(0, -1) : uri;
   const slash = lastOf(end, "/");
   const child = select && slash >= end.indexOf("://") + 3;
   const path = child ? end.slice(0, slash + 1) : uri;
   const name = child ? decodeURIComponent(end.slice(slash + 1)) : "";
-  if (name === "." || name === "..") {
-    error.value = "Invalid server item";
-    return;
-  }
+  if (name === "." || name === ".." || (bulk && !name))
+    return "Choose a file or folder inside the server mount";
   let request = servers.find(
     (item) => item.path === path && item.properties === properties
   );
   if (!request) {
-    request = { path, opened: "", names: [], properties, tab: "" };
+    request = { path, opened: "", names: [], properties, bulk, tab: "" };
     servers.push(request);
   }
   if (name && request.names.indexOf(name) < 0) request.names.push(name);
+  return "";
 }
 function openServer(): void {
   const request = servers[0];
@@ -111,11 +117,36 @@ function finishServer(request: ServerRequest): boolean {
     return true;
   }
   if (!mountedParents[tab.cwd]) {
+    if (request.bulk && tab.directory?.loading) return false;
     opening = undefined;
     if (request.names.length) {
       const paths = request.names.map((name) => joinPath(tab.cwd, name));
       if (request.properties) openArguments(paths, "ShowItemProperties");
-      else {
+      else if (request.bulk) {
+        // A mount with a namespace path already has a paged directory snapshot.
+        // Use it once complete so the UI never waits for a stat per remote item.
+        const directory = tab.directory;
+        if (!directory || directory.error || directory.path !== tab.cwd) {
+          error.value = directory?.error || "Cannot read the mounted folder";
+          return true;
+        }
+        const found: Record<string, Entry> = {};
+        const wanted: Record<string, boolean> = {};
+        for (const path of paths) wanted[path] = true;
+        for (const entry of directory.entries) {
+          const path = joinPath(tab.cwd, entry.name);
+          if (wanted[path]) found[path] = { ...fileEntry(entry), path };
+        }
+        const items: Entry[] = [];
+        for (const path of paths) {
+          if (!found[path]) {
+            error.value = "Item no longer listed: " + path;
+            return true;
+          }
+          items.push(found[path]);
+        }
+        openBulkRenamer(items);
+      } else {
         const wanted: Record<string, boolean> = {};
         for (const path of paths) wanted[path] = true;
         pending.push({ path: tab.cwd, tab: tab.id, wanted, hidden: tab.showHidden });
@@ -133,19 +164,35 @@ function finishServer(request: ServerRequest): boolean {
   const pane = activePane.value;
   const rows = networkRows(pane, tab, listing);
   const selected: Record<string, boolean> = {};
+  const batch: Entry[] = [];
+  const positions: Record<string, number> = {};
+  for (let i = 0; i < request.names.length; i++) positions["/" + request.names[i]] = i;
   let first = -1,
     count = 0;
   for (let i = 0; i < rows.length; i++) {
     const item = rows[i];
     const uri = item.uri.endsWith("/") ? item.uri.slice(0, -1) : item.uri;
+    let index = -1;
     try {
-      if (request.names.indexOf(decodeURIComponent(baseName(uri))) < 0) continue;
+      index = positions["/" + decodeURIComponent(baseName(uri))];
     } catch {
       continue;
+    }
+    if (index === undefined) continue;
+    if (request.bulk) {
+      if (batch[index]) {
+        error.value = "More than one server item matches a requested name";
+        return true;
+      }
+      batch[index] = { ...serverEntry(item), path: item.uri };
     }
     if (first < 0) first = i;
     selected[item.uri] = true;
     count++;
+  }
+  if (request.bulk && count !== request.names.length) {
+    error.value = "Bulk rename cancelled. Some requested server items are missing.";
+    return true;
   }
   if (first >= 0) {
     const uri = rows[first].uri;
@@ -155,6 +202,7 @@ function finishServer(request: ServerRequest): boolean {
   if (count !== request.names.length)
     error.value = "Some requested items are no longer in this folder";
   else if (request.properties) remoteCommand(pane, "properties");
+  else if (request.bulk) openBulkRenamer(batch, true);
   return true;
 }
 
@@ -323,6 +371,14 @@ function openArguments(args: string[], method: string): void {
   const items: Entry[] = [];
   let select = method === "ShowItems" || method === "ShowItemProperties";
   let bulk = false;
+  // Options can follow file arguments. Resolve the batch mode before collecting
+  // any items, including directories and escaped server names.
+  if (!external) {
+    for (let i = 1; i < args.length && args[i] !== "--"; i++) {
+      if (args[i] === "-B" || args[i] === "--bulk-rename") bulk = true;
+    }
+    if (bulk) select = true;
+  }
   let reuse = preferTabs.value;
   let separate = external;
   const locations: string[] = [];
@@ -346,7 +402,6 @@ function openArguments(args: string[], method: string): void {
       (word === "--select" || word === "--bulk-rename" || word === "-B")
     ) {
       select = true;
-      if (word !== "--select") bulk = true;
       continue;
     }
     if (!literal && (word === "--help" || word === "--help-all" || word === "-h")) {
@@ -390,14 +445,17 @@ function openArguments(args: string[], method: string): void {
       continue;
     }
     if ((!external && word === "trash:///") || serverAddress(word)) {
-      queueServer(
+      const issue = queueServer(
         word,
-        select && !bulk && word !== "trash:///",
-        method === "ShowItemProperties"
+        select && word !== "trash:///",
+        method === "ShowItemProperties",
+        bulk
       );
+      if (issue) failure = issue;
       continue;
     }
     if (virtualName(word)) {
+      if (bulk) failure = "Choose files or folders to rename";
       separate = true;
       folders.push({ path: word, wanted: {}, hidden: false, tab: "" });
       continue;
@@ -421,6 +479,7 @@ function openArguments(args: string[], method: string): void {
     }
     locations.push(path);
     const item = fileEntry(result.entry);
+    if (bulk && path === "/") failure = "The filesystem root cannot be renamed";
     const reveal = path !== "/" && (select || item.kind !== "dir");
     const dir = reveal ? parentPath(path) : path;
     let folder: Folder | undefined;
@@ -438,6 +497,11 @@ function openArguments(args: string[], method: string): void {
         folder.hidden = true;
       items.push(item);
     }
+  }
+  if (bulk && servers.length) {
+    if (folders.length || servers.length > 1)
+      failure = "Choose items from one server folder per batch";
+    if (failure) servers.length = 0;
   }
   if (
     reuse &&
@@ -490,5 +554,5 @@ function openArguments(args: string[], method: string): void {
     openServer();
   } else tickStartup();
   if (failure) error.value = failure;
-  else if (bulk) openBulkRenamer(items);
+  else if (bulk && !opening) openBulkRenamer(items);
 }
