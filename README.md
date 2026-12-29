@@ -154,7 +154,7 @@ one page per frame until the search finishes or you leave the results.
 Closing a tab releases its cursor and watch. Linux
 watches refresh a folder after changes. Use Refresh on hosts without watches.
 
-Right-click the status bar to choose selection details, original image dimensions, hidden counts, free space and the folder path. View → Reset folder view clears the active folder’s saved settings. The Go menu includes Desktop, Templates and Trash.
+The status bar counts immediate folders and files, including hidden items, and totals file sizes. Select items to see only their details. Mounted folders and search results use the same settings. If a server omits a file size, Explorer leaves out the total. Right-click the status bar to choose selection details, original image dimensions, hidden counts, free space and the folder path. View → Reset folder view clears the active folder’s saved settings. The Go menu includes Desktop, Templates and Trash.
 
 Right-click a single document to see its default application and up to three other registered handlers. Choose Open with another application for the full chooser. On a mounted server, choose Set default application for a single document with a known filename type. Confirming changes the desktop association for both local and server files of that type. The selected application must support URIs.
 

@@ -5,7 +5,7 @@ export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
   . tests/desktop-waits.inc
   convert -size 768x192 xc:teal "$HOME/share/Documents/zzz.png"
-  build/explorer "${ZX_DAV}Documents/" & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   wait_preview() {
@@ -25,6 +25,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   wait_preview "from WebDAV" -crop 680x640+0+0
   xdotool key Escape sleep .4 key End sleep 1
   wait_preview "768.*192"
+  check_status "zzz.png.*768.*192"
   xdotool key ctrl+p sleep .6
   import -window "$win" png:- | convert - -crop 680x640+0+0 -format %c histogram:info:- | grep -i "#008080"
   test -z "$(ls -A "$HOME/Downloads")"

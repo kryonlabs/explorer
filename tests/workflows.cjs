@@ -82,9 +82,14 @@ typeKey("s");
 s.newTab("/");
 assert.equal(typing.expirePrefix(), true);
 s.closeTab();
-s.currentTab().directory.hiddenCount = 3;
+tree["/"].push(file(".one"), file(".two"), file("backup~"));
+s.reload();
+assert.match(s.status.value, /1 folder.*5 files.*3 hidden.*20 bytes/);
+s.selectAll();
+assert.match(s.status.value, /3 selected.*1 folder.*2 files.*8 bytes/);
+tree["/"].splice(3);
+s.reload();
 s.clearSelection();
-assert.match(s.status.value, /3 hidden/);
 s.clickRow(1, false, false);
 assert.match(s.status.value, /a.png.*Image.*4 bytes/);
 s.toggleStatusField(0);
@@ -1252,7 +1257,10 @@ assert.deepEqual(previewCalls, []);
 mounted.tickServerItems([photo], true);
 mounted.tickServerItems([photo], true);
 assert.equal(mounted.serverThumbnail(photo), 7);
+assert.equal(mounted.serverDimensions(photo), "768 × 192 px");
+assert.equal(mounted.serverDimensions({ ...photo, revision: "updated" }), "");
 mounted.tickServerItems([], true);
+assert.equal(mounted.serverDimensions(photo), "");
 assert.deepEqual(previewCalls, ["previewImage", "release", 7]);
 host.desktopNetwork = (request) => {
   previewCalls.push(request.op);
@@ -1392,6 +1400,20 @@ assert.deepEqual(browsed, [
   deepFolder.uri
 ]);
 assert.match(s.currentTab().search.remote.message, /Denied/);
+assert.match(network.mountedListingMessage(0), /2 files in search results.*24 bytes/);
+network.markLocations(network.networkRows(0, s.currentTab()), "row", 0);
+assert.match(network.mountedListingMessage(0), /1 selected.*CAFÉ-Straße.txt.*Text document.*12 bytes/);
+s.toggleStatusField(0);
+assert.doesNotMatch(network.mountedListingMessage(0), /CAFÉ/);
+s.toggleStatusField(0);
+network.markLocations(network.networkRows(0, s.currentTab()), "all");
+assert.match(network.mountedListingMessage(0), /2 selected.*2 files.*24 bytes/);
+const additional = { name: "unknown.txt", file: true, uri: remote + "extra" };
+s.currentTab().search.remote.locations.push(additional);
+network.markLocations(network.networkRows(0, s.currentTab()), "all");
+assert.doesNotMatch(network.mountedListingMessage(0), /bytes/);
+s.currentTab().search.remote.locations.pop();
+assert.match(network.mountedListingMessage(0), /2 selected.*24 bytes/);
 // Selection flags are per prompt, including on a mounted search result page.
 for (const [patternCase, patternAccents, expected] of [
   [true, false, 0], [false, true, 0], [false, false, 2]

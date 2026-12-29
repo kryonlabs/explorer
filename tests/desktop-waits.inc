@@ -63,3 +63,16 @@ wait_absent() {
   printf 'Path still exists at %s\n' "$1" >&2
   return 1
 }
+
+# Match the bottom status line alone, without counting names in the file view.
+check_status() {
+  for attempt in 1 2 3 4 5 6; do
+    text=$(import -window "$win" png:- |
+      convert - +repage -gravity South -crop 100%x28+0+0 +repage -resize 275% png:- |
+      tesseract stdin stdout --psm 7 2>/dev/null)
+    if printf '%s\n' "$text" | grep -Ei "$1"; then return 0; fi
+    sleep .2
+  done
+  printf 'Expected %s in the status bar, saw %s\n' "$1" "$text" >&2
+  return 1
+}

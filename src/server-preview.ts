@@ -47,6 +47,9 @@ export function serverEntry(item: NetworkLocation): Entry {
     modified: item.modified
   };
 }
+function imageSize(width?: number, height?: number): string {
+  return width && height ? width + " × " + height + " px" : "";
+}
 // The desktop provider has one network worker. A preview yields to explicit
 // operations and never publishes a result for a previous selection.
 export function tickPreview(
@@ -95,17 +98,19 @@ export function tickPreview(
       uri,
       text: response.text,
       image: response.image,
-      dimensions:
-        response.sourceWidth && response.sourceHeight
-          ? response.sourceWidth + " × " + response.sourceHeight + " px"
-          : ""
+      dimensions: imageSize(response.sourceWidth, response.sourceHeight)
     };
   return true;
 }
 
 // The provider bounds each decoded image to 512x512. Keep only visible
 // images and folder counts. Remember failures until they leave the viewport or refresh.
-type Tile = { item: NetworkLocation; image?: ImageHandle; count?: number };
+type Tile = {
+  item: NetworkLocation;
+  image?: ImageHandle;
+  count?: number;
+  dimensions?: string;
+};
 let total = 0;
 export function serverCount(item: NetworkLocation): string {
   for (const tile of tiles.value)
@@ -119,6 +124,18 @@ let tileRevision = -1;
 export function serverThumbnail(item: NetworkLocation): ImageHandle | undefined {
   for (const tile of tiles.value) if (tile.item === item) return tile.image;
   return undefined;
+}
+export function serverDimensions(item: NetworkLocation): string {
+  if (
+    selected === item &&
+    revision === networkRevision.value &&
+    mountedPreview.value.dimensions
+  )
+    return mountedPreview.value.dimensions;
+  if (tileRevision === networkRevision.value)
+    for (const tile of tiles.value)
+      if (tile.item === item) return tile.dimensions || "";
+  return "";
 }
 export function tickServerItems(
   visible: NetworkLocation[],
@@ -157,7 +174,10 @@ export function tickServerItems(
           {
             item: next,
             count: response.ok && !next.file ? total : undefined,
-            image: response.ok ? response.image : undefined
+            image: response.ok ? response.image : undefined,
+            dimensions: response.ok
+              ? imageSize(response.sourceWidth, response.sourceHeight)
+              : ""
           }
         ];
         return true;

@@ -3,6 +3,7 @@ import { renameSelection } from "./rename";
 import { directCopy } from "./copy-policy";
 import {
   serverEntry,
+  serverDimensions,
   cancelPreview,
   previewPending,
   tickPreview,
@@ -40,6 +41,10 @@ import {
   entryPath,
   targets,
   selectRemote,
+  listingTotals,
+  countItem,
+  describeItems,
+  statusFields,
   openPrompt,
   makeDialog,
   dialog,
@@ -80,7 +85,7 @@ import {
 } from "./model";
 import { isHidden } from "./model";
 import type { Entry } from "./model";
-import type { Tab, RemoteResults, Dialog } from "./store";
+import type { Tab, RemoteResults, Dialog, ListingTotals } from "./store";
 import { enterLocation } from "./devices";
 
 const serverBytes = signal(0);
@@ -635,7 +640,7 @@ export function submitRemotePrompt(pane: number): boolean {
     for (const item of matches) selected[item.uri] = true;
     const focus = matches.length ? matches[0].uri : "";
     closeDialog();
-    selectRemote({ selected, focus, anchor: focus }, matches.length);
+    selectRemote({ selected, focus, anchor: focus });
     return true;
   }
   if (current.kind === "document" && mountedParents[tab.cwd]) {
@@ -1145,6 +1150,53 @@ export function selectedLocations(
   if (!state) return [];
   return rows.filter((item) => state.selected[item.uri] === true);
 }
+// Keep the count tied to the rendered snapshot. A refresh can remove a selected
+// URI, and a new search page or visibility setting can change the visible rows.
+let summary:
+  | {
+      rows: NetworkLocation[];
+      selection: Tab["remote"];
+      totals: ListingTotals;
+      single?: NetworkLocation;
+      hidden: number;
+    }
+  | undefined;
+export function mountedListingMessage(pane: number): string {
+  const tab = currentTab();
+  const listing = tab.search?.remote || networkListing(tab.cwd);
+  if (!listing || !mountedParents[tab.cwd]) return "";
+  const rows = networkRows(pane, tab, listing);
+  if (!summary || summary.rows !== rows || summary.selection !== tab.remote) {
+    const selected = selectedLocations(tab, rows);
+    const totals = listingTotals();
+    for (const item of selected.length ? selected : listing.locations)
+      countItem(
+        totals,
+        !item.link && item.browse,
+        !item.link && !!item.file,
+        item.size
+      );
+    summary = {
+      rows,
+      selection: tab.remote,
+      totals,
+      single: selected[0],
+      hidden: selected.length ? 0 : listing.locations.length - rows.length
+    };
+  }
+  const { single, totals, hidden } = summary;
+  const one = totals.count === 1 ? single : undefined;
+  const message = describeItems(
+    totals,
+    !!single,
+    tab.search?.remote ? " in search results" : "",
+    hidden,
+    one ? serverEntry(one) : undefined
+  );
+  const dimensions = one && statusFields.value[8] ? serverDimensions(one) : "";
+  return dimensions ? message + " · " + dimensions : message;
+}
+
 export function markLocations(
   rows: NetworkLocation[],
   mode: string,
@@ -1162,7 +1214,6 @@ export function markLocations(
     anchor = focus;
   }
   const selected: Record<string, boolean> = {};
-  let count = 0;
   for (let i = 0; i < rows.length; i++) {
     const uri = rows[i].uri;
     const was = !!before && before.selected[uri] === true;
@@ -1173,12 +1224,9 @@ export function markLocations(
       (mode === "focus" && was) ||
       (mode === "row" &&
         (ctrl && !shift ? (index === i ? !was : was) : range || (ctrl && was)));
-    if (mark) {
-      selected[uri] = true;
-      count++;
-    }
+    if (mark) selected[uri] = true;
   }
-  selectRemote({ selected, focus, anchor }, count);
+  selectRemote({ selected, focus, anchor });
 }
 type Measurement = {
   owner: Dialog;
@@ -1407,7 +1455,7 @@ export function remoteCommand(pane: number, command: string): boolean {
     const uri = items[0].uri;
     const parent = resultParent(items[0], tab.cwd);
     navigateTracked(parent);
-    selectRemote({ selected: { [uri]: true }, focus: uri, anchor: uri }, 1);
+    selectRemote({ selected: { [uri]: true }, focus: uri, anchor: uri });
     reveal = { tab: tab.id, parent, uri, pane };
     visited = "";
     return true;

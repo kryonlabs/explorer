@@ -198,7 +198,7 @@ function finishServer(request: ServerRequest): boolean {
   }
   if (first >= 0) {
     const uri = rows[first].uri;
-    selectRemote({ selected, focus: uri, anchor: uri }, count);
+    selectRemote({ selected, focus: uri, anchor: uri });
     focus("network-item-" + pane + "-" + first);
   }
   if (count !== request.names.length)

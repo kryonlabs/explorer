@@ -107,7 +107,7 @@ export type Tab = {
   id: string;
   seenChanges: number;
   directory?: Directory;
-  extraHidden?: number;
+  hiddenRows?: number;
   search?: Search;
   cwd: string;
   back: string[];
@@ -428,7 +428,7 @@ function saveBookmarks(): void {
 
 type TabFields = {
   directory?: Directory;
-  extraHidden?: number;
+  hiddenRows?: number;
   search?: Search;
   cwd?: string;
   back?: string[];
@@ -461,7 +461,7 @@ function withFields(tab: Tab, fields: TabFields): Tab {
         : fields.search === undefined
           ? tab.search
           : fields.search,
-    extraHidden: fields.extraHidden ?? tab.extraHidden,
+    hiddenRows: fields.hiddenRows ?? tab.hiddenRows,
     directory: fields.directory === undefined ? tab.directory : fields.directory,
     cwd: fields.cwd === undefined ? tab.cwd : fields.cwd,
     back: fields.back === undefined ? tab.back : fields.back,
@@ -579,7 +579,7 @@ function applyDirectory(tab: Tab, directory: Directory): Tab {
   }
   return withFields(tab, {
     directory: directory,
-    extraHidden: directory.entries.length - roots.length,
+    hiddenRows: directory.entries.length - roots.length,
     entries: entries,
     selected: selected,
     focus: focusRow,
@@ -666,7 +666,9 @@ export function refreshTab(tab: Tab): Tab {
     return beginSearch(tab, "");
   }
   const directory = openDirectory(tab.cwd, {
-    hidden: tab.showHidden || tab.cwd === trashFolder,
+    // The folder totals include hidden children. Only directoryEntries exposes
+    // rows to the view and selection, applying the current visibility rules.
+    hidden: true,
     sort:
       tab.sortMode === "type" || tab.sortMode === "modified" || tab.sortMode === "size"
         ? tab.sortMode
@@ -820,6 +822,8 @@ export function toggleStatusField(index: number): void {
   status.value = listingMessage(currentTab());
 }
 export function listingMessage(tab: Tab): string {
+  // Mounted listings arrive separately and provide their own live summary.
+  if (mountedParents[tab.cwd]) return "";
   if (tab.cwd === COMPUTER || isNetwork(tab.cwd)) return virtualName(tab.cwd);
   if (
     tab.entries.length === 0 &&
@@ -845,45 +849,83 @@ export function listingMessage(tab: Tab): string {
   } else if (tab.directory !== undefined && tab.directory.watchError !== "") {
     scope = " · Watch failed · " + tab.directory.watchError;
   }
-  const fields = statusFields.value;
-  const details = [
-    tab.entries.length + (tab.entries.length === 1 ? " item" : " items") + scope
-  ];
-  let count = 0,
-    bytes = 0,
-    files = 0;
-  let last: Entry | undefined;
+  const totals = listingTotals();
+  let single: Entry | undefined;
   for (let i = 0; i < tab.selected.length; i++) {
     if (!tab.selected[i]) continue;
-    last = tab.entries[i];
-    count++;
-    if (last.kind === "file") {
-      files++;
-      bytes += last.size;
-    }
+    single = tab.entries[i];
+    countItem(totals, single.kind === "dir", single.kind === "file", single.size);
   }
-  if (
-    !count &&
-    fields[5] &&
-    !tab.showHidden &&
-    tab.directory &&
-    (tab.directory.hiddenCount || tab.extraHidden) &&
-    !isTrashPath(tab.cwd)
-  )
-    details.push(tab.directory.hiddenCount + (tab.extraHidden ?? 0) + " hidden");
-  if (count) details.push(count + " selected");
-  if (count === 1 && last) {
-    if (fields[0]) details.push(last.name);
-    if (fields[1]) details.push(entryType(last));
+  if (single) return describeItems(totals, true, scope, 0, single);
+  const directory = tab.directory;
+  if (!search && directory && !directory.loading) {
+    for (const item of directory.entries)
+      countItem(totals, item.kind === "directory", item.kind === "file", item.size);
+  } else {
+    for (const item of tab.entries)
+      countItem(totals, item.kind === "dir", item.kind === "file", item.size);
   }
-  if (files) {
+  const hidden =
+    !search && !tab.showHidden && directory && !isTrashPath(tab.cwd)
+      ? tab.hiddenRows || 0
+      : 0;
+  return describeItems(totals, false, scope, hidden);
+}
+
+export type ListingTotals = {
+  count: number;
+  folders: number;
+  files: number;
+  bytes: number;
+  unknown: boolean;
+};
+export function listingTotals(): ListingTotals {
+  return { count: 0, folders: 0, files: 0, bytes: 0, unknown: false };
+}
+export function countItem(
+  totals: ListingTotals,
+  folder: boolean,
+  file: boolean,
+  size?: number
+): void {
+  totals.count++;
+  if (folder) totals.folders++;
+  if (file) {
+    totals.files++;
+    if (size === undefined) totals.unknown = true;
+    else totals.bytes += size;
+  }
+}
+export function describeItems(
+  totals: ListingTotals,
+  selected: boolean,
+  scope: string,
+  hidden: number,
+  single?: Entry
+): string {
+  const fields = statusFields.value;
+  const { count, folders, files, bytes } = totals;
+  const details: string[] = [];
+  if (selected) details.push(count + " selected" + scope);
+  if (selected && count === 1 && single) {
+    if (fields[0]) details.push(single.name);
+    if (fields[1]) details.push(entryType(single));
+  } else {
+    if (folders) details.push(folders + (folders === 1 ? " folder" : " folders"));
+    if (files) details.push(files + (files === 1 ? " file" : " files"));
+    const other = count - folders - files;
+    if (other || !count) details.push(other + (other === 1 ? " item" : " items"));
+    if (!selected) details[details.length - 1] += scope;
+  }
+  if (hidden && fields[5]) details.push(hidden + " hidden");
+  if (files && !totals.unknown) {
     const size = formatSize(bytes);
     if (fields[2]) details.push(size);
     if (fields[3] && (!fields[2] || size !== byteCount(bytes)))
       details.push(byteCount(bytes));
   }
-  if (count === 1 && last?.modified && fields[4])
-    details.push(modifiedLabel(last.modified));
+  if (count === 1 && single?.modified && fields[4])
+    details.push(modifiedLabel(single.modified));
   return details.join(" · ");
 }
 
@@ -1190,13 +1232,8 @@ function selectionTab(
   return next;
 }
 
-export function selectRemote(remote: RemoteSelection, count: number): void {
-  const tab = currentTab();
-  commit(
-    { ...tab, remote, returnFolder: undefined },
-    count ? count + " selected" : virtualName(tab.cwd),
-    ""
-  );
+export function selectRemote(remote: RemoteSelection): void {
+  commit({ ...currentTab(), remote, returnFolder: undefined }, "", "");
 }
 export function selectAll(): void {
   const tab = currentTab();

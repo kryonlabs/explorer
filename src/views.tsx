@@ -11,6 +11,7 @@ import { shortcutLabel } from "./shortcuts";
 import {
   selectedLocations,
   remoteTrashAvailable,
+  mountedListingMessage,
   remoteCommand,
   newFolderHere,
   newFileHere,
@@ -1898,7 +1899,9 @@ export function StatusBar(): Element {
           : busy.value
             ? progress.value
             : typeaheadHint.value ||
-              status.value + (statusFields.value[8] ? imageDimensions() : "")}
+              (mountedParents[currentTab().cwd]
+                ? status.value || mountedListingMessage(activePane.value)
+                : status.value + (statusFields.value[8] ? imageDimensions() : ""))}
       </span>
       <button
         className="explorer-tool"

@@ -246,20 +246,13 @@ export function Network(props: { pane: number }): Element {
           initial: rows.map((item) => !!tab.remote?.selected[item.uri]),
           valid: () =>
             networkRows(props.pane, paneTab(props.pane), networkListing(path)) === rows,
-          restore: () => selectRemote(before, selected.length),
+          restore: () => selectRemote(before),
           apply: (marks, index, shift) => {
             const selected: Record<string, boolean> = {};
-            let count = 0;
             for (let i = 0; i < marks.length; i++)
-              if (marks[i]) {
-                selected[rows[i].uri] = true;
-                count++;
-              }
+              if (marks[i]) selected[rows[i].uri] = true;
             const focus = index < 0 ? before.focus : rows[index].uri;
-            selectRemote(
-              { selected, focus, anchor: shift ? before.anchor : focus },
-              count
-            );
+            selectRemote({ selected, focus, anchor: shift ? before.anchor : focus });
           }
         });
         if (captured && !event.ctrlKey && !event.shiftKey) markLocations(rows, "none");

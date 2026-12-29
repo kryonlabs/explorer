@@ -16,7 +16,7 @@
 - Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.
 - Confirm before closing a pane or window with several tabs and reopen closed tabs with Ctrl+Shift+T. Set the history size and undo local and supported server changes in one history.
 - Open local paths in an existing window with `--new-tab` or Preferences, and close idle windows with Ctrl+Shift+W or `--quit`.
-- Hide backup files and local .hidden entries until Ctrl+H. Customize status bar details, reset an individual folder’s view and open or create the Templates folder from Go.
+- Show folder and selection totals in the status bar for local and mounted folders. Ctrl+H reveals backup files and .hidden entries. Reset a folder’s view and open or create Templates from Go.
 - Open server documents in their default apps or choose another application, download copies with Ctrl+Shift+D and record local opens in Recent when enabled.
 - Remember separate local and server subfolder search settings, reveal matches in their folders and measure remote folders in Properties. View Unix owner and group IDs and change permissions recursively on supported servers.
 - Suggest applications when you right-click a file. Properties shows size on disk when available, names, locations, link targets and MIME types, with actions for permissions, group, emblems, highlighting, extensions and default apps.
