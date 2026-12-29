@@ -72,7 +72,9 @@ export function ActionManager(props: { close: () => void }): Element {
     rows.push(
       <div className="explorer-dialog-actions">
         <button onClick={() => edit(i)}>
-          {list[i].name + (list[i].shortcut ? "  " + list[i].shortcut : "")}
+          {(list[i].submenu ? list[i].submenu + " / " : "") +
+            list[i].name +
+            (list[i].shortcut ? "  " + list[i].shortcut : "")}
         </button>
         <button
           disabled={i === 0}
@@ -127,14 +129,29 @@ export function ActionManager(props: { close: () => void }): Element {
           <button onClick={() => edit(list.length)}>Add action</button>
         </div>
         <div when={editing.value >= 0}>
-          <p>Name</p>
-          <input
-            aria-label="Action name"
-            value={a.name}
-            onInput={(name) => {
-              draft.value = { ...draft.value, name };
-            }}
-          />
+          <div className="explorer-action-options">
+            <div>
+              <p>Name</p>
+              <input
+                aria-label="Action name"
+                value={a.name}
+                onInput={(name) => {
+                  draft.value = { ...draft.value, name };
+                }}
+              />
+            </div>
+            <div>
+              <p>Submenu</p>
+              <input
+                aria-label="Submenu"
+                placeholder="Tools/Images"
+                value={a.submenu || ""}
+                onInput={(submenu) => {
+                  draft.value = { ...draft.value, submenu };
+                }}
+              />
+            </div>
+          </div>
           <p>Command</p>
           <input
             aria-label="Command"
@@ -149,14 +166,28 @@ export function ActionManager(props: { close: () => void }): Element {
           <p className="explorer-modal-line">
             Use %F, %N or %D for all items. Quote arguments containing spaces.
           </p>
-          <p>File patterns (e.g. *.png;*.jpg)</p>
-          <input
-            aria-label="File patterns"
-            value={a.patterns}
-            onInput={(patterns) => {
-              draft.value = { ...draft.value, patterns };
-            }}
-          />
+          <div className="explorer-action-options">
+            <div>
+              <p>File patterns (e.g. *.png;*.jpg)</p>
+              <input
+                aria-label="File patterns"
+                value={a.patterns}
+                onInput={(patterns) => {
+                  draft.value = { ...draft.value, patterns };
+                }}
+              />
+            </div>
+            <div>
+              <p>Description</p>
+              <input
+                aria-label="Action description"
+                value={a.description || ""}
+                onInput={(description) => {
+                  draft.value = { ...draft.value, description };
+                }}
+              />
+            </div>
+          </div>
           <div className="explorer-action-options">
             <div>
               <p>Selection count (1, 2-5 or 3-)</p>

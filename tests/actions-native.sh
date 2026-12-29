@@ -23,6 +23,8 @@ mkdir "$ZX_NAMESPACE_ROOT"
   click 242 356
   click 240 187
   xdotool type CopyTest
+  click 536 187
+  xdotool type Tools/Files
   click 240 252
   xdotool type "cp -- %f copied.txt"
   click 536 463
@@ -47,6 +49,8 @@ mkdir "$ZX_NAMESPACE_ROOT"
   sleep .2
   xdotool key Down
   sleep .5
+  xdotool key --delay 300 Right Right Left Right
+  sleep .3
   xdotool key Return
   sleep .5
   cmp "$root/two words.txt" "$root/copied.txt"

@@ -9,6 +9,8 @@ export type Action = {
   types: string;
   range: string;
   shortcut?: string;
+  submenu?: string;
+  description?: string;
 };
 export type Target = { name: string; path: string; type: string };
 export const actionTypes = ["Folder", "Image", "Audio", "Video", "Text", "Other"];
@@ -95,6 +97,36 @@ export function actionMatches(action: Action, items: Target[]): boolean {
   }
   return true;
 }
+export type ActionItem = {
+  id: string;
+  label: string;
+  group?: string;
+  description?: string;
+};
+export function actionMenu(selection: Target[], group: string): ActionItem[] {
+  const result: ActionItem[] = [];
+  const seen: string[] = [];
+  const prefix = group ? group + "/" : "";
+  for (let i = 0; i < actions.value.length; i++) {
+    const action = actions.value[i];
+    const path = action.submenu || "";
+    if (path !== group && !path.startsWith(prefix)) continue;
+    if (!actionMatches(action, selection)) continue;
+    if (path === group) {
+      result.push({
+        id: "custom-" + i,
+        label: action.name + (action.shortcut ? "  " + action.shortcut : ""),
+        description: action.description
+      });
+    } else {
+      const child = path.slice(prefix.length).split("/")[0];
+      if (seen.indexOf(child) >= 0) continue;
+      seen.push(child);
+      result.push({ id: "submenu", label: child + "  ›", group: prefix + child });
+    }
+  }
+  return result;
+}
 export function actionShortcut(
   ctrl: boolean,
   alt: boolean,
@@ -118,6 +150,8 @@ export function validShortcut(value: string): boolean {
 export function actionProblem(a: Action): string {
   if (a.shortcut && !validShortcut(a.shortcut))
     return "Choose an available Ctrl+Shift or Ctrl+Alt letter or digit.";
+  if (a.submenu && a.submenu.split("/").some((part) => !part.trim()))
+    return "Enter a name for each submenu, separated by a slash.";
   if (!a.name.trim()) return "Enter a name.";
   if (!actionArgs(a.command, [{ name: "file", path: "/file", type: "Other" }]).length)
     return "Check the program, quotes and substitutions. Use plural codes as separate arguments.";
@@ -138,6 +172,8 @@ export function loadActions(): void {
         typeof a.types === "string" &&
         typeof a.patterns === "string" &&
         typeof a.range === "string" &&
+        (a.submenu === undefined || typeof a.submenu === "string") &&
+        (a.description === undefined || typeof a.description === "string") &&
         (a.shortcut === undefined || typeof a.shortcut === "string") &&
         !actionProblem(a)
       )

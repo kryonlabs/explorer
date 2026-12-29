@@ -46,7 +46,7 @@
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
 - Start a path with / or ~, complete it in the location bar and customize toolbar buttons and their order.
 - Optionally mount newly connected removable drives, unmount and eject devices, connect to servers and see free disk space.
-- Filter shortcuts, assign keys to menu actions and configure custom actions with selection filters and literal filename arguments.
+- Filter shortcuts, assign keys to menu actions and group custom actions in submenus with descriptions, selection filters and literal filename arguments.
 - Merge folders during copies or moves, replace files with undo, skip conflicts or keep numbered copies in batches.
 - Choose hover selection delay, text beside icons, expandable folders and independent zoom levels for each view.
 - Inspect recursive folder sizes without counting selected descendants twice, and see when a total is incomplete.

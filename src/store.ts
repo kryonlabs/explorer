@@ -160,6 +160,7 @@ type MenuState = {
   y: number;
   index: number;
   scope: ContextScope;
+  actionGroup?: string;
   applications?: {
     remote?: NetworkLocation;
     path: string;

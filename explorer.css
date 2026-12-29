@@ -438,12 +438,42 @@
   gap: 1px;
 }
 
-.explorer-menu-item {
-  padding: 6px 12px;
+.explorer-context-list {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 4px;
+  background: var(--mui-surface-raised);
+  border: 1px solid var(--mui-divider);
+  border-radius: 6px;
+}
+
+.explorer-context-list .explorer-menu-item {
+  appearance: none;
+  flex-shrink: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  height: 27px;
+  min-height: 0;
+  padding: 4px 9px;
   background: transparent;
   color: var(--mui-text);
   border: none;
-  border-radius: 6px;
+  border-radius: 3px;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.explorer-context-list .explorer-menu-item:hover,
+.explorer-context-list .explorer-menu-item:focus {
+  background: var(--mui-hover);
 }
 
 .explorer-panes.stacked {

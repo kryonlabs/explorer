@@ -27,11 +27,17 @@ import { isRecent, includeSubfolders, matchAccents, matchCase } from "./store";
 import { ExtensionDialog, showExtensions } from "./extensions";
 import { openBulkRenamer } from "./bulk";
 import { targets } from "./store";
-import { actions, actionMatches, actionTarget, actionArgs } from "./actions";
+import {
+  actions,
+  actionMenu,
+  actionMatches,
+  actionTarget,
+  actionArgs
+} from "./actions";
 import type { Target } from "./actions";
 import { error } from "./store";
 import { baseName, parentPath } from "./model";
-import { focus } from "ziran";
+import { focus, viewport } from "ziran";
 import type { Element } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { Popover } from "ziran/ui/popover";
@@ -1070,7 +1076,13 @@ function ImagePreview(): Element {
   );
 }
 
-type MenuEntry = { id: string; label: string; disabled?: boolean };
+type MenuEntry = {
+  id: string;
+  label: string;
+  disabled?: boolean;
+  group?: string;
+  description?: string;
+};
 
 function remoteItems(): MenuEntry[] {
   const tab = currentTab();
@@ -1408,9 +1420,6 @@ function navigationAction(
 
 export function ContextMenuPanel(): Element {
   const state = context.value;
-  const position = () => {
-    return { x: state === null ? 0 : state.x, y: state === null ? 0 : state.y };
-  };
   const index = state === null ? -1 : state.index;
   const scope = state === null ? "files" : state.scope;
   const standard =
@@ -1447,15 +1456,7 @@ export function ContextMenuPanel(): Element {
   if (scope === "files" && index >= 0 && isTrash())
     items.push({ id: "restoreShow", label: "Restore and Show" });
   if (scope === "files" && state !== null && actions.value.length) {
-    const selection = actionSelection(index);
-    for (let i = 0; i < actions.value.length; i++) {
-      const action = actions.value[i];
-      if (actionMatches(action, selection))
-        items.push({
-          id: "custom-" + i,
-          label: action.name + (action.shortcut ? "  " + action.shortcut : "")
-        });
-    }
+    for (const action of actionMenu(actionSelection(index), "")) items.push(action);
   }
   if (scope === "files" && state !== null && !isTrash()) {
     if (index >= 0) items.push({ id: "sendTo", label: "Send To…" });
@@ -1480,17 +1481,45 @@ export function ContextMenuPanel(): Element {
       continue;
     items.push(item);
   }
+  const group = state?.actionGroup || "";
+  const parentGroup = group.split("/").slice(0, -1).join("/");
+  if (group) {
+    items.length = 0;
+    items.push({ id: "back", label: "‹  " + baseName(group), group: parentGroup });
+    for (const action of actionMenu(actionSelection(index), group)) items.push(action);
+  }
+  const screen = viewport();
+  const width = Math.min(252, Math.max(1, screen.width - 12));
+  const height = Math.min(10 + 27 * items.length, Math.max(1, screen.height - 12));
+  const position = () => ({
+    x: Math.max(6, Math.min(state ? state.x : 0, screen.width - width - 6)),
+    y: Math.max(6, Math.min(state ? state.y : 0, screen.height - height - 6))
+  });
+  function changeGroup(path: string): void {
+    if (!state) return;
+    context.value = { ...state, actionGroup: path };
+    focus("explorer-context-item-" + (path ? 1 : 0));
+  }
   const body: Element[] = [];
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
     body.push(
       <button
         id={"explorer-context-item-" + i}
+        title={item.description || ""}
         autoFocus={i === 0}
         disabled={item.disabled === true}
         role="menuitem"
         className="explorer-menu-item"
         onKeyDown={(event) => {
+          if (group && event.key === "ArrowLeft") {
+            changeGroup(parentGroup);
+            return true;
+          }
+          if (item.group && item.id === "submenu" && event.key === "ArrowRight") {
+            changeGroup(item.group);
+            return true;
+          }
           if (
             event.key === "ArrowDown" ||
             event.key === "ArrowUp" ||
@@ -1518,6 +1547,10 @@ export function ContextMenuPanel(): Element {
           return false;
         }}
         onClick={() => {
+          if (item.group !== undefined) {
+            changeGroup(item.group);
+            return;
+          }
           closeContextMenu();
           if (applications && item.id.indexOf("app-") === 0) {
             if (applications.remote)
@@ -1540,10 +1573,15 @@ export function ContextMenuPanel(): Element {
       position={position}
       open={() => context.value !== null}
       onClose={() => closeContextMenu()}
-      width={240}
+      width={width}
       className="explorer-menu"
     >
-      <div role="menu" aria-label={scope === "files" ? "File actions" : "Navigation"}>
+      <div
+        className="explorer-context-list"
+        style={"width:" + width + "px;max-height:" + height + "px;"}
+        role="menu"
+        aria-label={scope === "files" ? "File actions" : "Navigation"}
+      >
         {body}
       </div>
     </Popover>
