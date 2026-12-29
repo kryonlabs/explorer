@@ -6,6 +6,8 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   mkdir -p "$folder/sub" "$HOME/outside"
   touch "$folder/.hidden" "$folder/sub/file" "$HOME/outside/keep"
   ln -s ../../outside "$folder/link"
+  ln -s ../document.txt "$folder/file-link"
+  chmod 600 "$HOME/share/document.txt"
   chmod 700 "$folder"
   chmod 711 "$folder/sub"
   chmod 600 "$folder/.hidden" "$HOME/outside/keep"
@@ -15,6 +17,9 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
     echo "Modes $actual"
     test "$actual" = "$1 600"
     test "$(readlink "$folder/link")" = ../../outside
+    test "$(readlink "$folder/file-link")" = ../document.txt
+    test "$(stat -c %a "$HOME/share/document.txt")" = 600
+    grep -qx Document "$HOME/share/document.txt"
   }
   build/explorer --select "${ZX_SFTP}Batch" & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
