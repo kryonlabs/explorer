@@ -404,7 +404,14 @@ share.store.visitMounted(rootUri, "Share");
 share.load("./network").networkListing = () => ({ locations: [child] });
 function clickRemote(options = {}) {
   const network = share.load("./network-view").Network({ pane: 0 });
-  const row = network.children.find((c) => c?.props?.render).props.render(0).children[0];
+  function findList(node) {
+    if (node?.props?.id === "explorer-network-0") return node;
+    for (const child of node?.children || []) {
+      const list = findList(child);
+      if (list) return list;
+    }
+  }
+  const row = findList(network).props.render(0).children[0];
   const name = row.type(row.props).children[1];
   const event = { button: 0, detail: 1, clientX: 12, clientY: 10, ...options };
   if (name.props.onPointerDown(event)) {
