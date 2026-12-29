@@ -81,7 +81,7 @@ assert(a.actionProblem({ ...action, shortcut: "Ctrl+Shift+N" }));
 a.saveActions([{ ...action, shortcut: "Ctrl+Shift+K" }]);
 a.loadActions();
 assert.equal(a.actions.value[0].shortcut, "Ctrl+Shift+K");
-const grouped = { ...action, submenu: "Tools/Photos", description: "Open selection" };
+const grouped = { ...action, submenu: "Tools/Photos", icon: "document-open", description: "Open selection" };
 a.saveActions([grouped, { ...grouped, name: "Preview" }, action]);
 a.loadActions();
 assert.deepEqual(a.actionMenu(items, "").map((item) => item.label), ["Tools  ›", "Show"]);
@@ -90,3 +90,8 @@ assert.deepEqual(a.actionMenu(items, "Tools/Photos").map((item) => item.id), ["c
 assert.equal(a.actionMenu(items, "Tools/Photos")[0].description, "Open selection");
 assert.deepEqual(a.actionMenu([x], ""), []);
 assert(a.actionProblem({ ...action, submenu: "Tools//Photos" }));
+
+assert.equal(a.actionMenu(items, "Tools/Photos")[0].icon, "document-open");
+assert.equal(a.actionProblem(grouped), "");
+for (const icon of ["../bad", "/usr/icon", ".hidden", "x".repeat(256)])
+  assert.match(a.actionProblem({ ...grouped, icon }), /icon/);

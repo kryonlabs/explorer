@@ -11,6 +11,7 @@ export type Action = {
   shortcut?: string;
   submenu?: string;
   description?: string;
+  icon?: string;
 };
 export type Target = { name: string; path: string; type: string };
 export const actionTypes = ["Folder", "Image", "Audio", "Video", "Text", "Other"];
@@ -102,6 +103,7 @@ export type ActionItem = {
   label: string;
   group?: string;
   description?: string;
+  icon?: string;
 };
 export function actionMenu(selection: Target[], group: string): ActionItem[] {
   const result: ActionItem[] = [];
@@ -116,6 +118,7 @@ export function actionMenu(selection: Target[], group: string): ActionItem[] {
       result.push({
         id: "custom-" + i,
         label: action.name + (action.shortcut ? "  " + action.shortcut : ""),
+        icon: action.icon,
         description: action.description
       });
     } else {
@@ -148,6 +151,14 @@ export function validShortcut(value: string): boolean {
   );
 }
 export function actionProblem(a: Action): string {
+  if (a.icon) {
+    const allowed = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.";
+    if (a.icon.length > 255 || a.icon.startsWith("."))
+      return "Enter a theme icon name.";
+    for (let i = 0; i < a.icon.length; i++)
+      if (allowed.indexOf(a.icon.charAt(i)) < 0)
+        return "Use an icon name such as document-open, without a path.";
+  }
   if (a.shortcut && !validShortcut(a.shortcut))
     return "Choose an available Ctrl+Shift or Ctrl+Alt letter or digit.";
   if (a.submenu && a.submenu.split("/").some((part) => !part.trim()))
@@ -173,6 +184,7 @@ export function loadActions(): void {
         typeof a.patterns === "string" &&
         typeof a.range === "string" &&
         (a.submenu === undefined || typeof a.submenu === "string") &&
+        (a.icon === undefined || typeof a.icon === "string") &&
         (a.description === undefined || typeof a.description === "string") &&
         (a.shortcut === undefined || typeof a.shortcut === "string") &&
         !actionProblem(a)

@@ -168,12 +168,23 @@ export function ActionManager(props: { close: () => void }): Element {
           </p>
           <div className="explorer-action-options">
             <div>
-              <p>File patterns (e.g. *.png;*.jpg)</p>
+              <p>Patterns (*.png;*.jpg)</p>
               <input
                 aria-label="File patterns"
                 value={a.patterns}
                 onInput={(patterns) => {
                   draft.value = { ...draft.value, patterns };
+                }}
+              />
+            </div>
+            <div>
+              <p>Theme icon</p>
+              <input
+                aria-label="Theme icon"
+                placeholder="document-open"
+                value={a.icon || ""}
+                onInput={(icon) => {
+                  draft.value = { ...draft.value, icon };
                 }}
               />
             </div>

@@ -113,6 +113,7 @@ import {
 
 import {
   artwork,
+  sidebarImage,
   imagePreview,
   imageRevision,
   previewFit,
@@ -1095,6 +1096,7 @@ type MenuEntry = {
   disabled?: boolean;
   group?: string;
   description?: string;
+  icon?: string;
 };
 
 function remoteItems(): MenuEntry[] {
@@ -1519,6 +1521,7 @@ export function ContextMenuPanel(): Element {
   const body: Element[] = [];
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
+    const icon = item.icon ? sidebarImage(item.icon, 16) : undefined;
     body.push(
       <button
         id={"explorer-context-item-" + i}
@@ -1579,6 +1582,9 @@ export function ContextMenuPanel(): Element {
           else navigationAction(scope, index, item.id, i + 1);
         }}
       >
+        {icon !== undefined ? (
+          <img className="explorer-action-icon" src={icon} alt="" />
+        ) : null}
         {item.label}
       </button>
     );

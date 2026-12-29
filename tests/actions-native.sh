@@ -27,6 +27,8 @@ mkdir "$ZX_NAMESPACE_ROOT"
   xdotool type Tools/Files
   click 240 252
   xdotool type "cp -- %f copied.txt"
+  click 460 392
+  xdotool type folder
   click 536 463
   xdotool key ctrl+shift+k
   click 623 572
