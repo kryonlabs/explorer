@@ -87,6 +87,9 @@ import {
   nameDocument,
   templatePage,
   templateFolder,
+  confirmTemplates,
+  explainTemplates,
+  toggleTemplateHelp,
   context,
   copySelection,
   currentTab,
@@ -748,6 +751,45 @@ function OtherDialogs(): Element {
         </DialogBody>
         <DialogActions>
           <button onClick={dismissDialog}>Done</button>
+        </DialogActions>
+      </Dialog>
+    );
+  }
+  if (current.kind === "aboutTemplates") {
+    return (
+      <Dialog
+        id="explorer-about-templates"
+        open={() => true}
+        label={() => current.title}
+        width={() => 470}
+        scrollable
+        onCancel={dismissDialog}
+      >
+        <DialogBody>
+          <h2 className="explorer-modal-title">{current.title}</h2>
+          <p>
+            Save a document in this folder, then choose File → Create from template in
+            any local folder to make a copy. The original stays here.
+          </p>
+          <p>{current.value}</p>
+          <button aria-pressed={!explainTemplates.value} onClick={toggleTemplateHelp}>
+            {explainTemplates.value ? "" : "✓ "}Don’t show this explanation again
+          </button>
+        </DialogBody>
+        <DialogActions>
+          <button className="mui-outlined" onClick={dismissDialog}>
+            Cancel
+          </button>
+          <button
+            className="mui-filled"
+            disabled={current.index === 1 && busy.value}
+            onClick={() => {
+              confirmTemplates();
+              focusFiles();
+            }}
+          >
+            {current.text}
+          </button>
         </DialogActions>
       </Dialog>
     );

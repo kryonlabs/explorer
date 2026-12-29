@@ -72,6 +72,7 @@ Choose Edit → Keyboard shortcuts to change a binding. Focus a field and press 
 
 | Task | Default keys |
 | --- | --- |
+| Start an absolute path or a path from Home | `/` or `~` |
 | Enter a location, go back or forward, go up | Ctrl+L, Alt+Left or Alt+Right, Alt+Up |
 | Expand, enter or collapse a folder in Details view | Ctrl+2, then Right or Left |
 | Show hidden files, refresh, search, cancel | Ctrl+H, F5, Ctrl+F, Escape |
@@ -159,11 +160,13 @@ Local shells require a host with PTY and drawing support.
 
 ## Templates, search and preferences
 
-File → Create from template copies a regular file from the Templates folder or one of its subfolders to a new name in the current directory. Preferences controls the number of templates per page. File → Set default application asks for confirmation before changing the desktop association.
+File → Create from template copies a regular file from the Templates folder or one of its subfolders to a new name in the current directory. Go → Templates offers to create the folder if it is missing. Preferences → Advanced controls the explanation and number of templates per page. File → Set default application asks for confirmation before changing the desktop association.
 
 Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Plain text matches anywhere in a name. Right-click a result to open its containing folder.
 
 Edit → Preferences → Advanced lets you shrink toolbar icons and hide Delete permanently in file menus. Shift+Delete still prompts for confirmation. The action remains available inside Trash and on hosts without Trash.
+
+On compatible X11 desktops, Preferences → Windows lets you use Explorer’s title bar and bottom-right resize handle. The system title bar remains the default. In Advanced you can disable the active folder icon in the window switcher. Sidebar emblems can be hidden independently from file emblems.
 
 Edit → Preferences → Views controls saved folder views. Icons, Details and Compact have independent zoom levels. Drag the sidebar edge to change its width. You can stack split panes, keep new folder tabs in the background, and change the middle-click and scroll wheel actions. Turn off Remember window size to start each window at 960 × 640. Explorer keeps up to 128 folder settings and the last 20 closed tabs for reopening during this session.
 Enable Reopen folder tabs and split panes to restore local folders, Trash, Recent, Computer and Network in the same namespace on startup. The session omits selections, search terms and server addresses. Explicit launch paths take precedence. New windows can start in split view unless a saved layout is restored. You can also keep the tab bar visible with a single tab. Disabling this setting clears the saved session.

@@ -29,6 +29,8 @@ import {
   confirmTrash,
   undoLimit,
   templatePageSize,
+  explainTemplates,
+  toggleTemplateHelp,
   setUndoLimit,
   focusOpenedTabs,
   currentTab,
@@ -1059,6 +1061,10 @@ export function Preferences(): Element {
             }}
           >
             Templates per page · {templatePageSize.value}
+          </button>
+          <button aria-pressed={explainTemplates.value} onClick={toggleTemplateHelp}>
+            {explainTemplates.value ? "✓ " : ""}Explain the Templates folder when
+            opening it
           </button>
           <button
             aria-pressed={changeWindowIcon.value}

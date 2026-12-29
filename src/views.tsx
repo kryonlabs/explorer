@@ -59,6 +59,7 @@ import {
   statusFields,
   desktopFolder,
   templateFolder,
+  visitTemplates,
   activate,
   openSelectedFolders,
   addBookmarks,
@@ -601,7 +602,7 @@ function goAction(id: string): void {
   } else if (id === "home") {
     goHome();
   } else if (id === "desktop") navigateTracked(desktopFolder);
-  else if (id === "templates") navigateTracked(templateFolder);
+  else if (id === "templates") visitTemplates();
   else if (id === "trash") showTrash();
   else if (id === "recent") {
     navigateTracked(RECENT);

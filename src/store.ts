@@ -2891,6 +2891,55 @@ export function makeLink(): void {
   duplicateOrLink(true);
 }
 
+export const explainTemplates = signal(
+  Number(readData("explorer", "explain-templates", "1")) === 1
+);
+export function toggleTemplateHelp(): void {
+  explainTemplates.value = !explainTemplates.value;
+  writeData("explorer", "explain-templates", explainTemplates.value ? "1" : "0");
+}
+export function visitTemplates(): void {
+  if (!templateFolder) return;
+  const folder = filesystem({ action: "stat", path: templateFolder });
+  if (!folder.ok && folder.error !== "not-found") {
+    error.value = folder.message;
+    return;
+  }
+  if (folder.ok && folder.entry?.kind !== "directory") {
+    error.value = templateFolder + " is not a folder";
+    return;
+  }
+  if (folder.ok && !explainTemplates.value) {
+    navigateTracked(templateFolder);
+    return;
+  }
+  const next = makeDialog("aboutTemplates");
+  next.title = folder.ok ? "Document templates" : "Create the Templates folder?";
+  next.value = templateFolder;
+  next.text = folder.ok ? "Open folder" : "Create folder";
+  next.index = folder.ok ? 0 : 1;
+  openDialog(next);
+}
+export function confirmTemplates(): void {
+  const request = dialog.value;
+  if (
+    request.kind !== "aboutTemplates" ||
+    request.value !== templateFolder ||
+    !templateFolder
+  )
+    return;
+  if (request.index && busy.value) return;
+  closeDialog();
+  if (request.index) {
+    startOperation(
+      [{ action: "mkdir", path: templateFolder }],
+      "Create Templates folder"
+    );
+    if (busy.value || error.value) return;
+  }
+  navigateTracked(templateFolder);
+}
+
 export function chooseTemplate(): void {
   if (!requireFolder(currentTab().cwd)) return;
   const path = templateFolder;
