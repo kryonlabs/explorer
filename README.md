@@ -277,7 +277,7 @@ home. The unit tests exercise state transitions with deterministic providers.
 
 On Linux with `ZX_NAMESPACE_ROOT=/`, click an unmounted device to mount and open it. Right-click its name or use the options button for Mount, Unmount, Eject and Copy Here. The available commands depend on the device. Wait for unmount or eject to complete before disconnecting hardware.
 
-Preferences → Advanced can automatically mount newly attached removable drives when Explorer owns the desktop file-manager service and GIO recommends mounting. This is off by default. Existing drives and manually unmounted volumes stay untouched.
+Preferences → Advanced can automatically mount newly attached removable drives when Explorer owns the desktop file-manager service and GIO recommends mounting. This is off by default. Existing drives and manually unmounted volumes stay untouched. To use Xfce’s rules for cameras, discs, players, printers and other devices, choose **Manage new devices and media with Xfce** instead. Explorer then starts `thunar-volman` for each device that connects while it owns the desktop file-manager service. **Configure removable drives and media** opens the Xfce settings. Only one of the two options can be on.
 
 Go → Browse Network opens `network:///`. Explorer discovers network locations in the background and cancels discovery when you leave. Select a listed server or share to browse or connect. Use F5 to refresh.
 

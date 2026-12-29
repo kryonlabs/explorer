@@ -1,3 +1,4 @@
+import { runsAsRoot } from "./capabilities";
 import { ApplicationMenu, applicationMenu } from "./application-menu";
 import { repeatedClick, resetClick } from "./click";
 import { expirePrefix } from "./typeahead";
@@ -303,6 +304,8 @@ function Splitter(): Element {
   );
 }
 
+const rootWarning = runsAsRoot();
+
 function Pane(props: { index: number }): Element {
   const percentage = props.index === 0 ? splitRatio.value : 100 - splitRatio.value;
   return (
@@ -402,6 +405,11 @@ export function App(): Element {
         </button>
       </div>
       <MenuBar />
+      {rootWarning ? (
+        <p className="explorer-root-warning" role="alert">
+          Warning: you are using the root account. You may harm your system.
+        </p>
+      ) : null}
       <ToolBar />
       <div className="explorer-body">
         {embedded ? (

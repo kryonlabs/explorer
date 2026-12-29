@@ -32,7 +32,9 @@ import {
   isRecent,
   makeDialog,
   openDialog,
-  toggleMenubar
+  toggleMenubar,
+  inspectFolder,
+  sidebarFolderAction
 } from "./store";
 import { previewVisible, togglePreview } from "./preview-pane";
 import { openItemLocation } from "./startup";
@@ -1689,6 +1691,11 @@ function releasePlace(button: number, path: string): boolean {
   } else if (button === 1) enterLocation(path, middleWindow.value ? "window" : "tab");
   return true;
 }
+function deviceFolder(path: string, action: "folder" | "properties"): void {
+  deviceMenu.value = 0;
+  const branch = inspectFolder(path);
+  if (branch) sidebarFolderAction(action, branch);
+}
 let pressedBookmark = "";
 const bookmarkDestination = signal("");
 function bookmarkAt(x: number, y: number): string {
@@ -1971,6 +1978,16 @@ function Volumes(): Element {
           </button>
           <button
             className="explorer-place"
+            when={
+              (!!item.path || !!item.uri || item.canMount) &&
+              desktopCapabilities().newWindow
+            }
+            onClick={() => openDevice(item, "window")}
+          >
+            Open in New Window
+          </button>
+          <button
+            className="explorer-place"
             when={item.path !== ""}
             disabled={busy.value}
             onClick={() => {
@@ -1979,6 +1996,20 @@ function Volumes(): Element {
             }}
           >
             Copy Here
+          </button>
+          <button
+            className="explorer-place"
+            when={item.path !== ""}
+            onClick={() => deviceFolder(item.path, "folder")}
+          >
+            Create Folder…
+          </button>
+          <button
+            className="explorer-place"
+            when={item.path !== ""}
+            onClick={() => deviceFolder(item.path, "properties")}
+          >
+            Properties
           </button>
           <button
             className="explorer-place"

@@ -7,7 +7,15 @@ import {
 import { embeddedPreview, togglePlacement } from "./preview-pane";
 import { shortcutEmblems } from "./marks";
 import { changeWindowIcon } from "./artwork";
-import { automount, hiddenDevices, savedDeviceKeys } from "./devices";
+import {
+  automount,
+  configureVolumeManager,
+  hiddenDevices,
+  savedDeviceKeys,
+  toggleAutomount,
+  toggleVolumeManager,
+  volumeManager
+} from "./devices";
 import {
   rememberSize,
   toggleSize,
@@ -162,6 +170,7 @@ type Settings = {
   statusFields?: boolean[];
   places?: boolean[];
   automount?: boolean;
+  volumeManager?: boolean;
   hiddenDevices?: string[];
   pathbar?: boolean;
   locationBar?: string;
@@ -356,6 +365,7 @@ function save(): void {
     statusFields: statusFields.value,
     places: visiblePlaces.value,
     automount: automount.value,
+    volumeManager: volumeManager.value,
     hiddenDevices: savedDeviceKeys(hiddenDevices.value),
     locationBar: locationBar.value,
     tree: treeVisible.value
@@ -472,6 +482,7 @@ export function loadPreferences(): void {
     menubarVisible.value = saved.menubar !== false;
     statusbarVisible.value = saved.statusbar !== false;
     automount.value = saved.automount === true;
+    volumeManager.value = !automount.value && saved.volumeManager === true;
     if (Array.isArray(saved.hiddenDevices))
       hiddenDevices.value = savedDeviceKeys(saved.hiddenDevices);
     const places = saved.places;
@@ -1336,12 +1347,28 @@ export function Preferences(): Element {
             <button
               aria-pressed={automount.value}
               onClick={() => {
-                automount.value = !automount.value;
+                toggleAutomount();
                 save();
               }}
             >
               {automount.value ? "✓ " : ""}Automatically mount newly connected removable
               drives
+            </button>
+          ) : null}
+          {desktopCapabilities().devices ? (
+            <button
+              aria-pressed={volumeManager.value}
+              onClick={() => {
+                toggleVolumeManager();
+                save();
+              }}
+            >
+              {volumeManager.value ? "✓ " : ""}Manage new devices and media with Xfce
+            </button>
+          ) : null}
+          {desktopCapabilities().devices ? (
+            <button onClick={configureVolumeManager}>
+              Configure removable drives and media…
             </button>
           ) : null}
           <button onClick={openToolbar}>Configure toolbar…</button>

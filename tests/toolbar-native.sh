@@ -4,7 +4,7 @@ unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 15 sh -ec '
   mkdir -p "$ZX_NAMESPACE_ROOT/sub/deeper"
-  build/explorer --location /sub/deeper & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" --location /sub/deeper & pid=$!
   sleep 1
   win=$(xdotool search --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win"
@@ -12,12 +12,12 @@ exec ../../ziran/ziran/tools/private-app timeout 15 sh -ec '
   sleep .5
   click() { xdotool mousemove --window "$win" "$1" "$2" click 1; sleep .2; }
   # Hide Back, move Home ahead of Up and save the new order.
-  click 420 180
-  click 605 292
-  click 612 586
+  click 420 200
+  click 605 314
+  click 632 577
   kill "$pid"
   wait "$pid" || true
-  build/explorer --location /sub/deeper & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" --location /sub/deeper & pid=$!
   sleep 1
   win=$(xdotool search --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win"

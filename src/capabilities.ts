@@ -1,4 +1,5 @@
 import { fileCapabilities } from "ziran/clipboard/clipboard";
+import { desktopCapabilities } from "ziran/desktop/desktop";
 import { filesystem } from "ziran/namespace/filesystem";
 
 export function canCopyFiles(): boolean {
@@ -29,4 +30,18 @@ export function hostLimitations(lines: string[]): string[] {
     );
   }
   return lines;
+}
+
+// Linux reports a process's user as the owner of its folder in /proc.
+export function runsAsRoot(): boolean {
+  if (!desktopCapabilities().actions) return false;
+  const path = "/proc/self";
+  const link = filesystem({ action: "stat", path });
+  if (!link.ok) return false;
+  const target = filesystem({
+    action: "linkTarget",
+    path,
+    expected: link.entry?.revision
+  });
+  return target.ok && target.entry?.uid === 0;
 }

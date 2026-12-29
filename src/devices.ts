@@ -5,6 +5,7 @@ import {
   desktopCapabilities,
   desktopDevice,
   desktopDevices,
+  desktopRequest,
   desktopVolumes
 } from "ziran/desktop/desktop";
 import type {
@@ -88,6 +89,39 @@ export function deviceChoices(): { id: string; label: string }[] {
   }));
 }
 export const automount = signal(false);
+// Xfce's volume manager mounts drives itself, so only one of the two runs.
+export const volumeManager = signal(false);
+let managerFailed = false;
+let lastManagerPoll = -1000;
+export function toggleAutomount(): void {
+  automount.value = !automount.value;
+  if (automount.value) volumeManager.value = false;
+}
+export function toggleVolumeManager(): void {
+  volumeManager.value = !volumeManager.value;
+  managerFailed = false;
+  if (volumeManager.value) automount.value = false;
+}
+export function configureVolumeManager(): void {
+  const result = desktopRequest({
+    op: "action",
+    path: "/",
+    argv: ["thunar-volman-settings"],
+    startupName: "Removable Drives and Media"
+  });
+  if (!result.ok) error.value = "Cannot open the volume manager: " + result.message;
+}
+function runVolumeManager(time: number): boolean {
+  if (!volumeManager.value || !managerActive || managerFailed) return false;
+  if (time - lastManagerPoll < 1000) return false;
+  lastManagerPoll = time;
+  const result = desktopRequest({ op: "pollVolumeManager" });
+  if (result.ok) return false;
+  // Report the problem once instead of for every new device.
+  managerFailed = true;
+  error.value = result.message;
+  return true;
+}
 let managerActive = false;
 let haveSnapshot = false;
 let pendingVolumes: number[] = [];
@@ -292,6 +326,7 @@ export function tickDevices(time: number): boolean {
     receive(desktopDevice({ op: "pollDevice" }));
     changed = !deviceBusy.value;
   }
+  if (runVolumeManager(time)) changed = true;
   if (time - lastRefresh < 5000) return changed;
   lastRefresh = time;
   const caps = desktopCapabilities();
