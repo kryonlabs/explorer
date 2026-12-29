@@ -350,6 +350,17 @@ export function isTextEntry(entry: Entry): boolean {
 
 export const binarySizes = signal(false);
 export const caseSensitive = signal(false);
+export const dateStyles = [
+  "YYYY-MM-DD",
+  "DD/MM/YYYY",
+  "MM/DD/YYYY",
+  "Custom",
+  "Simple",
+  "Short",
+  "Long",
+  "ISO 8601",
+  "Custom with relative dates"
+];
 export const dateFormat = signal(0);
 export const customDate = signal("%Y-%m-%d %H:%M:%S");
 export const serverThumbnails = signal(false);
@@ -466,12 +477,45 @@ export function permissions(mode: number | undefined): string {
   return result;
 }
 
+// Count local calendar days, including leap days and daylight-saving changes.
+function calendarDay(seconds: number): number {
+  const date = localTime(seconds);
+  const year = date.month <= 2 ? date.year - 1 : date.year;
+  const month = date.month <= 2 ? date.month + 9 : date.month - 3;
+  return (
+    365 * year +
+    Math.floor(year / 4) -
+    Math.floor(year / 100) +
+    Math.floor(year / 400) +
+    Math.floor((153 * month + 2) / 5) +
+    date.day
+  );
+}
 export function modifiedLabel(seconds: number | undefined): string {
-  if (seconds === undefined) {
-    return "";
+  if (seconds === undefined) return "";
+  const style = dateFormat.value;
+  if (style === 4 || style === 5 || style === 8) {
+    const age = calendarDay(Math.floor(Date.now() / 1000)) - calendarDay(seconds);
+    if (age >= 0 && age < 7) {
+      const day =
+        age === 0 ? "Today" : age === 1 ? "Yesterday" : zoneDate("%A", seconds);
+      return style === 4 ? day : day + " at " + zoneDate("%H:%M", seconds);
+    }
   }
-  if (dateFormat.value === 3 && customDate.value) {
-    const formatted = zoneDate(customDate.value, seconds);
+  const pattern =
+    style === 3 || style === 8
+      ? customDate.value
+      : style === 4
+        ? "%x"
+        : style === 5
+          ? "%x %H:%M"
+          : style === 6
+            ? "%A, %B %d, %Y %H:%M:%S"
+            : style === 7
+              ? "%FT%T%z"
+              : "";
+  if (pattern) {
+    const formatted = zoneDate(pattern, seconds);
     return typeof formatted === "string" ? formatted : "";
   }
   const value = localTime(seconds);

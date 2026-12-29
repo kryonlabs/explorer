@@ -174,6 +174,8 @@ Enable Show folder item counts in Details to count immediate children, including
 
 In Display, cycle Date format to Custom and enter a strftime pattern such as `%d %b %Y %H:%M:%S`. Explorer uses the portable C99 formatter in `ziran/lua/os` for this option. Names use the C locale.
 
+Preferences → Windows lets you choose a folder name or full local path and whether to append the application name. In Display, Simple and Short use Today, Yesterday and weekday names for recent dates. Custom with relative dates uses your pattern for older or future dates. Long and ISO 8601 include seconds.
+
 Preferences also lets you change the date order, switch between decimal and binary sizes, sort names by case and hide thumbnails, emblems or highlighting without deleting file marks. All three views support image thumbnails. In Preferences → Display, enable **Fetch thumbnails from mounted servers** to read visible images over the network. The same file-size limit applies. Explorer keeps up to 48 visible server thumbnails in memory across both panes. The Linux status bar and F12 preview show the original pixel dimensions when a thumbnail is available. Limit source files to 1, 4, 16 or 32 MiB in Preferences.
 Close all windows applies to the same Linux executable, display and filesystem root. Other windows with transfers or unfinished edits stay open.
 

@@ -24,7 +24,7 @@ import {
   quitWindow
 } from "./store";
 import { baseName } from "./model";
-import { preferencesOpen, fullTitle, confirmClose } from "./preferences";
+import { preferencesOpen, fullTitle, titleSuffix, confirmClose } from "./preferences";
 import { marksOpen } from "./marks";
 import { bulkOpen } from "./bulk";
 import { imagePreview } from "./artwork";
@@ -35,7 +35,7 @@ export function explorerTitle(): string {
     ? "Trash"
     : virtualName(path) ||
       (fullTitle.value ? path : path === "/" ? "File System" : baseName(path));
-  return folder + " — Explorer";
+  return titleSuffix.value ? folder + " — Explorer" : folder;
 }
 function working(): boolean {
   return (

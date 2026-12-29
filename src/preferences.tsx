@@ -66,6 +66,7 @@ import {
 import {
   binarySizes,
   caseSensitive,
+  dateStyles,
   dateFormat,
   customDate,
   serverThumbnails,
@@ -109,6 +110,7 @@ type Settings = {
   startSplit: boolean;
   preferTabs: boolean;
   fullTitle: boolean;
+  titleSuffix: boolean;
   askScripts: boolean;
   concurrentCopies?: boolean;
   copyMode: number;
@@ -169,6 +171,7 @@ export const alwaysTabs = signal(false);
 export const startSplit = signal(false);
 export const preferTabs = signal(false);
 export const fullTitle = signal(false);
+export const titleSuffix = signal(true);
 export const preferencesOpen = signal(false);
 export const statusbarVisible = signal(true);
 export const singleClick = signal(false);
@@ -277,6 +280,7 @@ function save(): void {
     startSplit: startSplit.value,
     preferTabs: preferTabs.value,
     fullTitle: fullTitle.value,
+    titleSuffix: titleSuffix.value,
     askScripts: askScripts.value,
     copyMode: copyMode.value,
     verifyCopies: verifyCopies.value,
@@ -332,7 +336,12 @@ export function loadPreferences(): void {
     binarySizes.value = saved.binary === true;
     caseSensitive.value = saved.sensitive === true;
     dateFormat.value =
-      saved.date === 1 ? 1 : saved.date === 2 ? 2 : saved.date === 3 ? 3 : 0;
+      typeof saved.date === "number" &&
+      saved.date >= 0 &&
+      saved.date < dateStyles.length &&
+      Math.floor(saved.date) === saved.date
+        ? saved.date
+        : 0;
     if (typeof saved.customDate === "string" && saved.customDate.length <= 128)
       customDate.value = saved.customDate;
     serverThumbnails.value = saved.serverThumbnails === true;
@@ -355,6 +364,7 @@ export function loadPreferences(): void {
     startSplit.value = saved.startSplit === true;
     preferTabs.value = saved.preferTabs === true;
     fullTitle.value = saved.fullTitle === true;
+    titleSuffix.value = saved.titleSuffix !== false;
     askScripts.value = saved.askScripts === true;
     const mode = saved.copyMode;
     copyMode.value =
@@ -645,6 +655,15 @@ export function Preferences(): Element {
             {fullTitle.value ? "✓ " : ""}Show full local path in the window title
           </button>
           <button
+            aria-pressed={titleSuffix.value}
+            onClick={() => {
+              titleSuffix.value = !titleSuffix.value;
+              save();
+            }}
+          >
+            {titleSuffix.value ? "✓ " : ""}Include Explorer in the window title
+          </button>
+          <button
             aria-pressed={alwaysTabs.value}
             onClick={() => {
               alwaysTabs.value = !alwaysTabs.value;
@@ -800,21 +819,14 @@ export function Preferences(): Element {
         >
           <button
             onClick={() => {
-              dateFormat.value = (dateFormat.value + 1) % 4;
+              dateFormat.value = (dateFormat.value + 1) % dateStyles.length;
               save();
             }}
           >
-            Date format ·{" "}
-            {dateFormat.value === 1
-              ? "DD/MM/YYYY"
-              : dateFormat.value === 2
-                ? "MM/DD/YYYY"
-                : dateFormat.value === 3
-                  ? "Custom"
-                  : "YYYY-MM-DD"}
+            Date format · {dateStyles[dateFormat.value]}
           </button>
           <input
-            when={dateFormat.value === 3}
+            when={dateFormat.value === 3 || dateFormat.value === 8}
             aria-label="Custom date format"
             value={customDate.value}
             placeholder="%Y-%m-%d %H:%M:%S"
@@ -823,7 +835,10 @@ export function Preferences(): Element {
               save();
             }}
           />
-          <p when={dateFormat.value === 3} className="explorer-modal-line">
+          <p
+            when={dateFormat.value === 3 || dateFormat.value === 8}
+            className="explorer-modal-line"
+          >
             %Y year · %m month · %d day · %H hour · %M minute · %S second
           </p>
           <button
