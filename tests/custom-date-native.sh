@@ -27,5 +27,19 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   wait "$pid"
   launch
   import -window "$win" png:- | convert - -crop 194x28+764+102 +repage -resize 300% png:- | tesseract stdin stdout --psm 7 2>/dev/null | tee /dev/stderr | grep -F "29 Feb 2024"
+  xdotool key ctrl+q
+  wait "$pid"
+  db="$XDG_DATA_HOME/ziran/explorer/data.db"
+  sqlite3 "$db" "insert or replace into app_state values(\"main\",\"preferences\",1,0,json_object(\"date\",4,\"fullTitle\",json(\"true\"),\"titleSuffix\",json(\"false\")))"
+  mkdir "$ZX_NAMESPACE_ROOT/Dates"
+  touch "$ZX_NAMESPACE_ROOT/Dates/new.txt"
+  touch -d "yesterday 12:00" "$ZX_NAMESPACE_ROOT/Dates/old.txt"
+  build/explorer /Dates & pid=$!
+  win=$(xdotool search --sync --onlyvisible --name "^/Dates$" | head -1)
+  xdotool windowfocus "$win" sleep .7 key ctrl+2 sleep .6
+  days=$(import -window "$win" png:- | convert - -crop 194x80+764+102 +repage -resize 300% png:- | tesseract stdin stdout --psm 6 2>/dev/null)
+  echo "$days"
+  echo "$days" | grep -iq Today
+  echo "$days" | grep -iq Yesterday
   kill "$pid"
 '
