@@ -13,6 +13,10 @@ const tree = {
 const opened = [];
 const data = { preferences: '{"remember":false}' };
 const host = {
+  transform: (value, mode) =>
+    mode === 4
+      ? value.toLowerCase().replaceAll("ß", "ss")
+      : value.normalize(mode === 0 ? "NFD" : "NFC"),
   localTime: () => ({ year: 2026, month: 12, day: 4, hour: 7, minute: 9 }),
   signal: (value) => ({ value }),
   env: () => null,

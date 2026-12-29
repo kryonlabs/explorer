@@ -6,7 +6,7 @@
 - Group preferences by category, shrink toolbar icons and hide permanent deletion in file menus.
 - Choose relative dates, ISO timestamps or a custom format and optionally show local and mounted folder item counts in Details.
 - Inspect server links, create documents from local templates and duplicate files, resolve conflicts inside folder copies and moves individually or in batches and browse large mounted folders and search results in icon, compact or detailed views.
-- Sort by extension, location or file attributes and customize Details columns in local and mounted folders.
+- Sort names by number, with fewer leading zeros first for equal names. Sort by extension, location or file attributes and customize Details columns in local and mounted folders.
 - Remember window size and maximization, and optionally use Explorer’s title bar on X11.
 - Choose thumbnail frames, a size limit and whether to fetch visible thumbnails from mounted servers.
 - Move files and folders between local storage and mounted servers with Cut and Paste or Move to other pane.

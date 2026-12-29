@@ -64,6 +64,8 @@ Ctrl+H reveals dotfiles, regular backup files ending in `~` and names listed one
 
 Ctrl+S selects matching names in the current view. Use `*` for any text and `?` for a single character. Brackets match literally. Each selection starts with Match case and Match diacritics off, independently of your search preferences.
 
+Name sorting compares numbers by value, so `file2` comes before `file02` and `file10`. The default case-insensitive ordering groups Unicode spellings such as `Straße1` and `STRASSE2`. Enable Sort names case-sensitively in Preferences to distinguish letter case.
+
 Ctrl+F searches recursively by default. Enable Match case or Match diacritics to narrow matches. For example, `cafe` finds `CAFÉ` with both controls off. Search supports `*`, `?` and bracket ranges such as `[a-c]`.
 
 Drag a tab label onto another tab to reorder it or across the divider to transfer it to the other pane. The tab keeps its history and selection.

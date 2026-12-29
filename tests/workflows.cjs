@@ -792,6 +792,16 @@ XDG_PICTURES_DIR="relative"
   }
 );
 const modelSearch = load("./model");
+const orderedNames = [
+  "file", "file.txt", "file0", "file00", "file1", "file01", "file1.txt", "file01.txt",
+  "file001a", "file1b", "file2", "file10", "file99999999999999999999",
+  "file100000000000000000000", "file-1", "Straße1", "STRASSE2", "Straße10", "α2", "Α10"
+];
+for (const reverse of [false, true]) {
+  const rows = orderedNames.map(name => file(name));
+  const sorted = modelSearch.sortedEntries(rows.reverse(), "name", reverse);
+  assert.deepEqual(sorted.map(row => row.name), reverse ? [...orderedNames].reverse() : orderedNames);
+}
 assert.equal(modelSearch.searchMatches("[a-c]*.txt", "B.txt", true, false), true);
 assert.equal(modelSearch.searchMatches("[a-c]*.txt", "B.txt", true, true), false);
 assert.equal(modelSearch.searchMatches("[a-c][1-3].txt", "B2.txt", true, false), true);

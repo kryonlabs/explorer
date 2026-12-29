@@ -438,23 +438,48 @@ export function formatSize(size: number): string {
   return whole + "." + tenth + " " + units[unit];
 }
 
-// Compare digit runs by significant length, even beyond integer precision.
-function naturalKey(name: string): string {
+// File names sort by text segments, dots, and numbers. Compare the number of
+// leading zeros only when the rest of the names match, including extensions.
+function naturalKey(value: string, sensitive: boolean): string {
+  const name = searchKey(value, true, sensitive);
   let key = "";
+  let padding = "";
   let i = 0;
   while (i < name.length) {
     const code = name.charCodeAt(i);
-    if (code < 48 || code > 57) {
-      key += name.charAt(i);
+    if (code === 46) {
+      key += "\u0002";
       i++;
       continue;
     }
-    let start = i;
+    if (code < 48 || code > 57) {
+      // Keep literal control characters distinct from the sort separators.
+      if (code <= 5) {
+        key += "\u0005" + name.charAt(i++);
+        continue;
+      }
+      const from = i;
+      let nonAscii = false;
+      while (i < name.length) {
+        const c = name.charCodeAt(i);
+        if (c <= 5 || c === 46 || (c >= 48 && c <= 57)) break;
+        if (c > 127) nonAscii = true;
+        i++;
+      }
+      const text = name.slice(from, i);
+      const base = nonAscii ? searchKey(text, false, true) : text;
+      key += base === text ? text : base + "\u0004" + text;
+      continue;
+    }
+    const digits = i;
     while (i < name.length && name.charCodeAt(i) >= 48 && name.charCodeAt(i) <= 57) i++;
+    let start = digits;
     while (start < i - 1 && name.charAt(start) === "0") start++;
-    key += "0" + String.fromCharCode(64 + i - start) + name.slice(start, i);
+    if (start > digits) padding += String.fromCharCode(64 + start - digits);
+    // Compare significant length before digits, even beyond integer precision.
+    key += "\u0003" + String.fromCharCode(64 + i - start) + name.slice(start, i);
   }
-  return key;
+  return padding ? key + "\u0001" + padding : key;
 }
 
 export const foldersFirst = signal(true);
@@ -478,7 +503,7 @@ function sortText(entry: Entry, mode: SortMode, sensitive: boolean): string {
   if (mode === "extension" && entry.kind !== "dir") text = extension(entry.name);
   if (mode === "location") text = parentPath(entry.path || "");
   if (mode === "original") text = entry.original || "";
-  return text ? naturalKey(sensitive ? text : toLower(text)) : "";
+  return text ? naturalKey(text, sensitive) : "";
 }
 
 export function sortedEntries(
@@ -489,7 +514,7 @@ export function sortedEntries(
   const sensitive = caseSensitive.value;
   const rows = entries.map((entry) => ({
     entry,
-    name: naturalKey(sensitive ? entry.name : toLower(entry.name)),
+    name: naturalKey(entry.name, sensitive),
     type: sortText(entry, mode, sensitive),
     amount: sortNumber(entry, mode)
   }));
@@ -502,7 +527,8 @@ export function sortedEntries(
     if (a.type !== b.type) return (a.type < b.type ? -1 : 1) * direction;
     if (a.name !== b.name) return (a.name < b.name ? -1 : 1) * direction;
     if (a.entry.name === b.entry.name) return 0;
-    return (a.entry.name < b.entry.name ? -1 : 1) * direction;
+    // Resolve case-only ties with the lowercase spelling first.
+    return (a.entry.name > b.entry.name ? -1 : 1) * direction;
   });
   return rows.map((row) => row.entry);
 }
