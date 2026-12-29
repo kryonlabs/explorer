@@ -85,6 +85,44 @@ export function deviceChoices(): { id: string; label: string }[] {
     label: (deviceVisible(item.id) ? "✓ " : "") + item.label
   }));
 }
+export const automount = signal(false);
+let managerActive = false;
+let haveSnapshot = false;
+let pendingVolumes: number[] = [];
+export function setManagerActive(active: boolean): void {
+  managerActive = active;
+  if (!active) pendingVolumes = [];
+}
+function checkNewVolumes(items: DesktopDevice[]): void {
+  if (!automount.value || !managerActive) pendingVolumes = [];
+  else if (haveSnapshot) {
+    for (const item of items) {
+      const id = item.volumeId;
+      if (
+        id &&
+        item.shouldAutomount &&
+        !devices.value.some((old) => old.volumeId === id)
+      )
+        pendingVolumes.push(id);
+    }
+  }
+  haveSnapshot = true;
+  if (deviceBusy.value) return;
+  while (pendingVolumes.length) {
+    const id = pendingVolumes.shift();
+    for (const item of items) {
+      if (
+        item.volumeId === id &&
+        item.shouldAutomount &&
+        item.canMount &&
+        !item.mounted
+      ) {
+        begin({ op: "mount", device: item.id }, "none", "");
+        return;
+      }
+    }
+  }
+}
 let lastRefresh = -10000;
 let sourceTab = "";
 let sourcePath = "";
@@ -250,10 +288,13 @@ export function tickDevices(time: number): boolean {
   if (caps.devices) {
     const result = desktopDevices({ op: "devices" });
     if (!result.ok) failure = result.message;
-    else if (JSON.stringify(result.devices) !== JSON.stringify(devices.value)) {
-      devices.value = result.devices;
-      deviceMenu.value = 0;
-      changed = true;
+    else {
+      checkNewVolumes(result.devices);
+      if (JSON.stringify(result.devices) !== JSON.stringify(devices.value)) {
+        devices.value = result.devices;
+        deviceMenu.value = 0;
+        changed = true;
+      }
     }
   }
   const cwd = currentTab().cwd;

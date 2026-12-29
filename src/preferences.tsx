@@ -1,4 +1,4 @@
-import { hiddenDevices, savedDeviceKeys } from "./devices";
+import { automount, hiddenDevices, savedDeviceKeys } from "./devices";
 import { rememberSize, toggleSize } from "./geometry";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import { visiblePlaces } from "./places";
@@ -123,6 +123,7 @@ type Settings = {
   statusbar: boolean;
   statusFields?: boolean[];
   places?: boolean[];
+  automount?: boolean;
   hiddenDevices?: string[];
   pathbar: boolean;
   tree: boolean;
@@ -284,6 +285,7 @@ function save(): void {
     statusbar: statusbarVisible.value,
     statusFields: statusFields.value,
     places: visiblePlaces.value,
+    automount: automount.value,
     hiddenDevices: savedDeviceKeys(hiddenDevices.value),
     pathbar: pathbarVisible.value,
     tree: treeVisible.value
@@ -361,6 +363,7 @@ export function loadPreferences(): void {
     sidebarVisible.value = saved.sidebar !== false;
     menubarVisible.value = saved.menubar !== false;
     statusbarVisible.value = saved.statusbar !== false;
+    automount.value = saved.automount === true;
     if (Array.isArray(saved.hiddenDevices))
       hiddenDevices.value = savedDeviceKeys(saved.hiddenDevices);
     const places = saved.places;
@@ -1045,6 +1048,18 @@ export function Preferences(): Element {
           >
             {concurrentCopies.value ? "✓ " : ""}Run two independent local copies at once
           </button>
+          {desktopCapabilities().devices ? (
+            <button
+              aria-pressed={automount.value}
+              onClick={() => {
+                automount.value = !automount.value;
+                save();
+              }}
+            >
+              {automount.value ? "✓ " : ""}Automatically mount newly connected removable
+              drives
+            </button>
+          ) : null}
           <button onClick={openToolbar}>Configure toolbar…</button>
           <button onClick={openActions}>Configure custom actions…</button>
         </div>

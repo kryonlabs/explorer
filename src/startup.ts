@@ -1,5 +1,5 @@
 import { print } from "ziran";
-import { enterLocation, deviceBusy } from "./devices";
+import { enterLocation, deviceBusy, setManagerActive } from "./devices";
 import { localFilePath, serverAddress } from "./locations";
 import { restoreSession } from "./session";
 import { argv, env } from "ziran/process/command";
@@ -167,6 +167,7 @@ export function tickManager(time: number): boolean {
   }
   if (!listening) return false;
   const request = pollFileManager({ op: "pollFileManager" });
+  setManagerActive(request.ok && request.active);
   if (!request.ok || !request.method) return false;
   openArguments(request.paths, request.method);
   if (!dialog.value.kind) focusFiles();

@@ -45,7 +45,7 @@
 - Open selected files together and selected folders in separate tabs or windows.
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
 - Complete paths in the location bar and customize toolbar buttons and their order.
-- Mount, unmount and eject devices, connect to servers and see free disk space.
+- Optionally mount newly connected removable drives, unmount and eject devices, connect to servers and see free disk space.
 - Edit keyboard shortcuts and configure custom actions with selection filters and literal filename arguments.
 - Merge folders during copies or moves, replace files with undo, skip conflicts or keep numbered copies in batches.
 - Choose hover selection delay, text beside icons, expandable folders and independent zoom levels for each view.

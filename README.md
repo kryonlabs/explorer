@@ -185,6 +185,8 @@ Run `sh tests/native.sh` after building the Linux executable to check real renam
 
 On Linux with `ZX_NAMESPACE_ROOT=/`, click an unmounted device to mount and open it. Right-click its name or use the options button for Mount, Unmount, Eject and Copy Here. The available commands depend on the device. Wait for unmount or eject to complete before disconnecting hardware.
 
+Preferences → Advanced can automatically mount newly attached removable drives when Explorer owns the desktop file-manager service and GIO recommends mounting. This is off by default. Existing drives and manually unmounted volumes stay untouched.
+
 Go → Browse Network opens `network:///`. Explorer discovers network locations in the background and cancels discovery when you leave. Select a listed server or share to browse or connect. Use F5 to refresh.
 
 Go → Connect to Server opens the location bar. Enter an address such as `sftp://host/` or `smb://host/share` without a password. GIO uses the desktop authentication prompt. Cancel a pending connection from the status bar.
