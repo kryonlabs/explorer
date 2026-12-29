@@ -31,6 +31,7 @@ import type { Element, KeyEvent } from "ziran";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import {
   activatePane,
+  focusFiles,
   activePane,
   paneTab,
   split,
@@ -46,6 +47,7 @@ import { connectServer, deviceBusy } from "./devices";
 import {
   networkAction,
   remoteMenu,
+  remoteCommand,
   downloadFiles,
   markLocations,
   selectedLocations,
@@ -85,6 +87,16 @@ function navigateRows(
   )
     return true;
   if (event.altKey) return false;
+  if (key === "ContextMenu" || (event.shiftKey && key === "F10")) {
+    const tab = paneTab(pane);
+    if (!mountedParents[tab.cwd]) return false;
+    if (index >= 0 && !tab.remote?.selected[rows[index].uri])
+      markLocations(rows, "row", index);
+    const row =
+      bounds("network-item-" + pane + "-" + index) || bounds("explorer-files-" + pane);
+    remoteMenu(pane, row ? row.x + 24 : 24, row ? row.y + 24 : 24, index);
+    return true;
+  }
   if (event.ctrlKey && (key === "PageUp" || key === "PageDown")) return false;
   const horizontal = key === "ArrowLeft" || key === "ArrowRight";
   if (horizontal && paneTab(pane).viewMode === "list") return false;
@@ -104,10 +116,18 @@ function navigateRows(
   )
     return false;
   if (key === "Enter") {
-    if (index < 0) return false;
-    if (event.ctrlKey && rows[index].browse)
-      openRemoteTab(rows[index], paneTab(pane).cwd);
+    const tab = paneTab(pane);
+    const selected =
+      index < 0
+        ? selectedLocations(tab, rows).length > 0
+        : tab.remote?.selected[rows[index].uri];
+    if (selected && mountedParents[tab.cwd]) {
+      const tabs = event.ctrlKey && (index < 0 || rows[index].browse);
+      remoteCommand(pane, tabs ? "openTab" : "open");
+    } else if (index < 0) return false;
+    else if (event.ctrlKey && rows[index].browse) openRemoteTab(rows[index], tab.cwd);
     else openLocation(rows[index]);
+    if (paneTab(pane).id !== tab.id || paneTab(pane).cwd !== tab.cwd) focusFiles();
     return true;
   }
   if (key === "Home") index = 0;

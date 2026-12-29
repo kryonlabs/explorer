@@ -1591,20 +1591,38 @@ host.desktopNetwork = (r) => {
   sent.push(r);
   return { ok: true, pending: r.op === "openRemote", locations: [] };
 };
-network.openDocuments(documents, false, "viewer.desktop");
+network.openServerItems(documents, false, "viewer.desktop");
 assert.equal(s.dialog.value.kind, "openMany");
 assert.equal(sent.length, 0);
 const pendingDocuments = s.dialog.value.remoteItems;
 const pendingHandler = s.dialog.value.value;
 assert.equal(pendingHandler, "viewer.desktop");
 s.closeDialog();
-network.openDocuments(pendingDocuments, true, pendingHandler);
+network.openServerItems(pendingDocuments, true, pendingHandler);
 for (const item of documents) network.tickNetwork();
 for (const r of sent) if (r.op === "openRemote") assert.equal(r.handler, pendingHandler);
 assert.deepEqual(
   sent.filter((r) => r.op === "openRemote").map((r) => r.uri),
   documents.map((item) => item.uri)
 );
+// Count documents and folders together. Cancelling must not open either kind.
+const mixed = [documents[0], ...Array.from({ length: 6 }, (_, i) => ({
+  name: "Folder" + i, uri: remote + "Folder" + i + "/", browse: true
+}))];
+const oldTabs = s.tabs.value.length;
+const oldRequests = sent.length;
+network.openServerItems(mixed);
+assert.equal(s.dialog.value.kind, "openMany");
+assert.equal(s.dialog.value.remoteItems.length, 7);
+s.closeDialog();
+assert.equal(s.tabs.value.length, oldTabs);
+assert.equal(sent.length, oldRequests);
+network.openServerItems(mixed, true);
+assert.equal(s.dialog.value.kind, "");
+assert.equal(sent.at(-1).uri, documents[0].uri);
+assert.deepEqual(s.tabs.value.slice(oldTabs).map(tab => tab.cwd), mixed.slice(1).map(item => item.uri));
+network.tickNetwork();
+while (s.tabs.value.length > oldTabs) s.closeTab();
 host.filesystem = originalFilesystem;
 s.navigateTracked("/");
 navWindow.requestSplit();

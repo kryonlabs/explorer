@@ -21,7 +21,7 @@ import {
   renameRemote,
   chooseRemoteApplication,
   deleteRemoteItems,
-  openDocuments,
+  openServerItems,
   networkRows,
   networkListing,
   selectedLocations,
@@ -1172,7 +1172,7 @@ function OtherDialogs(): Element {
             onClick={() => {
               if (current.kind === "openMany" && current.remoteItems) {
                 closeDialog();
-                openDocuments(current.remoteItems, true, current.value);
+                openServerItems(current.remoteItems, true, current.value);
               } else if (current.kind === "openMany") confirmOpen();
               else if (current.kind === "restoreParents") confirmRestoreParents();
               else if (current.kind === "closeWindow") confirmWindowClose();
@@ -1329,8 +1329,12 @@ function remoteItems(): MenuEntry[] {
     menu.push({ id: "paste", label: "Paste", disabled: !canPasteFiles() });
     menu.push({ id: "selectAll", label: "Select all" });
   } else {
-    if (!items.some((item) => !item.file)) {
+    if (
+      items.length === 1 ||
+      !items.some((item) => item.link || (!item.file && !item.browse))
+    )
       menu.push({ id: "open", label: shortcutLabel("Open", "Ctrl+O") });
+    if (!items.some((item) => !item.file)) {
       if (desktopCapabilities().choose)
         menu.push({ id: "openWith", label: "Open with…" });
       if (items.length === 1 && desktopCapabilities().choose)
@@ -1339,7 +1343,6 @@ function remoteItems(): MenuEntry[] {
         menu.push({ id: "preview", label: shortcutLabel("Preview", "Ctrl+P") });
     }
     if (!items.some((item) => !item.browse || item.file)) {
-      if (items.length === 1) menu.push({ id: "open", label: "Open" });
       menu.push({
         id: "openTab",
         label: items.length === 1 ? "Open in new tab" : "Open in new tabs"
@@ -1814,7 +1817,7 @@ export function ContextMenuPanel(): Element {
           closeContextMenu();
           if (applications && item.id.indexOf("app-") === 0) {
             if (applications.remote)
-              openDocuments([applications.remote], false, item.id.slice(4));
+              openServerItems([applications.remote], false, item.id.slice(4));
             else openWithApplication(applications.path, item.id.slice(4));
             return;
           }

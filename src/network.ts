@@ -27,6 +27,7 @@ import {
   runSearch,
   addFolderBookmarks,
   openFolderBatch,
+  openFolderTab,
   isTrashPath,
   entryPath,
   targets,
@@ -898,7 +899,7 @@ export function chooseRemoteApplication(
     next.text = items[0].uri;
     next.value = choice.handler.id;
     openDialog(next);
-  } else if (choice.ok) openDocuments(items, false, choice.handler.id);
+  } else if (choice.ok) openServerItems(items, false, choice.handler.id);
   else if (choice.error !== "cancelled") error.value = choice.message;
 }
 export function remoteCommand(pane: number, command: string): boolean {
@@ -1045,15 +1046,14 @@ export function remoteCommand(pane: number, command: string): boolean {
       else
         addFolderBookmarks(items.length ? folders.map((item) => item.uri) : [tab.cwd]);
     } else if (command === "open" && items.length === 1) openLocation(items[0]);
-    else if (folders.length && folders.length === items.length) {
+    else if (command === "open" && items.length) openServerItems(items);
+    else if (folders.length) {
       if (command === "openWindow")
         openFolderBatch(
           folders.map((item) => item.uri),
           true
         );
       else openRemoteTabs(folders, tab.cwd);
-    } else if (command === "open" && items.length && !folders.length) {
-      openDocuments(items);
     } else
       error.value =
         command === "openWindow"
@@ -1193,43 +1193,61 @@ export function openRemoteTab(item: NetworkLocation, parent: string): void {
   if (!item.browse || item.file || !mountedParents[parent]) return;
   openRemoteTabs([item], parent);
 }
-function openRemoteTabs(items: NetworkLocation[], parent: string): void {
+function openRemoteTabs(
+  items: NetworkLocation[],
+  parent: string,
+  confirmed = false
+): void {
   for (const item of items) {
     networkNames[item.uri] = item.name;
     mountedParents[item.uri] = resultParent(item, parent);
   }
-  openFolderBatch(
-    items.map((item) => item.uri),
-    false
-  );
+  if (confirmed) {
+    for (const item of items) openFolderTab(item.uri);
+  } else
+    openFolderBatch(
+      items.map((item) => item.uri),
+      false
+    );
 }
-export function openDocuments(
+export function openServerItems(
   items: NetworkLocation[],
   confirmed: boolean = false,
   handler = ""
 ): void {
-  if (!items.length || items.some((item) => !item.file)) {
-    error.value = "Select documents to open";
+  const folders = items.filter((item) => item.browse && !item.file && !item.link);
+  const documents = items.filter((item) => item.file && !item.link);
+  if (
+    !items.length ||
+    folders.length + documents.length !== items.length ||
+    (handler && folders.length)
+  ) {
+    error.value = "Select documents and folders without server links";
     return;
   }
   if (!confirmed && items.length > 5) {
     const request = makeDialog("openMany");
     request.remoteItems = items;
     request.value = handler;
-    request.title = "Open " + items.length + " documents?";
-    request.text = "This may open several application windows.";
+    request.title =
+      "Open " + items.length + (folders.length ? " items?" : " documents?");
+    request.text = "This may open several application windows or tabs.";
     openDialog(request);
     return;
   }
   const batch: Transfer[] = [];
-  for (const item of items)
+  for (const item of documents)
     batch.push({
       request: handler
         ? { op: "openRemote", uri: item.uri, handler }
         : { op: "openRemote", uri: item.uri },
       success: "Opened " + item.name
     });
-  startTransfers(batch);
+  if (batch.length) {
+    startTransfers(batch);
+    if (!networkAction.value || transfers !== batch) return;
+  }
+  if (folders.length) openRemoteTabs(folders, currentTab().cwd, true);
 }
 function showRemoteLink(item: NetworkLocation): void {
   const lines = ["Type: Symbolic link", "Location: " + item.uri];
@@ -1240,7 +1258,7 @@ function showRemoteLink(item: NetworkLocation): void {
 export function openLocation(item: NetworkLocation): void {
   if (item.link) showRemoteLink(item);
   else if (item.file) {
-    openDocuments([item]);
+    openServerItems([item]);
   } else if (item.browse && mountedParents[currentTab().cwd]) {
     visitMounted(item.uri, item.name, resultParent(item, currentTab().cwd));
   } else if (item.browse) {
