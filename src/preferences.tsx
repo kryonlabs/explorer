@@ -32,6 +32,7 @@ import {
   sidebarVisible,
   tabs,
   ZOOM_LEVELS,
+  modeIndex,
   setViewMode,
   toggleHidden,
   changeZoom
@@ -64,6 +65,7 @@ type View = {
   sortReverse: boolean;
   showHidden: boolean;
   zoom: number;
+  zoomLevels?: number[];
 };
 type Folder = { path: string; view: View };
 type Settings = {
@@ -145,11 +147,27 @@ let previous: View;
 let chrome = "";
 
 function snapshot(tab: View): View {
+  const levels = [6, 6, 6];
+  const saved = tab.zoomLevels;
+  if (Array.isArray(saved) && saved.length === 3) {
+    for (let i = 0; i < 3; i++) {
+      const level = saved[i];
+      if (
+        typeof level === "number" &&
+        level >= 0 &&
+        level < ZOOM_LEVELS.length &&
+        Math.floor(level) === level
+      )
+        levels[i] = level;
+    }
+  }
+  levels[modeIndex(tab.viewMode)] = tab.zoom;
   return {
     viewMode: tab.viewMode,
     sortMode: tab.sortMode,
     sortReverse: tab.sortReverse,
     showHidden: tab.showHidden,
+    zoomLevels: levels,
     zoom: tab.zoom
   };
 }
@@ -359,7 +377,13 @@ function restore(tab: Tab, boot: boolean): boolean {
     tab.sortMode !== view.sortMode ||
     tab.sortReverse !== view.sortReverse ||
     tab.showHidden !== view.showHidden;
-  if (!refresh && tab.viewMode === view.viewMode && tab.zoom === view.zoom)
+  if (
+    !refresh &&
+    tab.viewMode === view.viewMode &&
+    tab.zoom === view.zoom &&
+    view.zoomLevels &&
+    view.zoomLevels.every((level, i) => level === tab.zoomLevels[i])
+  )
     return false;
   const list = tabs.value.map((item) => item);
   list[active.value] = { ...tab, ...view };

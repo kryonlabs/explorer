@@ -101,6 +101,7 @@ export type Tab = {
   sortReverse: boolean;
   viewMode: ViewMode;
   zoom: number;
+  zoomLevels: number[];
   searching: boolean;
   recursive: boolean;
   searchQuery: string;
@@ -191,6 +192,7 @@ function makeTab(cwd: string): Tab {
     sortReverse: false,
     viewMode: "icons",
     zoom: DEFAULT_ZOOM,
+    zoomLevels: [DEFAULT_ZOOM, DEFAULT_ZOOM, DEFAULT_ZOOM],
     searching: false,
     recursive: true,
     searchQuery: ""
@@ -381,6 +383,7 @@ function withFields(tab: Tab, fields: TabFields): Tab {
     sortReverse:
       fields.sortReverse === undefined ? tab.sortReverse : fields.sortReverse,
     viewMode: fields.viewMode === undefined ? tab.viewMode : fields.viewMode,
+    zoomLevels: tab.zoomLevels,
     zoom: fields.zoom === undefined ? tab.zoom : fields.zoom,
     searching: fields.searching === undefined ? tab.searching : fields.searching,
     recursive: fields.recursive === undefined ? tab.recursive : fields.recursive,
@@ -899,6 +902,7 @@ export function rememberClosed(tab: Tab): void {
   saved.sortReverse = tab.sortReverse;
   saved.viewMode = tab.viewMode;
   saved.zoom = tab.zoom;
+  saved.zoomLevels = tab.zoomLevels;
   saved.recursive = tab.recursive;
   saved.searchQuery = tab.searching ? tab.searchQuery : "";
   const recent = [saved];
@@ -962,6 +966,7 @@ export function newTab(path?: string, foreground = true): void {
   fresh.sortReverse = source.sortReverse;
   fresh.viewMode = source.viewMode;
   fresh.zoom = source.zoom;
+  fresh.zoomLevels = source.zoomLevels;
   appendTab(refreshTab(fresh), foreground);
 }
 
@@ -1869,8 +1874,12 @@ export function toggleExpanded(index: number): void {
   const changed = applyDirectory({ ...tab, branches: next }, tab.directory);
   commit(changed, listingMessage(changed), "");
 }
+export function modeIndex(mode: ViewMode): number {
+  return mode === "icons" ? 0 : mode === "list" ? 1 : 2;
+}
 export function setViewMode(mode: ViewMode): void {
-  let next = withFields(currentTab(), { viewMode: mode });
+  const tab = currentTab();
+  let next = withFields(tab, { viewMode: mode, zoom: tab.zoomLevels[modeIndex(mode)] });
   if (mode !== "list" && next.directory && next.branches?.length) {
     closeBranches(next);
     next = applyDirectory(next, next.directory);
@@ -1906,6 +1915,9 @@ export function changeZoom(direction: number): void {
     level = ZOOM_LEVELS.length - 1;
   }
   const next = withFields(tab, { zoom: level });
+  next.zoomLevels = tab.zoomLevels.map((value, index) =>
+    index === modeIndex(tab.viewMode) ? level : value
+  );
   commit(next, "Icon size: " + iconSize(next), "");
 }
 

@@ -11,7 +11,13 @@ import { baseName, joinPath, parentPath, directoryEntries } from "./model";
 import { currentTab, navigateTracked, sidebarVisible } from "./store";
 import { middleOpen, treeVisible } from "./navigation";
 
-type Branch = { path: string; depth: number; expanded: boolean; error: string };
+type Branch = {
+  path: string;
+  depth: number;
+  expanded: boolean;
+  error: string;
+  last: boolean;
+};
 export const branches = signal<Branch[]>([]);
 let visible: Directory[] = [];
 let previous = "";
@@ -32,7 +38,7 @@ function appendBranch(
   const cached = old[path];
   const open =
     path === toggle ? !cached || !!cached.error : !!cached || ancestor(path, following);
-  const row = { path, depth, expanded: false, error: "" };
+  const row = { path, depth, expanded: false, error: "", last: true };
   rows.push(row);
   if (!open) return;
   const directory =
@@ -44,6 +50,7 @@ function appendBranch(
   if (row.error) return;
   row.expanded = true;
   const children = directoryEntries(directory, false, "name");
+  let sibling = -1;
   for (let i = 0; i < children.length; i++) {
     const item = children[i];
     if (item.kind !== "dir" || item.link) continue;
@@ -55,6 +62,8 @@ function appendBranch(
       !ancestor(child, previous)
     )
       continue;
+    if (sibling >= 0) rows[sibling].last = false;
+    sibling = rows.length;
     appendBranch(child, depth + 1, rows, old, toggle);
   }
 }
@@ -104,19 +113,29 @@ export function tickTree(time: number): boolean {
 
 export function DirectoryTree(): Element {
   const rows: Element[] = [];
+  const continuing: boolean[] = [];
   for (let i = 0; i < branches.value.length; i++) {
     const index = i;
     const branch = branches.value[i];
+    const lines: Element[] = [];
+    if (treeLines.value) {
+      for (let level = 1; level < branch.depth; level++)
+        lines.push(
+          <span style="width:14px;flex-shrink:0;text-align:center" aria-hidden="true">
+            {continuing[level] ? "│" : ""}
+          </span>
+        );
+      continuing[branch.depth] = !branch.last;
+      if (branch.depth)
+        lines.push(
+          <span aria-hidden="true" style="width:14px;flex-shrink:0;text-align:right">
+            {branch.last ? "└─" : "├─"}
+          </span>
+        );
+    }
     rows.push(
       <div className="explorer-tree-row" key={branch.path}>
-        {treeLines.value && branch.depth > 0 ? (
-          <span
-            aria-hidden="true"
-            style={"width:" + branch.depth * 14 + "px;text-align:right;"}
-          >
-            └─
-          </span>
-        ) : null}
+        {lines}
         <button
           className="explorer-tree-toggle"
           aria-label={(branch.expanded ? "Collapse " : "Expand ") + branch.path}

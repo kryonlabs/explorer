@@ -527,3 +527,24 @@ assert.equal(
   reopened.list.compactName("x".repeat(31) + "🌿abc"),
   "x".repeat(31) + "🌿…"
 );
+
+const zoomed = boot();
+for (const [mode, step] of [
+  ["icons", 2],
+  ["list", -1],
+  ["compact", 1]
+]) {
+  zoomed.store.setViewMode(mode);
+  zoomed.store.changeZoom(0);
+  zoomed.store.changeZoom(step);
+  zoomed.prefs.tickPreferences();
+}
+const zoomBoot = boot();
+for (const [mode, expected] of [
+  ["list", 5],
+  ["compact", 7],
+  ["icons", 8]
+]) {
+  zoomBoot.store.setViewMode(mode);
+  assert.equal(zoomBoot.store.currentTab().zoom, expected);
+}
