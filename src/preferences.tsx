@@ -15,6 +15,7 @@ import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
 import {
   active,
   statusFields,
+  askScripts,
   verifyCopies,
   confirmTrash,
   undoLimit,
@@ -91,6 +92,7 @@ type Settings = {
   startSplit: boolean;
   preferTabs: boolean;
   fullTitle: boolean;
+  askScripts: boolean;
   verifyCopies: boolean;
   confirmClose: boolean;
   undoLimit: number;
@@ -250,6 +252,7 @@ function save(): void {
     startSplit: startSplit.value,
     preferTabs: preferTabs.value,
     fullTitle: fullTitle.value,
+    askScripts: askScripts.value,
     verifyCopies: verifyCopies.value,
     confirmClose: confirmClose.value,
     undoLimit: undoLimit.value,
@@ -320,6 +323,7 @@ export function loadPreferences(): void {
     startSplit.value = saved.startSplit === true;
     preferTabs.value = saved.preferTabs === true;
     fullTitle.value = saved.fullTitle === true;
+    askScripts.value = saved.askScripts === true;
     verifyCopies.value = saved.verifyCopies === true;
     const page = saved.templatePageSize;
     templatePageSize.value = page === 20 || page === 100 || page === 200 ? page : 50;
@@ -965,6 +969,16 @@ export function Preferences(): Element {
           when={category.value === "Advanced"}
           aria-label="Advanced"
         >
+          <button
+            aria-pressed={askScripts.value}
+            onClick={() => {
+              askScripts.value = !askScripts.value;
+              save();
+            }}
+          >
+            {askScripts.value ? "✓ " : ""}Ask to run executable shell scripts when
+            opened
+          </button>
           <button
             aria-pressed={verifyCopies.value}
             onClick={() => {

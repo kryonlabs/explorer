@@ -1193,10 +1193,25 @@ export function entryPath(tab: Tab, entry: Entry): string {
   return entry.path === undefined ? joinPath(tab.cwd, entry.name) : entry.path;
 }
 
+export const askScripts = signal(false);
 export function activate(index: number): void {
   const tab = currentTab();
   if (index < 0 || index >= tab.entries.length) {
     return;
+  }
+  if (askScripts.value && canRun(index) && desktopCapabilities().handlers) {
+    const result = desktopHandlers({
+      op: "handlers",
+      path: entryPath(tab, tab.entries[index])
+    });
+    if (
+      result.ok &&
+      (result.mime === "application/x-shellscript" ||
+        result.mime === "text/x-shellscript")
+    ) {
+      askRun(index);
+      return;
+    }
   }
   openItems(tab.selected[index] ? targets() : [tab.entries[index]], "");
 }

@@ -26,7 +26,7 @@
 - Drag local and server files between folders, tabs, places and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
 - Verify local copies before saving, pause and resume operations, queue transfers and review recent results in Edit → File operations.
 - Open server folders and special locations in separate windows, reopen server bookmarks and preserve server addresses and labels when importing GTK bookmarks.
-- Review programs before running them, edit launchers and show application names and icons.
+- Optionally prompt to run executable shell scripts, edit launchers and show application names and icons.
 - Detach a folder tab into its own window or open a bookmark in a separate window.
 - Choose compact label lengths, date formats, binary sizes and case-sensitive sorting, and toggle thumbnails, emblems and highlighting.
 - Keep the tab bar visible, open windows in split view or restore panes, folders and special locations on startup. Choose stacked panes, background tabs, tab paths, middle-click actions and wheel navigation.
