@@ -260,6 +260,10 @@ function finishServerHistory(): void {
   completedImmediately = undefined;
   serverHistoryPending.value = false;
 }
+// Local namespace paths quote literal backslashes. Server names are raw.
+function localTransferName(path: string): string {
+  return baseName(path).split("\\\\").join("\\");
+}
 function collectInverse(
   request: NetworkRequest,
   changes: NetworkChange[],
@@ -295,7 +299,17 @@ function collectInverse(
           digest: change.digest
         },
         success,
-        recreate: { ...request, expected }
+        recreate: request.merge
+          ? {
+              op: "download",
+              uri,
+              expected,
+              directory: parentPath(change.local),
+              name: localTransferName(change.local),
+              direct: request.direct,
+              verify: request.verify
+            }
+          : { ...request, expected }
       });
     } else if (change.digest && change.local && request.op === "moveToLocal") {
       const path = request.uri.endsWith("/") ? request.uri.slice(0, -1) : request.uri;
@@ -320,8 +334,7 @@ function collectInverse(
           uri,
           expected,
           directory: parentPath(request.source),
-          // Local namespace paths quote literal backslashes. Server names are raw.
-          name: baseName(request.source).split("\\\\").join("\\"),
+          name: localTransferName(request.source),
           digest: change.digest
         },
         success
@@ -353,11 +366,38 @@ function collectInverse(
         request.op === "copyRemote" ||
         request.op === "upload")
     ) {
-      if (
-        (request.op === "copyRemote" || request.op === "upload") &&
-        (request.merge || request.replace)
-      )
-        continue;
+      let recreate: NetworkRequest = request;
+      let sourceRevision = item?.sourceRevision;
+      if (request.op === "copyRemote" || request.op === "upload") {
+        if (request.replace) continue;
+        // Redo only this new child, never a second merge of the original tree.
+        if (request.merge) {
+          const parent = parentPath(uri) + "/";
+          const name = decodeURIComponent(baseName(uri));
+          if (request.op === "upload" && change.local) {
+            const stat = filesystem({ action: "stat", path: change.local });
+            sourceRevision = stat.ok ? stat.entry?.revision : undefined;
+            recreate = {
+              op: "upload",
+              source: change.local,
+              uri: parent,
+              name,
+              direct: request.direct,
+              verify: request.verify
+            };
+          } else if (request.op === "copyRemote" && change.origin && change.originRevision) {
+            recreate = {
+              op: "copyRemote",
+              uri: change.origin,
+              expected: change.originRevision,
+              destination: parent,
+              name,
+              direct: request.direct,
+              verify: request.verify
+            };
+          } else continue;
+        }
+      }
       inverse.push({
         request: {
           op: "removeCreatedRemote",
@@ -366,8 +406,8 @@ function collectInverse(
           digest: change.digest
         },
         success,
-        recreate: request,
-        sourceRevision: item?.sourceRevision
+        recreate,
+        sourceRevision
       });
     }
   }
