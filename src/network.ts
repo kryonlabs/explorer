@@ -32,12 +32,14 @@ import {
   isNetwork,
   networkRevision,
   localFilesChanged,
+  duplicateName,
   recordOperation,
   verifyServerCopies,
   navigateTracked,
   networkNames
 } from "./store";
 import {
+  baseName,
   searchMatches,
   matchPattern,
   sortedEntries,
@@ -120,6 +122,7 @@ export function networkListing(uri: string): Listing | undefined {
 type Transfer = { request: NetworkRequest; success: string };
 let transfers: Transfer[] = [];
 let position = 0;
+let completedImmediately = false;
 let changesServer = false;
 let changesLocal = false;
 function beginRemote(request: NetworkRequest, success: string): boolean {
@@ -129,9 +132,11 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
   }
   const result = desktopNetwork(request);
   if (!result.ok) {
-    error.value = result.message;
+    if (transfers.length) transferFailed(result.message, result.error === "exists");
+    else error.value = result.message;
     return false;
   }
+  completedImmediately = !result.pending;
   error.value = "";
   changesLocal =
     request.op === "download" ||
@@ -220,21 +225,68 @@ function logTransfer(result: string): void {
   if (request.op !== "openRemote")
     recordOperation(result + " · " + transferPath(request));
 }
-function transferFailed(message: string): void {
+function transferFailed(message: string, exists: boolean): void {
   error.value = message;
   logTransfer("Failed · " + message);
   if (
-    position < transfers.length &&
+    transfers.length &&
+    (exists || position < transfers.length) &&
     (!dialog.value.kind || dialog.value.kind === "operations")
   ) {
     const owner = makeDialog("serverFailure");
     owner.text = message;
     owner.note = transferPath(transfers[position - 1].request);
     owner.index = transfers.length - position;
+    if (exists) {
+      const request = transfers[position - 1].request;
+      const path = owner.note.endsWith("/") ? owner.note.slice(0, -1) : owner.note;
+      const name = baseName(path);
+      owner.value =
+        ("name" in request && request.name) ||
+        (path.startsWith("/") ? name : decodeURIComponent(name));
+      promptValue.value = duplicateName(owner.value);
+    }
     interrupted = { owner, batch: transfers, next: position };
     openDialog(owner);
   }
   transfers = [];
+}
+export function renameServerTransfer(): void {
+  const job = interrupted;
+  if (
+    !job ||
+    dialog.value !== job.owner ||
+    !job.owner.value ||
+    networkAction.value ||
+    discovery.value
+  )
+    return;
+  const name = promptValue.value;
+  if (
+    !name ||
+    name === "." ||
+    name === ".." ||
+    name.indexOf("/") >= 0 ||
+    name === job.owner.value
+  ) {
+    job.owner = { ...job.owner, text: "Enter a different file or folder name" };
+    dialog.value = job.owner;
+    return;
+  }
+  const item = job.batch[job.next - 1];
+  const request = item.request;
+  if (
+    request.op !== "copyRemote" &&
+    request.op !== "moveRemote" &&
+    request.op !== "download" &&
+    request.op !== "moveToLocal" &&
+    request.op !== "upload" &&
+    request.op !== "moveToServer"
+  )
+    return;
+  request.name = name;
+  job.next--;
+  skipServerFailure();
 }
 export function skipServerFailure(): void {
   const job = interrupted;
@@ -252,7 +304,11 @@ function nextTransfer(): void {
     return;
   }
   const item = transfers[position++];
-  if (!beginRemote(item.request, item.success)) transferFailed(error.value);
+  const request = item.request;
+  beginRemote(
+    request,
+    item.success + ("name" in request && request.name ? " → " + request.name : "")
+  );
 }
 function startTransfers(batch: Transfer[]): void {
   if (networkAction.value || discovery.value) {
@@ -435,6 +491,23 @@ export function remoteCommand(pane: number, command: string): boolean {
   const tab = currentTab();
   if (!mountedParents[tab.cwd]) return false;
   const rows = networkRows(pane, tab, networkListing(tab.cwd));
+  if (command === "duplicate") {
+    const batch: Transfer[] = [];
+    for (const item of selectedLocations(tab, rows)) {
+      const destination = tab.search?.remote?.parents[item.uri] || tab.cwd;
+      batch.push({
+        request: {
+          op: "copyRemote",
+          uri: item.uri,
+          destination,
+          name: duplicateName(item.name)
+        },
+        success: "Copied " + item.name
+      });
+    }
+    startTransfers(batch);
+    return true;
+  }
   if (command === "copy" || command === "cut") {
     const paths = selectedLocations(tab, rows).map((item) => item.uri);
     if (!paths.length) return true;
@@ -843,12 +916,14 @@ export function tickNetwork(otherPath: string = ""): boolean {
     interrupted = undefined;
   }
   if (networkAction.value) {
-    const state = desktopNetwork({ op: "pollNetwork" });
-    if (state.ok && state.pending) return false;
-    if (state.ok) {
+    const state = completedImmediately
+      ? undefined
+      : desktopNetwork({ op: "pollNetwork" });
+    if (state && state.ok && state.pending) return false;
+    if (!state || state.ok) {
       status.value = networkAction.value;
       logTransfer(status.value);
-    } else transferFailed(state.message);
+    } else transferFailed(state.message, state.error === "exists");
     networkAction.value = "";
     if (changesServer) networkRevision.value++;
     if (changesLocal) localFilesChanged();

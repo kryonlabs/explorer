@@ -268,7 +268,7 @@ if a transfer is cancelled during staging.
 
 ## File operations
 
-Edit → File operations shows the current server transfer and recent results. When an item fails in a batch, choose **Skip** to continue with the next item or **Cancel remaining** to stop. Skipping leaves existing destination files untouched.
+Edit → File operations shows the current server transfer and recent results. When an item fails in a batch, choose **Skip** to continue with the next item or **Cancel remaining** to stop. Skipping leaves existing destination files untouched. If the destination name already exists, edit the suggested name and choose **Keep both**. Use **Duplicate** to copy a server item in its own folder.
 
 Enable Verify local copies before saving in Edit → Preferences to read back regular files before committing local copies and cross-filesystem moves. This adds read time and can use filesystem caches. The comparison also applies to nested files. Moves that only rename an entry skip this check.
 

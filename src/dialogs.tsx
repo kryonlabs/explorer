@@ -9,6 +9,7 @@ import {
   serverProgress,
   stopDiscovery,
   skipServerFailure,
+  renameServerTransfer,
   deleteRemoteItems,
   openDocuments,
   networkRows,
@@ -605,30 +606,54 @@ function OtherDialogs(): Element {
   if (dialog.value.kind === "extensions") return <ExtensionDialog />;
   const current = dialog.value;
   if (current.kind === "serverFailure") {
+    const title = current.value
+      ? "A file or folder already exists"
+      : "Server operation failed";
     return (
       <Dialog
         id="explorer-server-failure"
         open={() => true}
-        label={() => "Server operation failed"}
+        label={() => title}
         scrollable={true}
         width={() => 540}
         onCancel={dismissDialog}
       >
         <DialogBody>
-          <h2 className="explorer-modal-title">Server operation failed</h2>
+          <h2 className="explorer-modal-title">{title}</h2>
           <p className="explorer-modal-line">{current.note}</p>
           <p className="explorer-modal-line">{current.text}</p>
-          <p className="explorer-modal-line">
+          {current.value ? (
+            <input
+              id="explorer-server-copy-name"
+              aria-label="New destination name"
+              autoFocus={true}
+              value={promptValue.value}
+              onInput={(value) => {
+                promptValue.value = value;
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter") return false;
+                renameServerTransfer();
+                return true;
+              }}
+            />
+          ) : null}
+          <p when={current.index > 0} className="explorer-modal-line">
             {current.index === 1
               ? "One item remains."
               : current.index + " items remain."}
           </p>
         </DialogBody>
         <DialogActions>
-          <button autoFocus={true} onClick={dismissDialog}>
-            Cancel remaining
+          <button autoFocus={!current.value} onClick={dismissDialog}>
+            {current.index ? "Cancel remaining" : "Cancel"}
           </button>
-          <button onClick={skipServerFailure}>Skip</button>
+          <button when={current.index > 0} onClick={skipServerFailure}>
+            Skip
+          </button>
+          <button when={!!current.value} onClick={renameServerTransfer}>
+            Keep both
+          </button>
         </DialogActions>
       </Dialog>
     );
@@ -1078,6 +1103,7 @@ function remoteItems(): MenuEntry[] {
     }
     menu.push({ id: "cut", label: "Cut", disabled: !canCopyFiles() });
     menu.push({ id: "copy", label: "Copy", disabled: !canCopyFiles() });
+    menu.push({ id: "duplicate", label: "Duplicate" });
     menu.push({ id: "download", label: shortcutLabel("Download", "Ctrl+Shift+D") });
     const canTrash = !items.some((item) => !item.canTrash);
     if (canTrash) menu.push({ id: "trash", label: "Move to Trash…" });

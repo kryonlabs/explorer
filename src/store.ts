@@ -3064,7 +3064,7 @@ export function openTerminalHere(index: number = firstSelected()): void {
   error.value = result.ok ? "" : result.message;
 }
 
-function duplicateName(name: string, number = 1): string {
+export function duplicateName(name: string, number = 1): string {
   const suffix = number === 1 ? " copy" : " copy " + number;
   const cut = lastOf(name, ".");
   if (cut <= 0) {

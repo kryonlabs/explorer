@@ -794,6 +794,26 @@ for (const choice of ["cancel", "skip"]) {
   }
   assert.equal(network.serverProgress(), "");
 }
+const attempts = [];
+host.desktopNetwork = (request) => {
+  attempts.push({ ...request });
+  if (attempts.length === 1) return { ok: false, error: "exists", message: "File exists" };
+  return { ok: true, pending: false, locations: [] };
+};
+s.verifyServerCopies.value = true;
+network.downloadFiles([{...sample[0], uri: remote + "A%20B.txt"}], "/sub");
+s.verifyServerCopies.value = false;
+assert.equal(s.promptValue.value, "A B copy.txt");
+s.promptValue.value = "../outside";
+network.renameServerTransfer();
+assert.equal(attempts.length, 1);
+s.promptValue.value = "Alternate.txt";
+network.renameServerTransfer();
+network.tickNetwork();
+assert.deepEqual(attempts[1], {...attempts[0], name: "Alternate.txt"});
+assert.equal(attempts[1].verify, true);
+assert.equal(attempts.length, 2);
+assert.match(s.operations.value[0], /Alternate.txt/);
 host.desktopNetwork = normalNetwork;
 network.openRemoteTab(childFolder, remote);
 assert.notEqual(s.currentTab().id, previousTab);
