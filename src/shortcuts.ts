@@ -51,6 +51,7 @@ export const commands = [
   ["menu.1.bulk", "Bulk Rename"],
   ["menu.1.restore", "Restore from Trash"],
   ["menu.1.restoreShow", "Restore and Show"],
+  ["menu.1.restoreTo", "Restore to Folder"],
   ["menu.1.emptyTrash", "Empty Trash"],
   ["menu.1.defaultApp", "Set default application"],
   ["menu.1.openWith", "Open with"],

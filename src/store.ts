@@ -2534,12 +2534,63 @@ export function trashSelected(): void {
 export const revealPaths = signal<string[]>([]);
 let revealRestore = false;
 export function restoreSelected(show = false): void {
-  if (isTrash() && !busy.value) {
-    const tasks = selectedTasks("restore");
-    if (!tasks.length) return;
-    revealRestore = show;
-    startOperation(tasks, "Restore");
+  if (!isTrash() || busy.value) return;
+  const items = targets();
+  if (!items.length) return;
+  const tasks: FileTask[] = [];
+  for (const item of items) {
+    if (!item.original) {
+      error.value = "Missing original location for " + item.name;
+      return;
+    }
+    tasks.push({
+      action: "restore",
+      path: entryPath(currentTab(), item),
+      expected: item.revision,
+      destination: item.original
+    });
   }
+  beginTransfer(tasks, false, show);
+}
+
+export function restoreToFolder(): void {
+  if (!isTrash() || busy.value) return;
+  const items = targets();
+  if (!items.length) return;
+  const next = makeDialog("restoreTo");
+  next.propertyItems = items;
+  next.names = items.map((item) => entryPath(currentTab(), item));
+  promptValue.value = homeDirectory;
+  openDialog(next);
+}
+function submitRestoreTo(request: Dialog, value: string): void {
+  const destination = resolvePath(homeDirectory, value);
+  const folder = filesystem({ action: "stat", path: destination });
+  if (
+    !value ||
+    destination.charAt(0) !== "/" ||
+    !folder.ok ||
+    folder.entry?.kind !== "directory" ||
+    folder.entry.link ||
+    isTrashPath(destination)
+  ) {
+    dialog.value = {
+      ...request,
+      note: "Choose an existing local folder outside Trash."
+    };
+    return;
+  }
+  const tasks: FileTask[] = [];
+  const items = request.propertyItems || [];
+  for (let i = 0; i < items.length; i++)
+    tasks.push({
+      action: "restore",
+      path: request.names[i],
+      destination: joinPath(destination, items[i].name),
+      expected: items[i].revision
+    });
+  closeDialog();
+  if (tasks.length) beginTransfer(tasks, false, true);
 }
 
 function confirmRemoval(tasks: FileTask[], title: string): void {
@@ -2664,6 +2715,7 @@ type Transfer = {
   reserved: Record<string, boolean>;
   policy: string;
   mergeAll: boolean;
+  reveal: boolean;
   parents: { tasks: FileTask[]; index: number; id: string }[];
   numbers: Record<string, number>;
   index: number;
@@ -2703,22 +2755,25 @@ function prepareTransfer(tasks: FileTask[], move: boolean): void {
   queued.value = waiting;
 }
 
-function beginTransfer(tasks: FileTask[], move: boolean): void {
+function beginTransfer(tasks: FileTask[], move: boolean, reveal = false): void {
   pendingTransfer = {
     tasks: tasks,
     ready: [],
     reserved: {},
     policy: "",
     mergeAll: false,
+    reveal,
     parents: [],
     numbers: {},
     index: 0,
     label:
-      tasks.length && tasks[0].action === "link"
-        ? "Create link"
-        : move
-          ? "Move"
-          : "Copy"
+      tasks.length && tasks[0].action === "restore"
+        ? "Restore"
+        : tasks.length && tasks[0].action === "link"
+          ? "Create link"
+          : move
+            ? "Move"
+            : "Copy"
   };
   continueTransfer();
 }
@@ -2878,6 +2933,7 @@ function continueTransfer(): void {
         !batch.reserved[destination] &&
         existing.ok &&
         existing.entry &&
+        task.action !== "restore" &&
         task.action !== "link" &&
         task.path !== destination &&
         destination.indexOf(task.path + "/") !== 0
@@ -2957,7 +3013,10 @@ function continueTransfer(): void {
   pendingTransfer = undefined;
   closeDialog();
   if (batch.ready.length === 0) status.value = "No files transferred";
-  else startOperation(batch.ready, batch.label);
+  else {
+    revealRestore = batch.reveal;
+    startOperation(batch.ready, batch.label);
+  }
 }
 
 export function skipConflict(): void {
@@ -2976,12 +3035,21 @@ export function pastePaths(
   const tasks: FileTask[] = [];
   for (let i = 0; i < paths.length; i++) {
     const path = paths[i];
-    const name = baseName(path);
+    let name = baseName(path);
+    const fromTrash = !!trashFolder && parentPath(path) === trashFolder;
+    if (fromTrash) {
+      const info = filesystem({ action: "trashInfo", path });
+      if (!info.ok || !info.path) {
+        error.value = "Missing original location for " + name;
+        return;
+      }
+      name = baseName(info.path);
+    }
     if (!validName(name)) {
       return;
     }
     tasks.push({
-      action: link ? "link" : cut ? "move" : "copy",
+      action: link ? "link" : cut ? (fromTrash ? "restore" : "move") : "copy",
       path: path,
       destination: joinPath(destination, name)
     });
@@ -3016,7 +3084,7 @@ export function transferSelection(destination: string, move: boolean): void {
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
     tasks.push({
-      action: move ? "move" : "copy",
+      action: move ? (isTrash() ? "restore" : "move") : "copy",
       path: entryPath(currentTab(), item),
       destination: joinPath(destination, item.name),
       expected: item.revision
@@ -3471,7 +3539,7 @@ export function renameBookmark(index: number, value: string): void {
 // Dialog helpers ---------------------------------------------------------------
 
 const INPUT_DIALOGS =
-  "location folder file document permissions rename conflict search pattern bookmarkRename remoteName changeGroup";
+  "location restoreTo folder file document permissions rename conflict search pattern bookmarkRename remoteName changeGroup";
 
 export function openDialog(next: Dialog): void {
   dialog.value = next;
@@ -3605,6 +3673,10 @@ export function openBookmarkRename(index: number): void {
 export function commitPrompt(value: string): void {
   const current = dialog.value;
   if (current.kind === "") {
+    return;
+  }
+  if (current.kind === "restoreTo") {
+    submitRestoreTo(current, value);
     return;
   }
   if (current.kind === "conflict" && pendingTransfer !== undefined) {

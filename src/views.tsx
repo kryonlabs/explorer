@@ -169,6 +169,7 @@ import {
   redo,
   makeLink,
   trashSelected,
+  restoreToFolder,
   restoreSelected,
   showProperties,
   showTrash,
@@ -256,6 +257,11 @@ function fileItems(): MenuItem[] {
       id: "restoreShow",
       label: "Restore and Show",
       disabled: !isTrash() || !hasTrash()
+    },
+    {
+      id: "restoreTo",
+      label: "Restore to Folder…",
+      disabled: !isTrash() || !hasTrash() || busy.value
     },
     { id: "emptyTrash", label: "Empty Trash…", disabled: !isTrash() || !hasTrash() },
     {
@@ -467,6 +473,8 @@ function fileAction(id: string): void {
     newWindow(false);
   } else if (id === "trash") {
     trashSelected();
+  } else if (id === "restoreTo") {
+    restoreToFolder();
   } else if (id === "restoreShow") {
     restoreSelected(true);
   } else if (id === "restore") {

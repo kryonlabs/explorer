@@ -30,7 +30,7 @@
 - Detach a folder tab into its own window or open a bookmark in a separate window.
 - Choose compact label lengths, date formats, binary sizes and case-sensitive sorting, and toggle thumbnails, emblems and highlighting.
 - Keep the tab bar visible, open windows in split view or restore panes, folders and special locations on startup. Choose stacked panes, background tabs, tab paths, middle-click actions and wheel navigation.
-- Sort Trash by deletion date and use Restore and Show to select restored items in their original folders.
+- Sort Trash by deletion date, restore to another folder, keep both files on conflicts or reveal restored items.
 - Handle local file and folder requests from other Linux applications while Explorer is open.
 - Browse servers with the same click settings as local folders, bookmark folders, select by typing or pattern, rename, copy, move and use server Trash when available.
 - Browse Computer for file systems, free space and removable devices.

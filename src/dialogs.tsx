@@ -138,6 +138,7 @@ import {
 } from "./artwork";
 import {
   trashSelected,
+  restoreToFolder,
   restoreSelected,
   isTrash,
   openWith,
@@ -192,6 +193,7 @@ function dialogTitle(): string {
   if (current.kind === "folder") {
     return "New folder";
   }
+  if (current.kind === "restoreTo") return "Restore to folder";
   if (current.kind === "changeGroup") return "Change group";
   if (current.kind === "permissions") return "Change permissions";
   if (current.kind === "conflict") return "File conflict";
@@ -1392,6 +1394,8 @@ function contextAction(id: string, index: number): void {
     const entry = currentTab().entries[index];
     if (targets().length > 1) openBulkRenamer();
     else openPrompt("rename", entry === undefined ? "" : entry.name);
+  } else if (id === "restoreTo") {
+    restoreToFolder();
   } else if (id === "restoreShow") {
     restoreSelected(true);
   } else if (id === "delete") {
@@ -1569,8 +1573,10 @@ export function ContextMenuPanel(): Element {
     items.push({ id: "editLauncher", label: "Edit Launcher…" });
   if (scope === "files" && canRun(index))
     items.push({ id: "run", label: "Run as program…" });
-  if (scope === "files" && index >= 0 && isTrash())
+  if (scope === "files" && index >= 0 && isTrash()) {
     items.push({ id: "restoreShow", label: "Restore and Show" });
+    items.push({ id: "restoreTo", label: "Restore to Folder…", disabled: busy.value });
+  }
   if (scope === "files" && state !== null && actions.value.length) {
     for (const action of actionMenu(actionSelection(index), "")) items.push(action);
   }
