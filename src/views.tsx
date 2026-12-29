@@ -1,3 +1,4 @@
+import { openHelp } from "./help";
 import { closeWindows } from "./windows";
 import { activePane } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
@@ -35,7 +36,7 @@ import {
   openToolbar,
   statusbarVisible
 } from "./preferences";
-import { bounds, signal } from "ziran";
+import { bounds, focus, signal } from "ziran";
 import { filesystem } from "ziran/namespace/filesystem";
 import type { Element } from "ziran";
 import { Menu } from "ziran/mui/menu";
@@ -421,7 +422,11 @@ function bookmarkItems(): MenuItem[] {
 }
 
 function helpItems(): MenuItem[] {
-  return [{ id: "about", label: "About Explorer  F1" }];
+  return [
+    { id: "contents", label: "Contents  F1" },
+    { id: "shortcuts", label: "Keyboard shortcuts…" },
+    { id: "about", label: "About Explorer" }
+  ];
 }
 
 function fileAction(id: string): void {
@@ -645,7 +650,9 @@ function bookmarkIndexAtCurrent(): number {
 }
 
 function helpAction(id: string): void {
-  if (id === "about") {
+  if (id === "contents") openHelp();
+  else if (id === "shortcuts") openShortcuts();
+  else if (id === "about") {
     aboutExplorer();
   }
 }
@@ -656,16 +663,40 @@ export function aboutExplorer(): void {
     hostLimitations([
       "A portable file manager built with Ziran.",
       "Browse with tabs, independent split panes and the folder tree.",
-      "F3 toggles split view; F6 focuses the other pane.",
-      "Delete moves files to Trash; Shift+Delete asks to remove them permanently.",
-      "Ctrl+N opens an independent window on supported desktop hosts."
+      "Press F1 for file operations and your current keyboard shortcuts."
     ])
   );
 }
 
+export function openMenu(index: number): void {
+  const names = ["file", "edit", "view", "go", "bookmarks", "help"];
+  const items =
+    index === 1
+      ? fileItems()
+      : index === 2
+        ? editItems()
+        : index === 3
+          ? viewItems()
+          : index === 4
+            ? goItems()
+            : index === 5
+              ? bookmarkItems()
+              : helpItems();
+  setMenuIndex(index);
+  for (const item of items) {
+    if (item.kind !== "separator" && !item.disabled) {
+      focus("explorer-menu-" + names[index - 1] + "-item-" + item.id);
+      return;
+    }
+  }
+}
+
 export function MenuBar(): Element {
   return (
-    <div className="explorer-menubar" when={menubarVisible.value}>
+    <div
+      className="explorer-menubar"
+      when={menubarVisible.value || menuIndex.value > 0}
+    >
       <Menu
         id="explorer-menu-file"
         label={() => "File"}

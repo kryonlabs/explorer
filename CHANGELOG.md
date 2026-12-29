@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.
 - Confirm before closing a pane with several tabs and reopen its tabs with Ctrl+Shift+T.
 - Close idle Explorer windows together with Ctrl+Shift+W while keeping active transfers and edits open.
 - Customize status bar details, reset an individual folder’s view and visit Desktop, Templates or Trash from Go.

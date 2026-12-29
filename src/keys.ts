@@ -1,3 +1,4 @@
+import { openMenu } from "./views";
 import { closeWindows } from "./windows";
 import { activePane } from "./navigation";
 import { chord, resolveShortcut } from "./shortcuts";
@@ -11,7 +12,7 @@ import { targets } from "./store";
 import { preferencesOpen } from "./preferences";
 import { viewport } from "ziran";
 import type { KeyEvent } from "ziran";
-import { hostLimitations } from "./capabilities";
+import { openHelp } from "./help";
 import {
   activate,
   editingLocation,
@@ -40,7 +41,6 @@ import {
   reopenTab,
   moveTab,
   selectTab,
-  openInfo,
   openPrompt,
   openTerminalHere,
   reload,
@@ -114,6 +114,10 @@ function dispatchKey(event: KeyEvent): boolean {
     return false;
   }
   if (menuIndex.value > 0) {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      openMenu(((menuIndex.value + (event.key === "ArrowLeft" ? 4 : 6)) % 6) + 1);
+      return true;
+    }
     if (event.key === "Escape" || event.key === "F10") {
       setMenuIndex(0);
       return true;
@@ -174,7 +178,7 @@ function dispatchKey(event: KeyEvent): boolean {
     return false;
   }
   if (key === "F1") {
-    openAbout();
+    openHelp();
     return true;
   }
   if (key === "F3") {
@@ -206,7 +210,7 @@ function dispatchKey(event: KeyEvent): boolean {
     return true;
   }
   if (key === "F10") {
-    setMenuIndex(1);
+    openMenu(1);
     return true;
   }
   if (key === "Delete") {
@@ -260,27 +264,27 @@ function handleAlt(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "f" || key === "F") {
-    setMenuIndex(1);
+    openMenu(1);
     return true;
   }
   if (key === "e" || key === "E") {
-    setMenuIndex(2);
+    openMenu(2);
     return true;
   }
   if (key === "v" || key === "V") {
-    setMenuIndex(3);
+    openMenu(3);
     return true;
   }
   if (key === "g" || key === "G") {
-    setMenuIndex(4);
+    openMenu(4);
     return true;
   }
   if (key === "b" || key === "B") {
-    setMenuIndex(5);
+    openMenu(5);
     return true;
   }
   if (key === "h" || key === "H") {
-    setMenuIndex(6);
+    openMenu(6);
     return true;
   }
   return false;
@@ -463,24 +467,4 @@ function beginRename(): void {
 
 function openWindowFromSelection(): void {
   newWindow(true);
-}
-
-function openAbout(): void {
-  openInfo(
-    "Explorer help · default keys",
-    hostLimitations([
-      "Navigate: Alt+Left/Right, Backspace, Alt+Up/Home",
-      "Location: Ctrl+L or Alt+D   Search: Ctrl+F",
-      "Create folder: Ctrl+Shift+N   Rename: F2",
-      "Delete: Trash   Shift+Delete: permanently remove after confirmation",
-      "Cut / Copy / Paste: Ctrl+X / C / V",
-      "Select all / pattern / invert: Ctrl+A / S / Shift+I",
-      "Views: Ctrl+1/2/3   Zoom: Ctrl++ / - / 0",
-      "Sidebar: F9   Menubar: Ctrl+M   Reload: F5",
-      "Tabs: Ctrl+T / W / Tab   Preview: Ctrl+P   Properties: Alt+Enter",
-      "Split: F3   Other pane: F6   New window: Ctrl+N",
-      "Open Terminal here with F4 on supported desktops",
-      "Menus: F10 / Alt+letter   Esc closes an editor, menu or dialog"
-    ])
-  );
 }
