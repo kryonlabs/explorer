@@ -65,11 +65,13 @@ let pauseChanged = false;
 let betweenItems = false;
 export function canPauseServer(): boolean {
   if (!networkAction.value || !transfers.length) return false;
-  const op = transfers[position - 1].request.op;
+  const request = transfers[position - 1].request;
+  const op = request.op;
   return (
     op === "download" ||
     op === "upload" ||
     op === "copyRemote" ||
+    (request.op === "moveRemote" && !!request.merge) ||
     op === "moveToLocal" ||
     op === "moveToServer"
   );
@@ -337,12 +339,7 @@ function applyChoice(
     request.replace = undefined;
   } else if (item.choice === "replace" && replaceable && !request.replace)
     request.replace = true;
-  else if (
-    item.choice === "merge" &&
-    mergeable &&
-    !request.merge &&
-    request.op !== "moveRemote"
-  ) {
+  else if (item.choice === "merge" && mergeable && !request.merge) {
     request.merge = true;
     request.interactive = true;
   } else return false;

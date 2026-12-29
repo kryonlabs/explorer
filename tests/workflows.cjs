@@ -1359,6 +1359,20 @@ assert.deepEqual(changes.at(-1), {
 network.stopDiscovery();
 network.pasteHere(remote);
 assert.equal(changes.at(-1).op, "moveRemote");
+assert.equal(network.canPauseServer(), false);
+network.stopDiscovery();
+const beforeMoveMerge = host.desktopNetwork;
+host.desktopNetwork = (request) => {
+  changes.push({ ...request });
+  return request.merge ? { ok: true, pending: true } :
+    { ok: false, error: "exists", mergeable: true, message: "Folder exists" };
+};
+network.pasteHere(remote);
+network.repeatServerChoice("merge", false);
+assert.equal(changes.at(-1).op, "moveRemote");
+assert.equal(changes.at(-1).interactive, true);
+assert.equal(network.canPauseServer(), true);
+host.desktopNetwork = beforeMoveMerge;
 network.stopDiscovery();
 selection = { ok: true, paths: ["/sub/file"], action: "cut" };
 network.pasteHere(remote);

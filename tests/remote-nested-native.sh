@@ -35,5 +35,18 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   choose Replace
   for name in first second third; do cmp "$source/$name.txt" "$target/$name.txt"; done
   rm -r "$HOME/Downloads/Batch"
-  xdotool key End sleep .3 key ctrl+shift+d sleep 1
+  target="$HOME/share/Target/Batch/Notes"
+  mkdir -p "$target"
+  echo original > "$target/first.txt"
+  xdotool key Home sleep .3 key ctrl+x sleep .4 key ctrl+l sleep .3 key ctrl+a
+  xdotool type "${ZX_DAV}Target/"
+  xdotool key Return sleep 1.5 key ctrl+v sleep 1
+  choose Merge
+  choose Keep
+  test ! -e "$HOME/share/Documents/Batch"
+  grep -qx original "$target/first.txt"
+  grep -qx "new first" "$target/first copy.txt"
+  grep -qx "new second" "$target/second.txt"
+  grep -qx fresh "$target/third.txt"
+  xdotool key alt+Left sleep 1.5 key End sleep .3 key ctrl+shift+d sleep 1
 '
