@@ -129,10 +129,10 @@ import {
   status,
   tabs,
   toggleHidden,
-  togglePathbar,
+  toggleLocationBar,
   transferSelection,
   openInfo,
-  pathbarVisible
+  locationBar
 } from "./store";
 import { PLACES, visiblePlaces } from "./places";
 import { baseName } from "./model";
@@ -492,7 +492,8 @@ function viewItems(): MenuItem[] {
       checked: menubarVisible.value
     },
     { id: "statusbar", label: "Status bar", checked: statusbarVisible.value },
-    { id: "pathbar", label: "Pathbar", checked: pathbarVisible.value }
+    { id: "pathbar", label: "Pathbar buttons", checked: locationBar.value === "buttons" },
+    { id: "entry", label: "Location entry", checked: locationBar.value === "entry" }
   ];
 }
 
@@ -715,7 +716,9 @@ function viewAction(id: string): void {
   } else if (id === "reload") {
     reload();
   } else if (id === "pathbar") {
-    togglePathbar();
+    toggleLocationBar("buttons");
+  } else if (id === "entry") {
+    toggleLocationBar("entry");
   }
 }
 
@@ -1214,6 +1217,7 @@ export function ToolBar(): Element {
       className={smallToolbar.value ? "explorer-toolbar small" : "explorer-toolbar"}
       role="toolbar"
       aria-label="Navigation"
+      when={locationBar.value !== "hidden" || editingLocation.value}
       onFrame={tickNavigation}
       onContextMenu={() => {
         openToolbar();
@@ -1224,13 +1228,13 @@ export function ToolBar(): Element {
       <div
         id="explorer-crumbs"
         className="explorer-location"
-        when={pathbarVisible.value && !editingLocation.value}
+        when={locationBar.value === "buttons" && !editingLocation.value}
       >
         {crumbs(tab.cwd)}
       </div>
       <button
         className="explorer-location-flat"
-        when={!pathbarVisible.value && !editingLocation.value}
+        when={locationBar.value === "entry" && !editingLocation.value}
         title={shortcutLabel("Edit location", "Ctrl+L")}
         onClick={editLocation}
       >
@@ -1262,7 +1266,7 @@ let shownWidth = 0;
 function tickNavigation(time: number): boolean {
   const changed = tickLocation(time);
   const bar =
-    pathbarVisible.value && !editingLocation.value
+    locationBar.value === "buttons" && !editingLocation.value
       ? bounds("explorer-crumbs")
       : undefined;
   if (!bar || bar.width <= 0) {

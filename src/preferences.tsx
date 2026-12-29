@@ -49,7 +49,7 @@ import {
   matchCase,
   menubarVisible,
   orderResults,
-  pathbarVisible,
+  locationBar,
   reload,
   sidebarVisible,
   tabs,
@@ -160,7 +160,8 @@ type Settings = {
   places?: boolean[];
   automount?: boolean;
   hiddenDevices?: string[];
-  pathbar: boolean;
+  pathbar?: boolean;
+  locationBar?: string;
   tree: boolean;
 };
 export const compactChars = signal(20);
@@ -270,7 +271,7 @@ function chromeKey(): string {
     visiblePlaces.value.join("") +
     JSON.stringify(hiddenDevices.value) +
     statusFields.value.join("") +
-    pathbarVisible.value +
+    locationBar.value +
     treeVisible.value +
     includeSubfolders.value +
     includeServerSubfolders.value +
@@ -344,7 +345,7 @@ function save(): void {
     places: visiblePlaces.value,
     automount: automount.value,
     hiddenDevices: savedDeviceKeys(hiddenDevices.value),
-    pathbar: pathbarVisible.value,
+    locationBar: locationBar.value,
     tree: treeVisible.value
   };
   writeData("explorer", "preferences", JSON.stringify(settings));
@@ -461,7 +462,11 @@ export function loadPreferences(): void {
       statusFields.value = statusFields.value.map((value, i) =>
         typeof fields[i] === "boolean" ? fields[i] : value
       );
-    pathbarVisible.value = saved.pathbar === true;
+    const bar = saved.locationBar;
+    if (bar === "hidden") locationBar.value = "hidden";
+    else if (bar === "buttons" || (bar === undefined && saved.pathbar === true))
+      locationBar.value = "buttons";
+    else locationBar.value = "entry";
     treeVisible.value = saved.tree === true;
     if (Array.isArray(saved.folders)) {
       for (let i = 0; i < saved.folders.length && i < limit; i++) {

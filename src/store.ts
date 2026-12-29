@@ -316,7 +316,7 @@ export const status = signal("");
 export const error = signal("");
 export const sidebarVisible = signal(true);
 export const menubarVisible = signal(true);
-export const pathbarVisible = signal(false);
+export const locationBar = signal<"buttons" | "entry" | "hidden">("entry");
 export const locationText = signal("");
 export const editingLocation = signal(false);
 
@@ -4148,8 +4148,8 @@ export function toggleMenubar(): void {
   menubarVisible.value = !menubarVisible.value;
 }
 
-export function togglePathbar(): void {
-  pathbarVisible.value = !pathbarVisible.value;
+export function toggleLocationBar(mode: "buttons" | "entry"): void {
+  locationBar.value = locationBar.value === mode ? "hidden" : mode;
 }
 
 export function quitWindow(): void {

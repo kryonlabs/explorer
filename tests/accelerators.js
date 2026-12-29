@@ -150,3 +150,19 @@ assert.deepEqual([...seen].sort(), Object.keys(expected).sort());
 console.log(
   `${paths.size} Thunar bindings dispatched to ${seen.size} Explorer actions`
 );
+
+// Top-level menu mnemonics appear in the Thunar profile without accelerators.
+// Reassigning one must leave the independent File menu shortcut intact.
+for (const [index, menu] of ["file", "edit", "view", "go", "bookmarks", "help"].entries()) {
+  assert.ok(bindings.includes(`/${menu}-menu" ""`), menu);
+  const key = "Alt+" + menu[0].toUpperCase();
+  const shortcuts = modules["./shortcuts"];
+  assert.ok(shortcuts.activeOwner(key));
+  modules["./bindings"].bindings.value = { [key]: "F7" };
+  assert.equal(shortcuts.resolveShortcut(key), "");
+  calls.length = 0;
+  assert.equal(modules["./keys"].handleKey({ key: "F7" }), true);
+  assert.deepEqual(calls, [["openMenu", index + 1]]);
+  assert.equal(shortcuts.resolveShortcut("F10"), "F10");
+  modules["./bindings"].bindings.value = {};
+}

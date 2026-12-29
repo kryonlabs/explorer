@@ -26,7 +26,7 @@ import {
   breadcrumbPaths,
   dialog,
   editingLocation,
-  pathbarVisible,
+  locationBar,
   confirmTrashDrop,
   mountedParents,
   isTrashPath,
@@ -210,7 +210,7 @@ export function routeDrop(drop: Drop): boolean {
   const sidebar = sidebarTarget(drop.x, drop.y);
   if (sidebar) return deliver(drop, sidebar, serverAddress(sidebar));
   if (
-    pathbarVisible.value &&
+    locationBar.value === "buttons" &&
     !editingLocation.value &&
     inside("explorer-crumbs", drop.x, drop.y)
   ) {

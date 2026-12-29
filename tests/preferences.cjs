@@ -947,3 +947,24 @@ assert.equal(mountedStore.currentTab().cwd, baseAddress);
   assert.equal(bulk.bulkOpen.value, true);
   assert.match(JSON.stringify(bulk.BulkRenamer()), /last-1.txt.*first-2.txt/);
 }
+
+// Existing profiles store a boolean. A temporary address edit must never
+// overwrite the selected toolbar state on disk.
+for (const pathbar of [false, true]) {
+  data.preferences = JSON.stringify({ pathbar });
+  const app = boot();
+  const mode = pathbar ? "buttons" : "entry";
+  assert.equal(app.store.locationBar.value, mode);
+  app.store.toggleLocationBar(mode);
+  app.prefs.tickPreferences();
+  assert.equal(app.store.locationBar.value, "hidden");
+  const reopened = boot();
+  assert.equal(reopened.store.locationBar.value, "hidden");
+  reopened.store.editLocation();
+  reopened.prefs.tickPreferences();
+  assert.equal(JSON.parse(data.preferences).locationBar, "hidden");
+  reopened.store.editingLocation.value = false;
+  reopened.store.toggleLocationBar(mode);
+  reopened.prefs.tickPreferences();
+  assert.equal(boot().store.locationBar.value, mode);
+}

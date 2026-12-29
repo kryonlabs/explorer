@@ -84,6 +84,8 @@ Edit → Keyboard shortcuts lets you change alternate bindings separately. For
 example, changing Ctrl+R leaves F5 and the dedicated Reload key available.
 Escape still cancels the active search or dialog and clears selections.
 
+View → Pathbar buttons and View → Location entry switch between folder buttons and a text address. Select the active option again to hide the navigation toolbar. Ctrl+L, Alt+D, `/` or `~` brings it back while you enter a location. Enter or Escape hides it again. You can assign separate shortcuts to both options and to each main menu.
+
 Type the start of a name in a local or mounted folder to select the first match. Explorer ignores case and accents. Up and Down move between matches, Backspace edits the text and Escape keeps the selection. Enter opens a match. The status bar shows the text until you finish or stop typing for five seconds.
 
 Ctrl+H reveals dotfiles, regular backup files ending in `~` and names listed one per line in a local folder’s `.hidden` file. These rules also apply to recursive searches. Folders ending in `~` remain visible.
