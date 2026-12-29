@@ -153,6 +153,9 @@ type Transfer = {
   choice?: ConflictChoice;
   original?: string;
   attempt?: number;
+  nestedChoice?: "replace" | "skip" | "keep";
+  lastChild?: string;
+  childAttempt?: number;
 };
 export const serverQueue = signal<Transfer[][]>([]);
 export function queuedServerLabel(batch: Transfer[]): string {
@@ -330,6 +333,7 @@ function applyChoice(
     item.attempt = (item.attempt || 0) + 1;
     request.name = duplicateName(item.original, item.attempt);
     request.merge = undefined;
+    if (request.interactive) request.interactive = undefined;
     request.replace = undefined;
   } else if (item.choice === "replace" && replaceable && !request.replace)
     request.replace = true;
@@ -338,13 +342,95 @@ function applyChoice(
     mergeable &&
     !request.merge &&
     request.op !== "moveRemote"
-  )
+  ) {
     request.merge = true;
-  else return false;
+    request.interactive = true;
+  } else return false;
   position--;
   return true;
 }
+// A nested conflict belongs to the running worker. Dismissing its prompt must
+// cancel that worker, unlike a top-level failure where the request has ended.
+let nestedPrompt: Dialog | undefined;
+let answer: NetworkRequest | undefined;
+function askNested(conflict: {
+  id: number;
+  uri: string;
+  replaceable: boolean;
+}): boolean {
+  if (dialog.value.kind && dialog.value.kind !== "operations") return false;
+  const item = transfers[position - 1];
+  const uri = conflict.uri;
+  const name = decodeURIComponent(baseName(uri.endsWith("/") ? uri.slice(0, -1) : uri));
+  const repeated = item.lastChild === uri;
+  item.lastChild = uri;
+  item.childAttempt = repeated ? (item.childAttempt || 1) + 1 : 1;
+  const suggested = duplicateName(name, item.childAttempt);
+  const action = item.nestedChoice;
+  if (
+    action &&
+    (action !== "replace" || conflict.replaceable) &&
+    item.childAttempt <= 100
+  ) {
+    answer = {
+      op: "pollNetwork",
+      decision: {
+        id: conflict.id,
+        action,
+        name: action === "keep" ? suggested : undefined
+      }
+    };
+    return true;
+  }
+  const owner = makeDialog("serverFailure");
+  owner.nestedConflict = conflict.id;
+  owner.value = name;
+  owner.replaceable = conflict.replaceable;
+  owner.note = uri;
+  owner.text = repeated
+    ? "That name is taken. Enter a different name."
+    : "“All” applies only to conflicts in this folder merge.";
+  promptValue.value = suggested;
+  nestedPrompt = owner;
+  openDialog(owner);
+  return true;
+}
+function answerNested(action: "keep" | "replace" | "skip", all: boolean): void {
+  const owner = nestedPrompt;
+  if (
+    !owner ||
+    dialog.value !== owner ||
+    !owner.nestedConflict ||
+    (action === "replace" && !owner.replaceable)
+  )
+    return;
+  const item = transfers[position - 1];
+  const name =
+    action === "keep"
+      ? all
+        ? duplicateName(owner.value, item.childAttempt)
+        : promptValue.value
+      : undefined;
+  if (
+    name !== undefined &&
+    (!name ||
+      name === "." ||
+      name === ".." ||
+      name.indexOf("/") >= 0 ||
+      name === owner.value ||
+      name.length > 8192)
+  ) {
+    nestedPrompt = { ...owner, text: "Enter a different file or folder name" };
+    dialog.value = nestedPrompt;
+    return;
+  }
+  if (all) item.nestedChoice = action;
+  answer = { op: "pollNetwork", decision: { id: owner.nestedConflict, action, name } };
+  nestedPrompt = undefined;
+  closeDialog();
+}
 export function repeatServerChoice(choice: ConflictChoice, all = true): void {
+  if (nestedPrompt && choice !== "merge") return answerNested(choice, all);
   const job = interrupted;
   if (
     !job ||
@@ -410,6 +496,7 @@ function transferFailed(
   transfers = [];
 }
 export function renameServerTransfer(): void {
+  if (nestedPrompt) return answerNested("keep", false);
   const job = interrupted;
   if (
     !job ||
@@ -444,11 +531,13 @@ export function renameServerTransfer(): void {
     return;
   request.name = name;
   request.merge = undefined;
+  if (request.interactive) request.interactive = undefined;
   if (request.replace) request.replace = undefined;
   job.next--;
   skipServerFailure();
 }
 export function skipServerFailure(): void {
+  if (nestedPrompt) return answerNested("skip", false);
   const job = interrupted;
   if (!job || dialog.value !== job.owner || networkAction.value || discovery.value)
     return;
@@ -1122,6 +1211,8 @@ function searchMounted(tab: Tab, results: RemoteResults): boolean {
 }
 
 export function stopDiscovery(): void {
+  answer = undefined;
+  nestedPrompt = undefined;
   if (networkAction.value) {
     if (!betweenItems) {
       logTransfer("Cancellation requested");
@@ -1200,6 +1291,11 @@ function tickListing(otherPath: string): boolean {
     interrupted = undefined;
   }
   if (networkAction.value) {
+    if (nestedPrompt) {
+      if (dialog.value === nestedPrompt) return false;
+      stopDiscovery();
+      return true;
+    }
     if (betweenItems) {
       if (serverPaused.value) return false;
       resetPause();
@@ -1207,20 +1303,32 @@ function tickListing(otherPath: string): boolean {
       nextTransfer();
       return true;
     }
-    const state = completedImmediately
-      ? undefined
-      : pauseChanged
-        ? desktopNetwork({ op: "pollNetwork", paused: serverPaused.value })
-        : desktopNetwork({ op: "pollNetwork" });
-    pauseChanged = false;
+    const decision = answer;
+    answer = undefined;
+    const state = decision
+      ? desktopNetwork(decision)
+      : completedImmediately
+        ? undefined
+        : pauseChanged
+          ? desktopNetwork({ op: "pollNetwork", paused: serverPaused.value })
+          : desktopNetwork({ op: "pollNetwork" });
+    if (!decision) pauseChanged = false;
+    if (decision && state && !state.ok && state.error === "invalid") {
+      stopDiscovery();
+      error.value = state.message;
+      return true;
+    }
+    let skipped = 0;
     if (state && state.ok) {
+      skipped = state.skipped || 0;
       const bytes = state.transferred || 0;
       const changed = bytes !== serverBytes.value;
       if (changed) serverBytes.value = bytes;
+      if (state.collision && !serverPaused.value) return askNested(state.collision);
       if (state.pending) return changed && dialog.value.kind === "operations";
     }
     if (!state || state.ok) {
-      status.value = networkAction.value;
+      status.value = networkAction.value + (skipped ? " · Skipped: " + skipped : "");
       logTransfer(status.value);
     } else
       transferFailed(

@@ -678,8 +678,8 @@ function OtherDialogs(): Element {
             different name to keep both.
           </p>
           <p when={!!current.mergeable} className="explorer-modal-line">
-            Merging combines folders and stops if a file already exists. Completed
-            copies stay in place.
+            Merging combines folders and asks about conflicting files. Completed copies
+            stay in place.
           </p>
           {current.value ? (
             <input
@@ -699,7 +699,7 @@ function OtherDialogs(): Element {
           ) : null}
           <div
             className="explorer-preview-tools"
-            when={current.index > 0 && !!current.value}
+            when={(current.index > 0 || !!current.nestedConflict) && !!current.value}
           >
             <button className="mui-outlined" onClick={() => repeatServerChoice("skip")}>
               Skip all
@@ -730,9 +730,12 @@ function OtherDialogs(): Element {
         </DialogBody>
         <DialogActions>
           <button autoFocus={!current.value} onClick={dismissDialog}>
-            {current.index ? "Cancel remaining" : "Cancel"}
+            {current.index || current.nestedConflict ? "Cancel remaining" : "Cancel"}
           </button>
-          <button when={current.index > 0} onClick={skipServerFailure}>
+          <button
+            when={current.index > 0 || !!current.nestedConflict}
+            onClick={skipServerFailure}
+          >
             Skip
           </button>
           <button

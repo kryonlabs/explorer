@@ -912,8 +912,50 @@ host.desktopNetwork = (request) => {
 network.downloadFiles([childFolder], "/sub");
 assert.equal(s.dialog.value.mergeable, true);
 network.repeatServerChoice("merge", false);
-assert.deepEqual(mergeAttempts[1], { ...mergeAttempts[0], merge: true });
+assert.deepEqual(mergeAttempts[1], { ...mergeAttempts[0], merge: true, interactive: true });
 network.tickNetwork();
+for (const choice of ["skip", "cancel", "keep", "replace"]) {
+  const commands = [];
+  host.desktopNetwork = (request) => {
+    commands.push({ ...request });
+    if (request.op === "download" && !request.merge)
+      return { ok:false, error:"exists", mergeable:true, message:"Folder exists" };
+    if (request.op === "cancelNetwork") return { ok:false, error:"cancelled" };
+    if (request.decision) return {ok:true, pending:false, skipped:choice==="skip" ? 1 : 0};
+    return {ok:true, pending:true, collision:{id:17, uri:remote+"Folder/one%20file.txt", replaceable:choice!=="skip"}};
+  };
+  network.downloadFiles([childFolder], "/sub");
+  network.repeatServerChoice("merge", false);
+  network.tickNetwork();
+  assert.equal(s.dialog.value.nestedConflict, 17);
+  assert.equal(s.promptValue.value, "one file copy.txt");
+  network.tickNetwork();
+  assert.equal(commands.length, 3);
+  if (choice === "cancel") s.closeDialog();
+  if (choice === "skip") {
+    network.repeatServerChoice("replace",false);
+    assert.equal(s.dialog.value.nestedConflict, 17);
+    network.skipServerFailure();
+  }
+  if (choice === "keep") {
+    s.promptValue.value = "../outside";
+    network.renameServerTransfer();
+    assert.equal(s.dialog.value.nestedConflict, 17);
+    s.promptValue.value = "safe.txt";
+    network.renameServerTransfer();
+  }
+  if (choice === "replace") network.repeatServerChoice("replace", false);
+  network.tickNetwork();
+  assert.equal(commands.length,4);
+  if (choice === "cancel") assert.equal(commands[3].op, "cancelNetwork");
+  else {
+    assert.equal(commands[3].decision.id,17);
+    assert.equal(commands[3].decision.action,choice);
+    if (choice === "keep") assert.equal(commands[3].decision.name,"safe.txt");
+    if (choice === "skip") assert.match(s.operations.value[0], /Skipped: 1/);
+  }
+  assert.equal(network.serverProgress(), "");
+}
 const replacements = [];
 host.desktopNetwork = (request) => {
   replacements.push({...request});

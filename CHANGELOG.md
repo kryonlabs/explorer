@@ -5,7 +5,7 @@
 - Show command-line help and build information and accept -w or --window for a separate window.
 - Group preferences by category, shrink toolbar icons and hide permanent deletion in file menus.
 - Customize date and time formats and optionally show folder item counts in Details.
-- Inspect server links, create and duplicate files, resolve name conflicts individually or in batches and browse large mounted folders and search results in icon, compact or detailed views.
+- Inspect server links, create and duplicate files, resolve conflicts inside folder merges individually or in batches and browse large mounted folders and search results in icon, compact or detailed views.
 - Sort by extension, location or file attributes and customize Details columns in local and mounted folders.
 - Remember window size and maximization, and optionally use Explorer’s title bar on X11.
 - Choose thumbnail frames, a size limit and whether to fetch visible thumbnails from mounted servers.
