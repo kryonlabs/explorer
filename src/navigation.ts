@@ -1,6 +1,14 @@
 import { withdraw } from "./resident";
 import { deviceBusy } from "./devices";
-import { serverQueue, networkAction, remoteCommand, transferRemote } from "./network";
+import {
+  currentListing,
+  markLocations,
+  networkRows,
+  serverQueue,
+  networkAction,
+  remoteCommand,
+  transferRemote
+} from "./network";
 import { focus, signal } from "ziran";
 
 import {
@@ -8,6 +16,10 @@ import {
   sidebarVisible,
   tabs,
   currentTab,
+  clickRow,
+  entryPath,
+  mountedParents,
+  editingLocation,
   newTab,
   openFolderTab,
   closeTab,
@@ -221,9 +233,50 @@ export function moveTabToOtherPane(): void {
   otherPane();
 }
 
+function selectReturnFolder(): boolean {
+  const tab = currentTab();
+  const child = tab.returnFolder;
+  if (!child || dialog.value.kind || editingLocation.value) return false;
+  const pane = activePane.value;
+  if (mountedParents[tab.cwd]) {
+    const listing = currentListing(tab.cwd);
+    if (!listing) return false;
+    if (!listing.message && !tab.remote) {
+      const rows = networkRows(pane, tab, listing);
+      const path = child.endsWith("/") ? child.slice(0, -1) : child;
+      const index = rows.findIndex(
+        (item) => item.browse && (item.uri === path || item.uri === path + "/")
+      );
+      if (index >= 0) {
+        markLocations(rows, "row", index);
+        focus("network-item-" + pane + "-" + index);
+        return true;
+      }
+    }
+  } else {
+    if (tab.directory?.loading) return false;
+    if (!tab.directory?.error && tab.anchor < 0) {
+      const index = tab.entries.findIndex(
+        (entry) => entry.kind === "dir" && entryPath(tab, entry) === child
+      );
+      if (index >= 0) {
+        clickRow(index, false, false);
+        focus("explorer-entry-" + pane + "-" + index);
+        return true;
+      }
+    }
+  }
+  // A hidden or removed child must not become selected on a later refresh.
+  tabs.value = tabs.value.map((item) =>
+    item === tab ? { ...tab, returnFolder: undefined } : item
+  );
+  return true;
+}
+
 export function tickPanes(time: number): boolean {
+  const selected = selectReturnFolder();
   if (!split.value) {
-    return false;
+    return selected;
   }
   const pane = parked.value;
   let changed = false;
@@ -241,7 +294,7 @@ export function tickPanes(time: number): boolean {
       error: pane.error
     };
   }
-  return changed;
+  return changed || selected;
 }
 
 export function newWindow(fromSelection: boolean): void {

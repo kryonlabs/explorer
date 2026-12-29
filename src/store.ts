@@ -92,6 +92,7 @@ export type RemoteSelection = {
 };
 export type Tab = {
   remote?: RemoteSelection;
+  returnFolder?: string;
   branches?: Branch[];
   id: string;
   seenChanges: number;
@@ -438,6 +439,8 @@ function withFields(tab: Tab, fields: TabFields): Tab {
     id: tab.id,
     branches: tab.branches,
     remote: fields.cwd === undefined ? tab.remote : undefined,
+    returnFolder:
+      fields.cwd === undefined && !fields.searching ? tab.returnFolder : undefined,
     seenChanges: tab.seenChanges,
     search:
       fields.searching === false
@@ -919,6 +922,12 @@ export function resolvePath(base: string, input: string): string {
   return normalize(base === "/" ? "/" + input : base + "/" + input);
 }
 
+function childOf(cwd: string, child: string | undefined): boolean {
+  if (!child || child === cwd) return false;
+  if (mountedParents[cwd]) return mountedParents[child] === cwd;
+  return child.startsWith("/") && parentPath(child) === cwd;
+}
+
 function movedTab(tab: Tab, cwd: string, back: string[], forward: string[]): Tab {
   const moved = withFields(tab, {
     cwd: cwd,
@@ -930,7 +939,14 @@ function movedTab(tab: Tab, cwd: string, back: string[], forward: string[]): Tab
     anchor: -1
   });
   const next = refreshTab(moved);
-  return refreshFailure === "" ? next : tab;
+  if (refreshFailure !== "") return tab;
+  // Like Thunar, prefer the next history entry when both neighbours are
+  // immediate children. Wait for the restored view and all pages to arrive.
+  const after = forward[forward.length - 1];
+  const before = back[back.length - 1];
+  if (childOf(cwd, after)) next.returnFolder = after;
+  else if (childOf(cwd, before)) next.returnFolder = before;
+  return next;
 }
 
 export function navigate(path: string, track: boolean): void {
@@ -1142,12 +1158,18 @@ function selectionTab(
   focusRow: number,
   anchor: number
 ): Tab {
-  return withFields(tab, { selected: selected, focus: focusRow, anchor: anchor });
+  const next = withFields(tab, { selected: selected, focus: focusRow, anchor: anchor });
+  next.returnFolder = undefined;
+  return next;
 }
 
 export function selectRemote(remote: RemoteSelection, count: number): void {
   const tab = currentTab();
-  commit({ ...tab, remote }, count ? count + " selected" : virtualName(tab.cwd), "");
+  commit(
+    { ...tab, remote, returnFolder: undefined },
+    count ? count + " selected" : virtualName(tab.cwd),
+    ""
+  );
 }
 export function selectAll(): void {
   const tab = currentTab();

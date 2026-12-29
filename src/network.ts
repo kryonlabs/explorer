@@ -160,6 +160,16 @@ let pages: NetworkLocation[] = [];
 export function networkListing(uri: string): Listing | undefined {
   return cache.value[uri];
 }
+export function currentListing(uri: string): Listing | undefined {
+  const listing = networkListing(uri);
+  if (
+    visited === uri &&
+    discovery.value !== uri &&
+    listing?.revision === networkRevision.value
+  )
+    return listing;
+  return undefined;
+}
 type ConflictChoice = "skip" | "keep" | "replace" | "merge";
 type Transfer = {
   request: NetworkRequest;

@@ -16,6 +16,10 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   complete() {
     address "$1"
     xdotool key Tab sleep .3 key Return sleep 1.1
+    if test "$2" = "Project notes"; then
+      # Returning to the share should focus the folder with the escaped URI.
+      xdotool key alt+Up sleep 1 key Return sleep 1
+    fi
     if test "$2" = Documents; then
       xdotool key ctrl+a sleep .3 key ctrl+shift+d sleep 1.5
       cmp "$HOME/share/Documents/file name.txt" "$HOME/Downloads/file name.txt"

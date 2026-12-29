@@ -597,6 +597,41 @@ assert.equal(s.currentTab().cwd, "/");
 const oldRoot = tree["/"];
 tree["/"] = [file("Templates", "directory"), file("sub", "directory")];
 s.reload();
+// Returning to a folder waits for its complete listing. A more recent
+// selection wins, even if it is empty or made before the last page arrives.
+s.newTab("/Templates");
+s.goUp();
+navWindow.tickPanes(0);
+assert.deepEqual(s.selectedNames(), ["Templates"]);
+s.navigateTracked("/sub");
+s.goBack();
+navWindow.tickPanes(0);
+assert.deepEqual(s.selectedNames(), ["sub"]);
+s.goBack();
+s.goForward();
+s.currentTab().directory.loading = true;
+navWindow.tickPanes(0);
+assert.deepEqual(s.selectedNames(), []);
+s.currentTab().directory.loading = false;
+navWindow.tickPanes(0);
+assert.deepEqual(s.selectedNames(), ["sub"]);
+for (const choose of [true, false]) {
+  s.navigateTracked("/sub");
+  s.goUp();
+  if (choose) s.clickRow(0, false, false);
+  else s.clearSelection();
+  navWindow.tickPanes(0);
+  assert.deepEqual(s.selectedNames(), choose ? [s.currentTab().entries[0].name] : []);
+}
+s.navigateTracked("/sub");
+const vanished = tree["/"].pop();
+s.goUp();
+navWindow.tickPanes(0);
+tree["/"].push(vanished);
+s.reload();
+navWindow.tickPanes(0);
+assert.deepEqual(s.selectedNames(), []);
+s.closeTab();
 s.selectAll();
 s.openSelectedFolders(false);
 assert.deepEqual(
@@ -1357,8 +1392,20 @@ assert.equal(cancelledSearches, 2);
 network.openLocation(deepFolder);
 s.goUp();
 assert.equal(s.currentTab().cwd, childFolder.uri);
+network.tickNetwork();
+navWindow.tickPanes(0);
+assert.equal(s.currentTab().remote, undefined);
+network.tickNetwork();
+navWindow.tickPanes(0);
+assert.equal(s.currentTab().remote.focus, deepFolder.uri);
+assert.deepEqual(network.selectedLocations(s.currentTab(), contents[childFolder.uri]), [deepFolder]);
 s.goUp();
 assert.equal(s.currentTab().cwd, remote);
+network.tickNetwork();
+network.markLocations(contents[remote], "row", 1);
+network.tickNetwork();
+navWindow.tickPanes(0);
+assert.equal(s.currentTab().remote.focus, textAt(remote).uri);
 s.runSearch("*.txt", true);
 const remoteMatches = finishRemoteSearch();
 network.markLocations(
