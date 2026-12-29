@@ -21,7 +21,7 @@ const host = {
     mode === 4
       ? value.toLowerCase().replaceAll("ß", "ss")
       : value.normalize(mode === 0 ? "NFD" : "NFC"),
-  env: () => null,
+  env: (key) => (key === "ZX_NAMESPACE_ROOT" ? "/" : null),
   argv: () => [],
   focus: () => {},
   readData: (_, key, value) => value,
@@ -1257,7 +1257,6 @@ assert.deepEqual(uris.mountedTrail("smb://files/Team/%2e%2e/Private", mounts), [
 assert.deepEqual(uris.mountedTrail("dav://other/root", mounts), []);
 
 // Exercise the import action and persisted data as well as parsing GTK text.
-host.env = (key) => (key === "ZX_NAMESPACE_ROOT" ? "/" : null);
 let writtenMarks;
 host.writeData = (_, key, value) => {
   if (key === "bookmarks") writtenMarks = JSON.parse(value);

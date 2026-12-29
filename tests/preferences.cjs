@@ -19,7 +19,7 @@ const host = {
       : value.normalize(mode === 0 ? "NFD" : "NFC"),
   localTime: () => ({ year: 2026, month: 12, day: 4, hour: 7, minute: 9 }),
   signal: (value) => ({ value }),
-  env: () => null,
+  env: (key) => (key === "ZX_NAMESPACE_ROOT" ? "/" : null),
   argv: () => [],
   focus() {},
   viewport: () => ({ width: 960, height: 640 }),
@@ -899,7 +899,7 @@ assert.equal(mountedStore.currentTab().cwd, baseAddress);
 {
   data.preferences = JSON.stringify({ treeEmblems: false, shortcutEmblems: false });
   data.marks = JSON.stringify([
-    { key: '[null,""]i:dir-1', foreground: "", background: "", emblems: 5 }
+    { key: '["/",""]i:dir-1', foreground: "", background: "", emblems: 5 }
   ]);
   const app = boot();
   const folders = app.load("./tree");
