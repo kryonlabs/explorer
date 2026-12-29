@@ -20,7 +20,7 @@
 - Open server documents in their default apps or choose another application, download copies with Ctrl+Shift+D and record local opens in Recent when enabled.
 - Remember separate local and server subfolder search settings, reveal matches in their folders and measure remote folders in Properties.
 - Suggest applications when you right-click a file. Properties shows names, locations, link targets and MIME types, with actions for permissions, group, emblems, highlighting, extensions and default apps.
-- Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), show tree lines, drop files and manage folders from the tree’s context menu.
+- Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), show tree lines and manage folders from the tree, Places and local or server bookmarks.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.
 - Drag local and server files to folders, tabs, path buttons, bookmarks and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.

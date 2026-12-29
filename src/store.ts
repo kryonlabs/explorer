@@ -3763,17 +3763,21 @@ export function insideTrash(path: string): boolean {
 
 // A watch can reorder the tree while a menu is open. Keep the original target.
 export function openTreeMenu(x: number, y: number, path: string): void {
+  const branch = inspectFolder(path);
+  if (branch) context.value = { x, y, index: -1, scope: "tree", branch };
+}
+
+export function inspectFolder(path: string): Entry | undefined {
   if (fileSupport.ok && fileSupport.trash && !trashFolder) resolveTrash();
   const info = filesystem({ action: "stat", path });
   if (!info.ok || info.entry?.kind !== "directory" || info.entry.link) {
     error.value = info.ok ? "Folder no longer available: " + path : info.message;
-    return;
+    return undefined;
   }
-  const branch = { ...fileEntry(info.entry), name: baseName(path), path };
-  context.value = { x, y, index: -1, scope: "tree", branch };
+  return { ...fileEntry(info.entry), name: baseName(path), path };
 }
 
-export function treeAction(id: string, branch: Entry): void {
+export function sidebarFolderAction(id: string, branch: Entry): void {
   const path = branch.path;
   if (!path) return;
   if (id === "open") navigateTracked(path);

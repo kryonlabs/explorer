@@ -1,3 +1,4 @@
+import { serverAddress } from "./locations";
 import { mountedPreview } from "./server-preview";
 import { showDelete } from "./preferences";
 import { confirmWindowClose } from "./windows";
@@ -19,6 +20,7 @@ import {
   repeatServerChoice,
   renameServerTransfer,
   renameRemote,
+  remoteName,
   chooseRemoteApplication,
   deleteRemoteItems,
   openServerItems,
@@ -62,7 +64,8 @@ import {
   activate,
   openSelectedFolders,
   openWithApplication,
-  treeAction,
+  sidebarFolderAction,
+  inspectFolder,
   insideTrash,
   statusOptions,
   statusFields,
@@ -1628,15 +1631,37 @@ function navigationItems(scope: string, index: number): MenuEntry[] {
       id: String(i),
       label: (visiblePlaces.value[i] ? "✓ " : "") + place.name
     }));
-  if (scope === "place") {
-    const path = sidebarPlaces[index].path;
+  if (scope === "place" || scope === "bookmark") {
+    const mark = scope === "bookmark";
+    const path = mark ? bookmarks.value[index] : sidebarPlaces[index].path;
     const items: MenuEntry[] = [
       { id: "open", label: "Open" },
       { id: "new", label: "Open in new tab" },
       { id: "window", label: "Open in new window", disabled: !canOpenWindow(path) }
     ];
+    const local = path.charAt(0) === "/";
+    const server = serverAddress(path) && desktopCapabilities().network;
+    if (local || server) {
+      items.push({ id: "folder", label: "New folder…", disabled: local && busy.value });
+      items.push({ id: "into", label: "Paste into folder", disabled: !canPasteFiles() });
+      if (local) {
+        if (desktopCapabilities().terminal)
+          items.push({ id: "terminal", label: "Open Terminal here" });
+        items.push({ id: "properties", label: "Properties" });
+      }
+    }
     if (path === "trash:///") items.push({ id: "empty", label: "Empty Trash…" });
-    items.push({ id: "hide", label: "Hide from Places" });
+    if (mark) {
+      items.push({ id: "rename", label: "Rename bookmark…" });
+      items.push({ id: "up", label: "Move up", disabled: index === 0 });
+      items.push({
+        id: "down",
+        label: "Move down",
+        disabled: index === bookmarks.value.length - 1
+      });
+      items.push({ id: "hide", label: "Hide from sidebar" });
+      items.push({ id: "remove", label: "Remove bookmark" });
+    } else items.push({ id: "hide", label: "Hide from Places" });
     return items;
   }
   if (scope === "status")
@@ -1672,25 +1697,6 @@ function navigationItems(scope: string, index: number): MenuEntry[] {
         (hiddenBookmarks.value.indexOf(path) < 0 ? "✓ " : "") +
         bookmarkLabel(path, true)
     }));
-  if (scope === "bookmark")
-    return [
-      { id: "open", label: "Open" },
-      { id: "new", label: "Open in new tab" },
-      {
-        id: "window",
-        label: "Open in new window",
-        disabled: !canOpenWindow(bookmarks.value[index])
-      },
-      { id: "rename", label: "Rename bookmark…" },
-      { id: "up", label: "Move up", disabled: index === 0 },
-      {
-        id: "down",
-        label: "Move down",
-        disabled: index === bookmarks.value.length - 1
-      },
-      { id: "hide", label: "Hide from sidebar" },
-      { id: "remove", label: "Remove bookmark" }
-    ];
   const paths = scope === "back" ? currentTab().back : currentTab().forward;
   const items: MenuEntry[] = [];
   for (let i = paths.length - 1; i >= 0; i--)
@@ -1712,7 +1718,27 @@ function navigationAction(
     if (id === "open") enterLocation(path);
     else if (id === "new") enterLocation(path, "tab");
     else if (id === "window") openFolderWindow(path);
-    else if (id === "hide" && scope === "bookmark") toggleBookmark(path);
+    else if (
+      id === "folder" ||
+      id === "into" ||
+      id === "terminal" ||
+      id === "properties"
+    ) {
+      if (serverAddress(path)) {
+        if (id === "into") pasteHere(path, true);
+        else if (id === "folder") remoteName(undefined, false, path);
+      } else {
+        const folder = inspectFolder(path);
+        if (!folder) return;
+        if (insideTrash(path) && (id === "folder" || id === "into")) {
+          error.value = "Choose a folder outside Trash";
+          return;
+        }
+        if (id === "into") pasteHere(path, false);
+        else sidebarFolderAction(id, folder);
+      }
+      if (dialog.value.kind) return;
+    } else if (id === "hide" && scope === "bookmark") toggleBookmark(path);
     else if (id === "hide") togglePlace(index);
     else if (id === "empty") {
       emptyTrash();
@@ -1879,7 +1905,7 @@ export function ContextMenuPanel(): Element {
           }
           if (scope === "tree" && state?.branch?.path) {
             if (item.id === "into") pasteHere(state.branch.path);
-            else treeAction(item.id, state.branch);
+            else sidebarFolderAction(item.id, state.branch);
             if (!dialog.value.kind) focusFiles();
             return;
           }

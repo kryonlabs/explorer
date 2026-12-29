@@ -230,11 +230,16 @@ export function newFileHere(): void {
   if (mountedParents[currentTab().cwd]) remoteName(undefined, true);
   else openPrompt("file", "New file");
 }
-export function remoteName(item?: NetworkLocation, file = false): void {
+export function remoteName(
+  item?: NetworkLocation,
+  file = false,
+  parent = currentTab().cwd
+): void {
   const next = makeDialog("remoteName");
   if (item) next.textSelection = renameSelection(item.name, item.browse);
   next.title = item ? "Rename" : file ? "New file" : "New folder";
-  next.text = item ? item.uri : currentTab().cwd;
+  if (!item && parent !== currentTab().cwd) next.title += " in " + parent;
+  next.text = item ? item.uri : parent;
   next.value = item ? "renameRemote" : file ? "createRemoteFile" : "createRemoteFolder";
   promptValue.value = item ? item.name : file ? "New file" : "New Folder";
   openDialog(next);
