@@ -7,6 +7,7 @@ import { closeWindows } from "./windows";
 import { activePane, middleWindow } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
 import {
+  selectedLocations,
   remoteTrashAvailable,
   remoteCommand,
   newFolderHere,
@@ -30,14 +31,25 @@ import {
   toggleMenubar
 } from "./store";
 import { previewVisible, togglePreview } from "./preview-pane";
-import { showExtensions } from "./extensions";
+import { openItemLocation } from "./startup";
+import { showExtensions, sendSelectedFoldersOrLinks } from "./extensions";
 import { toolbar } from "./toolbar";
 import { clearLocation, locationKey, tickLocation, updateLocation } from "./location";
 import { LocationList } from "./location-list";
 import { openBulkRenamer } from "./bulk";
-import { showHighlights } from "./model";
-import { targets, expandable, changeZoom, ZOOM_LEVELS } from "./store";
+import { showHighlights, parentPath } from "./model";
 import {
+  canRun,
+  askRun,
+  askDelete,
+  entryPath,
+  targets,
+  expandable,
+  changeZoom,
+  ZOOM_LEVELS
+} from "./store";
+import {
+  showDelete,
   toggleHighlights,
   toggleExpandable,
   smallToolbar,
@@ -141,6 +153,8 @@ import { configureColumns } from "./columns";
 import { FileList } from "./file-list";
 import { DirectoryTree } from "./tree";
 import {
+  canDetach,
+  detachTab,
   activatePane,
   closePaneTab,
   moveTabToOtherPane,
@@ -191,7 +205,10 @@ function sep(): MenuItem {
 }
 
 function fileItems(): MenuItem[] {
-  const mounted = !!mountedParents[currentTab().cwd];
+  const tab = currentTab();
+  const mounted = !!mountedParents[tab.cwd];
+  const entries = mounted ? [] : targets();
+  const remoteDelete = mounted && !remoteTrashAvailable(activePane.value);
   const opening: MenuItem[] = [
     { id: "open", label: shortcutLabel("Open", "Ctrl+O") },
     { id: "openTab", label: shortcutLabel("Open in new tab", "Ctrl+Shift+P") },
@@ -201,6 +218,23 @@ function fileItems(): MenuItem[] {
       disabled: !desktopCapabilities().newWindow
     }
   ];
+  if (
+    tab.search?.remote ||
+    (entries.length === 1 &&
+      !isTrash() &&
+      (tab.searching ||
+        isRecent() ||
+        parentPath(entryPath(tab, entries[0])) !== tab.cwd))
+  )
+    opening.push({
+      id: "parent",
+      label: "Open Item Location",
+      disabled:
+        mounted &&
+        selectedLocations(tab, tab.search?.remote?.locations || []).length !== 1
+    });
+  if (!mounted && canRun(tab.focus))
+    opening.push({ id: "run", label: "Run as program…" });
   if (mounted)
     opening.push({ id: "download", label: shortcutLabel("Download", "Ctrl+Shift+D") });
   return [
@@ -231,6 +265,7 @@ function fileItems(): MenuItem[] {
       label: shortcutLabel("Reopen closed tab", "Ctrl+Shift+T"),
       disabled: !canReopen()
     },
+    { id: "detach", label: "Detach tab", disabled: !canDetach() },
     { id: "closeOthers", label: "Close other tabs", disabled: tabs.value.length < 2 },
     { id: "closeTab", label: shortcutLabel("Close tab", "Ctrl+W") },
     { id: "closeWindow", label: shortcutLabel("Close window", "Ctrl+Q") },
@@ -246,15 +281,21 @@ function fileItems(): MenuItem[] {
     { id: "bulk", label: "Bulk Rename…", disabled: isTrash() || busy.value },
     {
       id: "trash",
-      label:
-        mounted && !remoteTrashAvailable(activePane.value)
-          ? "Delete permanently…  Delete"
+      label: shortcutLabel(
+        remoteDelete
+          ? "Delete permanently…"
           : isRecent()
-            ? "Remove from Recent  Delete"
-            : "Move to Trash  Delete",
-      disabled:
-        !mountedParents[currentTab().cwd] && !isRecent() && (isTrash() || !hasTrash())
+            ? "Remove from Recent"
+            : "Move to Trash",
+        "Delete"
+      ),
+      disabled: !mounted && !isRecent() && (isTrash() || !hasTrash())
     },
+    ...(!remoteDelete &&
+    !isRecent() &&
+    (showDelete.value || isTrash() || (!mounted && !hasTrash()))
+      ? [{ id: "delete", label: shortcutLabel("Delete permanently…", "Shift+Delete") }]
+      : []),
     { id: "restore", label: "Restore", disabled: !isTrash() || !hasTrash() },
     {
       id: "restoreShow",
@@ -286,6 +327,15 @@ function fileItems(): MenuItem[] {
     { id: "marks", label: "Emblems and highlighting…" },
     { id: "properties", label: shortcutLabel("Properties", "Alt+Enter") },
     { id: "preview", label: shortcutLabel("Preview", "Ctrl+P") },
+    ...(entries.length &&
+    !isTrash() &&
+    !busy.value &&
+    !entries.some((entry) => entry.kind !== "dir")
+      ? [{ id: "sendShortcuts", label: "Add folders to Shortcuts" }]
+      : []),
+    ...(entries.length && !isTrash() && !busy.value && desktopFolder
+      ? [{ id: "sendDesktop", label: "Create links on Desktop" }]
+      : []),
     { id: "sendTo", label: "Send To…", disabled: isTrash() || busy.value },
     {
       id: "renamers",
@@ -488,7 +538,7 @@ function bookmarkItems(): MenuItem[] {
 
 function helpItems(): MenuItem[] {
   return [
-    { id: "contents", label: "Contents  F1" },
+    { id: "contents", label: shortcutLabel("Contents", "F1") },
     { id: "shortcuts", label: "Keyboard shortcuts…" },
     { id: "about", label: "About Explorer" }
   ];
@@ -497,6 +547,14 @@ function helpItems(): MenuItem[] {
 function fileAction(id: string): void {
   if (remoteCommand(activePane.value, id)) return;
   if (id === "open") activate(currentTab().focus);
+  else if (id === "detach") detachTab();
+  else if (id === "delete") askDelete();
+  else if (id === "run") askRun(currentTab().focus);
+  else if (id === "parent") {
+    const entries = targets();
+    if (entries.length === 1) openItemLocation(entryPath(currentTab(), entries[0]));
+  } else if (id === "sendDesktop" || id === "sendShortcuts")
+    sendSelectedFoldersOrLinks(id === "sendDesktop");
   else if (id === "openTab") openSelectedFolders(false);
   else if (id === "openWindow") newWindow(true);
   else if (id === "properties") {

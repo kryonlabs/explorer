@@ -28,7 +28,8 @@ function assign(id: string, event: KeyEvent): boolean {
   const key = event.key;
   if (key === "Escape" || (key === "Tab" && !event.ctrlKey)) return false;
   if (["Control", "Alt", "Shift", "Meta"].indexOf(key) >= 0) return true;
-  const value = key === "Delete" || key === "Backspace" ? "" : chord(event);
+  const value =
+    (key === "Delete" && !event.shiftKey) || key === "Backspace" ? "" : chord(event);
   if (!allowed(value)) {
     message.value =
       "Use a function key or Ctrl with a letter or digit. Some keys are reserved.";

@@ -58,17 +58,31 @@ function addDestination(path: string): void {
     destinations.push(path);
 }
 
-function prepareSendTo(): void {
-  destinations = [];
-  hasDesktop = false;
+function desktopAvailable(): boolean {
   if (desktopFolder) {
     const desktop = filesystem({ action: "stat", path: desktopFolder });
-    hasDesktop =
+    return (
       desktop.ok &&
       desktop.entry !== undefined &&
       desktop.entry.kind === "directory" &&
-      !desktop.entry.link;
+      !desktop.entry.link
+    );
   }
+  return false;
+}
+export function sendSelectedFoldersOrLinks(link: boolean): void {
+  const entries = targets();
+  if (!entries.length) return;
+  const sources = entries.map((entry) => entryPath(currentTab(), entry));
+  if (link) {
+    if (desktopAvailable()) sendSelection(entries, sources, desktopFolder, true);
+    else error.value = "The Desktop folder is unavailable";
+  } else if (!entries.some((entry) => entry.kind !== "dir"))
+    addFolderBookmarks(sources);
+}
+function prepareSendTo(): void {
+  destinations = [];
+  hasDesktop = desktopAvailable();
   allFolders = selection.length > 0;
   for (let i = 0; i < selection.length; i++)
     if (selection[i].kind !== "dir") allFolders = false;

@@ -2588,7 +2588,8 @@ export function trashSelected(): void {
     return;
   }
   if (isTrash()) {
-    error.value = "Use Shift+Delete to permanently delete items in Trash";
+    error.value =
+      "Choose Delete permanently from the File menu to remove items from Trash";
     return;
   }
   const tasks = selectedTasks("trash");
