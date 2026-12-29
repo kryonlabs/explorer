@@ -2,18 +2,37 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 25 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   mkdir -p "$ZX_NAMESPACE_ROOT/Downloads"
   build/explorer / /Downloads & pid=$!
   trap "kill $pid || true" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep 1
-  icon() { xprop -id "$win" _NET_WM_ICON | cksum; }
-  before=$(icon)
-  xdotool key ctrl+Tab sleep 1
-  after=$(icon)
-  test "$before" != "$after"
-  xdotool key ctrl+Tab sleep 1
-  test "$(icon)" = "$before"
+  xdotool windowfocus "$win"
+  # The title and themed artwork arrive on separate updates. Ignore empty
+  # properties and transient icons while the active folder is changing.
+  wait_icon() {
+    previous= stable=0
+    for attempt in $(seq 1 45); do
+      title=$(xdotool getwindowname "$win")
+      value=$(xprop -id "$win" _NET_WM_ICON | cksum)
+      if [ "$title" = "$1 — Explorer" ] && [ "${value##* }" -gt 1000 ] &&
+         [ "$value" != "${2-}" ] && [ "$value" = "${3-$value}" ] &&
+         [ "$value" = "$previous" ]; then
+        stable=$((stable + 1))
+        if [ "$stable" -ge 4 ]; then echo "$value"; return; fi
+      else
+        stable=0
+      fi
+      previous=$value
+      sleep .15
+    done
+    echo "Expected $1 icon (different from ${2-any}, matching ${3-any}), got $title [$value]" >&2
+    return 1
+  }
+  before=$(wait_icon "File System")
+  xdotool key ctrl+Tab
+  after=$(wait_icon Downloads "$before")
+  xdotool key ctrl+Tab
+  wait_icon "File System" "$after" "$before"
   echo "Window icon follows the active tab"
 '
