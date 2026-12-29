@@ -38,7 +38,9 @@ import type {
 } from "ziran/desktop/desktop";
 import { writeFiles } from "ziran/clipboard/clipboard";
 import {
+  byteCount,
   formatSize,
+  propertySize,
   searchKey,
   searchMatches,
   permissions,
@@ -856,8 +858,8 @@ function listingMessage(tab: Tab): string {
   if (files) {
     const size = formatSize(bytes);
     if (fields[2]) details.push(size);
-    if (fields[3] && (!fields[2] || size !== bytes + " bytes"))
-      details.push(bytes + " bytes");
+    if (fields[3] && (!fields[2] || size !== byteCount(bytes)))
+      details.push(byteCount(bytes));
   }
   if (count === 1 && last?.modified && fields[4])
     details.push(modifiedLabel(last.modified));
@@ -1900,7 +1902,7 @@ function tickProperties(): boolean {
   if (scan.head < scan.folders.length) return true;
   const lines = scan.owner.lines.map((line) => line);
   lines.push("Files and other items: " + scan.files);
-  lines.push((scan.skipped > 0 ? "Partial size: " : "Size: ") + scan.bytes + " bytes");
+  lines.push((scan.skipped > 0 ? "Partial size: " : "Size: ") + propertySize(scan.bytes));
   if (scan.skipped > 0) lines.push("Folders skipped or incomplete: " + scan.skipped);
   measurement = undefined;
   dialog.value = { ...scan.owner, lines };
@@ -2047,7 +2049,7 @@ export function showProperties(explicit?: Entry[]): void {
       const lines = ["Selected folders: " + selectedCount];
       if (folders.length === 0) {
         lines.push("Files and other items: " + files);
-        lines.push("Size: " + bytes + " bytes");
+        lines.push("Size: " + propertySize(bytes));
       }
       showSelectionProperties(selection, lines);
     } else {
@@ -2065,7 +2067,7 @@ export function showProperties(explicit?: Entry[]): void {
       lines.push("Type: " + (entry.link ? "Symbolic link" : entryType(entry)));
       lines.push("Permissions: " + permissions(entry.mode));
       lines.push("Path: " + path);
-      if (folders.length === 0) lines.push("Size: " + bytes + " bytes");
+      if (folders.length === 0) lines.push("Size: " + propertySize(bytes));
       if (entry.uid !== undefined && entry.gid !== undefined)
         lines.push(
           "Owner: " +

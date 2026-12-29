@@ -419,11 +419,13 @@ export function showThumbnail(entry: Entry): boolean {
 export const showEmblems = signal(true);
 export const showHighlights = signal(true);
 
+export function byteCount(size: number): string {
+  return size === 1 ? "1 byte" : Math.floor(size) + " bytes";
+}
+
 export function formatSize(size: number): string {
   const base = binarySizes.value ? 1024 : 1000;
-  if (size < base) {
-    return Math.floor(size) + " bytes";
-  }
+  if (size < base) return byteCount(size);
   const units = binarySizes.value
     ? ["bytes", "KiB", "MiB", "GiB", "TiB", "PiB"]
     : ["bytes", "kB", "MB", "GB", "TB", "PB"];
@@ -433,9 +435,20 @@ export function formatSize(size: number): string {
     value = value / base;
     unit++;
   }
-  const whole = Math.floor(value);
-  const tenth = Math.floor(value * 10) - whole * 10;
-  return whole + "." + tenth + " " + units[unit];
+  const tenths = Math.round(value * 10);
+  return Math.floor(tenths / 10) + "." + (tenths % 10) + " " + units[unit];
+}
+
+export function propertySize(size: number): string {
+  const short = formatSize(size);
+  if (short === byteCount(size)) return short;
+  const digits = String(size);
+  let grouped = "";
+  for (let i = 0; i < digits.length; i++) {
+    if (i && (digits.length - i) % 3 === 0) grouped += ",";
+    grouped += digits.charAt(i);
+  }
+  return short + " (" + grouped + " bytes)";
 }
 
 // File names sort by text segments, dots, and numbers. Compare the number of

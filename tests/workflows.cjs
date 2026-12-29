@@ -400,6 +400,25 @@ s.showProperties();
 s.tickFilesystem(3);
 s.tickFilesystem(4);
 assert.ok(s.dialog.value.lines.includes("Size: 20 bytes"));
+const sizes = load("./model");
+assert.equal(sizes.propertySize(0), "0 bytes");
+assert.equal(sizes.propertySize(1), "1 byte");
+assert.equal(sizes.propertySize(999), "999 bytes");
+assert.equal(sizes.propertySize(1000), "1.0 kB (1,000 bytes)");
+assert.equal(sizes.propertySize(4096), "4.1 kB (4,096 bytes)");
+assert.equal(sizes.propertySize(1999), "2.0 kB (1,999 bytes)");
+const large = { ...file("large.bin"), size: 16777216 };
+s.showProperties([{ ...file("a.png"), path: "/sub/a.png", size: large.size }]);
+assert.ok(s.dialog.value.lines.includes("Size: 16.8 MB (16,777,216 bytes)"));
+sizes.binarySizes.value = true;
+assert.equal(sizes.propertySize(1023), "1023 bytes");
+assert.equal(sizes.propertySize(1024), "1.0 KiB (1,024 bytes)");
+tree["/sub"].push(large);
+s.showProperties([{ ...file("sub"), kind: "dir", path: "/sub" }]);
+s.tickFilesystem(4);
+assert.ok(s.dialog.value.lines.includes("Size: 16.0 MiB (16,777,228 bytes)"));
+tree["/sub"].pop();
+sizes.binarySizes.value = false;
 s.showProperties([
   { ...file("sub"), kind: "dir", path: "/sub", mode: 0o750 },
   { ...file("a.png"), path: "/sub/a.png", mode: 0o640 }
@@ -1310,6 +1329,9 @@ assert.deepEqual(s.dialog.value.names.slice().sort(), [
   textAt(remote).uri, textAt(childFolder.uri).uri
 ].sort());
 const unknownSize = s.currentTab().search.remote.locations[0];
+unknownSize.size = 16777204;
+network.remoteCommand(0, "properties");
+assert.ok(s.dialog.value.lines.includes("Size: 16.8 MB (16,777,216 bytes)"));
 delete unknownSize.size;
 network.remoteCommand(0, "properties");
 assert.ok(s.dialog.value.lines.includes("Partial size: 12 bytes"));

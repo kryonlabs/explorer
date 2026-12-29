@@ -58,6 +58,7 @@ import {
   baseName,
   parentPath,
   formatSize,
+  propertySize,
   searchMatches,
   matchSelectionPattern,
   sortedEntries,
@@ -871,7 +872,7 @@ function publishMeasurement(job: Measurement): void {
   lines.push("Files: " + job.files);
   if (job.links) lines.push("Symbolic links: " + job.links);
   lines.push(
-    (done && !job.missed ? "Size: " : "Partial size: ") + job.bytes + " bytes"
+    (done && !job.missed ? "Size: " : "Partial size: ") + propertySize(job.bytes)
   );
   if (job.missed) lines.push("Unavailable folders or file sizes: " + job.missed);
   job.owner = { ...job.owner, lines };
@@ -1026,7 +1027,7 @@ export function remoteCommand(pane: number, command: string): boolean {
         "Location: " + item.uri
       ];
       if (item.file) {
-        if (item.size !== undefined) lines.push("Size: " + item.size + " bytes");
+        if (item.size !== undefined) lines.push("Size: " + propertySize(item.size));
         addApplicationDetails(lines, { uri: item.uri });
       }
       if (item.modified) lines.push("Modified: " + modifiedLabel(item.modified));

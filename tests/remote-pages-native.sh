@@ -10,7 +10,9 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool windowfocus "$win" sleep 2
   check_count() {
     xdotool key ctrl+a sleep .4 key alt+Return sleep .6
-    import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null | grep -Ei "Files: *$1|$1 selected items"
+    text=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null)
+    echo "$text" | grep -Ei "Files: *$1|$1 selected items"
+    echo "$text" | grep -iF "$2"
     if test "$1" = 521; then
       words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | cut -f7,8,12)
       echo "$words" | grep -i Location
@@ -21,11 +23,11 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     fi
     xdotool key Escape sleep .4
   }
-  check_count 521
+  check_count 521 "1.1 kB (1,051 bytes)"
   xdotool key ctrl+f sleep .4 key ctrl+a
   xdotool type "*.bin"
   xdotool key Return sleep 2
-  check_count 520
+  check_count 520 "1.0 kB (1,040 bytes)"
   xdotool key ctrl+f sleep .4 key ctrl+a
   xdotool type "*.txt"
   xdotool key Return sleep 2 key ctrl+a sleep .4 key ctrl+shift+d sleep 1.5
