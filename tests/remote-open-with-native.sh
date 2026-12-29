@@ -12,7 +12,13 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   build/explorer "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep 1.6 key ctrl+a sleep .3 key shift+F10 sleep .6
+  xdotool windowfocus "$win" sleep 1.6 key ctrl+a sleep .3 key alt+Return sleep .6
+  properties=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null)
+  echo "$properties"
+  echo "$properties" | grep -i text/plain
+  echo "$properties" | grep -i "Opens with: Test Viewer"
+  echo "$properties" | grep -i Default
+  xdotool key Escape sleep .4 key shift+F10 sleep .6
   xdotool mousemove --window "$win" 30 30 sleep .2
   words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null)
   echo "$words" | cut -f12 | paste -sd" " -

@@ -19,6 +19,7 @@ import {
   repeatServerChoice,
   renameServerTransfer,
   renameRemote,
+  chooseRemoteApplication,
   deleteRemoteItems,
   openDocuments,
   networkRows,
@@ -581,6 +582,10 @@ function renameFromProperties(): void {
 function InfoDialog(): Element {
   const current = dialog.value;
   const items = current.propertyItems || [];
+  const remote = current.remoteItems;
+  const document = remote
+    ? remote.length === 1 && remote[0].file && !remote[0].link
+    : items.length === 1 && items[0].kind === "file";
   const lines = current.kind === "info" ? current.lines : [];
   const body: Element[] = [];
   const editing = !!current.renameItem && current.renameItem.name !== promptValue.value;
@@ -657,6 +662,27 @@ function InfoDialog(): Element {
         {current.kind === "info" ? current.title : ""}
       </h2>
       {body}
+      <div className="explorer-dialog-actions" when={items.length > 0}>
+        <button
+          disabled={editing}
+          onClick={() => {
+            closeDialog();
+            openMarks(items);
+          }}
+        >
+          Emblems and highlighting…
+        </button>
+        <button
+          when={items.length > 0 && desktopCapabilities().extensions}
+          disabled={editing}
+          onClick={() => {
+            closeDialog();
+            showExtensions("propertyPages", items);
+          }}
+        >
+          Additional properties…
+        </button>
+      </div>
       <div className="explorer-dialog-actions">
         <button
           when={items.length > 0 && items[0].mode !== undefined}
@@ -679,15 +705,12 @@ function InfoDialog(): Element {
           Group…
         </button>
         <button
-          when={
-            items.length === 1 &&
-            items[0].kind === "file" &&
-            desktopCapabilities().handlers
-          }
+          when={!!document && desktopCapabilities().choose}
           disabled={editing}
           onClick={() => {
             closeDialog();
-            openWith(true, items[0]);
+            if (remote) chooseRemoteApplication(remote, true);
+            else openWith(true, items[0]);
             if (!dialog.value.kind) focusFiles();
           }}
         >

@@ -100,9 +100,9 @@ function display(kind: string, title: string, note: string): void {
   openDialog(next);
 }
 
-export function showExtensions(op: ExtensionQuery["op"]): void {
+export function showExtensions(op: ExtensionQuery["op"], explicit?: Entry[]): void {
   const tab = currentTab();
-  selection = targets();
+  selection = explicit || targets();
   paths = selection.map((item) => entryPath(tab, item));
   let title = "File actions";
   if (op === "folderActions") {

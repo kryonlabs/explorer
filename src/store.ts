@@ -30,7 +30,11 @@ import {
   inspectLauncher,
   chooseHandler
 } from "ziran/desktop/desktop";
-import type { NetworkLocation, DesktopHandler } from "ziran/desktop/desktop";
+import type {
+  NetworkLocation,
+  DesktopHandler,
+  DesktopLocation
+} from "ziran/desktop/desktop";
 import { writeFiles } from "ziran/clipboard/clipboard";
 import {
   formatSize,
@@ -1933,6 +1937,23 @@ export function showSelectionProperties(
   propertyPage(0);
 }
 
+export function addApplicationDetails(
+  lines: string[],
+  location: DesktopLocation
+): void {
+  if (!desktopCapabilities().handlers) return;
+  const apps = desktopHandlers({ op: "handlers", ...location });
+  if (!apps.ok) return;
+  // Desktop infers a remote type from the URI without opening the document.
+  lines.push(("uri" in location ? "MIME type by name: " : "MIME type: ") + apps.mime);
+  for (const app of apps.handlers) {
+    if (app.id === apps.defaultHandler) {
+      lines.push("Opens with: " + app.name);
+      break;
+    }
+  }
+}
+
 export const propertyError = signal("");
 
 // Keep the original path and revision even if a watch changes the selected row.
@@ -2027,18 +2048,7 @@ export function showProperties(explicit?: Entry[]): void {
             (entry.group ? entry.group + " (" + entry.gid + ")" : entry.gid)
         );
       if (entry.links !== undefined) lines.push("Hard links: " + entry.links);
-      if (entry.kind === "file" && !entry.link && desktopCapabilities().handlers) {
-        const apps = desktopHandlers({ op: "handlers", path: entryPath(tab, entry) });
-        if (apps.ok) {
-          lines.push("MIME type: " + apps.mime);
-          for (let i = 0; i < apps.handlers.length; i++) {
-            if (apps.handlers[i].id === apps.defaultHandler) {
-              lines.push("Opens with: " + apps.handlers[i].name);
-              break;
-            }
-          }
-        }
-      }
+      if (entry.kind === "file" && !entry.link) addApplicationDetails(lines, { path });
       if (entry.created) lines.push("Created: " + modifiedLabel(entry.created));
       if (entry.modified) lines.push("Modified: " + modifiedLabel(entry.modified));
       if (entry.accessed) lines.push("Accessed: " + modifiedLabel(entry.accessed));

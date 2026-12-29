@@ -33,8 +33,7 @@ function boot(root, rootId = "1:10") {
     },
     parseJson: (text) => ({ ok: true, value: JSON.parse(text) }),
     currentTab: () => tab,
-    targetIndex: () => tab.selected.indexOf(true),
-    selectionCount: () => tab.selected.filter(Boolean).length,
+    targets: () => tab.entries.filter((_, i) => tab.selected[i]),
     entryPath: (_, entry) => entry.path,
     focusFiles() {}
   };
@@ -102,3 +101,10 @@ click("Apply");
 assert.deepEqual(JSON.parse(data), []);
 assert.equal(marks.refreshBadges(1, [], shortcuts), true);
 assert.equal(marks.shortcutBadge(folder.path), "");
+
+// Properties can have been opened by another app on a different file.
+marks.openMarks([folder]);
+click("Important");
+click("Apply");
+assert.equal(read(folder).emblems, 8);
+assert.equal(read(file).emblems, 0);

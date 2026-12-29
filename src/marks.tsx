@@ -3,7 +3,7 @@ import type { Element } from "ziran";
 import { filesystem } from "ziran/namespace/filesystem";
 import { env } from "ziran/process/command";
 import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
-import { currentTab, entryPath, selectionCount, targetIndex } from "./store";
+import { currentTab, entryPath, targets } from "./store";
 import { focusFiles } from "./navigation";
 import type { Entry } from "./model";
 import "./marks.css";
@@ -138,30 +138,27 @@ const mixed = signal(0);
 const keepText = signal(false);
 const keepFill = signal(false);
 const caption = signal("");
-let targets: string[] = [];
-export function openMarks(): void {
+let markKeys: string[] = [];
+export function openMarks(explicit?: Entry[]): void {
   const tab = currentTab();
-  const count = selectionCount(tab.selected);
-  const focus = targetIndex();
-  if (focus < 0) return;
+  const items = explicit || targets();
+  if (!items.length) return;
   marks.value = indexMarks(readMarks());
-  targets = [];
-  const first = tab.entries[focus];
+  markKeys = [];
+  const first = items[0];
   const initial = fileMark(first, entryPath(tab, first));
   let differentText = false;
   let differentFill = false;
   let differentBits = 0;
-  for (let i = 0; i < tab.entries.length; i++) {
-    if (count ? !tab.selected[i] : i !== focus) continue;
-    const entry = tab.entries[i];
+  for (const entry of items) {
     const key = identity(entry, entryPath(tab, entry));
-    targets.push(key);
+    markKeys.push(key);
     const mark = marks.value[key] || blank;
     if (mark.foreground !== initial.foreground) differentText = true;
     if (mark.background !== initial.background) differentFill = true;
     differentBits |= mark.emblems ^ initial.emblems;
   }
-  caption.value = count > 1 ? count + " items" : first.name;
+  caption.value = items.length > 1 ? items.length + " items" : first.name;
   keepText.value = differentText;
   keepFill.value = differentFill;
   foreground.value = differentText ? "" : initial.foreground;
@@ -171,7 +168,7 @@ export function openMarks(): void {
   marksOpen.value = true;
 }
 function closeMarks(): void {
-  targets = [];
+  markKeys = [];
   marksOpen.value = false;
   focusFiles();
 }
@@ -181,8 +178,8 @@ function apply(): void {
   const previous = indexMarks(rows);
   const changed: Record<string, boolean> = {};
   const next: Mark[] = [];
-  for (let i = 0; i < targets.length; i++) {
-    const key = targets[i];
+  for (let i = 0; i < markKeys.length; i++) {
+    const key = markKeys[i];
     if (changed[key]) continue;
     changed[key] = true;
     const old = previous[key] || blank;

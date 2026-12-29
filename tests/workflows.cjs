@@ -1491,6 +1491,16 @@ host.chooseHandler = (r) => {
   assert.deepEqual(r, { op: "choose", uri: textAt(childFolder.uri).uri });
   return { ok: true, handler: { id: "editor.desktop", name: "Editor" } };
 };
+host.desktopHandlers = (r) => {
+  assert.deepEqual(r, { op: "handlers", uri: textAt(childFolder.uri).uri });
+  return { ok: true, mime: "text/plain", defaultHandler: "viewer.desktop",
+    handlers: [{ name: "Viewer", id: "viewer.desktop" }] };
+};
+network.remoteCommand(0, "properties");
+assert.ok(s.dialog.value.lines.includes("MIME type by name: text/plain"));
+assert.ok(s.dialog.value.lines.includes("Opens with: Viewer"));
+const inspectedRemote = s.dialog.value.remoteItems;
+s.closeDialog();
 const beforeDefault = host.desktopRequest;
 const associations = [];
 host.desktopRequest = (r) => { associations.push(r); return {ok:true}; };
@@ -1499,7 +1509,7 @@ assert.match(s.dialog.value.title, /local and server/);
 s.closeDialog();
 s.confirmDefault();
 assert.equal(associations.length, 0);
-network.remoteCommand(0, "defaultApp");
+network.chooseRemoteApplication(inspectedRemote, true);
 s.confirmDefault();
 assert.deepEqual(associations, [{op:"setDefault", uri:textAt(childFolder.uri).uri, handler:"editor.desktop"}]);
 host.desktopRequest = beforeDefault;

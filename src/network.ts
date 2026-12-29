@@ -22,6 +22,7 @@ import {
   openInfo,
   showSelectionProperties,
   editPropertyName,
+  addApplicationDetails,
   runSearch,
   addFolderBookmarks,
   openFolderBatch,
@@ -844,6 +845,24 @@ export function remoteTrashAvailable(pane: number): boolean {
   const items = selectedLocations(tab, networkRows(pane, tab, networkListing(tab.cwd)));
   return items.length > 0 && !items.some((item) => !item.canTrash);
 }
+export function chooseRemoteApplication(
+  items: NetworkLocation[],
+  changeDefault: boolean
+): void {
+  const choice = chooseHandler({ op: "choose", uri: items[0].uri });
+  if (choice.ok && changeDefault) {
+    const next = makeDialog("defaultApp");
+    next.title =
+      "Always open local and server files of this type with " +
+      choice.handler.name +
+      "?";
+    next.remoteItems = items;
+    next.text = items[0].uri;
+    next.value = choice.handler.id;
+    openDialog(next);
+  } else if (choice.ok) openDocuments(items, false, choice.handler.id);
+  else if (choice.error !== "cancelled") error.value = choice.message;
+}
 export function remoteCommand(pane: number, command: string): boolean {
   const tab = currentTab();
   if (!mountedParents[tab.cwd]) return false;
@@ -916,19 +935,7 @@ export function remoteCommand(pane: number, command: string): boolean {
       error.value = "Select documents to open";
       return true;
     }
-    const choice = chooseHandler({ op: "choose", uri: items[0].uri });
-    if (choice.ok && command === "defaultApp") {
-      const next = makeDialog("defaultApp");
-      next.title =
-        "Always open local and server files of this type with " +
-        choice.handler.name +
-        "?";
-      next.remoteItems = items;
-      next.text = items[0].uri;
-      next.value = choice.handler.id;
-      openDialog(next);
-    } else if (choice.ok) openDocuments(items, false, choice.handler.id);
-    else if (choice.error !== "cancelled") error.value = choice.message;
+    chooseRemoteApplication(items, command === "defaultApp");
     return true;
   }
   if (command === "download") {
@@ -969,8 +976,10 @@ export function remoteCommand(pane: number, command: string): boolean {
         "Type: " + (item.file ? "File" : "Folder"),
         "Location: " + item.uri
       ];
-      if (item.size !== undefined && item.file)
-        lines.push("Size: " + item.size + " bytes");
+      if (item.file) {
+        if (item.size !== undefined) lines.push("Size: " + item.size + " bytes");
+        addApplicationDetails(lines, { uri: item.uri });
+      }
       if (item.modified) lines.push("Modified: " + modifiedLabel(item.modified));
       if (item.created) lines.push("Created: " + modifiedLabel(item.created));
       if (item.accessed) lines.push("Accessed: " + modifiedLabel(item.accessed));
