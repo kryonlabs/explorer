@@ -846,9 +846,22 @@ host.desktopNetwork = (r) => {
   return { ok: true, pending: true };
 };
 network.pasteHere("/sub");
-assert.match(s.error.value, /Use Copy/);
+assert.deepEqual(changes.at(-1), {
+  op: "moveToLocal",
+  uri: textAt(childFolder.uri).uri,
+  directory: "/sub"
+});
+network.stopDiscovery();
 network.pasteHere(remote);
 assert.equal(changes.at(-1).op, "moveRemote");
+network.stopDiscovery();
+selection = { ok: true, paths: ["/sub/file"], action: "cut" };
+network.pasteHere(remote);
+assert.deepEqual(changes.at(-1), {
+  op: "moveToServer",
+  uri: remote,
+  source: "/sub/file"
+});
 network.stopDiscovery();
 network.remoteCommand(0, "copy");
 network.pasteHere("/sub");

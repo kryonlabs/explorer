@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show image thumbnails in all views and choose a maximum file size in Preferences.
+- Move files and folders between local storage and mounted servers with Cut and Paste or Move to other pane.
 - Show the active folder or its full local path in the title and protect running transfers when closing a window.
 - Right-click Places to choose sidebar shortcuts, or open a place in another tab or window.
 - Optionally confirm moves to Trash in Preferences.

@@ -20,4 +20,10 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   cmp "$HOME/share/Documents/file name.txt" "$HOME/share/Moved/file name.txt"
   transfer ctrl+c "$HOME/Downloads"
   cmp "$HOME/share/Moved/file name.txt" "$HOME/Downloads/file name.txt"
+  transfer ctrl+x "${ZX_DAV}Target/"
+  test ! -e "$HOME/Downloads/file name.txt"
+  cmp "$HOME/share/Documents/file name.txt" "$HOME/share/Target/file name.txt"
+  transfer ctrl+x "$HOME/Downloads"
+  test ! -e "$HOME/share/Target/file name.txt"
+  cmp "$HOME/share/Documents/file name.txt" "$HOME/Downloads/file name.txt"
 '

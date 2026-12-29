@@ -107,8 +107,8 @@ function deliver(
   action: "copy" | "cut" | "link"
 ): boolean {
   if (mountedParents[destination]) {
-    if (action === "copy") uploadFiles(destination, paths);
-    else error.value = "Copy files to upload them";
+    if (action !== "link") uploadFiles(destination, paths, action === "cut");
+    else error.value = "Cannot create a local link on a server";
   } else if (destination.charAt(0) !== "/" || isTrashPath(destination)) {
     error.value = "Drop files onto a writable folder";
   } else if (action === "link") pastePaths(paths, false, destination, true);

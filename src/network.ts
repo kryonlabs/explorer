@@ -106,7 +106,7 @@ type Transfer = { request: NetworkRequest; success: string };
 let transfers: Transfer[] = [];
 let position = 0;
 let changesServer = false;
-let downloads = false;
+let changesLocal = false;
 function beginRemote(request: NetworkRequest, success: string): boolean {
   if (discovery.value || networkAction.value) {
     error.value = "Finish the current network operation first";
@@ -118,7 +118,10 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
     return false;
   }
   error.value = "";
-  downloads = request.op === "download";
+  changesLocal =
+    request.op === "download" ||
+    request.op === "moveToLocal" ||
+    request.op === "moveToServer";
   changesServer = request.op !== "download" && request.op !== "openRemote";
   networkAction.value = success;
   return true;
@@ -186,16 +189,20 @@ function startTransfers(batch: Transfer[]): void {
   position = 0;
   nextTransfer();
 }
-export function uploadFiles(uri: string, paths: string[]): void {
+export function uploadFiles(uri: string, paths: string[], move = false): void {
   const batch: Transfer[] = [];
   for (const source of paths)
     batch.push({
-      request: { op: "upload", uri, source },
-      success: "Uploaded " + source
+      request: { op: move ? "moveToServer" : "upload", uri, source },
+      success: (move ? "Moved " : "Uploaded ") + source
     });
   startTransfers(batch);
 }
-export function downloadFiles(items: NetworkLocation[], directory: string): void {
+export function downloadFiles(
+  items: NetworkLocation[],
+  directory: string,
+  move = false
+): void {
   if (!directory || directory.charAt(0) !== "/" || isTrashPath(directory)) {
     error.value = "Choose a local destination folder";
     return;
@@ -207,8 +214,8 @@ export function downloadFiles(items: NetworkLocation[], directory: string): void
       return;
     }
     batch.push({
-      request: { op: "download", uri: item.uri, directory },
-      success: "Saved " + item.name + " to " + directory
+      request: { op: move ? "moveToLocal" : "download", uri: item.uri, directory },
+      success: (move ? "Moved " : "Saved ") + item.name + " to " + directory
     });
   }
   startTransfers(batch);
@@ -408,14 +415,11 @@ export function transferRemote(
     );
     return true;
   }
-  if (move) {
-    error.value = "Copy files between a local folder and a server";
-    return true;
-  }
   if (sourceRemote)
     downloadFiles(
       selectedLocations(tab, networkRows(pane, tab, networkListing(tab.cwd))),
-      destination
+      destination,
+      move
     );
   else {
     const items = targets();
@@ -427,7 +431,8 @@ export function transferRemote(
     }
     uploadFiles(
       destination,
-      items.map((item) => entryPath(tab, item))
+      items.map((item) => entryPath(tab, item)),
+      move
     );
   }
   return true;
@@ -449,10 +454,6 @@ export function pasteHere(destination = currentTab().cwd): void {
     error.value = "Choose a local folder or a mounted server";
     return;
   }
-  if (cut && (!server || local.length)) {
-    error.value = "Use Copy to transfer items between this computer and a server";
-    return;
-  }
   if (!server && local.length) {
     error.value = "Paste local and remote selections separately";
     return;
@@ -461,8 +462,12 @@ export function pasteHere(destination = currentTab().cwd): void {
   for (const path of data.paths) {
     if (path.charAt(0) === "/")
       batch.push({
-        request: { op: "upload", uri: destination, source: path },
-        success: "Uploaded " + path
+        request: {
+          op: cut ? "moveToServer" : "upload",
+          uri: destination,
+          source: path
+        },
+        success: (cut ? "Moved " : "Uploaded ") + path
       });
     else if (server)
       batch.push({
@@ -471,8 +476,12 @@ export function pasteHere(destination = currentTab().cwd): void {
       });
     else
       batch.push({
-        request: { op: "download", uri: path, directory: destination },
-        success: "Saved to " + destination
+        request: {
+          op: cut ? "moveToLocal" : "download",
+          uri: path,
+          directory: destination
+        },
+        success: (cut ? "Moved to " : "Saved to ") + destination
       });
   }
   startTransfers(batch);
@@ -604,7 +613,7 @@ export function stopDiscovery(): void {
     networkAction.value = "";
     transfers = [];
     if (changesServer) networkRevision.value++;
-    if (downloads) localFilesChanged();
+    if (changesLocal) localFilesChanged();
     return;
   }
   if (!discovery.value || cancelling) return;
@@ -624,7 +633,7 @@ export function tickNetwork(otherPath: string = ""): boolean {
     }
     networkAction.value = "";
     if (changesServer) networkRevision.value++;
-    if (downloads) localFilesChanged();
+    if (changesLocal) localFilesChanged();
     if (transfers.length) nextTransfer();
     return true;
   }
