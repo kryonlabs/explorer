@@ -70,6 +70,8 @@ Drag a tab label onto another tab to reorder it or across the divider to transfe
 
 Open a server address such as `sftp://host/folder/` from the location bar or command line. Press Ctrl+D to save the folder. The Bookmarks menu can import GTK bookmarks with their labels. Omit passwords, queries and fragments from addresses.
 
+Press Ctrl+E to show the folder tree. Right-click a folder or press Shift+F10 on a focused branch to create a subfolder, paste files, rename the folder or inspect its properties without switching tabs. Press Ctrl+B to return to Places.
+
 Drop folders on the Places or Bookmarks heading to save them without moving them. Drag one bookmark onto another to reorder the list. Right-click the Places, Bookmarks or Devices heading to choose which sidebar entries to show. Hidden bookmarks remain available in the Bookmarks menu. Explorer remembers hidden drives by volume UUID when available. Devices without a stable identifier or address can be hidden for the current session.
 
 Open `computer:///` from Go, the sidebar or the location bar to view file systems and mounted devices. Right-click Back or Forward to jump to an earlier location. Right-click a tab or bookmark for actions. Middle-click a folder or a local sidebar shortcut to open it in a new tab. Middle-click a tab to close it. Linux uses desktop theme icons for the standard user folders and devices.

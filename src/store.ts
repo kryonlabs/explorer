@@ -159,6 +159,7 @@ export function makeDialog(kind: string): Dialog {
 }
 
 export type ContextScope =
+  | "tree"
   | "devices"
   | "place"
   | "places"
@@ -176,6 +177,7 @@ type MenuState = {
   y: number;
   index: number;
   scope: ContextScope;
+  branch?: Entry;
   actionGroup?: string;
   applications?: {
     remote?: NetworkLocation;
@@ -2553,12 +2555,9 @@ export function validName(name: string): boolean {
   return true;
 }
 
-export function createFolder(name: string): void {
+export function createFolder(name: string, parent = currentTab().cwd): void {
   if (validName(name)) {
-    startOperation(
-      [{ action: "mkdir", path: joinPath(currentTab().cwd, name) }],
-      "New folder"
-    );
+    startOperation([{ action: "mkdir", path: joinPath(parent, name) }], "New folder");
   }
 }
 
@@ -2845,9 +2844,9 @@ export function confirmDelete(names: string[]): void {
     );
 }
 
-export function copySelection(cut: boolean): void {
+export function copySelection(cut: boolean, branch?: Entry): void {
   const tab = currentTab();
-  const items = targets();
+  const items = branch ? [branch] : targets();
   if (!items.length) {
     return;
   }
@@ -2859,7 +2858,7 @@ export function copySelection(cut: boolean): void {
   }
   clipboard.value = {
     mode: cut ? "cut" : "copy",
-    cwd: tab.cwd,
+    cwd: branch ? parentPath(paths[0]) : tab.cwd,
     names: items.map((item) => item.name)
   };
   status.value = (cut ? "Cut " : "Copied ") + paths.length + " items";
@@ -3478,8 +3477,11 @@ export function openTerminalHere(index: number = firstSelected()): void {
   const entry = index >= 0 ? tab.entries[index] : undefined;
   const path =
     entry !== undefined && entry.kind === "dir" ? entryPath(tab, entry) : tab.cwd;
+  openTerminalAt(path);
+}
+function openTerminalAt(path: string): void {
   if (!requireFolder(path)) return;
-  const result = desktopRequest({ op: "terminal", path: path });
+  const result = desktopRequest({ op: "terminal", path });
   error.value = result.ok ? "" : result.message;
 }
 
@@ -3755,6 +3757,43 @@ export function closeDialog(): void {
   dialog.value = makeDialog("");
 }
 
+export function insideTrash(path: string): boolean {
+  return !!trashFolder && (path === trashFolder || path.startsWith(trashFolder + "/"));
+}
+
+// A watch can reorder the tree while a menu is open. Keep the original target.
+export function openTreeMenu(x: number, y: number, path: string): void {
+  if (fileSupport.ok && fileSupport.trash && !trashFolder) resolveTrash();
+  const info = filesystem({ action: "stat", path });
+  if (!info.ok || info.entry?.kind !== "directory" || info.entry.link) {
+    error.value = info.ok ? "Folder no longer available: " + path : info.message;
+    return;
+  }
+  const branch = { ...fileEntry(info.entry), name: baseName(path), path };
+  context.value = { x, y, index: -1, scope: "tree", branch };
+}
+
+export function treeAction(id: string, branch: Entry): void {
+  const path = branch.path;
+  if (!path) return;
+  if (id === "open") navigateTracked(path);
+  else if (id === "new") openFolderTab(path);
+  else if (id === "window") openFolderBatch([path], true);
+  else if (id === "bookmark") addFolderBookmarks([path]);
+  else if (id === "properties") showProperties([branch]);
+  else if (id === "terminal") openTerminalAt(path);
+  else if (id === "folder") openPrompt("folder", "New Folder", branch);
+  else if (path !== "/" && !insideTrash(path)) {
+    if (id === "cut" || id === "copy") copySelection(id === "cut", branch);
+    else if (id === "rename") openPrompt("rename", branch.name, branch);
+    else if (id === "trash" && branch.revision)
+      confirmRemoval(
+        [{ action: "trash", path, expected: branch.revision }],
+        "Move to Trash?"
+      );
+  }
+}
+
 export function openContextMenu(
   x: number,
   y: number,
@@ -3835,20 +3874,23 @@ export const promptValue = signal("");
 
 export function openPrompt(
   kind: "location" | "folder" | "file" | "rename" | "search" | "pattern",
-  initial: string
+  initial: string,
+  branch?: Entry
 ): void {
+  const parent = branch?.path || currentTab().cwd;
   if (
     (kind === "file" ||
       kind === "folder" ||
       (kind === "search" && !isRecent() && !mountedParents[currentTab().cwd])) &&
-    !requireFolder(currentTab().cwd)
+    !requireFolder(parent)
   )
     return;
   const next = makeDialog(kind);
+  if (next.kind === "folder") next.text = parent;
   if (kind === "search" && currentTab().searching) initial = currentTab().searchQuery;
   if (kind === "rename") {
-    renameSources = targets();
-    if (renameSources.length === 0 || isTrash()) return;
+    renameSources = branch ? [branch] : targets();
+    if (renameSources.length === 0 || (!branch && isTrash())) return;
     const tab = currentTab();
     next.names = renameSources.map((entry) => entryPath(tab, entry));
     initial = renameSources.length === 1 ? renameSources[0].name : "{n}-{#}{e}";
@@ -3926,7 +3968,7 @@ export function commitPrompt(value: string): void {
   if (current.kind === "location") {
     navigateTracked(resolvePath(currentTab().cwd, value));
   } else if (current.kind === "folder") {
-    createFolder(value);
+    createFolder(value, current.text);
   } else if (current.kind === "file") {
     createFile(value);
   } else if (current.kind === "document" && validName(value)) {

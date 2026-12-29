@@ -1,5 +1,5 @@
 import { treeLines } from "./preferences";
-import { focus, signal } from "ziran";
+import { bounds, focus, signal } from "ziran";
 import type { Element } from "ziran";
 import {
   openDirectory,
@@ -15,7 +15,7 @@ import {
   parentPath,
   directoryEntries
 } from "./model";
-import { currentTab, navigateTracked, sidebarVisible } from "./store";
+import { currentTab, navigateTracked, openTreeMenu, sidebarVisible } from "./store";
 import { middleOpen, treeVisible } from "./navigation";
 
 type Branch = {
@@ -161,6 +161,10 @@ export function DirectoryTree(): Element {
           aria-level={branch.depth + 1}
           aria-expanded={branch.expanded}
           aria-selected={currentTab().cwd === branch.path}
+          onContextMenu={(event) => {
+            openTreeMenu(event.clientX, event.clientY, branch.path);
+            return true;
+          }}
           pointerMiddle={true}
           onPointerDown={(event) => {
             if (event.button === 1) middleOpen(branch.path);
@@ -175,6 +179,14 @@ export function DirectoryTree(): Element {
             return true;
           }}
           onKeyDown={(event) => {
+            if (
+              event.key === "ContextMenu" ||
+              (event.shiftKey && event.key === "F10")
+            ) {
+              const row = bounds("explorer-tree-" + branch.path);
+              if (row) openTreeMenu(row.x + 24, row.y + row.height, branch.path);
+              return true;
+            }
             if (event.key === "Enter" || event.key === " ") {
               navigateTracked(branch.path);
               return true;

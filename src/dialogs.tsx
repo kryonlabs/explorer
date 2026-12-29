@@ -62,6 +62,8 @@ import {
   activate,
   openSelectedFolders,
   openWithApplication,
+  treeAction,
+  insideTrash,
   statusOptions,
   statusFields,
   emptyTrash,
@@ -199,7 +201,9 @@ function dialogTitle(): string {
     return "Enter location";
   }
   if (current.kind === "folder") {
-    return "New folder";
+    return current.text && current.text !== currentTab().cwd
+      ? "New folder in " + current.text
+      : "New folder";
   }
   if (current.kind === "restoreTo") return "Restore to folder";
   if (current.kind === "changeGroup") return "Change group";
@@ -1581,6 +1585,43 @@ function contextAction(id: string, index: number): void {
 }
 
 function navigationItems(scope: string, index: number): MenuEntry[] {
+  if (scope === "tree") {
+    const branch = context.value?.branch;
+    const path = branch?.path;
+    if (!path) return [];
+    const items: MenuEntry[] = [
+      { id: "open", label: "Open" },
+      { id: "new", label: "Open in new tab" },
+      { id: "window", label: "Open in new window", disabled: !canOpenWindow(path) },
+      { id: "folder", label: "New folder…", disabled: busy.value || insideTrash(path) },
+      {
+        id: "bookmark",
+        label: "Add bookmark",
+        disabled: bookmarks.value.indexOf(path) >= 0
+      },
+      {
+        id: "terminal",
+        label: "Open Terminal here",
+        disabled: !desktopCapabilities().terminal
+      }
+    ];
+    if (path !== "/" && !insideTrash(path)) {
+      items.push({ id: "cut", label: "Cut", disabled: !canCopyFiles() });
+      items.push({ id: "copy", label: "Copy", disabled: !canCopyFiles() });
+    }
+    items.push({
+      id: "into",
+      label: "Paste into folder",
+      disabled: !canPasteFiles() || insideTrash(path)
+    });
+    if (path !== "/" && !insideTrash(path) && branch.revision) {
+      items.push({ id: "rename", label: "Rename…", disabled: busy.value });
+      if (hasTrash())
+        items.push({ id: "trash", label: "Move to Trash…", disabled: busy.value });
+    }
+    items.push({ id: "properties", label: "Properties" });
+    return items;
+  }
   if (scope === "devices") return deviceChoices();
   if (scope === "places")
     return sidebarPlaces.map((place, i) => ({
@@ -1834,6 +1875,12 @@ export function ContextMenuPanel(): Element {
             if (applications.remote)
               openServerItems([applications.remote], false, item.id.slice(4));
             else openWithApplication(applications.path, item.id.slice(4));
+            return;
+          }
+          if (scope === "tree" && state?.branch?.path) {
+            if (item.id === "into") pasteHere(state.branch.path);
+            else treeAction(item.id, state.branch);
+            if (!dialog.value.kind) focusFiles();
             return;
           }
           if (scope === "remote" && remoteCommand(activePane.value, item.id)) return;
