@@ -20,10 +20,29 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   cmp "$HOME/share/Documents/file name.txt" "$HOME/share/Moved/file name.txt"
   transfer ctrl+c "$HOME/Downloads"
   cmp "$HOME/share/Moved/file name.txt" "$HOME/Downloads/file name.txt"
+  xdotool key ctrl+z sleep 1.2
+  test ! -e "$HOME/Downloads/file name.txt"
+  xdotool key ctrl+shift+z sleep 1.2
+  cmp "$HOME/share/Moved/file name.txt" "$HOME/Downloads/file name.txt"
+  echo "Download undo and redo passed"
   transfer ctrl+x "${ZX_DAV}Target/"
   test ! -e "$HOME/Downloads/file name.txt"
   cmp "$HOME/share/Documents/file name.txt" "$HOME/share/Target/file name.txt"
+  xdotool key ctrl+z sleep 1.2
+  test ! -e "$HOME/share/Target/file name.txt"
+  cmp "$HOME/share/Documents/file name.txt" "$HOME/Downloads/file name.txt"
+  xdotool key ctrl+shift+z sleep 1.2
+  test ! -e "$HOME/Downloads/file name.txt"
+  cmp "$HOME/share/Documents/file name.txt" "$HOME/share/Target/file name.txt"
+  echo "Move to server undo and redo passed"
   transfer ctrl+x "$HOME/Downloads"
   test ! -e "$HOME/share/Target/file name.txt"
   cmp "$HOME/share/Documents/file name.txt" "$HOME/Downloads/file name.txt"
+  xdotool key ctrl+z sleep 1.2
+  test ! -e "$HOME/Downloads/file name.txt"
+  cmp "$HOME/share/Documents/file name.txt" "$HOME/share/Target/file name.txt"
+  xdotool key ctrl+shift+z sleep 1.2
+  test ! -e "$HOME/share/Target/file name.txt"
+  cmp "$HOME/share/Documents/file name.txt" "$HOME/Downloads/file name.txt"
+  echo "Move to local undo and redo passed"
 '

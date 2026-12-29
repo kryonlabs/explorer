@@ -273,6 +273,46 @@ function collectInverse(
         },
         success
       });
+    } else if (change.digest && change.local && request.op === "download") {
+      inverse.push({
+        request: {
+          op: "removeDownload",
+          uri,
+          source: change.local,
+          digest: change.digest
+        },
+        success,
+        recreate: { ...request, expected }
+      });
+    } else if (change.digest && change.local && request.op === "moveToLocal") {
+      const path = request.uri.endsWith("/") ? request.uri.slice(0, -1) : request.uri;
+      inverse.push({
+        request: {
+          op: "moveToServer",
+          uri: parentPath(path) + "/",
+          name: decodeURIComponent(baseName(path)),
+          source: change.local,
+          digest: change.digest
+        },
+        success
+      });
+    } else if (
+      change.digest &&
+      request.op === "moveToServer" &&
+      !isTrashPath(parentPath(request.source))
+    ) {
+      inverse.push({
+        request: {
+          op: "moveToLocal",
+          uri,
+          expected,
+          directory: parentPath(request.source),
+          // Local namespace paths quote literal backslashes. Server names are raw.
+          name: baseName(request.source).split("\\\\").join("\\"),
+          digest: change.digest
+        },
+        success
+      });
     } else if (request.op === "renameRemote" || request.op === "moveRemote") {
       const path = request.uri.endsWith("/") ? request.uri.slice(0, -1) : request.uri;
       const name = decodeURIComponent(baseName(path));
@@ -345,14 +385,16 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
   currentRequest = request;
   error.value = "";
   changesLocal =
+    request.op === "removeDownload" ||
     request.op === "download" ||
     request.op === "moveToLocal" ||
     request.op === "moveToServer";
   changesServer =
+    request.op !== "removeDownload" &&
     request.op !== "download" &&
     request.op !== "openRemote" &&
     request.op !== "resolveRemote";
-  if (changesServer) serverHistoryPending.value = true;
+  if (changesServer || changesLocal) serverHistoryPending.value = true;
   networkAction.value = success;
   return true;
 }
@@ -1806,9 +1848,15 @@ function tickListing(otherPath: string): boolean {
     if (request && state.changes?.length)
       collectInverse(request, state.changes, transfer);
     if (state.ok) {
-      if (changesServer && (request?.op !== "chmodRemote" || state.changes?.length))
+      if (
+        (changesServer || changesLocal) &&
+        (request?.op !== "chmodRemote" || state.changes?.length)
+      )
         mutated = true;
-      if (request?.op === "removeCreatedRemote" && transfer?.recreate) {
+      if (
+        (request?.op === "removeCreatedRemote" || request?.op === "removeDownload") &&
+        transfer?.recreate
+      ) {
         inverse.push({
           request: transfer.recreate,
           success: "Redo",
