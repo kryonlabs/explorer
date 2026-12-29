@@ -9,6 +9,7 @@ export type Action = {
   types: string;
   range: string;
   shortcut?: string;
+  startup?: boolean;
   submenu?: string;
   description?: string;
   icon?: string;
@@ -164,6 +165,8 @@ export function actionProblem(a: Action): string {
   if (a.submenu && a.submenu.split("/").some((part) => !part.trim()))
     return "Enter a name for each submenu, separated by a slash.";
   if (!a.name.trim()) return "Enter a name.";
+  if (a.startup && a.name.length > 255)
+    return "Use a shorter name for startup notification.";
   if (!actionArgs(a.command, [{ name: "file", path: "/file", type: "Other" }]).length)
     return "Check the program, quotes and substitutions. Use plural codes as separate arguments.";
   if (!a.patterns.trim() || !a.types)
@@ -184,6 +187,7 @@ export function loadActions(): void {
         typeof a.patterns === "string" &&
         typeof a.range === "string" &&
         (a.submenu === undefined || typeof a.submenu === "string") &&
+        (a.startup === undefined || typeof a.startup === "boolean") &&
         (a.icon === undefined || typeof a.icon === "string") &&
         (a.description === undefined || typeof a.description === "string") &&
         (a.shortcut === undefined || typeof a.shortcut === "string") &&

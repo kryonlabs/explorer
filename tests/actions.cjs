@@ -95,3 +95,11 @@ assert.equal(a.actionMenu(items, "Tools/Photos")[0].icon, "document-open");
 assert.equal(a.actionProblem(grouped), "");
 for (const icon of ["../bad", "/usr/icon", ".hidden", "x".repeat(256)])
   assert.match(a.actionProblem({ ...grouped, icon }), /icon/);
+
+a.saveActions([{ ...action, startup: true }]);
+a.loadActions();
+assert.equal(a.actions.value[0].startup, true);
+assert.match(a.actionProblem({ ...action, startup: true, name: "a".repeat(256) }), /shorter/);
+data = JSON.stringify([{ ...action, startup: "false" }, action]);
+a.loadActions();
+assert.deepEqual(a.actions.value, [action]);

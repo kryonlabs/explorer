@@ -243,6 +243,16 @@ export function ActionManager(props: { close: () => void }): Element {
         </div>
       </DialogBody>
       <DialogActions>
+        <button
+          when={editing.value >= 0}
+          aria-pressed={!!a.startup}
+          title="Request launch feedback for a graphical application"
+          onClick={() => {
+            draft.value = { ...draft.value, startup: !draft.value.startup };
+          }}
+        >
+          {a.startup ? "✓ " : ""}Startup notification
+        </button>
         <button onClick={cancel}>{editing.value < 0 ? "Close" : "Cancel"}</button>
         <button when={editing.value >= 0} onClick={save}>
           Save

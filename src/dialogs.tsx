@@ -1296,7 +1296,12 @@ function contextAction(id: string, index: number): void {
       error.value = "Too many arguments. Select fewer files.";
       return;
     }
-    const result = desktopRequest({ op: "action", path: currentTab().cwd, argv });
+    const result = desktopRequest({
+      op: "action",
+      path: currentTab().cwd,
+      argv,
+      startupName: action.startup ? action.name : undefined
+    });
     if (!result.ok) error.value = result.message;
   } else if (id === "newFolder") {
     newFolderHere();

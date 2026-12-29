@@ -6,6 +6,15 @@ temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 export HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOME="$temp/config" XDG_STATE_HOME="$temp/state" ZX_NAMESPACE_ROOT="$temp/files"
 mkdir "$ZX_NAMESPACE_ROOT"
+unset DESKTOP_STARTUP_ID
+cat >"$temp/check-startup" <<'EOF'
+#!/bin/sh
+set -eu
+test -n "$DESKTOP_STARTUP_ID"
+cp -- "$1" copied.txt
+EOF
+chmod +x "$temp/check-startup"
+export PATH="$temp:$PATH"
 ../../ziran/ziran/tools/private-display timeout 20 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   echo example > "$root/two words.txt"
@@ -26,11 +35,12 @@ mkdir "$ZX_NAMESPACE_ROOT"
   click 536 187
   xdotool type Tools/Files
   click 240 252
-  xdotool type "cp -- %f copied.txt"
+  xdotool type "check-startup %f"
   click 460 392
   xdotool type folder
   click 536 463
   xdotool key ctrl+shift+k
+  click 274 572
   click 623 572
   sleep .3
   kill "$pid"
