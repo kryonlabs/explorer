@@ -1711,8 +1711,38 @@ assert.equal(changes.at(-1).op, "moveRemote");
 assert.equal(changes.at(-1).interactive, true);
 assert.equal(changes.at(-1).expected, "original");
 assert.equal(network.canPauseServer(), true);
-host.desktopNetwork = beforeMoveMerge;
+const stoppedItem = { uri: changes.at(-1).uri, revision: "receipt", token: "partial" };
+const replayed = [];
+host.desktopNetwork = (r) => {
+  replayed.push(r);
+  if (r.op === "cancelNetwork") return { ok: true, pending: true, locations: [] };
+  if (r.op === "pollNetwork")
+    return { ok: false, error: "cancelled", message: "Stopped", changes: [stoppedItem] };
+  assert.equal(r.op, "restoreMove");
+  return {
+    ok: true,
+    pending: false,
+    locations: [],
+    changes: [{ ...stoppedItem, token: "reverse" }]
+  };
+};
 network.stopDiscovery();
+network.stopDiscovery();
+assert.equal(s.serverHistoryPending.value, true);
+assert.equal(network.canPauseServer(), false);
+network.tickNetwork();
+assert.equal(s.serverHistoryPending.value, false);
+s.undo();
+network.tickNetwork();
+s.redo();
+network.tickNetwork();
+assert.deepEqual(replayed, [
+  { op: "cancelNetwork" },
+  { op: "pollNetwork" },
+  { op: "restoreMove", uri: stoppedItem.uri, token: "partial" },
+  { op: "restoreMove", uri: stoppedItem.uri, token: "reverse" }
+]);
+host.desktopNetwork = beforeMoveMerge;
 selection = { ok: true, paths: ["/sub/file"], action: "cut" };
 network.pasteHere(remote);
 assert.deepEqual(changes.at(-1), {

@@ -3,6 +3,7 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1
 exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
+  . tests/window-text.inc
   source="$HOME/share/Documents/Batch/Notes"
   target="$HOME/Downloads/Batch/Notes"
   mkdir -p "$source" "$target"
@@ -16,8 +17,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   choose() {
-    point=$(import -window "$win" png:- | convert - +repage -resize 200% png:- | tesseract stdin stdout --psm 11 tsv 2>/dev/null | grep -w "$1" | head -1 | cut -f7,8)
-    test -n "$point"
+    point=$(wait_word "$1" head 11)
     set -- $point
     xdotool mousemove --window "$win" $(($1/2+7)) $(($2/2+6)) click 1 sleep 1
   }
@@ -48,5 +48,18 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   grep -qx "new first" "$target/first copy.txt"
   grep -qx "new second" "$target/second.txt"
   grep -qx fresh "$target/third.txt"
+  xdotool key ctrl+z sleep 1.8
+  grep -qx "new first" "$source/first.txt"
+  grep -qx "new second" "$source/second.txt"
+  grep -qx fresh "$source/third.txt"
+  grep -qx original "$target/first.txt"
+  test "$(find "$target" -mindepth 1 | wc -l)" = 1
+  xdotool key ctrl+shift+z sleep 1.8
+  test ! -e "$HOME/share/Documents/Batch"
+  grep -qx original "$target/first.txt"
+  grep -qx "new first" "$target/first copy.txt"
+  grep -qx "new second" "$target/second.txt"
+  grep -qx fresh "$target/third.txt"
+  echo "WebDAV nested move merge, Keep Both, undo and redo passed"
   xdotool key alt+Left sleep 1.5 key End sleep .3 key ctrl+shift+d sleep 1
 '

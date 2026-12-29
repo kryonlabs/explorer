@@ -20,6 +20,7 @@ import type {
   NetworkRequest,
   NetworkLocation,
   NetworkChange,
+  DesktopError,
   NetworkState
 } from "ziran/desktop/desktop";
 import {
@@ -87,7 +88,7 @@ export const serverPaused = signal(false);
 let pauseChanged = false;
 let betweenItems = false;
 export function canPauseServer(): boolean {
-  if (!networkAction.value || !transfers.length) return false;
+  if (stoppingMove || !networkAction.value || !transfers.length) return false;
   const request = transfers[position - 1].request;
   const op = request.op;
   return (
@@ -220,7 +221,17 @@ export function removeServerBatch(index: number): void {
 }
 let transfers: Transfer[] = [];
 let position = 0;
-let completedImmediately: NetworkState | undefined;
+let completedImmediately: NetworkState | DesktopError | undefined;
+let stoppingMove = false;
+function hasMoveHistory(request: NetworkRequest): boolean {
+  return (
+    request.op === "restoreMove" ||
+    ((request.op === "moveRemote" ||
+      request.op === "moveToLocal" ||
+      request.op === "moveToServer") &&
+      !!(request.merge || request.replace))
+  );
+}
 let currentRequest: NetworkRequest | undefined;
 let inverse: Transfer[] = [];
 let replayDirection: "" | "undo" | "redo" = "";
@@ -259,6 +270,7 @@ function finishServerHistory(): void {
   mutated = false;
   currentRequest = undefined;
   completedImmediately = undefined;
+  stoppingMove = false;
   serverHistoryPending.value = false;
 }
 // Local namespace paths quote literal backslashes. Server names are raw.
@@ -274,7 +286,12 @@ function collectInverse(
     const uri = change.uri;
     const expected = change.revision;
     const success = replayDirection === "undo" ? "Redo" : "Undo";
-    if (change.token) {
+    if (change.token && hasMoveHistory(request)) {
+      // Recreating a trashed file alone would lose its original-location record.
+      if (request.op === "moveToServer" && isTrashPath(parentPath(request.source)))
+        continue;
+      inverse.push({ request: { op: "restoreMove", uri, token: change.token }, success });
+    } else if (change.token) {
       // The provider binds both paths and the expected bytes to this one-use token.
       inverse.push({
         request: { op: "restoreReplacement", uri, token: change.token },
@@ -355,7 +372,7 @@ function collectInverse(
           request: { op: "renameRemote", uri, expected, name },
           success
         });
-      else if (!request.merge && !request.replace)
+      else
         inverse.push({
           request: {
             op: "moveRemote",
@@ -437,7 +454,8 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
         result.error === "exists",
         result.mergeable,
         result.replaceable,
-        request.op === "restoreReplacement" && result.error === "invalid"
+        (request.op === "restoreMove" || request.op === "restoreReplacement") &&
+          result.error === "invalid"
       );
     else error.value = result.message;
     return false;
@@ -449,6 +467,7 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
   const localReplacement =
     request.op === "restoreReplacement" && !!transfers[position - 1]?.localReplacement;
   changesLocal =
+    request.op === "restoreMove" ||
     localReplacement ||
     request.op === "removeDownload" ||
     request.op === "download" ||
@@ -1795,8 +1814,18 @@ export function stopDiscovery(): void {
   answer = undefined;
   nestedPrompt = undefined;
   if (networkAction.value) {
+    if (stoppingMove) return;
     if (!betweenItems) {
       logTransfer("Cancellation requested");
+      if (currentRequest && hasMoveHistory(currentRequest)) {
+        // A stopped move may have already published files. Drain the worker's
+        // final receipt before refreshing the folders or starting another job.
+        const reply = completedImmediately || desktopNetwork({ op: "cancelNetwork" });
+        completedImmediately = reply.ok && reply.pending ? undefined : reply;
+        stoppingMove = true;
+        resetPause();
+        return;
+      }
       desktopNetwork({ op: "cancelNetwork" });
     } else recordOperation("Cancelled remaining server transfers");
     resetPause();
@@ -1907,11 +1936,13 @@ function tickListing(otherPath: string): boolean {
       const bytes = state.transferred || 0;
       const changed = bytes !== serverBytes.value;
       if (changed) serverBytes.value = bytes;
-      if (state.collision && !serverPaused.value) return askNested(state.collision);
+      if (!stoppingMove && state.collision && !serverPaused.value)
+        return askNested(state.collision);
       if (state.pending) return changed && dialog.value.kind === "operations";
     }
     const transfer = transfers[position - 1];
     const request = currentRequest;
+    if (state.historyIncomplete || state.changes?.length) mutated = true;
     if (request && state.changes?.length)
       collectInverse(request, state.changes, transfer);
     if (state.ok) {
@@ -1938,6 +1969,7 @@ function tickListing(otherPath: string): boolean {
         !state.changes?.some((change) => !!change.token)
       )
         status.value += " · Undo unavailable for this replacement";
+      if (state.historyIncomplete) status.value += " · Undo unavailable for this move";
       const follow = transfer?.follow;
       if (follow) {
         const target = state.locations[0];
@@ -1974,13 +2006,26 @@ function tickListing(otherPath: string): boolean {
             cleanup.message;
       }
       logTransfer(status.value);
+    } else if (stoppingMove) {
+      status.value = replayDirection ? networkAction.value + " cancelled" : "Move cancelled";
+      if (state.error !== "cancelled") error.value = state.message;
+      if (state.historyIncomplete) status.value += " · Undo unavailable for this move";
+      logTransfer(status.value);
     } else
       transferFailed(
-        state.message,
+        state.message + (state.historyIncomplete ? " · Undo unavailable for this move" : ""),
         state.error === "exists",
         state.mergeable,
         state.replaceable
       );
+    if (stoppingMove) {
+      if (replayDirection) {
+        const remaining = transfers.slice(state.ok ? position : position - 1);
+        if (remaining.length)
+          rememberBatch(replayDirection === "undo" ? "redo" : "undo", remaining);
+      }
+      transfers = [];
+    }
     if (changesServer) networkRevision.value++;
     if (changesLocal) localFilesChanged();
     if (serverPaused.value && position < transfers.length) {
