@@ -2,6 +2,7 @@
 """Run Explorer's checks from source, collecting failures across independent cases."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -17,6 +18,25 @@ ZX = SDK / 'ziran'
 SOURCE = APP / 'explorer.tsx'
 BUILD = APP / 'build'
 IMAGE = BUILD / 'explorer.zx'
+
+
+def fingerprint(path):
+    with path.open('rb') as image:
+        return hashlib.file_digest(image, 'sha256').hexdigest()
+
+
+def changed_outputs(outputs):
+    changed = []
+    for path, expected in outputs.items():
+        try:
+            if fingerprint(path) == expected:
+                continue
+            detail = 'contents changed'
+        except OSError as error:
+            detail = str(error)
+        print(f'FAIL {path.name} during tests ({detail}). Run again with a stable build.', flush=True)
+        changed.append(path.name)
+    return changed
 
 
 def inventory():
@@ -71,6 +91,10 @@ def run(label, command, cwd=APP, limit=180):
             prefix, marker, command_error = output.rpartition('subprocess.CalledProcessError: Command ')
             if marker and len(command_error) > 800:
                 output = prefix + marker + command_error[:100] + ' … ' + command_error[-120:]
+            output = '\n'.join(line for line in output.splitlines()
+                               if not (line.startswith('dbus-daemon[') and
+                                       ('Activating service name=' in line or
+                                        'Successfully activated service' in line)))
             print(f'{output[-2600:]}\nFAIL {label} (exit {result.returncode}, {elapsed:.1f}s)', flush=True)
             return False
     print(f'PASS {label} ({elapsed:.1f}s)', flush=True)
@@ -126,9 +150,16 @@ def main():
             if not run(label, command, PROJECTS):
                 failed.append(label)
 
+    # A developer can rebuild the shared checkout while the desktop cases run.
+    # Report that explicitly so mixed results cannot count as a clean run.
+    outputs = {}
+
     def build(label, source, target, output, *options):
         command = [ZX, 'build', source, '--target', target, *options, '-o', output]
         if run(label, command, PROJECTS, limit=600):
+            if target in ('zx', 'native'):
+                outputs[output] = fingerprint(output)
+                print(f'{output.name} SHA-256 {outputs[output]}', flush=True)
             return True
         failed.append(label)
         return False
@@ -168,6 +199,7 @@ def main():
                     passed += 1
                 else:
                     failed.append(name)
+    failed.extend(changed_outputs(outputs))
     print(f'{passed}/{len(selected)} tests passed')
     if blocked:
         print('Not run because the required build failed:', ', '.join(blocked))
