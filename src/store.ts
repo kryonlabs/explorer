@@ -1,3 +1,11 @@
+import {
+  guestApps,
+  restricted,
+  guestHandlers,
+  launchGuest,
+  saveGuestDefault,
+  pollGuestApps
+} from "./guest-apps";
 import { planRenames } from "./rename-plan";
 import { directCopy, copyMode, allowParallelCopy, mountedDevices } from "./copy-policy";
 import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./expanded";
@@ -139,6 +147,8 @@ export type Dialog = {
   propertyItems?: Entry[];
   propertySelection?: Entry[];
   remoteItems?: NetworkLocation[];
+  applications?: DesktopHandler[];
+  chooseDefault?: boolean;
   confirmDownloads?: () => void;
   toTrash?: boolean;
   folderTarget?: "tab" | "window";
@@ -725,6 +735,11 @@ export function tickTab(tab: Tab, time: number): Tab {
 
 export function tickFilesystem(time: number): boolean {
   let changed = tickProperties();
+  const failed = pollGuestApps();
+  if (failed) {
+    error.value = failed;
+    changed = true;
+  }
   if (second && !secondPaused.value) {
     advanceSecond();
     changed = true;
@@ -1317,7 +1332,12 @@ export function activate(index: number): void {
   if (index < 0 || index >= tab.entries.length) {
     return;
   }
-  if (askScripts.value && canRun(index) && desktopCapabilities().handlers) {
+  if (
+    !restricted &&
+    askScripts.value &&
+    canRun(index) &&
+    desktopCapabilities().handlers
+  ) {
     const result = desktopHandlers({
       op: "handlers",
       path: entryPath(tab, tab.entries[index])
@@ -1428,8 +1448,12 @@ function openItems(items: Entry[], handler: string): void {
   }
   request.index = request.names.length;
   for (let i = 0; i < folders.length; i++) request.names.push(folders[i]);
-  if (items.length > 5) {
-    request.title = "Open " + items.length + " items?";
+  offerOpen(request);
+}
+
+function offerOpen(request: Dialog): void {
+  if (request.names.length > 5) {
+    request.title = "Open " + request.names.length + " items?";
     request.text = "This may open several application windows or tabs.";
     dialog.value = request;
     return;
@@ -1568,6 +1592,18 @@ function launchItems(request: Dialog): void {
   for (let i = 0; i < request.names.length; i++) {
     const path = request.names[i];
     if (i < request.index) {
+      if (restricted) {
+        if (!guestApps) failure = "Application handlers unavailable in this namespace";
+        else if (!request.value && request.index === 1)
+          chooseGuest([path], "automatic");
+        else
+          try {
+            launchGuest(path, request.value);
+          } catch {
+            failure = "Cannot open in this namespace: " + path;
+          }
+        continue;
+      }
       const result = request.value
         ? desktopRequest({ op: "open", path, handler: request.value })
         : desktopRequest({ op: "open", path });
@@ -2022,10 +2058,28 @@ export function showSelectionProperties(
   propertyPage(0);
 }
 
+async function guestDetails(lines: string[], path: string): Promise<void> {
+  try {
+    const apps = await guestHandlers(path);
+    const current = dialog.value;
+    if (current.lines !== lines) return;
+    const extra = ["MIME type: " + apps.mime];
+    for (const app of apps.handlers)
+      if (app.id === apps.defaultHandler) extra.push("Opens with: " + app.name);
+    dialog.value = { ...current, lines: lines.concat(extra) };
+  } catch {
+    /* Properties remain usable when the registry is unavailable. */
+  }
+}
+
 export function addApplicationDetails(
   lines: string[],
   location: DesktopLocation
 ): void {
+  if (restricted) {
+    if (guestApps && "path" in location) guestDetails(lines, location.path);
+    return;
+  }
   if (!desktopCapabilities().handlers) return;
   const apps = desktopHandlers({ op: "handlers", ...location });
   if (!apps.ok) return;
@@ -3572,6 +3626,61 @@ export function nameDocument(index: number): void {
   openDialog(next);
 }
 
+export function canChooseApplication(): boolean {
+  return restricted ? guestApps : desktopCapabilities().choose;
+}
+
+async function chooseGuest(
+  paths: string[],
+  mode: "automatic" | "default" | "open"
+): Promise<void> {
+  const previous = dialog.value;
+  try {
+    const apps = await guestHandlers(paths[0]);
+    if (mode === "automatic" && apps.defaultHandler) {
+      launchGuest(paths[0], "");
+      return;
+    }
+    if (dialog.value !== previous) return;
+    if (!apps.handlers.length) {
+      error.value = "No installed guest application for " + apps.mime;
+      return;
+    }
+    const next = makeDialog("guestChooser");
+    next.title = mode === "default" ? "Set default application" : "Open with";
+    next.text = baseName(paths[0]) + " · " + apps.mime;
+    next.names = paths;
+    next.applications = apps.handlers;
+    next.chooseDefault = mode === "default";
+    next.value = apps.defaultHandler;
+    openDialog(next);
+  } catch {
+    error.value = "Cannot open with guest applications: " + paths[0];
+  }
+}
+
+export function selectGuestApplication(app: DesktopHandler): void {
+  const current = dialog.value;
+  if (current.kind !== "guestChooser") return;
+  closeDialog();
+  if (current.chooseDefault) askDefault(current.names[0], app);
+  else {
+    const next = makeDialog("openMany");
+    next.names = current.names;
+    next.index = next.names.length;
+    next.value = app.id;
+    offerOpen(next);
+  }
+}
+
+function askDefault(path: string, app: DesktopHandler): void {
+  const next = makeDialog("defaultApp");
+  next.title = "Always open files of this type with " + app.name + "?";
+  next.text = path;
+  next.value = app.id;
+  dialog.value = next;
+}
+
 export function openWith(changeDefault: boolean = false, explicit?: Entry): void {
   const entry = explicit || selectedEntry();
   if (entry === undefined) {
@@ -3580,6 +3689,17 @@ export function openWith(changeDefault: boolean = false, explicit?: Entry): void
   const item = entry.link ? followLink(entry, entryPath(currentTab(), entry)) : entry;
   if (!item) return;
   const path = entryPath(currentTab(), item);
+  if (restricted) {
+    const paths: string[] = [];
+    for (const target of changeDefault ? [item] : targets()) {
+      const original = entryPath(currentTab(), target);
+      const file = target.link ? followLink(target, original) : target;
+      if (!file) return;
+      paths.push(entryPath(currentTab(), file));
+    }
+    chooseGuest(paths, changeDefault ? "default" : "open");
+    return;
+  }
   const choice = chooseHandler({ op: "choose", path: path });
   if (!choice.ok) {
     if (choice.error !== "cancelled") {
@@ -3587,21 +3707,31 @@ export function openWith(changeDefault: boolean = false, explicit?: Entry): void
     }
     return;
   }
-  if (changeDefault) {
-    const next = makeDialog("defaultApp");
-    next.title = "Always open files of this type with " + choice.handler.name + "?";
-    next.text = path;
-    next.value = choice.handler.id;
-    dialog.value = next;
-    return;
+  if (changeDefault) askDefault(path, choice.handler);
+  else openItems(targets(), choice.handler.id);
+}
+
+async function setGuestDefault(path: string, id: string): Promise<void> {
+  try {
+    if (await saveGuestDefault(path, id)) {
+      error.value = "";
+      status.value = "Default application changed";
+      return;
+    }
+  } catch {
+    /* Report failed validation and child errors together. */
   }
-  openItems(targets(), choice.handler.id);
+  error.value = "Cannot save guest default for " + path;
 }
 
 export function confirmDefault(): void {
   const current = dialog.value;
   if (current.kind !== "defaultApp") return;
   closeDialog();
+  if (restricted) {
+    setGuestDefault(current.text, current.value);
+    return;
+  }
   const result = current.remoteItems?.length
     ? desktopRequest({
         op: "setDefault",
@@ -3958,6 +4088,7 @@ export function openContextMenu(
         !isTrash() &&
         !isLauncher(item) &&
         targets().length === 1)) &&
+    !restricted &&
     desktopCapabilities().handlers
   ) {
     const path = remoteDocument ? remoteDocument.uri : entryPath(tab, item);
@@ -3978,6 +4109,7 @@ export function openContextMenu(
 }
 
 export function openWithApplication(path: string, handler: string): void {
+  if (restricted) return;
   const result = desktopRequest({ op: "open", path, handler });
   error.value = result.ok ? "" : result.message;
 }
@@ -4159,7 +4291,7 @@ export function pendingCapabilities(): string[] {
   if (!caps.thumbnails) {
     pending.push("Thumbnails");
   }
-  if (!caps.handlers) {
+  if (!guestApps && !caps.handlers) {
     pending.push("Application handlers");
   }
   if (!caps.terminal) {

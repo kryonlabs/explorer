@@ -54,6 +54,6 @@
 - Inspect selection totals, open folders in tabs and paste directly into folders.
 - Cycle tabs from Go, close background tabs without losing focus, reopen tabs and drag tabs or files across split panes.
 - Resize Details columns manually or automatically as you scroll, and sort by any column.
-- Remember folder views and layout, browse nested document templates and choose default applications from local or server documents with confirmation.
+- Remember folder views and layout, browse nested document templates and choose default applications for local, server and Taiji guest files with confirmation.
 - Type to select names and use Up or Down to move between matches. Ctrl+S selects by pattern with its own case and diacritic options. Ctrl+F finds words in any order or wildcard patterns across local and mounted subfolders.
 - Change individual permissions across mixed selections, change groups, set a default scope for folder permissions and toggle program execution with undo.

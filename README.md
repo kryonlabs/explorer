@@ -59,6 +59,14 @@ Trash. A restricted root keeps its own Trash. An installed Kryon `terminal`
 on `PATH` can open the selected directory. The browser uses its own
 namespace and reports unavailable desktop features in Help.
 
+In Taiji, Open uses the guest MIME default or asks you to choose an installed
+ZX application. Open with changes only this launch. Set default application
+asks for confirmation and saves the association inside the guest. Explorer
+requires matching `TAIJI_ROOT` and `ZX_NAMESPACE_ROOT` and an absolute Taiji
+`SHELL`. A restricted namespace never uses Linux desktop file associations.
+Run `tests/guest-apps-native.sh` after building Taiji's desktop to check the
+shared Explorer and guest Text Editor on a private display.
+
 Build the web runner from the same image. Run these commands from the Projects root.
 
 ```sh

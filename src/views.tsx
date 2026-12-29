@@ -198,6 +198,7 @@ import {
   showTrash,
   emptyTrash,
   isTrash,
+  canChooseApplication,
   openWith,
   openTerminalHere
 } from "./store";
@@ -317,12 +318,12 @@ function fileItems(): MenuItem[] {
     {
       id: "defaultApp",
       label: "Set default application…",
-      disabled: !desktopCapabilities().choose
+      disabled: !canChooseApplication()
     },
     {
       id: "openWith",
       label: "Open with…",
-      disabled: !desktopCapabilities().choose
+      disabled: !canChooseApplication()
     },
     {
       id: "terminal",

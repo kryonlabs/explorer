@@ -1,3 +1,4 @@
+import { guestApps } from "./guest-apps";
 import { serverAddress } from "./locations";
 import { mountedPreview } from "./server-preview";
 import { showDelete } from "./preferences";
@@ -159,6 +160,9 @@ import {
   restoreToFolder,
   restoreSelected,
   isTrash,
+  canChooseApplication,
+  selectGuestApplication,
+  targets,
   openWith,
   openTerminalHere
 } from "./store";
@@ -743,7 +747,7 @@ function InfoDialog(): Element {
           Group…
         </button>
         <button
-          when={!!document && desktopCapabilities().choose}
+          when={!!document && canChooseApplication()}
           disabled={editing}
           onClick={() => {
             closeDialog();
@@ -1166,6 +1170,34 @@ function OtherDialogs(): Element {
       </Dialog>
     );
   }
+  if (current.kind === "guestChooser" && current.applications) {
+    return (
+      <Dialog
+        id="explorer-applications"
+        open={() => true}
+        label={() => current.title}
+        width={() => 420}
+        scrollable
+        onCancel={dismissDialog}
+      >
+        <DialogBody>
+          <h2 className="explorer-modal-title">{current.title}</h2>
+          <p>{current.text}</p>
+          {current.applications.map((app) => (
+            <button
+              className="explorer-menu-item"
+              onClick={() => selectGuestApplication(app)}
+            >
+              {app.name + (app.id === current.value ? " (default)" : "")}
+            </button>
+          ))}
+        </DialogBody>
+        <DialogActions>
+          <button onClick={dismissDialog}>Cancel</button>
+        </DialogActions>
+      </Dialog>
+    );
+  }
   if (current.kind === "templates") {
     return (
       <Dialog
@@ -1518,7 +1550,10 @@ function contextItems(index: number): MenuEntry[] {
     },
     { id: "rename", label: "Rename" },
     { id: "preview", label: "Preview" },
-    { id: "openWith", label: "Open with…", disabled: !desktopCapabilities().handlers },
+    { id: "openWith", label: "Open with…", disabled: !canChooseApplication() },
+    ...(guestApps && entry.kind === "file" && targets().length === 1
+      ? [{ id: "defaultApp", label: "Set default application…" }]
+      : []),
     {
       id: "window",
       label: "Open in new window",
@@ -1655,6 +1690,8 @@ function contextAction(id: string, index: number): void {
     askDelete();
   } else if (id === "preview") {
     previewSelection();
+  } else if (id === "defaultApp") {
+    openWith(true);
   } else if (id === "openWith") {
     openWith();
   } else if (id === "window") {
