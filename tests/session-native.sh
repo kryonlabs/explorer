@@ -2,14 +2,14 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 26 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   mkdir "$root/one" "$root/two"
   launch() {
     build/explorer "$@" & pid=$!
     sleep 1
-    win=$(xdotool search --onlyvisible --name Explorer | head -1)
-    xdotool windowfocus "$win"
+    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    xdotool windowfocus "$win" sleep .4
   }
   stop() { kill "$pid"; wait "$pid" || true; }
   launch /one /two
