@@ -7,7 +7,7 @@ import { actionShortcut } from "./actions";
 import { runShortcut } from "./dialogs";
 import { marksOpen } from "./marks";
 import { togglePreview } from "./preview-pane";
-import { bulkOpen, openBulkRenamer } from "./bulk";
+import { bulkKey, bulkOpen, openBulkRenamer } from "./bulk";
 import { targets } from "./store";
 import { preferencesOpen } from "./preferences";
 import { updateLocation } from "./location";
@@ -85,12 +85,8 @@ export function handleKey(event: KeyEvent): boolean {
 }
 
 function dispatchKey(event: KeyEvent): boolean {
-  if (
-    marksOpen.value ||
-    bulkOpen.value ||
-    preferencesOpen.value ||
-    editingLocation.value
-  ) {
+  if (bulkOpen.value) return bulkKey(event);
+  if (marksOpen.value || preferencesOpen.value || editingLocation.value) {
     return false;
   }
   if (imagePreview.value !== "") {

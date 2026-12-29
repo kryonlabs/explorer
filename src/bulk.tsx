@@ -2,7 +2,7 @@ import { BulkPicker, chooseFiles, pickingFiles, closePicker } from "./bulk-picke
 import { readFiles } from "ziran/clipboard/clipboard";
 import { filesystem } from "ziran/namespace/filesystem";
 import { signal, localTime } from "ziran";
-import type { Element } from "ziran";
+import type { Element, KeyEvent } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { currentTab, entryPath, isTrash, submitRenameNames, targets } from "./store";
 import { joinPath, parentPath, fileEntry, baseName } from "./model";
@@ -16,6 +16,37 @@ const rule = signal(renameRule("Number"));
 const problem = signal("");
 const page = signal(0);
 const pageSize = 5;
+const marked = signal<string[]>([]);
+function toggleMarked(path: string): void {
+  marked.value =
+    marked.value.indexOf(path) < 0
+      ? marked.value.concat([path])
+      : marked.value.filter((item) => item !== path);
+}
+function excludeMarked(): void {
+  const excluded: Record<string, boolean> = {};
+  for (const path of marked.value) excluded[path] = true;
+  items = items.filter((_, index) => !excluded[paths[index]]);
+  paths = paths.filter((path) => !excluded[path]);
+  marked.value = [];
+  page.value = Math.max(
+    0,
+    Math.min(page.value, Math.floor((items.length - 1) / pageSize))
+  );
+  change({ ...rule.value });
+}
+export function bulkKey(event: KeyEvent): boolean {
+  if (
+    pickingFiles() ||
+    event.altKey ||
+    event.shiftKey ||
+    !event.ctrlKey ||
+    event.key.toLowerCase() !== "o"
+  )
+    return false;
+  chooseFiles(paths);
+  return true;
+}
 let openedAt = 0;
 let initialFocus = false;
 let items: Entry[] = [];
@@ -31,11 +62,13 @@ export function openBulkRenamer(initial?: Entry[]): void {
   rule.value = renameRule("Number");
   problem.value = "";
   page.value = 0;
+  marked.value = [];
   bulkOpen.value = true;
   if (!items.length) chooseFiles(paths);
 }
 function close(): void {
   closePicker();
+  marked.value = [];
   bulkOpen.value = false;
   items = [];
   paths = [];
@@ -50,6 +83,7 @@ function editBatch(index: number, delta: number): void {
   const target = index + delta;
   if (target < 0 || target >= items.length) return;
   if (delta === 0) {
+    if (marked.value.indexOf(paths[index]) >= 0) toggleMarked(paths[index]);
     items.splice(index, 1);
     paths.splice(index, 1);
   } else {
@@ -273,10 +307,29 @@ export function BulkRenamer(): Element {
   }
   for (let i = start; i < items.length && i < start + pageSize; i++) {
     const index = i;
+    const path = paths[i];
+    const checked = marked.value.indexOf(path) >= 0;
     const preview = items[i].name + (names[i] === undefined ? "" : " → " + names[i]);
     rows.push(
       <div className="explorer-batch-row">
-        <p className="explorer-modal-line" title={paths[i]}>
+        <button
+          aria-label={"Select " + items[i].name}
+          aria-pressed={checked}
+          title="Select for exclusion · Delete removes selected rows from this batch"
+          onClick={() => toggleMarked(path)}
+          onKeyDown={(event) => {
+            if (event.ctrlKey && event.key.toLowerCase() === "a")
+              marked.value = paths.slice();
+            else if (event.key === "Delete") {
+              if (marked.value.length) excludeMarked();
+              else editBatch(index, 0);
+            } else return false;
+            return true;
+          }}
+        >
+          {checked ? "✓" : "○"}
+        </button>
+        <p className="explorer-modal-line" title={path}>
           {preview}
         </p>
         <button
@@ -319,7 +372,12 @@ export function BulkRenamer(): Element {
           )}
         </div>
         {controls(r)}
-        <p>{"Preview · " + changed + " of " + items.length + " will change"}</p>
+        <div className="explorer-batch-row">
+          <p>{"Preview · " + changed + " of " + items.length + " will change"}</p>
+          <button when={marked.value.length > 0} onClick={excludeMarked}>
+            {"Exclude selected (" + marked.value.length + ")"}
+          </button>
+        </div>
         {rows}
         <div when={items.length > pageSize} className="explorer-dialog-actions">
           <button
@@ -342,7 +400,9 @@ export function BulkRenamer(): Element {
         <p when={!!issue || !!problem.value}>{issue || problem.value}</p>
       </DialogBody>
       <DialogActions>
-        <button onClick={() => chooseFiles(paths)}>Add files…</button>
+        <button title="Add files · Ctrl+O" onClick={() => chooseFiles(paths)}>
+          Add files…
+        </button>
         <button onClick={addCopiedFiles}>Add copied files</button>
         <button onClick={close}>Cancel</button>
         <button
