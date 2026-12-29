@@ -1,24 +1,28 @@
-import { print } from "ziran";
+import { focus, print } from "ziran";
 import { enterLocation, deviceBusy, setManagerActive } from "./devices";
 import { localFilePath, serverAddress } from "./locations";
 import { restoreSession } from "./session";
 import { argv, env } from "ziran/process/command";
 import { resolve } from "ziran/process/path";
 import { filesystem } from "ziran/namespace/filesystem";
-import { toLower, baseName, fileEntry, parentPath } from "./model";
+import { toLower, baseName, fileEntry, parentPath, lastOf, joinPath } from "./model";
 import type { Entry } from "./model";
 import {
   desktopCapabilities,
   desktopRequest,
   pollFileManager
 } from "ziran/desktop/desktop";
-import { focusFiles, toggleSplit } from "./navigation";
+import { networkListing, networkRows, remoteCommand } from "./network";
+import { activePane, focusFiles, toggleSplit } from "./navigation";
 import { preferencesOpen, startSplit, preferTabs } from "./preferences";
 import { marksOpen } from "./marks";
 import { imagePreview } from "./artwork";
 import { bulkOpen, openBulkRenamer } from "./bulk";
 import {
   active,
+  networkRevision,
+  mountedParents,
+  selectRemote,
   busy,
   dialog,
   editingLocation,
@@ -48,7 +52,101 @@ type Folder = {
   tab: string;
 };
 let pending: Folder[] = [];
-const servers: string[] = [];
+type ServerRequest = {
+  path: string;
+  opened: string;
+  names: string[];
+  properties: boolean;
+  tab: string;
+};
+const servers: ServerRequest[] = [];
+let opening: ServerRequest | undefined;
+function queueServer(uri: string, select: boolean, properties: boolean): void {
+  const end = uri.endsWith("/") ? uri.slice(0, -1) : uri;
+  const slash = lastOf(end, "/");
+  const child = select && slash >= end.indexOf("://") + 3;
+  const path = child ? end.slice(0, slash + 1) : uri;
+  const name = child ? decodeURIComponent(end.slice(slash + 1)) : "";
+  if (name === "." || name === "..") {
+    error.value = "Invalid server item";
+    return;
+  }
+  let request = servers.find(
+    (item) => item.path === path && item.properties === properties
+  );
+  if (!request) {
+    request = { path, opened: "", names: [], properties, tab: "" };
+    servers.push(request);
+  }
+  if (name && request.names.indexOf(name) < 0) request.names.push(name);
+}
+function openServer(): void {
+  const request = servers[0];
+  servers.shift();
+  request.tab = currentTab().id;
+  enterLocation(request.path, "current", request);
+  if (request.names.length || request.properties) {
+    opening = request;
+    networkRevision.value++;
+  }
+}
+function finishServer(request: ServerRequest): boolean {
+  const tab = currentTab();
+  if (tab.id !== request.tab || tab.cwd !== request.opened || tab.searching) {
+    opening = undefined;
+    return false;
+  }
+  if (!tab.showHidden && request.names.some((name) => name.startsWith("."))) {
+    toggleHidden();
+    return true;
+  }
+  if (!mountedParents[tab.cwd]) {
+    opening = undefined;
+    if (request.names.length) {
+      const paths = request.names.map((name) => joinPath(tab.cwd, name));
+      if (request.properties) openArguments(paths, "ShowItemProperties");
+      else {
+        const wanted: Record<string, boolean> = {};
+        for (const path of paths) wanted[path] = true;
+        pending.push({ path: tab.cwd, tab: tab.id, wanted, hidden: tab.showHidden });
+      }
+    } else if (request.properties) showProperties();
+    return true;
+  }
+  const listing = networkListing(tab.cwd);
+  if (!listing || listing.revision !== networkRevision.value) return false;
+  opening = undefined;
+  if (listing.message) {
+    error.value = listing.message;
+    return true;
+  }
+  const pane = activePane.value;
+  const rows = networkRows(pane, tab, listing);
+  const selected: Record<string, boolean> = {};
+  let first = -1,
+    count = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const item = rows[i];
+    const uri = item.uri.endsWith("/") ? item.uri.slice(0, -1) : item.uri;
+    try {
+      if (request.names.indexOf(decodeURIComponent(baseName(uri))) < 0) continue;
+    } catch {
+      continue;
+    }
+    if (first < 0) first = i;
+    selected[item.uri] = true;
+    count++;
+  }
+  if (first >= 0) {
+    const uri = rows[first].uri;
+    selectRemote({ selected, focus: uri, anchor: uri }, count);
+    focus("network-item-" + pane + "-" + first);
+  }
+  if (count !== request.names.length)
+    error.value = "Some requested items are no longer in this folder";
+  else if (request.properties) remoteCommand(pane, "properties");
+  return true;
+}
 
 export function openItemLocation(path: string): void {
   const folder = parentPath(path);
@@ -68,11 +166,11 @@ export function openItemLocation(path: string): void {
 
 // Build selections only after the listing has settled, including entries on later pages.
 export function tickStartup(): boolean {
-  if (servers.length && !deviceBusy.value) {
-    const path = servers[0];
-    servers.shift();
+  if (opening && !deviceBusy.value && !dialog.value.kind) return finishServer(opening);
+  if (!opening && servers.length && !deviceBusy.value && !dialog.value.kind) {
     newTab(homeDirectory);
-    if (!error.value) enterLocation(path);
+    if (!error.value) openServer();
+    else servers.shift();
     return true;
   }
   if (!pending.length) return false;
@@ -136,6 +234,9 @@ export function tickManager(time: number): boolean {
   }
   if (
     pending.length ||
+    opening ||
+    servers.length ||
+    deviceBusy.value ||
     busy.value ||
     dialog.value.kind ||
     editingLocation.value ||
@@ -263,8 +364,12 @@ function openArguments(args: string[], method: string): void {
       separate = true;
       continue;
     }
-    if (!external && (word === "trash:///" || serverAddress(word))) {
-      servers.push(word);
+    if ((!external && word === "trash:///") || serverAddress(word)) {
+      queueServer(
+        word,
+        select && !bulk && word !== "trash:///",
+        method === "ShowItemProperties"
+      );
       continue;
     }
     if (virtualName(word)) {
@@ -352,9 +457,7 @@ function openArguments(args: string[], method: string): void {
   }
   if (folders.length) selectTab(first);
   if (!external && !folders.length && servers.length) {
-    const path = servers[0];
-    servers.shift();
-    enterLocation(path);
+    openServer();
   } else tickStartup();
   if (failure) error.value = failure;
   else if (bulk) openBulkRenamer(items);

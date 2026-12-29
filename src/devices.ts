@@ -150,6 +150,7 @@ export function openDevice(item: DesktopDevice, destination: Destination): void 
   else begin({ op: "mount", device: item.id }, destination, "");
 }
 let cancelled = false;
+let connection: { opened: string } | undefined;
 
 function within(path: string, root: string): boolean {
   return (
@@ -181,6 +182,8 @@ export function freeSpace(path: string): string {
 function receive(result: DeviceState | DesktopError): void {
   deviceBusy.value = result.ok && result.pending;
   if (deviceBusy.value) return;
+  const target = connection;
+  connection = undefined;
   lastRefresh = -10000;
   if (!result.ok) {
     if (result.error !== "cancelled") error.value = result.message;
@@ -191,8 +194,11 @@ function receive(result: DeviceState | DesktopError): void {
   if (cancelled || openAfterMount === "none") return;
   if (tab.id !== sourceTab || tab.cwd !== sourcePath) {
     status.value = "Mounted " + (result.uri || result.path);
-  } else if (result.uri) mounted(result.uri, result.uri, openAfterMount);
-  else if (result.path) visit(result.path, openAfterMount);
+  } else {
+    if (target) target.opened = result.uri || result.path;
+    if (result.uri) mounted(result.uri, result.uri, openAfterMount);
+    else if (result.path) visit(result.path, openAfterMount);
+  }
 }
 
 function begin(
@@ -242,7 +248,8 @@ export function connectServer(): void {
 
 export function enterLocation(
   path: string,
-  destination: Destination = "current"
+  destination: Destination = "current",
+  target?: { opened: string }
 ): void {
   if (toLower(path.slice(0, 5)) === "file:") {
     const local = localFilePath(path);
@@ -260,12 +267,16 @@ export function enterLocation(
     return;
   }
   const scheme = path.indexOf("://");
-  if (virtualName(path) || scheme <= 0 || path.indexOf("/") < scheme)
+  if (virtualName(path) || scheme <= 0 || path.indexOf("/") < scheme) {
+    if (target) target.opened = path;
     visit(path, destination);
-  else if (!desktopCapabilities().devices)
+  } else if (!desktopCapabilities().devices)
     error.value = "Network connections require desktop filesystem access";
   else if (destination === "window") visit(path, destination);
-  else begin({ op: "connect", uri: path }, destination, "");
+  else {
+    if (!deviceBusy.value) connection = target;
+    begin({ op: "connect", uri: path }, destination, "");
+  }
 }
 
 export function tickDevices(time: number): boolean {
