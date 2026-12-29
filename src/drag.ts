@@ -1,4 +1,4 @@
-import { uploadFiles } from "./network";
+import { uploadFiles, networkRows, networkListing, pasteLocations } from "./network";
 import { branches } from "./tree";
 import { offerDrop } from "./extensions";
 import { bounds } from "ziran";
@@ -106,12 +106,18 @@ function sidebarTarget(x: number, y: number): string {
 function deliver(
   paths: string[],
   destination: string,
-  action: "copy" | "cut" | "link"
+  action: "copy" | "cut" | "link",
+  server = !!mountedParents[destination]
 ): boolean {
+  if (paths.length && paths[0].charAt(0) !== "/") {
+    if (action === "link") error.value = "Cannot create links to server items";
+    else pasteLocations(paths, destination, action === "cut", server);
+    return true;
+  }
   if (destination === "trash:///" || isTrashPath(destination)) {
     if (action === "link") error.value = "Cannot create a link in Trash";
     else confirmTrashDrop(paths);
-  } else if (mountedParents[destination]) {
+  } else if (server) {
     if (action !== "link") uploadFiles(destination, paths, action === "cut");
     else error.value = "Cannot create a local link on a server";
   } else if (destination.charAt(0) !== "/") {
@@ -136,6 +142,14 @@ export function tickDrops(): boolean {
     }
     return false;
   }
+  return routeDrop(drop);
+}
+export function routeDrop(drop: {
+  x: number;
+  y: number;
+  paths: string[];
+  action: "copy" | "cut" | "link";
+}): boolean {
   const sidebar = sidebarTarget(drop.x, drop.y);
   if (sidebar) return deliver(drop.paths, sidebar, drop.action);
   for (let pane = 0; pane < (split.value ? 2 : 1); pane++) {
@@ -149,6 +163,21 @@ export function tickDrops(): boolean {
     }
     const tab = paneTab(pane);
     if (isTrashPath(tab.cwd)) return deliver(drop.paths, tab.cwd, drop.action);
+    if (mountedParents[tab.cwd]) {
+      const rows = networkRows(pane, tab, networkListing(tab.cwd));
+      const area = bounds("explorer-network-" + pane);
+      const index = area === undefined ? -1 : Math.floor((drop.y - area.y) / 48);
+      const folder = index >= 0 && index < rows.length ? rows[index] : undefined;
+      activatePane(pane);
+      if (
+        folder &&
+        folder.browse &&
+        !folder.file &&
+        inside("network-row-" + pane + "-" + index, drop.x, drop.y)
+      )
+        return deliver(drop.paths, folder.uri, drop.action, true);
+      return deliver(drop.paths, tab.cwd, drop.action);
+    }
     let destination = tab.cwd;
     for (let i = 0; i < tab.entries.length; i++) {
       if (

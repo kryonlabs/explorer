@@ -1,3 +1,4 @@
+import { routeDrop } from "./drag";
 import { repeatedClick, resetClick } from "./click";
 import { singleClick } from "./preferences";
 import { VirtualList } from "ziran/ui/virtual-list";
@@ -228,6 +229,10 @@ export function Network(props: { pane: number }): Element {
   );
 }
 
+let pressedUri = "";
+let pressX = 0;
+let pressY = 0;
+let dragged = false;
 function NetworkRow(props: {
   pane: number;
   item: NetworkLocation;
@@ -242,6 +247,7 @@ function NetworkRow(props: {
   const working = !!networkAction.value || !!discovery.value;
   return (
     <div
+      id={"network-row-" + props.pane + "-" + props.index}
       className={marked ? "explorer-storage-row marked" : "explorer-storage-row"}
       style="height:48px;box-sizing:border-box"
       onContextMenu={(event) => {
@@ -274,6 +280,41 @@ function NetworkRow(props: {
         id={"network-item-" + props.pane + "-" + props.index}
         className="explorer-storage-name"
         title={item.uri}
+        onPointerDown={(event) => {
+          dragged = false;
+          pressedUri = "";
+          if (!mounted || event.button !== 0 || working) return false;
+          pressX = event.clientX;
+          pressY = event.clientY;
+          pressedUri = item.uri;
+          return true;
+        }}
+        onPointerCancel={() => {
+          pressedUri = "";
+        }}
+        onPointerMove={(event) => {
+          if (pressedUri !== item.uri) return false;
+          if (Math.abs(event.clientX - pressX) + Math.abs(event.clientY - pressY) >= 10)
+            dragged = true;
+          return dragged;
+        }}
+        onPointerUp={(event) => {
+          if (pressedUri !== item.uri) return false;
+          pressedUri = "";
+          if (!dragged) return false;
+          resetClick();
+          const paths = marked
+            ? selectedLocations(paneTab(props.pane), props.rows).map(
+                (entry) => entry.uri
+              )
+            : [item.uri];
+          return routeDrop({
+            paths,
+            x: event.clientX,
+            y: event.clientY,
+            action: event.shiftKey ? (event.ctrlKey ? "link" : "cut") : "copy"
+          });
+        }}
         disabled={
           item.file
             ? !!networkAction.value || !!discovery.value
@@ -281,6 +322,7 @@ function NetworkRow(props: {
         }
         onClick={(event) => {
           activatePane(props.pane);
+          if (dragged && event.detail > 0) return;
           if (event.button === 1) {
             resetClick();
             if (mounted && item.browse) {

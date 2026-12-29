@@ -20,7 +20,7 @@
 - Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), follow the active folder and drop files onto watched branches.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.
-- Drop files onto folder tabs, places, bookmarks and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
+- Drag local and server files between folders, tabs, places and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
 - Verify local copies before saving, pause and resume operations, queue transfers and review recent results in Edit → File operations.
 - Open server folders and special locations in separate windows, reopen server bookmarks and preserve server addresses and labels when importing GTK bookmarks.
 - Review programs before running them directly or in Terminal, and inspect and edit desktop launchers.

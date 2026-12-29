@@ -455,10 +455,21 @@ export function pasteHere(destination = currentTab().cwd): void {
     error.value = data.message;
     return;
   }
-  const server = !!mountedParents[destination];
-  const cut = data.action === "cut";
-  const local = data.paths.filter((path) => path.charAt(0) === "/");
-  if (!server && local.length === data.paths.length) {
+  pasteLocations(
+    data.paths,
+    destination,
+    data.action === "cut",
+    !!mountedParents[destination]
+  );
+}
+export function pasteLocations(
+  paths: string[],
+  destination: string,
+  cut: boolean,
+  server: boolean
+): void {
+  const local = paths.filter((path) => path.charAt(0) === "/");
+  if (!server && local.length === paths.length) {
     pastePaths(local, cut, destination);
     return;
   }
@@ -471,7 +482,7 @@ export function pasteHere(destination = currentTab().cwd): void {
     return;
   }
   const batch: Transfer[] = [];
-  for (const path of data.paths) {
+  for (const path of paths) {
     if (path.charAt(0) === "/")
       batch.push({
         request: {
