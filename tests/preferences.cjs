@@ -222,6 +222,7 @@ restored.button(option).onClick();
 for (const label of [
   "Always show the tab bar",
   "Open new windows in split view",
+  "Include contents by default when changing folder permissions",
   "Verify local copies before saving"
 ]) {
   assert.equal(restored.button(label)["aria-pressed"], false);

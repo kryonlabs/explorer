@@ -56,4 +56,4 @@
 - Resize Details columns manually or automatically as you scroll, and sort by any column.
 - Remember folder views and layout, browse nested document templates and choose default applications with confirmation.
 - Search by text or wildcard with case and diacritic controls in one folder or all subfolders without a 512-item cutoff.
-- Change groups, correct folder permissions and toggle program execution across files with undo.
+- Change groups, set a default scope for folder permissions and toggle program execution with undo.

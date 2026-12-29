@@ -1484,6 +1484,7 @@ export function openInfo(title: string, lines: string[]): void {
   dialog.value = next;
 }
 
+export const includePermissionContents = signal(false);
 export const recursivePermissions = signal(false);
 export const childMode = signal("644");
 function digits(mode: number): string {
@@ -1586,8 +1587,9 @@ export function editPermissions(explicit?: Entry[]): void {
   }
   next.text = items.length === 1 ? next.names[0] : items.length + " items";
   permissionAction.value = "";
-  recursivePermissions.value = false;
-  childMode.value = "644";
+  recursivePermissions.value = next.foldersOnly && includePermissionContents.value;
+  // Require an explicit file mode before applying a saved recursive default.
+  childMode.value = recursivePermissions.value ? "" : "644";
   promptValue.value = initial;
   openDialog(next);
 }

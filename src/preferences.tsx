@@ -26,6 +26,7 @@ import {
   askScripts,
   concurrentCopies,
   verifyCopies,
+  includePermissionContents,
   verifyServerCopies,
   confirmTrash,
   undoLimit,
@@ -108,6 +109,7 @@ type Settings = {
   askScripts: boolean;
   concurrentCopies: boolean;
   verifyCopies: boolean;
+  includePermissionContents: boolean;
   verifyServerCopies: boolean;
   confirmClose: boolean;
   undoLimit: number;
@@ -273,6 +275,7 @@ function save(): void {
     askScripts: askScripts.value,
     concurrentCopies: concurrentCopies.value,
     verifyCopies: verifyCopies.value,
+    includePermissionContents: includePermissionContents.value,
     verifyServerCopies: verifyServerCopies.value,
     confirmClose: confirmClose.value,
     undoLimit: undoLimit.value,
@@ -349,6 +352,7 @@ export function loadPreferences(): void {
     askScripts.value = saved.askScripts === true;
     concurrentCopies.value = saved.concurrentCopies === true;
     verifyCopies.value = saved.verifyCopies === true;
+    includePermissionContents.value = saved.includePermissionContents === true;
     verifyServerCopies.value = saved.verifyServerCopies === true;
     const page = saved.templatePageSize;
     templatePageSize.value = page === 20 || page === 100 || page === 200 ? page : 50;
@@ -1040,6 +1044,16 @@ export function Preferences(): Element {
             }}
           >
             {verifyServerCopies.value ? "✓ " : ""}Verify copies to and from servers
+          </button>
+          <button
+            aria-pressed={includePermissionContents.value}
+            onClick={() => {
+              includePermissionContents.value = !includePermissionContents.value;
+              save();
+            }}
+          >
+            {includePermissionContents.value ? "✓ " : ""}Include contents by default
+            when changing folder permissions
           </button>
           <button
             aria-pressed={showDelete.value}
