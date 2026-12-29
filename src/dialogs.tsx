@@ -1,3 +1,4 @@
+import { showDelete } from "./preferences";
 import { confirmWindowClose } from "./windows";
 import { openItemLocation } from "./startup";
 import { activePane, confirmClosePane } from "./navigation";
@@ -1321,6 +1322,8 @@ export function ContextMenuPanel(): Element {
   }
   for (let i = 1; i < standard.length; i++) {
     const item = standard[i];
+    if (item.id === "permanent" && !showDelete.value && !isTrash() && hasTrash())
+      continue;
     if (item.id === "openWith" && applications) {
       for (const app of applications.alternatives)
         items.push({ id: "app-" + app.id, label: "Open with " + app.name });

@@ -159,7 +159,9 @@ File → Create from template copies a regular file from the Templates folder or
 
 Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Plain text matches anywhere in a name. Right-click a result to open its containing folder.
 
-Edit → Preferences controls saved folder views. Icons, Details and Compact have independent zoom levels. Drag the sidebar edge to change its width. You can stack split panes, keep new folder tabs in the background, and change the middle-click and scroll wheel actions. Turn off Remember window size to start each window at 960 × 640. Explorer keeps up to 128 folder settings and the last 20 closed tabs for reopening during this session.
+Edit → Preferences → Advanced lets you shrink toolbar icons and hide Delete permanently in file menus. Shift+Delete still prompts for confirmation. The action remains available inside Trash and on hosts without Trash.
+
+Edit → Preferences → Views controls saved folder views. Icons, Details and Compact have independent zoom levels. Drag the sidebar edge to change its width. You can stack split panes, keep new folder tabs in the background, and change the middle-click and scroll wheel actions. Turn off Remember window size to start each window at 960 × 640. Explorer keeps up to 128 folder settings and the last 20 closed tabs for reopening during this session.
 Enable Reopen folder tabs and split panes to restore local folders, Trash, Recent, Computer and Network in the same namespace on startup. The session omits selections, search terms and server addresses. Explicit launch paths take precedence. New windows can start in split view unless a saved layout is restored. You can also keep the tab bar visible with a single tab. Disabling this setting clears the saved session.
 Enable Show folder item counts in Details to count immediate children, including hidden items, in the Size column. Only visible folders are scanned. Linked folders are skipped.
 

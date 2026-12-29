@@ -28,3 +28,21 @@
   border-radius: 5px;
   padding: 3px;
 }
+.explorer .explorer-toolbar.small {
+  padding: 2px 4px;
+}
+.explorer .explorer-toolbar.small .explorer-tool {
+  width: 26px;
+  height: 26px;
+  font-size: 21px;
+}
+.explorer .explorer-toolbar.small .mode,
+.explorer .explorer-toolbar.small .up,
+.explorer .explorer-toolbar.small .extra {
+  font-size: 16px;
+}
+.explorer .explorer-toolbar.small .explorer-address,
+.explorer .explorer-toolbar.small .explorer-location-flat,
+.explorer .explorer-toolbar.small .explorer-location {
+  height: 26px;
+}

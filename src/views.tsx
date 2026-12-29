@@ -31,6 +31,7 @@ import { LocationList } from "./location-list";
 import { openBulkRenamer } from "./bulk";
 import { targets } from "./store";
 import {
+  smallToolbar,
   alwaysTabs,
   fullTabPaths,
   middleClose,
@@ -818,7 +819,11 @@ function toolbarButton(id: string): Element {
         title="Home (Alt+Home)"
         onClick={() => goHome()}
       >
-        <Icon id={() => homeIcon} size={24} label={() => "Home"} />
+        <Icon
+          id={() => homeIcon}
+          size={smallToolbar.value ? 18 : 24}
+          label={() => "Home"}
+        />
       </button>
     );
   if (id === "Reload")
@@ -976,7 +981,11 @@ function toolbarButton(id: string): Element {
       disabled={!hasTrash()}
       onClick={showTrash}
     >
-      <Icon id={() => trashIcon} size={22} label={() => "Trash"} />
+      <Icon
+        id={() => trashIcon}
+        size={smallToolbar.value ? 16 : 22}
+        label={() => "Trash"}
+      />
     </button>
   );
 }
@@ -993,7 +1002,7 @@ export function ToolBar(): Element {
   }
   return (
     <div
-      className="explorer-toolbar"
+      className={smallToolbar.value ? "explorer-toolbar small" : "explorer-toolbar"}
       role="toolbar"
       aria-label="Navigation"
       onFrame={tickLocation}

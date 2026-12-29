@@ -93,6 +93,8 @@ type Settings = {
   undoLimit: number;
   templatePageSize: number;
   compactChars: number;
+  smallToolbar: boolean;
+  showDelete: boolean;
   folderCounts: boolean;
   frameThumbnails: boolean;
   treeLines: boolean;
@@ -117,6 +119,8 @@ type Settings = {
   tree: boolean;
 };
 export const compactChars = signal(20);
+export const smallToolbar = signal(false);
+export const showDelete = signal(true);
 export const folderCounts = signal(false);
 export const frameThumbnails = signal(false);
 export const treeLines = signal(false);
@@ -243,6 +247,8 @@ function save(): void {
     undoLimit: undoLimit.value,
     templatePageSize: templatePageSize.value,
     compactChars: compactChars.value,
+    smallToolbar: smallToolbar.value,
+    showDelete: showDelete.value,
     folderCounts: folderCounts.value,
     frameThumbnails: frameThumbnails.value,
     treeLines: treeLines.value,
@@ -307,6 +313,8 @@ export function loadPreferences(): void {
     const chars = saved.compactChars;
     compactChars.value = chars === 12 || chars === 32 || chars === 48 ? chars : 20;
     treeLines.value = saved.treeLines === true;
+    smallToolbar.value = saved.smallToolbar === true;
+    showDelete.value = saved.showDelete !== false;
     folderCounts.value = saved.folderCounts === true;
     frameThumbnails.value = saved.frameThumbnails === true;
     confirmClose.value = saved.confirmClose === true;
@@ -926,6 +934,15 @@ export function Preferences(): Element {
             {verifyCopies.value ? "✓ " : ""}Verify local copies before saving
           </button>
           <button
+            aria-pressed={showDelete.value}
+            onClick={() => {
+              showDelete.value = !showDelete.value;
+              save();
+            }}
+          >
+            {showDelete.value ? "✓ " : ""}Show Delete permanently in file menus
+          </button>
+          <button
             aria-pressed={confirmTrash.value}
             onClick={() => {
               confirmTrash.value = !confirmTrash.value;
@@ -950,6 +967,15 @@ export function Preferences(): Element {
             }}
           >
             Templates per page · {templatePageSize.value}
+          </button>
+          <button
+            aria-pressed={smallToolbar.value}
+            onClick={() => {
+              smallToolbar.value = !smallToolbar.value;
+              save();
+            }}
+          >
+            {smallToolbar.value ? "✓ " : ""}Use small toolbar icons
           </button>
           <button onClick={openToolbar}>Configure toolbar…</button>
           <button onClick={openActions}>Configure custom actions…</button>
