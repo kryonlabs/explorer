@@ -8,11 +8,12 @@ import {
 import type { Directory } from "ziran/namespace/directory";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { currentTab, homeDirectory, resolvePath, isTrashPath } from "./store";
-import { joinPath, parentPath, fileEntry } from "./model";
+import { joinPath, parentPath, fileEntry, matchPattern } from "./model";
 import type { Entry } from "./model";
 
 const listing = signal<Directory | undefined>(undefined);
 const location = signal("");
+const pattern = signal("*");
 const problem = signal("");
 const hidden = signal(false);
 const page = signal(0);
@@ -45,6 +46,7 @@ function browse(path: string): void {
 export function chooseFiles(paths: string[]): void {
   const tab = currentTab();
   existing = paths;
+  pattern.value = "*";
   chosen.value = [];
   hidden.value = tab.showHidden;
   browse(tab.cwd.charAt(0) === "/" ? tab.cwd : homeDirectory);
@@ -65,6 +67,25 @@ export function closePicker(): void {
   listing.value = undefined;
   chosen.value = [];
   existing = [];
+}
+function selectMatching(): void {
+  const dir = listing.value;
+  if (!dir || dir.loading || dir.error || !pattern.value) return;
+  const selected = chosen.value.slice();
+  const used: Record<string, boolean> = {};
+  for (const path of existing) used[path] = true;
+  for (const item of selected) if (item.path) used[item.path] = true;
+  for (const entry of dir.entries) {
+    const path = joinPath(dir.path, entry.name);
+    if (used[path] || isTrashPath(path) || !matchPattern(pattern.value, entry.name))
+      continue;
+    selected.push({ ...fileEntry(entry), path });
+  }
+  problem.value =
+    selected.length === chosen.value.length
+      ? "No additional items match this pattern"
+      : "";
+  chosen.value = selected;
 }
 export function BulkPicker(props: { add: (items: Entry[]) => void }): Element {
   const dir = listing.value;
@@ -140,6 +161,35 @@ export function BulkPicker(props: { add: (items: Entry[]) => void }): Element {
             }}
           >
             Hidden
+          </button>
+        </div>
+        <div className="explorer-batch-row">
+          <input
+            aria-label="Name pattern"
+            value={pattern.value}
+            onInput={(text) => {
+              pattern.value = text;
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return false;
+              selectMatching();
+              return true;
+            }}
+          />
+          <button
+            disabled={dir.loading || !!dir.error || !pattern.value}
+            onClick={selectMatching}
+          >
+            Select matches
+          </button>
+          <button
+            disabled={!chosen.value.length}
+            onClick={() => {
+              chosen.value = [];
+              problem.value = "";
+            }}
+          >
+            Clear selection
           </button>
         </div>
         {rows}
