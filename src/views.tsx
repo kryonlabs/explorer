@@ -1,3 +1,4 @@
+import { applicationMenu, openApplicationMenu, viewSwitcher } from "./application-menu";
 import { typeaheadHint } from "./typeahead";
 import { scrollTo } from "ziran/scroll/index";
 import { placeIcon } from "./places";
@@ -427,7 +428,7 @@ function editItems(): MenuItem[] {
   ];
 }
 
-function viewItems(): MenuItem[] {
+function viewModeItems(): MenuItem[] {
   const tab = currentTab();
   return [
     {
@@ -444,7 +445,14 @@ function viewItems(): MenuItem[] {
       id: "compact",
       label: shortcutLabel("Compact List", "Ctrl+3"),
       checked: tab.viewMode === "compact"
-    },
+    }
+  ];
+}
+
+function viewItems(): MenuItem[] {
+  const tab = currentTab();
+  return [
+    ...viewModeItems(),
     { id: "sort", label: "Sort by…" },
     { id: "clearView", label: "Reset folder view", disabled: !hasFolderSettings() },
     { id: "columns", label: "Configure columns…" },
@@ -825,7 +833,7 @@ export function aboutExplorer(): void {
   );
 }
 
-function menuItems(index: number): MenuItem[] {
+export function menuItems(index: number): MenuItem[] {
   const items =
     index === 1
       ? fileItems()
@@ -846,6 +854,10 @@ function menuItems(index: number): MenuItem[] {
 
 // Use the same eligibility checks for keyboard and menu activation.
 export function runMenuShortcut(command: string): boolean {
+  if (command === "menu.application") {
+    openApplicationMenu();
+    return true;
+  }
   const parts = command.split(".");
   const index = Number(parts[1]);
   const id = parts.slice(2).join(".");
@@ -884,7 +896,9 @@ export function MenuBar(): Element {
   return (
     <div
       className="explorer-menubar"
-      when={menubarVisible.value || menuIndex.value > 0}
+      when={
+        menubarVisible.value || (menuIndex.value > 0 && menuIndex.value < applicationMenu)
+      }
     >
       <Menu
         id="explorer-menu-file"
@@ -1167,19 +1181,35 @@ function toolbarButton(id: string): Element {
         ▣
       </button>
     );
-  if (id === "Menu" || id === "View switcher") {
-    const menu = id === "Menu";
+  if (id === "View switcher")
+    return (
+      <Menu
+        id="explorer-switcher"
+        label={() => "Switch view"}
+        triggerClassName="explorer-tool mode"
+        trigger={() => (
+          <span>{tab.viewMode === "icons" ? "⊞" : tab.viewMode === "list" ? "☰" : "▤"}▾</span>
+        )}
+        open={() => menuIndex.value === viewSwitcher}
+        onOpenChange={(value) => setMenuIndex(value ? viewSwitcher : 0)}
+        items={viewModeItems}
+        onSelect={viewAction}
+      />
+    );
+  if (id === "Menu")
     return (
       <button
         className="explorer-tool"
         aria-label={id}
-        title={menu ? shortcutLabel("Menu", "F10") : "Switch view"}
-        onClick={() => openMenu(menu ? 1 : 3)}
+        aria-haspopup="menu"
+        aria-expanded={menuIndex.value === applicationMenu}
+        id="explorer-menu-button"
+        title={shortcutLabel("Menu", "menu.application")}
+        onClick={openApplicationMenu}
       >
-        {menu ? "≡" : "▾"}
+        ≡
       </button>
     );
-  }
   if (id === "Zoom in" || id === "Zoom out" || id === "Normal size") {
     const direction = id === "Zoom in" ? 1 : id === "Zoom out" ? -1 : 0;
     return (

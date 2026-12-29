@@ -171,6 +171,7 @@ for (const [index, menu] of ["file", "edit", "view", "go", "bookmarks", "help"].
 
 // Thunar exposes these as independently assignable actions with no default.
 for (const [path, command] of [
+  ["Thunarwindow/menu", "menu.application"],
   ["ThunarActionManager/cut-2", "menu.2.cut"],
   ["ThunarActionManager/move-to-trash", "menu.1.moveToTrash"],
   ["ThunarWindow/remove-from-recent", "menu.1.removeRecent"]

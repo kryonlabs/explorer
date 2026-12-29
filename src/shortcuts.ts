@@ -71,6 +71,7 @@ export const commands: string[][] = [
   ["BrowserForward", "Forward · dedicated key"],
   ["BrowserSearch", "Search · dedicated key"],
   ["BrowserRefresh", "Reload · dedicated key"],
+  ["menu.application", "Open application menu"],
   ["F10", "Open File menu"],
   ["Alt+F", "Open File menu · alternate"],
   ["Alt+E", "Open Edit menu"],

@@ -1,3 +1,4 @@
+import { menuTarget } from "./menu-navigation";
 import { guestApps } from "./guest-apps";
 import { serverAddress } from "./locations";
 import { mountedPreview } from "./server-preview";
@@ -1994,31 +1995,10 @@ export function ContextMenuPanel(): Element {
             changeGroup(item.group);
             return true;
           }
-          if (
-            event.key === "ArrowDown" ||
-            event.key === "ArrowUp" ||
-            event.key === "Home" ||
-            event.key === "End"
-          ) {
-            let next =
-              event.key === "Home"
-                ? 0
-                : event.key === "End"
-                  ? items.length - 1
-                  : (i + (event.key === "ArrowDown" ? 1 : -1) + items.length) %
-                    items.length;
-            const direction = event.key === "ArrowUp" || event.key === "End" ? -1 : 1;
-            for (
-              let skipped = 0;
-              skipped < items.length && items[next].disabled === true;
-              skipped++
-            ) {
-              next = (next + direction + items.length) % items.length;
-            }
-            focus("explorer-context-item-" + next);
-            return true;
-          }
-          return false;
+          const next = menuTarget(event.key, items, i);
+          if (next < 0) return false;
+          focus("explorer-context-item-" + next);
+          return true;
         }}
         onClick={() => {
           if (item.group !== undefined) {

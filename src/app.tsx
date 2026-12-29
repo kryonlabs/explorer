@@ -1,3 +1,4 @@
+import { ApplicationMenu, applicationMenu } from "./application-menu";
 import { repeatedClick, resetClick } from "./click";
 import { expirePrefix } from "./typeahead";
 import { sleeping } from "./resident";
@@ -37,6 +38,7 @@ import { ContextMenuPanel, Dialogs } from "./dialogs";
 import { handleKey } from "./keys";
 import {
   currentTab,
+  menuIndex,
   changeZoom,
   tickFilesystem,
   dialog,
@@ -68,6 +70,8 @@ import {
 import {
   FileView,
   MenuBar,
+  menuItems,
+  runMenuShortcut,
   SideBar,
   StatusBar,
   TabStrip,
@@ -436,6 +440,9 @@ export function App(): Element {
       <BulkRenamer />
       <MarksDialog />
       <ContextMenuPanel />
+      {menuIndex.value === applicationMenu ? (
+        <ApplicationMenu items={menuItems} select={runMenuShortcut} />
+      ) : null}
     </div>
   );
 }

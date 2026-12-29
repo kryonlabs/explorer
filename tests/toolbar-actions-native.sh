@@ -6,7 +6,7 @@ exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
   mkdir "$ZX_NAMESPACE_ROOT/Pictures"
   convert -size 600x600 xc:teal "$ZX_NAMESPACE_ROOT/Pictures/photo.png"
   launch() {
-    build/explorer /Pictures & pid=$!
+    "${EXPLORER_TEST_BINARY:-build/explorer}" /Pictures & pid=$!
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
     xdotool windowfocus "$win" sleep 1
   }
@@ -14,7 +14,7 @@ exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
   kill "$pid"; wait "$pid" || true
   db="$XDG_DATA_HOME/ziran/explorer/data.db"
   tools=""
-  for id in "Zoom in" "Zoom out" "Normal size" "View switcher" Menu "New window" Location; do
+  for id in "Zoom in" "Zoom out" "Normal size" "View switcher" "New folder" "New window" Location; do
     tools="$tools,json_object(\"id\",\"$id\",\"visible\",json(\"true\"))"
   done
   sqlite3 "$db" "insert or replace into app_state values(\"main\",\"toolbar\",1,0,json_array(${tools#,}))"
@@ -38,13 +38,13 @@ exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
   xdotool key --delay 140 Home Down Return sleep .6
   test "$(pixels)" -lt "$original"
   click 166
-  xdotool key --delay 140 Home Return sleep .4 key ctrl+a
+  xdotool key ctrl+a
   xdotool type album
   xdotool key Return sleep .6
   test -d "$ZX_NAMESPACE_ROOT/Pictures/album"
   click 202
   sleep .8
   test "$(xdotool search --onlyvisible --name Explorer | wc -l)" = 2
-  build/explorer --quit
+  "${EXPLORER_TEST_BINARY:-build/explorer}" --quit
   wait "$pid"
 '

@@ -46,3 +46,21 @@
 .explorer .explorer-toolbar.small .explorer-location {
   height: 26px;
 }
+.explorer-application-groups {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+}
+.explorer-application-groups .explorer-menu-item.active {
+  background: var(--mui-hover);
+}
+.explorer-application-groups .explorer-menu-item:disabled {
+  color: var(--mui-text-secondary);
+  opacity: 0.65;
+}
+.explorer-command-divider {
+  flex-shrink: 0;
+  height: 1px;
+  background: var(--mui-divider);
+  margin: 3px 5px;
+}

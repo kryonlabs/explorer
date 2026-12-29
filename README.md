@@ -350,6 +350,7 @@ and matching desktop handlers from the XDG `Thunar/sendto` directories.
 Use Tab to complete a path, then Up or Down to select a suggestion. In a mounted folder, type a relative name or server URL to complete it from previously read folders. Use `..` to go up within the mount and `~/` for local Home. Press Escape
 to dismiss it. Right-click the toolbar or choose View → Configure toolbar to hide,
 reorder or restore its buttons. Optional buttons include Menu, New window, View switcher and all three zoom controls.
+The Menu button opens File, Edit, View, Go, Bookmarks and Help. Use Up or Down to choose a menu, Right to enter it and Left to go back. Assign **Open application menu** a shortcut to reach all six menus with both bars hidden. F10 opens File directly. The View switcher offers just Icons, Detailed List and Compact List.
 
 After building `build/explorer`, run `sh tests/extensions-native.sh` on a Linux
 host with Thunarx and the image properties provider. The action, location and

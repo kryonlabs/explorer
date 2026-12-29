@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Show command-line help and build information, open separate windows with -w and wait for desktop requests with --daemon.
-- Group preferences by category, shrink toolbar icons and hide permanent deletion in file menus.
+- Group preferences by category, shrink toolbar icons, switch layouts from the toolbar and hide permanent deletion in file menus.
 - Choose relative dates, ISO timestamps or a custom format and optionally show local and mounted folder item counts in Details.
 - Open server folder links in tabs and windows, create and copy links, create documents from local templates and duplicate files, resolve conflicts inside folder copies and moves individually or in batches and browse large mounted folders and search results in icon, compact or detailed views.
 - Sort names by number, with fewer leading zeros first for equal names. Sort by extension, location or file attributes and customize Details columns in local and mounted folders.
@@ -44,7 +44,7 @@
 - Preview files with F12 and enlarge with Ctrl+P. Show image dimensions in the status bar even with local thumbnails hidden.
 - Open selected files together and selected folders in separate tabs or windows.
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
-- Switch between path buttons and a text address, hide the toolbar, or type / or ~ to enter a path. Assign shortcuts to the main menus.
+- Switch between path buttons and a text address, hide the toolbar, or type / or ~ to enter a path. Open all six menus from the Menu button or a shortcut, even with the menu bar hidden.
 - Optionally mount newly connected removable drives, unmount and eject devices, connect to servers and see free disk space.
 - Filter and edit shortcuts for commands, bookmarks and custom actions. Use combinations such as Ctrl+F7, Shift+F8 and Alt+J. Group actions in submenus with icons, descriptions and selection filters.
 - Undo additions to merged copies, merge one or all folders during moves, compare file dates and sizes, replace with undo, skip conflicts or keep numbered copies in batches.

@@ -1,3 +1,4 @@
+import { applicationMenu } from "./application-menu";
 import { openMenu, runMenuShortcut } from "./views";
 import { closeWindows } from "./windows";
 import { activePane } from "./navigation";
@@ -109,7 +110,10 @@ function dispatchKey(event: KeyEvent): boolean {
     return false;
   }
   if (menuIndex.value > 0) {
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    if (
+      menuIndex.value < applicationMenu &&
+      (event.key === "ArrowLeft" || event.key === "ArrowRight")
+    ) {
       openMenu(((menuIndex.value + (event.key === "ArrowLeft" ? 4 : 6)) % 6) + 1);
       return true;
     }
