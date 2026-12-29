@@ -2,6 +2,7 @@ import { placeIcon } from "./places";
 import { signal } from "ziran";
 import type { ImageHandle } from "ziran";
 import {
+  inspectLauncher,
   desktopArtwork,
   desktopCapabilities,
   desktopRequest
@@ -24,6 +25,7 @@ type Artwork = {
   thumbnail: boolean;
   image?: ImageHandle;
   dimensions?: string;
+  launcherName?: string;
   error: string;
   ready: boolean;
   seen: number;
@@ -153,18 +155,27 @@ export function tickArtwork(): boolean {
       item.error = "Artwork unavailable on this host";
       continue;
     }
-    const theme = item.thumbnail
+    let theme = item.thumbnail
       ? ""
       : item.path.startsWith("theme:")
         ? item.path.slice(6)
         : placeIcon(item.path);
-    const reply = theme
+    if (!theme && !item.thumbnail && caps.launchers && item.path.endsWith(".desktop")) {
+      const launcher = inspectLauncher({ op: "inspectLauncher", path: item.path });
+      if (launcher.ok && launcher.name) {
+        item.launcherName = launcher.name;
+        theme = launcher.icon || "";
+      }
+    }
+    let reply = theme
       ? desktopArtwork({ op: "themeIcon", name: theme, size: item.size })
       : desktopArtwork({
           op: item.thumbnail ? "thumbnail" : "icon",
           path: item.path,
           size: item.size
         });
+    if (!reply.ok && item.launcherName && theme)
+      reply = desktopArtwork({ op: "icon", path: item.path, size: item.size });
     if (reply.ok) {
       item.image = reply.image;
       if (reply.sourceWidth && reply.sourceHeight)

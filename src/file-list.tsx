@@ -56,6 +56,7 @@ import {
   singleClick,
   compactChars,
   folderCounts,
+  launcherNames,
   frameThumbnails,
   beside,
   hoverDelay,
@@ -525,6 +526,8 @@ function EntryCell(props: { pane: number; index: number }): Element {
   const thumbnail = showThumbnail(entry);
   const revision = entry.revision === undefined ? "" + entry.modified : entry.revision;
   const image = artwork(path, revision, size, thumbnail);
+  const label =
+    image?.launcherName && launcherNames.value ? image.launcherName : entry.name;
   const mode =
     tab.viewMode === "list"
       ? ""
@@ -548,12 +551,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
     if (id === 0) {
       if (autoColumns.value && tab.viewMode === "list")
         metrics.push(
-          columnMeasure(
-            props.pane,
-            props.index,
-            id,
-            entry.name + (entry.link ? " ↗" : "")
-          )
+          columnMeasure(props.pane, props.index, id, label + (entry.link ? " ↗" : ""))
         );
       details.push(
         <span
@@ -631,7 +629,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
               showHighlights.value ? markStyle(mark.foreground, mark.background) : ""
             }
           >
-            {tab.viewMode === "compact" ? compactName(entry.name) : entry.name}
+            {tab.viewMode === "compact" ? compactName(label) : label}
             {entry.link ? " ↗" : ""}
           </span>
         </span>
@@ -675,7 +673,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
       className={className}
       role="option"
       tabIndex={-1}
-      aria-label={entry.name + ", " + type + emblemText(emblems, true)}
+      aria-label={label + ", " + type + emblemText(emblems, true)}
       aria-selected={tab.selected[props.index]}
       aria-posinset={props.index + 1}
       aria-setsize={tab.entries.length}

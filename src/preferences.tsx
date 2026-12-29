@@ -99,6 +99,7 @@ type Settings = {
   smallToolbar: boolean;
   showDelete: boolean;
   folderCounts: boolean;
+  launcherNames: boolean;
   frameThumbnails: boolean;
   treeLines: boolean;
   confirmTrash: boolean;
@@ -125,6 +126,7 @@ type Settings = {
 export const compactChars = signal(20);
 export const smallToolbar = signal(false);
 export const showDelete = signal(true);
+export const launcherNames = signal(true);
 export const folderCounts = signal(false);
 export const frameThumbnails = signal(false);
 export const treeLines = signal(false);
@@ -256,6 +258,7 @@ function save(): void {
     smallToolbar: smallToolbar.value,
     showDelete: showDelete.value,
     folderCounts: folderCounts.value,
+    launcherNames: launcherNames.value,
     frameThumbnails: frameThumbnails.value,
     treeLines: treeLines.value,
     confirmTrash: confirmTrash.value,
@@ -326,6 +329,7 @@ export function loadPreferences(): void {
     smallToolbar.value = saved.smallToolbar === true;
     showDelete.value = saved.showDelete !== false;
     folderCounts.value = saved.folderCounts === true;
+    launcherNames.value = saved.launcherNames !== false;
     frameThumbnails.value = saved.frameThumbnails === true;
     confirmClose.value = saved.confirmClose === true;
     if (typeof saved.undoLimit === "number") setUndoLimit(saved.undoLimit);
@@ -794,6 +798,16 @@ export function Preferences(): Element {
             }}
           >
             {folderCounts.value ? "✓ " : ""}Show folder item counts in Details
+          </button>
+          <button
+            aria-pressed={launcherNames.value}
+            onClick={() => {
+              launcherNames.value = !launcherNames.value;
+              save();
+            }}
+          >
+            {launcherNames.value ? "✓ " : ""}Show application names for desktop
+            launchers
           </button>
           <button
             aria-pressed={treeLines.value}
