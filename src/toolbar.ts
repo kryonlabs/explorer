@@ -21,7 +21,13 @@ const optional = [
   "Terminal",
   "Undo",
   "Redo",
-  "Trash"
+  "Trash",
+  "Menu",
+  "New window",
+  "Zoom out",
+  "Normal size",
+  "Zoom in",
+  "View switcher"
 ];
 
 export function toolbarDefaults(): Tool[] {

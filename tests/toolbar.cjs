@@ -43,3 +43,11 @@ t.loadToolbar();
 assert.deepEqual(t.toolbar.value[0], { id: "Location", visible: true });
 assert.equal(t.toolbar.value.length, original.length);
 assert.deepEqual(t.changeTool(t.toolbar.value, 0, 0), t.toolbar.value);
+
+for (const id of ["Menu", "New window", "Zoom out", "Normal size", "Zoom in", "View switcher"]) {
+  const index = original.findIndex((tool) => tool.id === id);
+  assert.equal(original[index].visible, false);
+  t.saveToolbar(t.changeTool(original, index, 0));
+  t.loadToolbar();
+  assert.equal(t.toolbar.value[index].visible, true);
+}

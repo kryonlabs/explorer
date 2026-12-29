@@ -44,7 +44,7 @@
 - Preview local and mounted files in the sidebar or a separate pane with F12 and enlarge with Ctrl+P.
 - Open selected files together and selected folders in separate tabs or windows.
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
-- Start a path with / or ~, complete it in the location bar and customize toolbar buttons and their order.
+- Start a path with / or ~, complete it in the location bar and add menu, window, view and zoom buttons to the toolbar.
 - Optionally mount newly connected removable drives, unmount and eject devices, connect to servers and see free disk space.
 - Filter shortcuts, assign keys to File and View actions, navigation, tabs, help, sorting and status fields, and group custom actions in submenus with theme icons, startup notification, descriptions and single or multiple selection filters.
 - Merge one or all folders during copies or moves, compare file dates and sizes, replace with undo, skip conflicts or keep numbered copies in batches.

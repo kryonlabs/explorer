@@ -985,7 +985,7 @@ function toolbarButton(id: string): Element {
       <button
         className="explorer-tool extra"
         aria-label="Reload"
-        title="Reload (F5)"
+        title={shortcutLabel("Reload", "F5")}
         onClick={() => reload()}
       >
         ↻
@@ -1037,7 +1037,7 @@ function toolbarButton(id: string): Element {
             : "explorer-tool mode"
         }
         aria-label={id}
-        title={id}
+        title={shortcutLabel(id, "Ctrl+3")}
         onClick={() => setViewMode("compact")}
       >
         ▤
@@ -1048,7 +1048,7 @@ function toolbarButton(id: string): Element {
       <button
         className="explorer-tool extra"
         aria-label={id}
-        title={id}
+        title={shortcutLabel(id, "Ctrl+T")}
         onClick={() => newTab()}
       >
         +
@@ -1059,7 +1059,7 @@ function toolbarButton(id: string): Element {
       <button
         className="explorer-tool extra"
         aria-label={id}
-        title={id}
+        title={shortcutLabel(id, "Ctrl+Shift+N")}
         disabled={isTrash()}
         onClick={() => newFolderHere()}
       >
@@ -1071,7 +1071,7 @@ function toolbarButton(id: string): Element {
       <button
         className="explorer-tool extra"
         aria-label={id}
-        title={id}
+        title={shortcutLabel(id, "F3")}
         aria-pressed={split.value}
         onClick={requestSplit}
       >
@@ -1083,7 +1083,7 @@ function toolbarButton(id: string): Element {
       <button
         className="explorer-tool extra"
         aria-label={id}
-        title={id}
+        title={shortcutLabel(id, "Ctrl+H")}
         aria-pressed={tab.showHidden}
         disabled={tab.searching}
         onClick={toggleHidden}
@@ -1096,7 +1096,7 @@ function toolbarButton(id: string): Element {
       <button
         className="explorer-tool extra"
         aria-label={id}
-        title={id}
+        title={shortcutLabel(id, "F4")}
         disabled={!desktopCapabilities().terminal}
         onClick={() => openTerminalHere(-1)}
       >
@@ -1108,7 +1108,7 @@ function toolbarButton(id: string): Element {
       <button
         className="explorer-tool extra"
         aria-label={id}
-        title={id}
+        title={shortcutLabel(id, "Ctrl+Z")}
         disabled={!canUndo.value || busy.value}
         onClick={undo}
       >
@@ -1120,18 +1120,63 @@ function toolbarButton(id: string): Element {
       <button
         className="explorer-tool extra"
         aria-label={id}
-        title={id}
+        title={shortcutLabel(id, "Ctrl+Shift+Z")}
         disabled={!canRedo.value || busy.value}
         onClick={redo}
       >
         ↷
       </button>
     );
+  if (id === "New window")
+    return (
+      <button
+        className="explorer-tool extra"
+        aria-label={id}
+        title={shortcutLabel(id, "Ctrl+N")}
+        disabled={!canOpenWindow(tab.cwd)}
+        onClick={() => newWindow(false)}
+      >
+        ▣
+      </button>
+    );
+  if (id === "Menu" || id === "View switcher") {
+    const menu = id === "Menu";
+    return (
+      <button
+        className="explorer-tool"
+        aria-label={id}
+        title={menu ? "Menu  F10" : "Switch view"}
+        onClick={() => openMenu(menu ? 1 : 3)}
+      >
+        {menu ? "≡" : "▾"}
+      </button>
+    );
+  }
+  if (id === "Zoom in" || id === "Zoom out" || id === "Normal size") {
+    const direction = id === "Zoom in" ? 1 : id === "Zoom out" ? -1 : 0;
+    return (
+      <button
+        className="explorer-tool extra"
+        aria-label={id}
+        title={shortcutLabel(
+          id,
+          direction === 1 ? "Ctrl+=" : direction === -1 ? "Ctrl+-" : "Ctrl+0"
+        )}
+        disabled={
+          (direction === 1 && tab.zoom === ZOOM_LEVELS.length - 1) ||
+          (direction === -1 && tab.zoom === 0)
+        }
+        onClick={() => changeZoom(direction)}
+      >
+        {direction === 1 ? "+" : direction === -1 ? "−" : "↺"}
+      </button>
+    );
+  }
   return (
     <button
       className="explorer-tool extra"
       aria-label="Trash"
-      title="Trash"
+      title={shortcutLabel("Trash", "menu.4.trash")}
       disabled={!hasTrash()}
       onClick={showTrash}
     >
