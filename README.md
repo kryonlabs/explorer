@@ -235,13 +235,17 @@ portable image and packages it for Linux and web. It compares the web package’
 ZX bytes with the input image. Interactive browser testing is separate.
 
 The runner discovers every `.cjs`, `.mjs` and `.sh` case in `tests/`. It runs
-one case at a time, prints the failing output and continues through independent
-checks. A timeout, an unavailable prerequisite or a required build failure
+one case at a time by default, prints the failing output and continues through
+independent checks. Use `--jobs 2` or `--jobs 3` for concurrent private displays
+when resources permit. Builds, unit tests and embedded desktops stay serial.
+Use `--reference` to compare behavior with the installed Thunar.
+A timeout, an unavailable prerequisite or a required build failure
 makes the run fail. A failed build blocks dependent tests so a previous binary
 cannot supply a passing result.
 
 ```sh
 python3 tests/suite.py --list
+python3 tests/suite.py --reference --jobs 2
 python3 tests/suite.py --group unit
 python3 tests/suite.py --group sftp --group webdav
 python3 tests/suite.py name-sort-native.sh pattern-native.sh

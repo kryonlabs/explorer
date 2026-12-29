@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run Explorer's checks from source, collecting failures across independent cases."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import subprocess
@@ -63,9 +64,14 @@ def run(label, command, cwd=APP, limit=180):
             return False
         elapsed = time.monotonic() - start
         if result.returncode:
-            log.seek(max(0, log.tell() - 2600))
-            print(log.read().decode(errors='replace'), flush=True)
-            print(f'FAIL {label} (exit {result.returncode}, {elapsed:.1f}s)', flush=True)
+            # The bus fixtures run a complete inline script. Its repr in a
+            # CalledProcessError can bury the actual failing assertion.
+            log.seek(max(0, log.tell() - 65536))
+            output = log.read().decode(errors='replace')
+            prefix, marker, command_error = output.rpartition('subprocess.CalledProcessError: Command ')
+            if marker and len(command_error) > 800:
+                output = prefix + marker + command_error[:100] + ' … ' + command_error[-120:]
+            print(f'{output[-2600:]}\nFAIL {label} (exit {result.returncode}, {elapsed:.1f}s)', flush=True)
             return False
     print(f'PASS {label} ({elapsed:.1f}s)', flush=True)
     return True
@@ -75,6 +81,9 @@ def main():
     cases = inventory()
     groups = sorted({group for group, _ in cases.values()})
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--jobs', type=int, choices=(1, 2, 3), default=1,
+                        help='independent private desktop tests to run at once (default 1)')
+    parser.add_argument('--reference', action='store_true', help='only tests comparing with Thunar')
     parser.add_argument('--list', action='store_true', help='print matching tests without building')
     parser.add_argument('--group', action='append', choices=groups, help='run a group, repeatable')
     parser.add_argument('files', nargs='*', help='exact test filenames, e.g. pattern-native.sh')
@@ -82,10 +91,17 @@ def main():
     unknown = set(args.files) - cases.keys()
     if unknown:
         parser.error('unknown tests: ' + ', '.join(sorted(unknown)))
+    if args.reference and (args.files or args.group):
+        parser.error('select reference comparisons by themselves')
     if args.files and args.group:
         parser.error('select either groups or individual files')
     selected = [(name, group, command) for name, (group, command) in cases.items()
                 if (not args.group or group in args.group) and (not args.files or name in args.files)]
+    if args.reference:
+        selected = [case for case in selected if case[1] == 'native'
+                    and 'thunar -q' in (TESTS / case[0]).read_text()]
+        if not selected:
+            parser.error('no Thunar comparisons found')
     selected.sort(key=lambda entry: entry[1] != 'unit')
     if args.list:
         for name, group, _ in selected:
@@ -96,7 +112,7 @@ def main():
                 'EXPLORER_TEST_BINARY', 'ZX_NAMESPACE_ROOT', 'ZX_NAMESPACE_HOME'):
         os.environ.pop(key, None)
     os.environ.update(HARMONY_DESKTOP_RECOVERY='0', OMP_THREAD_LIMIT='1', LC_ALL='C.UTF-8')
-    full = not args.group and not args.files
+    full = not args.group and not args.files and not args.reference
     print(f'{"Full" if full else "Focused"} run, {len(selected)} tests', flush=True)
     failed = []
     blocked = []
@@ -130,15 +146,28 @@ def main():
     embedded = 'embedded-tabs-native.sh'
     embedded_ready = embedded not in filenames or build(
         'embedded tabs', TESTS / 'embedded-tabs.tsx', 'native', BUILD / 'embedded-tabs')
+    # Keep the build, unit checks and embedded desktop isolated. Each other
+    # case has its own display, test home and bus, and shares only the binary.
     passed = 0
+    independent = []
     for name, group, command in selected:
         if ((group in ('native', 'sftp', 'webdav') and not ready)
                 or (name == embedded and not embedded_ready)):
             blocked.append(name)
+        elif args.jobs > 1 and group in ('native', 'sftp', 'webdav'):
+            independent.append((name, command))
         elif run(name, command, limit=600 if name == 'guest-apps-native.sh' else 180):
             passed += 1
         else:
             failed.append(name)
+    if independent:
+        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            results = pool.map(lambda case: run(*case), independent)
+            for (name, _), success in zip(independent, results):
+                if success:
+                    passed += 1
+                else:
+                    failed.append(name)
     print(f'{passed}/{len(selected)} tests passed')
     if blocked:
         print('Not run because the required build failed:', ', '.join(blocked))

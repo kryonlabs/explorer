@@ -21,6 +21,10 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
   test "$(pixels)" -gt "$original"
   view_command 6
   test "$(pixels)" -eq "$original"
+  xdotool key ctrl+KP_Add sleep .5
+  test "$(pixels)" -gt "$original"
+  xdotool key ctrl+KP_Subtract sleep .5
+  test "$(pixels)" -eq "$original"
   xdotool key ctrl+equal sleep .5
   view_command 5
   test "$(pixels)" -eq "$original"
