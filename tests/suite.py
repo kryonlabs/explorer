@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Run Explorer's checks from source, collecting failures across independent cases."""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+TESTS = Path(__file__).resolve().parent
+APP = TESTS.parent
+PROJECTS = APP.parents[1]
+SDK = PROJECTS / 'ziran/ziran'
+ZX = SDK / 'ziran'
+SOURCE = APP / 'explorer.tsx'
+BUILD = APP / 'build'
+IMAGE = BUILD / 'explorer.zx'
+
+
+def inventory():
+    cases = {}
+    for path in sorted(TESTS.iterdir()):
+        if path.suffix in ('.cjs', '.mjs'):
+            group = 'unit'
+            command = ['node']
+            if path.suffix == '.mjs':
+                command.append('--experimental-strip-types')
+        elif path.suffix == '.sh':
+            script = path.read_text()
+            if 'private-app' not in script and 'private-display' not in script:
+                raise SystemExit(f'{path.name} requires a private display')
+            if 'tests/sftp.sh' in script:
+                group = 'sftp'
+            elif 'tests/webdav.py' in script:
+                group = 'webdav'
+            elif path.name in ('guest-apps-native.sh', 'embedded-tabs-native.sh'):
+                group = 'embedded'
+            else:
+                group = 'native'
+            shell = script.splitlines()[0]
+            if shell not in ('#!/bin/sh', '#!/bin/bash'):
+                raise SystemExit(f'Unknown shell in {path.name}')
+            command = [shell[2:]]
+        else:
+            continue
+        cases[path.name] = (group, [*command, path.relative_to(APP)])
+    if not cases:
+        raise SystemExit('No tests found')
+    return cases
+
+
+def run(label, command, cwd=APP, limit=180):
+    print(f'RUN  {label}', flush=True)
+    start = time.monotonic()
+    # Several private buses can generate long logs. Retain only the tail on failure.
+    with tempfile.TemporaryFile() as log:
+        try:
+            result = subprocess.run(['timeout', '-k', '10', str(limit), *command],
+                                    cwd=cwd, stdout=log, stderr=subprocess.STDOUT)
+        except OSError as exc:
+            print(f'FAIL {label} {exc}', flush=True)
+            return False
+        elapsed = time.monotonic() - start
+        if result.returncode:
+            log.seek(max(0, log.tell() - 2600))
+            print(log.read().decode(errors='replace'), flush=True)
+            print(f'FAIL {label} (exit {result.returncode}, {elapsed:.1f}s)', flush=True)
+            return False
+    print(f'PASS {label} ({elapsed:.1f}s)', flush=True)
+    return True
+
+
+def main():
+    cases = inventory()
+    groups = sorted({group for group, _ in cases.values()})
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--list', action='store_true', help='print matching tests without building')
+    parser.add_argument('--group', action='append', choices=groups, help='run a group, repeatable')
+    parser.add_argument('files', nargs='*', help='exact test filenames, e.g. pattern-native.sh')
+    args = parser.parse_args()
+    unknown = set(args.files) - cases.keys()
+    if unknown:
+        parser.error('unknown tests: ' + ', '.join(sorted(unknown)))
+    if args.files and args.group:
+        parser.error('select either groups or individual files')
+    selected = [(name, group, command) for name, (group, command) in cases.items()
+                if (not args.group or group in args.group) and (not args.files or name in args.files)]
+    selected.sort(key=lambda entry: entry[1] != 'unit')
+    if args.list:
+        for name, group, _ in selected:
+            print(f'{group:10} {name}')
+        return 0
+
+    for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS',
+                'EXPLORER_TEST_BINARY', 'ZX_NAMESPACE_ROOT', 'ZX_NAMESPACE_HOME'):
+        os.environ.pop(key, None)
+    os.environ.update(HARMONY_DESKTOP_RECOVERY='0', OMP_THREAD_LIMIT='1', LC_ALL='C.UTF-8')
+    full = not args.group and not args.files
+    print(f'{"Full" if full else "Focused"} run, {len(selected)} tests', flush=True)
+    failed = []
+    blocked = []
+    if full:
+        checks = [
+            ('source types', [SDK / 'node_modules/.bin/tsc', '-p', APP / 'tsconfig.json']),
+            ('installed types', [sys.executable, SDK / 'tools/check-installed-types.py', APP / 'tsconfig.json']),
+            ('ZX check', [ZX, 'check', SOURCE]),
+        ]
+        for label, command in checks:
+            if not run(label, command, PROJECTS):
+                failed.append(label)
+
+    def build(label, source, target, output, *options):
+        command = [ZX, 'build', source, '--target', target, *options, '-o', output]
+        if run(label, command, PROJECTS, limit=600):
+            return True
+        failed.append(label)
+        return False
+
+    filenames = {entry[0] for entry in selected}
+    native = any(group in ('native', 'sftp', 'webdav') for _, group, _ in selected)
+    ready = True
+    if native:
+        ready = build('portable image', SOURCE, 'zx', IMAGE)
+        if ready:
+            ready = build('Linux', IMAGE, 'native', BUILD / 'explorer', '--sdk-from', SOURCE)
+            if full and build('web', IMAGE, 'web', BUILD / 'explorer-web', '--sdk-from', SOURCE):
+                if not run('same ZX', ['cmp', IMAGE, BUILD / 'explorer-web-web.zx']):
+                    failed.append('same ZX')
+    embedded = 'embedded-tabs-native.sh'
+    embedded_ready = embedded not in filenames or build(
+        'embedded tabs', TESTS / 'embedded-tabs.tsx', 'native', BUILD / 'embedded-tabs')
+    passed = 0
+    for name, group, command in selected:
+        if ((group in ('native', 'sftp', 'webdav') and not ready)
+                or (name == embedded and not embedded_ready)):
+            blocked.append(name)
+        elif run(name, command, limit=600 if name == 'guest-apps-native.sh' else 180):
+            passed += 1
+        else:
+            failed.append(name)
+    print(f'{passed}/{len(selected)} tests passed')
+    if blocked:
+        print('Not run because the required build failed:', ', '.join(blocked))
+    if failed:
+        print('Failed checks and tests:', ', '.join(failed))
+    return int(bool(failed or blocked))
+
+
+if __name__ == '__main__':
+    sys.exit(main())

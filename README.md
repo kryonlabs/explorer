@@ -223,10 +223,36 @@ Close all windows applies to the same Linux executable, display and filesystem r
 
 Right-click a folder tab and choose Detach tab to move its folder into a new window. The original tab closes only after the desktop accepts the launch. Open in new window keeps both tabs. You can also open mounted server folders and the Computer, Network, Recent and Trash views in separate windows.
 
-## Local checks
+## Test suite
 
-Run `node --experimental-strip-types tests/rename.mjs` and `node tests/workflows.cjs` from this folder. The workflow tests exercise the TypeScript state transitions and requests with deterministic provider responses. Native provider and renderer checks require a current Ziran build.
-Run `sh tests/native.sh` after building the Linux executable to check real rename, undo, permission changes and copying with a name conflict on a private display.
+From `kryon/explorer`, run `python3 tests/suite.py` for the full local suite.
+It checks the source and installed types, checks ZX compatibility, builds one
+portable image and packages it for Linux and web. It compares the web package’s
+ZX bytes with the input image. Interactive browser testing is separate.
+
+The runner discovers every `.cjs`, `.mjs` and `.sh` case in `tests/`. It runs
+one case at a time, prints the failing output and continues through independent
+checks. A timeout, an unavailable prerequisite or a required build failure
+makes the run fail. A failed build blocks dependent tests so a previous binary
+cannot supply a passing result.
+
+```sh
+python3 tests/suite.py --list
+python3 tests/suite.py --group unit
+python3 tests/suite.py --group sftp --group webdav
+python3 tests/suite.py name-sort-native.sh pattern-native.sh
+```
+
+Use the checkout and installed packages described above, Python 3.11+, Node
+with TypeScript stripping, the Ziran web toolchain and GNU coreutils. Linux
+checks use private X displays, D-Bus, xdotool, xclip, SQLite, ImageMagick and
+Tesseract with English data. Reference comparisons use Thunar, Xfconf and the
+en_US.UTF-8 locale. Desktop cases also exercise installed Thunarx plugins,
+GVfs, a supplementary group and a current `../terminal/build/terminal`.
+The WebDAV and SFTP fixtures use local shares with libphodav, PyGObject and
+OpenSSH. Network namespace support is required. The embedded tests build the
+tab fixture and run against a separately built Taiji desktop in a temporary
+home. The unit tests exercise state transitions with deterministic providers.
 
 ## Devices, servers and custom actions
 
