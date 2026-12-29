@@ -118,7 +118,7 @@ export function fitColumns(
       const box = bounds(measureId(pane, i, field.id));
       if (!box) continue;
       const padding =
-        field.id === 0 ? icon + 48 + (tab.entries[i].depth || 0) * 16 : 18;
+        field.id === 0 ? icon + 48 + (tab.entries[i]?.depth || 0) * 16 : 18;
       width = Math.max(width, Math.ceil(box.width) + padding);
     }
     if (widths[field.id] !== width) {
@@ -289,16 +289,22 @@ function moveDivider(x: number): void {
   next[right] = { ...b, width: b.width - delta };
   layout.value = next;
 }
-export function Divider(props: { pane: number; id: number }): Element {
+export function Divider(props: {
+  pane: number;
+  id: number;
+  rightId: number;
+  percent: number;
+  inset: number;
+}): Element {
   const rows = layout.value;
   let left = -1;
   let right = -1;
-  let total = 0;
+
   for (let i = 0; i < rows.length; i++) {
     if (!rows[i].visible) continue;
-    total += rows[i].width;
+
     if (rows[i].id === props.id) left = i;
-    else if (left >= 0 && right < 0) right = i;
+    else if (rows[i].id === props.rightId) right = i;
   }
   return (
     <div
@@ -309,14 +315,20 @@ export function Divider(props: { pane: number; id: number }): Element {
       title={"Resize " + columnLabel(props.id)}
       onPointerDown={(event) => {
         const area = bounds("explorer-files-" + props.pane);
-        if (event.button !== 0 || left < 0 || right < 0 || !area || area.width <= 20)
+        if (
+          event.button !== 0 ||
+          left < 0 ||
+          right < 0 ||
+          !area ||
+          area.width <= props.inset
+        )
           return false;
         drag = {
           rows,
           left,
           right,
           start: event.clientX,
-          scale: total / (area.width - 20)
+          scale: (rows[left].width * 100) / (props.percent * (area.width - props.inset))
         };
         return true;
       }}

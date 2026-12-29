@@ -43,3 +43,25 @@
   border: 0;
   cursor: pointer;
 }
+
+.explorer-header.server-header {
+  padding: 2px 88px 2px 42px;
+}
+.server-select {
+  width: 32px;
+}
+.server-rename {
+  width: 78px;
+}
+.server-details {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 100%;
+}
+.explorer .explorer-storage-row .server-select,
+.explorer .explorer-storage-row .server-rename {
+  padding: 3px 4px;
+  min-width: 0;
+  box-sizing: border-box;
+}

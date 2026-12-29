@@ -34,6 +34,9 @@ export function serverEntry(item: NetworkLocation): Entry {
     name: item.name,
     kind: item.file ? "file" : "dir",
     size: item.size || 0,
+    accessed: item.accessed,
+    created: item.created,
+    changed: item.changed,
     modified: item.modified
   };
 }

@@ -2,6 +2,9 @@ import { routeDrop } from "./drag";
 import { repeatedClick, resetClick } from "./click";
 import {
   compactName,
+  detailHeader,
+  detailColumns,
+  detailText,
   fileColumns,
   FileGlyph,
   rowHeight,
@@ -22,7 +25,9 @@ import {
   middleWindow,
   openFolderWindow
 } from "./navigation";
-import { formatSize } from "./model";
+import { entryType } from "./model";
+import { serverEntry } from "./server-preview";
+import { autoColumns, ColumnEditor, columnMeasure } from "./columns";
 import { iconSize, mountedParents, virtualName, reload, userFolder } from "./store";
 import { connectServer, deviceBusy } from "./devices";
 import {
@@ -243,6 +248,8 @@ export function Network(props: { pane: number }): Element {
           Copy to other pane
         </button>
       </div>
+      {mounted ? <ColumnEditor pane={props.pane} /> : null}
+      {mounted && !grid ? detailHeader(props.pane, true) : null}
       <VirtualList
         id={"explorer-network-" + props.pane}
         count={() => Math.ceil(rows.length / columns)}
@@ -311,6 +318,36 @@ function NetworkRow(props: {
   const mode = tab.viewMode === "icons" && !beside.value ? " icon" : " compact";
   const marked = !!state && state.selected[item.uri] === true;
   const mounted = props.mounted;
+  const details: Element[] = [];
+  if (mounted && !props.grid) {
+    const entry = serverEntry(item);
+    const path = item.uri.endsWith("/") ? item.uri.slice(0, -1) : item.uri;
+    const type = entryType(entry);
+    const metrics: Element[] = [];
+    for (const field of detailColumns(props.pane, true)) {
+      const text = field.id === 0 ? label : detailText(entry, field.id, path, type);
+      if (autoColumns.value)
+        metrics.push(columnMeasure(props.pane, props.index, field.id, text));
+      details.push(
+        <span
+          className={field.id === 0 ? "explorer-name" : "explorer-detail"}
+          style={"width:" + field.width + "%;"}
+          title={text}
+        >
+          {text}
+        </span>
+      );
+    }
+    if (metrics.length)
+      details.push(
+        <div
+          style="position:absolute;width:0;height:0;overflow:hidden"
+          aria-hidden="true"
+        >
+          {metrics}
+        </div>
+      );
+  }
   const working = !!networkAction.value || !!discovery.value;
   return (
     <div
@@ -343,6 +380,7 @@ function NetworkRow(props: {
     >
       <button
         when={mounted && !props.grid}
+        className="server-select"
         aria-pressed={marked}
         aria-label={"Select " + item.name}
         onClick={(event) => {
@@ -365,7 +403,9 @@ function NetworkRow(props: {
         className={
           props.grid
             ? "explorer-cell-name explorer-server-cell"
-            : "explorer-storage-name"
+            : mounted
+              ? "explorer-storage-name server-details"
+              : "explorer-storage-name"
         }
         aria-label={label}
         aria-selected={marked}
@@ -468,19 +508,18 @@ function NetworkRow(props: {
             <FileGlyph folder={!item.file} />
           </span>
         ) : null}
-        <span className="explorer-name">
-          {props.grid && tab.viewMode === "compact" ? compactName(label) : label}
-        </span>
+        {mounted && !props.grid ? (
+          details
+        ) : (
+          <span className="explorer-name">
+            {props.grid && tab.viewMode === "compact" ? compactName(label) : label}
+          </span>
+        )}
       </div>
-      <span when={!props.grid && !split.value}>
-        {item.file
-          ? "Open · " + formatSize(item.size || 0)
-          : item.browse
-            ? "Browse"
-            : "Connect"}
-      </span>
+      <span when={!mounted && !split.value}>{item.browse ? "Browse" : "Connect"}</span>
       <button
         when={mounted && !props.grid}
+        className="server-rename"
         disabled={working}
         onClick={() => {
           activatePane(props.pane);

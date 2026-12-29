@@ -17,7 +17,7 @@ import {
   permissions,
   toLower
 } from "./model";
-import type { SortMode } from "./model";
+import type { Entry, SortMode } from "./model";
 import {
   canExpand,
   iconSize,
@@ -488,6 +488,22 @@ export function tickFileList(pane: number): boolean {
     paneWidths.value = widths;
   }
   const tab = paneTab(pane);
+  if (!tab.entries.length && tab.viewMode === "list" && autoColumns.value) {
+    const remote = bounds("explorer-network-" + pane);
+    if (remote) {
+      clearCounts(pane);
+      const first = Math.max(0, Math.floor((area.y - remote.y) / 48));
+      return (
+        fitColumns(
+          pane,
+          tab,
+          first,
+          first + Math.ceil(area.height / 48) + 1,
+          iconSize(tab)
+        ) || resized
+      );
+    }
+  }
   if (tab.entries.length === 0 || area.height <= 0) {
     clearCounts(pane);
     return resized || hovered;
@@ -525,6 +541,30 @@ export function tickFileList(pane: number): boolean {
 export function compactName(name: string): string {
   const end = offset(name, 0, compactChars.value, false);
   return end < name.length ? name.slice(0, end) + "…" : name;
+}
+export function detailText(
+  entry: Entry,
+  id: number,
+  path: string,
+  type: string
+): string {
+  let text = "";
+  if (id === 1 && entry.kind !== "dir") text = formatSize(entry.size);
+  if (id === 2) text = type;
+  if (id === 3) text = modifiedLabel(entry.modified);
+  if (id === 4 && entry.kind !== "dir") text = extension(entry.name).slice(1);
+  if (id === 5) text = permissions(entry.mode);
+  if (id === 6 && entry.kind !== "dir") text = "" + entry.size;
+  if (id === 7) text = parentPath(path);
+  if (id === 8 && entry.original !== undefined) text = entry.original;
+  if (id === 9 && entry.uid !== undefined) text = entry.owner || "" + entry.uid;
+  if (id === 10 && entry.gid !== undefined) text = entry.group || "" + entry.gid;
+  if (id === 11) text = modifiedLabel(entry.accessed);
+  if (id === 12) text = modifiedLabel(entry.changed);
+  if (id === 15) text = modifiedLabel(entry.created);
+  if (id === 14) text = modifiedLabel(entry.deleted);
+  if (id === 13 && entry.links !== undefined) text = "" + entry.links;
+  return text;
 }
 function EntryCell(props: { pane: number; index: number }): Element {
   const tab = paneTab(props.pane);
@@ -640,24 +680,10 @@ function EntryCell(props: { pane: number; index: number }): Element {
       );
       continue;
     }
-    let text = "";
-    if (id === 1 && entry.kind === "dir" && folderCounts.value)
-      text = folderLabel(props.pane, path, revision);
-    if (id === 1 && entry.kind !== "dir") text = formatSize(entry.size);
-    if (id === 2) text = type;
-    if (id === 3) text = modifiedLabel(entry.modified);
-    if (id === 4 && entry.kind !== "dir") text = extension(entry.name).slice(1);
-    if (id === 5) text = permissions(entry.mode);
-    if (id === 6 && entry.kind !== "dir") text = "" + entry.size;
-    if (id === 7) text = parentPath(path);
-    if (id === 8 && entry.original !== undefined) text = entry.original;
-    if (id === 9 && entry.uid !== undefined) text = entry.owner || "" + entry.uid;
-    if (id === 10 && entry.gid !== undefined) text = entry.group || "" + entry.gid;
-    if (id === 11) text = modifiedLabel(entry.accessed);
-    if (id === 12) text = modifiedLabel(entry.changed);
-    if (id === 15) text = modifiedLabel(entry.created);
-    if (id === 14) text = modifiedLabel(entry.deleted);
-    if (id === 13 && entry.links !== undefined) text = "" + entry.links;
+    const text =
+      id === 1 && entry.kind === "dir" && folderCounts.value
+        ? folderLabel(props.pane, path, revision)
+        : detailText(entry, id, path, type);
     if (autoColumns.value)
       metrics.push(columnMeasure(props.pane, props.index, id, text));
     details.push(
@@ -742,10 +768,24 @@ function EntryCell(props: { pane: number; index: number }): Element {
   );
 }
 
-export function FileList(props: { pane: number }): Element {
-  const pane = props.pane;
+export function detailColumns(pane: number, mounted = false) {
+  const width = paneWidths.value[pane];
+  const fields = visibleColumns(pane, mounted ? width - 138 : width);
+  if (!mounted) return fields;
+  // Keep filenames readable beside the selection and rename controls.
+  const narrow = width > 0 && width < 510;
+  const reduced = fields.filter(({ id }) =>
+    narrow ? id === 0 || id === 1 : [5, 8, 9, 10, 13, 14].indexOf(id) < 0
+  );
+  let total = 0;
+  for (const field of reduced) total += field.width;
+  return reduced.map((field) => ({
+    ...field,
+    width: (field.width * 100) / total
+  }));
+}
+export function detailHeader(pane: number, mounted = false): Element {
   const tab = paneTab(pane);
-  const columns = fileColumns(pane);
   const headers: Element[] = [];
   const modes: SortMode[] = [
     "name",
@@ -765,7 +805,7 @@ export function FileList(props: { pane: number }): Element {
     "deleted",
     "created"
   ];
-  const fields = visibleColumns(pane, paneWidths.value[pane]);
+  const fields = detailColumns(pane, mounted);
   for (let i = 0; tab.viewMode === "list" && i < fields.length; i++) {
     const field = fields[i];
     const mode = modes[field.id];
@@ -791,25 +831,39 @@ export function FileList(props: { pane: number }): Element {
           {sorted ? (tab.sortReverse ? " ↓" : " ↑") : ""}
         </button>
         {!autoColumns.value && i + 1 < fields.length ? (
-          <Divider pane={pane} id={field.id} />
+          <Divider
+            pane={pane}
+            id={field.id}
+            rightId={fields[i + 1].id}
+            percent={field.width}
+            inset={mounted ? 130 : 20}
+          />
         ) : null}
       </div>
     );
   }
   return (
+    <div
+      className={mounted ? "explorer-header server-header" : "explorer-header"}
+      when={tab.viewMode === "list"}
+      onContextMenu={() => {
+        activatePane(pane);
+        configureColumns();
+        return true;
+      }}
+    >
+      {headers}
+    </div>
+  );
+}
+export function FileList(props: { pane: number }): Element {
+  const pane = props.pane;
+  const tab = paneTab(pane);
+  const columns = fileColumns(pane);
+  return (
     <div className="explorer-fileview">
       <ColumnEditor pane={pane} />
-      <div
-        className="explorer-header"
-        when={tab.viewMode === "list"}
-        onContextMenu={() => {
-          activatePane(pane);
-          configureColumns();
-          return true;
-        }}
-      >
-        {headers}
-      </div>
+      {detailHeader(pane)}
       <div
         id={"explorer-files-" + pane}
         key={tab.id + ":" + tab.cwd}
