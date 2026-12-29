@@ -178,6 +178,7 @@ type ConflictChoice = "skip" | "keep" | "replace" | "merge";
 type Transfer = {
   request: NetworkRequest;
   success: string;
+  follow?: { tab: string; parent: string; single: boolean };
   choice?: ConflictChoice;
   templateRevision?: string;
   original?: string;
@@ -233,7 +234,10 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
     request.op === "download" ||
     request.op === "moveToLocal" ||
     request.op === "moveToServer";
-  changesServer = request.op !== "download" && request.op !== "openRemote";
+  changesServer =
+    request.op !== "download" &&
+    request.op !== "openRemote" &&
+    request.op !== "resolveRemote";
   networkAction.value = success;
   return true;
 }
@@ -440,7 +444,7 @@ export function serverProgress(): string {
 function logTransfer(result: string): void {
   if (!transfers.length) return;
   const request = transfers[position - 1].request;
-  if (request.op !== "openRemote")
+  if (request.op !== "openRemote" && request.op !== "resolveRemote")
     recordOperation(result + written() + " · " + transferPath(request));
 }
 function destinationName(request: NetworkRequest): string {
@@ -606,7 +610,8 @@ function transferFailed(
   replaceable = false
 ): void {
   // A failed rename never offers copy, merge or replacement actions.
-  if (transfers[position - 1]?.request.op === "renameRemote") exists = false;
+  const op = transfers[position - 1]?.request.op;
+  if (op === "renameRemote" || op === "linkRemote") exists = false;
   if (
     exists &&
     transfers.length &&
@@ -1024,13 +1029,13 @@ export function remoteCommand(pane: number, command: string): boolean {
     }
     return true;
   }
+  if (command === "makeLink") {
+    makeServerLinks(selectedLocations(tab, rows));
+    return true;
+  }
   if (command === "duplicate") {
     const batch: Transfer[] = [];
     for (const item of selectedLocations(tab, rows)) {
-      if (item.link) {
-        error.value = "Server links cannot be duplicated";
-        return true;
-      }
       const destination = tab.search?.remote?.parents[item.uri] || tab.cwd;
       batch.push({
         request: {
@@ -1195,6 +1200,41 @@ export function deleteRemoteItems(items: NetworkLocation[], toTrash = false): vo
       success: (toTrash ? "Moved to server Trash: " : "Deleted ") + item.name
     });
   startTransfers(batch);
+}
+export function makeServerLinks(items: NetworkLocation[], folder = ""): void {
+  const tab = currentTab();
+  const batch: Transfer[] = [];
+  const reserved: Record<string, boolean> = {};
+  for (const item of items) {
+    if (!item.revision) {
+      error.value = missingRevision;
+      return;
+    }
+    const destination = folder || tab.search?.remote?.parents[item.uri] || tab.cwd;
+    const existing = networkListing(destination)?.locations || [];
+    let index = 1;
+    let name = "Link to " + item.name;
+    while (
+      reserved[destination + "/" + name] ||
+      existing.some((entry) => entry.name === name)
+    ) {
+      index++;
+      name = "Link " + index + " to " + item.name;
+    }
+    reserved[destination + "/" + name] = true;
+    batch.push({
+      request: {
+        op: "linkRemote",
+        uri: item.uri,
+        expected: item.revision,
+        destination,
+        name
+      },
+      success: "Created link"
+    });
+  }
+  if (batch.length) startTransfers(batch);
+  else error.value = "Select items to link";
 }
 function transferOnServer(
   items: NetworkLocation[],
@@ -1364,12 +1404,13 @@ export function openServerItems(
 ): void {
   const folders = items.filter((item) => item.browse && !item.file && !item.link);
   const documents = items.filter((item) => item.file && !item.link);
+  const links = items.filter((item) => item.link && item.revision);
   if (
     !items.length ||
-    folders.length + documents.length !== items.length ||
-    (handler && folders.length)
+    folders.length + documents.length + links.length !== items.length ||
+    (handler && (folders.length || links.length))
   ) {
-    error.value = "Select documents and folders without server links";
+    error.value = "Select server items again before opening them";
     return;
   }
   if (!confirmed && items.length > 5) {
@@ -1383,6 +1424,14 @@ export function openServerItems(
     return;
   }
   const batch: Transfer[] = [];
+  for (const item of links) {
+    const tab = currentTab();
+    batch.push({
+      request: { op: "resolveRemote", uri: item.uri, expected: item.revision || "" },
+      follow: { tab: tab.id, parent: tab.cwd, single: items.length === 1 },
+      success: "Resolved " + item.name
+    });
+  }
   for (const item of documents)
     batch.push({
       request: handler
@@ -1404,8 +1453,7 @@ function showRemoteLink(item: NetworkLocation): void {
   openInfo(item.name, lines);
 }
 export function openLocation(item: NetworkLocation): void {
-  if (item.link) showRemoteLink(item);
-  else if (item.file) {
+  if (item.link || item.file) {
     openServerItems([item]);
   } else if (item.browse && mountedParents[currentTab().cwd]) {
     visitMounted(item.uri, item.name, resultParent(item, currentTab().cwd));
@@ -1607,7 +1655,28 @@ function tickListing(otherPath: string): boolean {
     }
     if (!state || state.ok) {
       status.value = networkAction.value + (skipped ? " · Skipped: " + skipped : "");
-      const request = transfers[position - 1]?.request;
+      const transfer = transfers[position - 1];
+      const request = transfer?.request;
+      const follow = transfer?.follow;
+      if (follow && state && state.ok) {
+        const target = state.locations[0];
+        if (target?.file) {
+          transfers.push({
+            request: { op: "openRemote", uri: target.uri },
+            success: "Opened " + target.name
+          });
+        } else if (target?.browse) {
+          // A link back to an ancestor must not introduce a parent cycle.
+          if (!mountedParents[target.uri] && target.uri !== follow.parent) {
+            networkNames[target.uri] = target.name;
+            mountedParents[target.uri] = follow.parent;
+          }
+          const here = currentTab();
+          if (!follow.single) openFolderTab(target.uri);
+          else if (here.id === follow.tab && here.cwd === follow.parent)
+            navigateTracked(target.uri);
+        } else error.value = "The server link has no file or folder target";
+      }
       if (
         request?.op === "moveToServer" &&
         isTrashPath(parentPath(request.source)) &&

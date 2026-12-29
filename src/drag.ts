@@ -3,7 +3,13 @@ import { bulkOpen, addBatchPaths } from "./bulk";
 import { preferencesOpen } from "./preferences";
 import { marksOpen } from "./marks";
 import { imagePreview } from "./artwork";
-import { uploadFiles, networkRows, networkListing, pasteLocations } from "./network";
+import {
+  uploadFiles,
+  networkRows,
+  networkListing,
+  pasteLocations,
+  makeServerLinks
+} from "./network";
 import { filesystem } from "ziran/namespace/filesystem";
 import { serverAddress } from "./locations";
 import { branches } from "./tree";
@@ -131,7 +137,9 @@ function deliver(
 ): boolean {
   const { paths, action } = drop;
   if (paths.length && paths[0].charAt(0) !== "/") {
-    if (action === "link") error.value = "Cannot create links to server items";
+    if (action === "link" && server && drop.selection)
+      makeServerLinks(drop.selection, destination);
+    else if (action === "link") error.value = "Create links on the same mounted server";
     else pasteLocations(paths, destination, action === "cut", server, drop.selection);
     return true;
   }

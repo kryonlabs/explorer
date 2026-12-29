@@ -1466,7 +1466,8 @@ assert.deepEqual(network.selectedLocations(s.currentTab(), siblings), [
 ]);
 assert.equal(revealed, "network-item-0-" + siblings.findIndex((item) => item.file));
 const shortcut = siblings.find(item => item.link);
-network.openLocation(shortcut);
+network.markLocations(siblings, "row", siblings.indexOf(shortcut));
+network.remoteCommand(0, "properties");
 assert.ok(s.dialog.value.lines.includes("Target: ../Folder"));
 assert.equal(s.currentTab().cwd, childFolder.uri);
 s.closeDialog();

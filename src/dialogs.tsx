@@ -1406,7 +1406,7 @@ function remoteItems(): MenuEntry[] {
   } else {
     if (
       items.length === 1 ||
-      !items.some((item) => item.link || (!item.file && !item.browse))
+      !items.some((item) => !item.link && !item.file && !item.browse)
     )
       menu.push({ id: "open", label: shortcutLabel("Open", "Ctrl+O") });
     if (!items.some((item) => !item.file)) {
@@ -1438,6 +1438,7 @@ function remoteItems(): MenuEntry[] {
     menu.push({ id: "cut", label: "Cut", disabled: !canCopyFiles() });
     menu.push({ id: "copy", label: "Copy", disabled: !canCopyFiles() });
     menu.push({ id: "duplicate", label: "Duplicate" });
+    menu.push({ id: "makeLink", label: shortcutLabel("Make link", "menu.2.makeLink") });
     menu.push({ id: "download", label: shortcutLabel("Download", "Ctrl+Shift+D") });
     if (canEditServerPermissions(items))
       menu.push({

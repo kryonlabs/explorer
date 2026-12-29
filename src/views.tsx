@@ -387,7 +387,7 @@ function editItems(): MenuItem[] {
     {
       id: "makeLink",
       label: "Make link",
-      disabled: !localTarget || !desktopCapabilities().links
+      disabled: !mounted && (!localTarget || !desktopCapabilities().links)
     },
     sep(),
     { id: "pattern", label: shortcutLabel("Select by pattern", "Ctrl+S") },
