@@ -2376,8 +2376,8 @@ export function changeZoom(direction: number): void {
 
 // File operations ------------------------------------------------------------------
 
-export const canUndo = signal(false);
-export const canRedo = signal(false);
+export const undoLabel = signal("");
+export const redoLabel = signal("");
 export const busy = signal(false);
 export const verifyCopies = signal(false);
 export const verifyServerCopies = signal(false);
@@ -2486,12 +2486,18 @@ export function showOperations(): void {
 // A single timeline keeps toolbar, menu and shortcut ordering independent of
 // which folder or pane happens to be active when Undo is pressed.
 type ServerReplay = (undoing: boolean) => boolean;
-type HistoryItem = { local?: FileJob; server?: ServerReplay; downloads?: string[] };
+type HistoryItem = {
+  action: string;
+  count: number;
+  local?: FileJob;
+  server?: ServerReplay;
+  downloads?: string[];
+};
 let undoStack: HistoryItem[] = [];
 let redoStack: HistoryItem[] = [];
 export const serverHistoryPending = signal(false);
 let running: FileJob | undefined = undefined;
-let reversing: FileJob | undefined = undefined;
+let reversing: HistoryItem | undefined;
 let direction = "";
 let description = "";
 let confirmed: FileTask[] = [];
@@ -2512,19 +2518,23 @@ function historyWith(stack: HistoryItem[], job: HistoryItem): HistoryItem[] {
   return result;
 }
 
+function historyLabel(verb: string, stack: HistoryItem[]): string {
+  if (!stack.length) return "";
+  const item = stack[stack.length - 1];
+  return verb + " " + item.action + " (" + item.count + (item.count === 1 ? " item)" : " items)");
+}
 function updateHistory(): void {
-  canUndo.value = undoStack.length > 0;
-  canRedo.value = redoStack.length > 0;
+  undoLabel.value = historyLabel("Undo", undoStack);
+  redoLabel.value = historyLabel("Redo", redoStack);
 }
 export function recordServerHistory(
   direction: "" | "undo" | "redo",
-  replay?: ServerReplay,
-  downloads?: string[]
+  item?: { action: string; count: number; server: ServerReplay; downloads: string[] }
 ): void {
   if (!direction) redoStack = [];
-  if (replay) {
-    if (direction === "undo") redoStack = historyWith(redoStack, { server: replay, downloads });
-    else undoStack = historyWith(undoStack, { server: replay, downloads });
+  if (item) {
+    if (direction === "undo") redoStack = historyWith(redoStack, item);
+    else undoStack = historyWith(undoStack, item);
   }
   updateHistory();
 }
@@ -2572,21 +2582,24 @@ function finishOperation(job: FileJob, description: string): void {
     }
     revealPaths.value = paths;
   }
-  if (reversing !== undefined && job.committed === 0) {
-    if (direction === "undo") {
-      undoStack = historyWith(undoStack, { local: reversing });
-    } else {
-      redoStack = historyWith(redoStack, { local: reversing });
-    }
+  if (reversing && !job.committed) {
+    if (direction === "undo") undoStack = historyWith(undoStack, reversing);
+    else redoStack = historyWith(redoStack, reversing);
+  }
+  if (job.inverse.length) {
+    // A replacement or recursive operation can produce several inverse tasks
+    // for one selected item. Keep the user-facing action across Undo and Redo.
+    let count = 0;
+    for (const result of job.results) if (result.committed) count++;
+    const item = {
+      local: job,
+      action: reversing ? reversing.action : description.split(" · ")[0],
+      count: reversing && job.status === "done" ? reversing.count : Math.max(1, count)
+    };
+    if (direction === "undo") redoStack = historyWith(redoStack, item);
+    else undoStack = historyWith(undoStack, item);
   }
   reversing = undefined;
-  if (job.inverse.length > 0) {
-    if (direction === "undo") {
-      redoStack = historyWith(redoStack, { local: job });
-    } else {
-      undoStack = historyWith(undoStack, { local: job });
-    }
-  }
   if (direction === "" && job.committed > 0) {
     redoStack = [];
   }
@@ -2694,8 +2707,8 @@ function reverseLast(undoing: boolean, approved?: HistoryItem): void {
   if (!item.local) return;
   direction = undoing ? "undo" : "redo";
   description = undoing ? "Undo" : "Redo";
-  reversing = item.local;
-  running = reverseFileJob(reversing);
+  reversing = item;
+  running = reverseFileJob(item.local);
   busy.value = true;
   advanceOperation();
 }

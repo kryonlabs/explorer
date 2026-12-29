@@ -186,6 +186,7 @@ type ConflictChoice = "skip" | "keep" | "replace" | "merge";
 type Transfer = {
   request: NetworkRequest;
   success: string;
+  history?: { action: string };
   follow?: {
     tab: string;
     parent: string;
@@ -253,11 +254,36 @@ function replayServer(batch: Transfer[], undoing: boolean): boolean {
   nextTransfer();
   return true;
 }
+function historyAction(request: NetworkRequest, item?: Transfer): string {
+  if (item?.templateRevision !== undefined) return "Create document";
+  const op = request.op;
+  if (op === "renameRemote") return "Rename";
+  if (op === "chmodRemote") return "Change permissions";
+  if (op === "trashRemote") return "Move to Trash";
+  if (op === "createRemoteFolder") return "New folder";
+  if (op === "createRemoteFile") return "New file";
+  if (op === "linkRemote") return "Create link";
+  if (op === "moveRemote" || op === "moveToServer" || op === "moveToLocal")
+    return "Move";
+  if (op === "upload") return "Upload";
+  if (op === "download") return "Download";
+  return "Copy";
+}
 function rememberBatch(direction: "" | "undo" | "redo", batch: Transfer[]): void {
   const downloads: string[] = [];
-  for (const { request } of batch)
+  let count = 0;
+  let previous: Transfer["history"];
+  for (const { request, history } of batch) {
     if (request.op === "removeDownload") downloads.push(request.source);
-  recordServerHistory(direction, (undoing) => replayServer(batch, undoing), downloads);
+    if (history !== previous) count++;
+    previous = history;
+  }
+  recordServerHistory(direction, {
+    action: batch[0].history!.action,
+    count,
+    server: (undoing) => replayServer(batch, undoing),
+    downloads
+  });
 }
 function finishServerHistory(): void {
   if (inverse.length) {
@@ -282,6 +308,7 @@ function collectInverse(
   changes: NetworkChange[],
   item?: Transfer
 ): void {
+  const start = inverse.length;
   for (const change of changes) {
     const uri = change.uri;
     const expected = change.revision;
@@ -436,6 +463,10 @@ function collectInverse(
       });
     }
   }
+  // Steps for one selected item stay adjacent, even when the batch reverses.
+  // A retry keeps the same group for the remaining steps of a partial merge.
+  const history = item?.history || { action: historyAction(request, item) };
+  for (let i = start; i < inverse.length; i++) inverse[i].history = history;
 }
 let changesServer = false;
 let changesLocal = false;
@@ -1958,6 +1989,7 @@ function tickListing(otherPath: string): boolean {
         inverse.push({
           request: transfer.recreate,
           success: "Redo",
+          history: transfer.history,
           sourceRevision: transfer.sourceRevision
         });
       }

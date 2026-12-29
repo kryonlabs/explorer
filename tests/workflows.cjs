@@ -1732,10 +1732,13 @@ assert.equal(s.serverHistoryPending.value, true);
 assert.equal(network.canPauseServer(), false);
 network.tickNetwork();
 assert.equal(s.serverHistoryPending.value, false);
+assert.equal(s.undoLabel.value, "Undo Move (1 item)");
 s.undo();
 network.tickNetwork();
+assert.equal(s.redoLabel.value, "Redo Move (1 item)");
 s.redo();
 network.tickNetwork();
+assert.equal(s.undoLabel.value, "Undo Move (1 item)");
 assert.deepEqual(replayed, [
   { op: "cancelNetwork" },
   { op: "pollNetwork" },

@@ -48,3 +48,9 @@ wait_copy() {
   done
   cmp "$1" "$2"
 }
+
+# Limit recognition to Undo and Redo, away from the path and the file list.
+history_labels() {
+  import -window "$win" png:- | convert - +repage -crop 275x79+35+27 +repage -resize 300% png:- |
+    tesseract stdin stdout --psm 6 2>/dev/null
+}

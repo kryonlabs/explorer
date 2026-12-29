@@ -179,8 +179,9 @@ import { previewSelection } from "./artwork";
 import { canCopyFiles, canPasteFiles, hasTrash, hostLimitations } from "./capabilities";
 import {
   busy,
-  canUndo,
-  canRedo,
+  undoLabel,
+  redoLabel,
+  serverHistoryPending,
   cancelOperation,
   paused,
   progress,
@@ -356,11 +357,15 @@ function editItems(): MenuItem[] {
   const mounted = !!mountedParents[currentTab().cwd];
   const localTarget = !busy.value && !isTrash() && !mounted && targets().length > 0;
   return [
-    { id: "undo", label: shortcutLabel("Undo", "Ctrl+Z"), disabled: !canUndo.value },
+    {
+      id: "undo",
+      label: shortcutLabel(undoLabel.value || "Undo", "Ctrl+Z"),
+      disabled: !undoLabel.value || busy.value || serverHistoryPending.value
+    },
     {
       id: "redo",
-      label: shortcutLabel("Redo", "Ctrl+Shift+Z"),
-      disabled: !canRedo.value
+      label: shortcutLabel(redoLabel.value || "Redo", "Ctrl+Shift+Z"),
+      disabled: !redoLabel.value || busy.value || serverHistoryPending.value
     },
     sep(),
     { id: "cut", label: shortcutLabel("Cut", "Ctrl+X"), disabled: !canCopyFiles() },
@@ -873,6 +878,7 @@ export function MenuBar(): Element {
       />
       <Menu
         id="explorer-menu-edit"
+        width={() => Math.min(376, viewport().width - 16)}
         label={() => "Edit"}
         open={() => menuIndex.value === 2}
         onOpenChange={(value) => setMenuIndex(value ? 2 : 0)}
@@ -1111,9 +1117,9 @@ function toolbarButton(id: string): Element {
     return (
       <button
         className="explorer-tool extra"
-        aria-label={id}
-        title={shortcutLabel(id, "Ctrl+Z")}
-        disabled={!canUndo.value || busy.value}
+        aria-label={undoLabel.value || id}
+        title={shortcutLabel(undoLabel.value || id, "Ctrl+Z")}
+        disabled={!undoLabel.value || busy.value || serverHistoryPending.value}
         onClick={undo}
       >
         ↶
@@ -1123,9 +1129,9 @@ function toolbarButton(id: string): Element {
     return (
       <button
         className="explorer-tool extra"
-        aria-label={id}
-        title={shortcutLabel(id, "Ctrl+Shift+Z")}
-        disabled={!canRedo.value || busy.value}
+        aria-label={redoLabel.value || id}
+        title={shortcutLabel(redoLabel.value || id, "Ctrl+Shift+Z")}
+        disabled={!redoLabel.value || busy.value || serverHistoryPending.value}
         onClick={redo}
       >
         ↷

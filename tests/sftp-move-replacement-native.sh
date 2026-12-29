@@ -4,7 +4,7 @@ sdk=../../ziran/ziran
 exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec '
   . tests/desktop-waits.inc
   folder="$HOME/send"
-  app=build/explorer
+  app=${EXPLORER_TEST_BINARY:-build/explorer}
   title=Explorer
   if [ "$0" = embedded ]; then
     # The SFTP fixture supplies a private HOME with desktop network access.
@@ -36,16 +36,25 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   xdotool mousemove --window "$win" $(($1/2+7)) $(($2/2+6)) click 1 sleep 1.7
   test ! -e "$local"
   test "$(cat "$remote")" = uploaded
+  check_move_label() {
+    xdotool key alt+e sleep .5
+    text=$(history_labels)
+    printf "%s\n" "$text" | grep -Ei "$1 Move .*1 item" || { echo "$text" >&2; exit 1; }
+    xdotool key Escape sleep .3
+  }
+  check_move_label Undo
   printf occupied > "$local"
   xdotool key ctrl+z sleep 1.6
   test "$(cat "$local")" = occupied
   test "$(cat "$remote")" = uploaded
+  check_move_label Undo
   mv "$local" "$HOME/occupied"
   xdotool key ctrl+z sleep 1.8
   test "$(cat "$local")" = uploaded
   test "$(stat -c %a "$local")" = 604
   test "$(cat "$remote")" = Document
   test "$(stat -c %a "$remote")" = 640
+  check_move_label Redo
   xdotool key ctrl+shift+z sleep 1.8
   test ! -e "$local"
   test "$(cat "$remote")" = uploaded
