@@ -6,8 +6,9 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   mkdir "$root/one" "$root/two"
   touch "$root/one/a.txt" "$root/one/b.txt" "$root/two/c.txt"
+  app="$PWD/build/explorer"
   launch() {
-    build/explorer "$@" & pid=$!
+    "$app" "$@" & pid=$!
     sleep 1
     win=$(xdotool search --onlyvisible --name Explorer | head -1)
     xdotool windowfocus "$win"
@@ -23,10 +24,17 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
   test ! -e "$root/two/c.txt"
   stop
   touch "$root/two/c.txt"
-  launch --bulk-rename /two/c.txt /one/a.txt
+  cd "$root/two"
+  launch --bulk-rename c.txt ../one/a.txt
   xdotool key Return
   sleep 1
   test -f "$root/two/c-1.txt"
   test -f "$root/one/a-2.txt"
+  stop
+  touch ./-option.txt
+  launch --select -- -option.txt
+  xdotool key Delete sleep .7
+  test ! -e ./-option.txt
+  test -f c-1.txt
   stop
 '

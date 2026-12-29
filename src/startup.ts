@@ -1,7 +1,8 @@
 import { enterLocation, deviceBusy } from "./devices";
 import { localFilePath, serverAddress } from "./locations";
 import { restoreSession } from "./session";
-import { argv } from "ziran/process/command";
+import { argv, env } from "ziran/process/command";
+import { resolve } from "ziran/process/path";
 import { filesystem } from "ziran/namespace/filesystem";
 import { toLower, baseName, fileEntry, parentPath } from "./model";
 import type { Entry } from "./model";
@@ -146,6 +147,23 @@ export function tickManager(time: number): boolean {
   return true;
 }
 
+// Relative CLI arguments use the launch directory only when the host can
+// map it into the same namespace as the Explorer window.
+function launchDirectory(): string {
+  const root = env("ZX_NAMESPACE_ROOT");
+  if (!root || root.charAt(0) !== "/") return homeDirectory;
+  try {
+    const cwd = resolve(".");
+    const prefix = resolve(root);
+    if (prefix === "/") return cwd;
+    if (cwd === prefix) return "/";
+    if (cwd.startsWith(prefix + "/")) return cwd.slice(prefix.length);
+  } catch {
+    return homeDirectory;
+  }
+  return homeDirectory;
+}
+
 function openArguments(args: string[], method: string): void {
   const external = method !== "";
   const first = external ? tabs.value.length : 0;
@@ -189,8 +207,13 @@ function openArguments(args: string[], method: string): void {
       folders.push({ path: word, wanted: {}, hidden: false, tab: "" });
       continue;
     }
-    if (word.charAt(0) !== "/" && word.charAt(0) !== "~") continue;
-    const path = resolvePath(homeDirectory, word);
+    if (!word || (!literal && word.charAt(0) === "-")) continue;
+    const relative = word.charAt(0) !== "/" && word !== "~" && !word.startsWith("~/");
+    if (relative && (external || word.indexOf("://") >= 0)) {
+      failure = "Unsupported location";
+      continue;
+    }
+    const path = resolvePath(relative ? launchDirectory() : homeDirectory, word);
     const result = filesystem({ action: "stat", path });
     if (!result.ok || !result.entry) {
       failure = path + ": " + (result.ok ? "Not found" : result.message);

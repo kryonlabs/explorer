@@ -2,7 +2,7 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 28 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   touch "$root/a.txt" "$root/b.txt"
   echo original > "$root/a.txt"
@@ -49,7 +49,8 @@ exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   xdotool key Home alt+Return
   sleep 0.5
   xdotool key Escape
-  xdotool key ctrl+2 ctrl+t ctrl+w ctrl+shift+t F3 F6 F3
+  xdotool key --delay 100 ctrl+2 ctrl+t ctrl+w ctrl+shift+t F3 F6 F3
+  xdotool sleep .4 key --delay 150 Tab Return
   sleep 1
   xdotool key ctrl+q
   wait "$pid"
