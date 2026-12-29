@@ -24,7 +24,7 @@
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.
 - Drag local and server files between folders, tabs, places and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
-- Verify copies, run two local copies at once, pause, resume, queue transfers, skip failed server items and review results in Edit → File operations.
+- Verify copies, run two local copies at once, pause, resume, queue transfers, skip failed server items and review byte counts in Edit → File operations.
 - Open server folders and special locations in separate windows, reopen server bookmarks and preserve server addresses and labels when importing GTK bookmarks.
 - Optionally prompt to run executable shell scripts, edit launchers and show application names and icons.
 - Detach a folder tab into its own window or open a bookmark in a separate window.

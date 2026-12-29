@@ -791,6 +791,21 @@ network.tickNetwork();
 assert.equal(requests[6].uri, sample[0].uri);
 network.tickNetwork();
 const normalNetwork = host.desktopNetwork;
+let polls = 0;
+host.desktopNetwork = (request) => {
+  if (request.op === "pollNetwork") polls++;
+  else polls = 0;
+  return { ok: true, pending: polls < 2, transferred: polls * 20, locations: [] };
+};
+network.downloadFiles([childFolder, sample[0]], "/sub");
+network.tickNetwork();
+assert.match(network.serverProgress(), /20 bytes written/);
+network.tickNetwork();
+assert.match(s.operations.value[0], /40 bytes written/);
+assert.match(network.serverProgress(), /2 of 2/);
+assert.doesNotMatch(network.serverProgress(), /written/);
+network.tickNetwork();
+network.tickNetwork();
 for (const choice of ["cancel", "skip"]) {
   const batch = [];
   host.desktopNetwork = (r) => {

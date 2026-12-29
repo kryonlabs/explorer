@@ -41,6 +41,7 @@ import {
 } from "./store";
 import {
   baseName,
+  formatSize,
   searchMatches,
   matchPattern,
   sortedEntries,
@@ -52,6 +53,7 @@ import type { Entry } from "./model";
 import type { Tab, RemoteResults, Dialog } from "./store";
 import { enterLocation } from "./devices";
 
+const serverBytes = signal(0);
 export const networkAction = signal("");
 export const discovery = signal("");
 type Listing = { locations: NetworkLocation[]; message: string; revision?: number };
@@ -132,12 +134,14 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
     return false;
   }
   if (previewPending()) cancelPreview();
+  serverBytes.value = 0;
   const result = desktopNetwork(request);
   if (!result.ok) {
     if (transfers.length) transferFailed(result.message, result.error === "exists");
     else error.value = result.message;
     return false;
   }
+  serverBytes.value = result.transferred || 0;
   completedImmediately = !result.pending;
   error.value = "";
   changesLocal =
@@ -204,6 +208,9 @@ function transferPath(request: NetworkRequest): string {
   if (request.op === "upload" || request.op === "moveToServer") return request.source;
   return "uri" in request ? request.uri : "";
 }
+function written(): string {
+  return serverBytes.value ? " · " + formatSize(serverBytes.value) + " written" : "";
+}
 export function serverProgress(): string {
   if (!networkAction.value || !transfers.length) return "";
   const request = transfers[position - 1].request;
@@ -218,14 +225,21 @@ export function serverProgress(): string {
             ? "Moving"
             : "Copying";
   return (
-    action + " " + position + " of " + transfers.length + " · " + transferPath(request)
+    action +
+    " " +
+    position +
+    " of " +
+    transfers.length +
+    written() +
+    " · " +
+    transferPath(request)
   );
 }
 function logTransfer(result: string): void {
   if (!transfers.length) return;
   const request = transfers[position - 1].request;
   if (request.op !== "openRemote")
-    recordOperation(result + " · " + transferPath(request));
+    recordOperation(result + written() + " · " + transferPath(request));
 }
 function transferFailed(message: string, exists: boolean): void {
   error.value = message;
@@ -980,7 +994,12 @@ function tickListing(otherPath: string): boolean {
     const state = completedImmediately
       ? undefined
       : desktopNetwork({ op: "pollNetwork" });
-    if (state && state.ok && state.pending) return false;
+    if (state && state.ok) {
+      const bytes = state.transferred || 0;
+      const changed = bytes !== serverBytes.value;
+      if (changed) serverBytes.value = bytes;
+      if (state.pending) return changed && dialog.value.kind === "operations";
+    }
     if (!state || state.ok) {
       status.value = networkAction.value;
       logTransfer(status.value);
