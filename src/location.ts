@@ -15,6 +15,7 @@ import {
 } from "./store";
 import { focusFiles } from "./navigation";
 import { enterLocation } from "./devices";
+import { localFilePath } from "./locations";
 import { lastOf } from "./model";
 
 export const suggestions = signal<string[]>([]);
@@ -26,6 +27,7 @@ let includeHidden = false;
 let names: string[] = [];
 let prefix = "";
 let fragment = "";
+let fileAddress = false;
 let pending = "";
 
 function remote(text: string): boolean {
@@ -64,6 +66,13 @@ function browse(key: string): void {
       while (n < shared.length && shared.charAt(n) === list[i].charAt(n)) n++;
       shared = shared.slice(0, n);
     }
+    // A common prefix can end inside a percent-encoded UTF-8 character.
+    while (
+      fileAddress &&
+      shared.length > locationText.value.length &&
+      !localFilePath(shared)
+    )
+      shared = shared.slice(0, -1);
     if (shared.length > locationText.value.length) replaceText(shared);
     else highlighted.value = 0;
   }
@@ -90,19 +99,33 @@ export function tickLocation(time: number): boolean {
 function filterNames(): void {
   const list: string[] = [];
   for (let i = 0; i < names.length; i++) {
-    if (names[i].indexOf(fragment) === 0) list.push(prefix + names[i]);
+    const name = names[i];
+    if (!name.startsWith(fragment)) continue;
+    if (!fileAddress) list.push(prefix + name);
+    else {
+      const suffix = name.slice(fragment.length);
+      const directory = suffix.endsWith("/");
+      list.push(
+        locationText.value +
+          (directory
+            ? encodeURIComponent(suffix.slice(0, -1)) + "/"
+            : encodeURIComponent(suffix))
+      );
+    }
   }
   suggestions.value = list;
 }
 export function updateLocation(text: string): void {
   locationText.value = text;
-  if (!text || remote(text)) {
+  const local = remote(text) ? localFilePath(text) : text;
+  if (!local) {
     clearLocation();
     return;
   }
-  const cut = lastOf(text, "/") + 1;
-  prefix = text.slice(0, cut);
-  fragment = text.slice(cut);
+  fileAddress = local !== text;
+  const cut = lastOf(local, "/") + 1;
+  prefix = local.slice(0, cut);
+  fragment = local.slice(cut);
   const tab = currentTab();
   const path = resolvePath(tab.cwd, prefix);
   const hidden = tab.showHidden || fragment.charAt(0) === ".";
@@ -140,9 +163,10 @@ export function locationKey(event: KeyEvent): boolean {
     return true;
   }
   if (key !== "Tab" && key !== "ArrowDown" && key !== "ArrowUp") return false;
-  if (remote(text)) return false;
+  if (remote(text) && !localFilePath(text)) return false;
   if (
     key === "Tab" &&
+    !remote(text) &&
     (text === "~" ||
       text === "." ||
       text === ".." ||

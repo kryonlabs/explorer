@@ -2,9 +2,9 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
-  mkdir "$root/alpha" "$root/alpine" "$root/two-words"
+  mkdir "$root/alpha" "$root/alpine" "$root/two-words" "$root/space #100%"
   build/explorer & pid=$!
   sleep 1
   win=$(xdotool search --onlyvisible --name Explorer | head -1)
@@ -56,6 +56,12 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
   location file:///two%2Dwords
   xdotool key Return
   marker uri two-words
+  location file://localhost/space%20
+  xdotool key Tab sleep .3 key Return
+  marker completed "space #100%"
+  location file:///space%20%23100%25/com
+  xdotool key Tab sleep .3 key Return
+  marker nested "space #100%/completed"
   xdotool key slash sleep .25 type alpha
   xdotool key Return
   marker absolute alpha
