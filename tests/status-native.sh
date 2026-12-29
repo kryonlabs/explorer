@@ -14,20 +14,29 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
     height=$(xdotool getwindowgeometry --shell "$win" | sed -n "s/^HEIGHT=//p")
   }
   read_status() {
-    import -window "$win" png:- | convert - -gravity South -crop 100%x30+0+0 +repage -resize 250% png:- | tesseract stdin stdout --psm 7 2>/dev/null | tee /dev/stderr
+    import -window "$win" png:- | convert - -gravity South -crop 100%x30+0+0 +repage -resize 250% png:- | tesseract stdin stdout --psm 7 2>/dev/null
+  }
+  wait_status() {
+    for attempt in 1 2 3 4 5 6; do
+      text=$(read_status)
+      if printf "%s\n" "$text" | grep -i "$1"; then return 0; fi
+      sleep .2
+    done
+    echo "Expected $1 in the status bar, saw $text" >&2
+    return 1
   }
   start
-  read_status | grep -i hidden
+  wait_status hidden
   xdotool key Home sleep .5
-  read_status | grep -i "6 bytes"
+  wait_status "6 bytes"
   xdotool mousemove --window "$win" 60 $((height-13)) click 3 sleep .4 key Home Return sleep .6
-  read_status | grep -i selected
+  wait_status selected
   if read_status | grep -i example; then exit 1; fi
   xdotool key ctrl+q
   wait "$pid"
   start
   xdotool key Home sleep .5
-  read_status | grep -i selected
+  wait_status selected
   if read_status | grep -i example; then exit 1; fi
   kill "$pid"
 '

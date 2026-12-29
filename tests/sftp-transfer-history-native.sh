@@ -2,6 +2,7 @@
 set -eu
 sdk=../../ziran/ziran
 exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec '
+  . tests/desktop-waits.inc
   remote="$HOME/share/Batch"
   local="$HOME/received/Batch"
   mkdir -p "$remote/sub/empty" "$HOME/received"
@@ -13,8 +14,8 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   xdotool windowfocus "$win" sleep 1.8 key ctrl+x sleep .5 key ctrl+l sleep .4 key ctrl+a type "$HOME/received"
   xdotool key Return sleep 1.3 key ctrl+v sleep 2
   check() {
-    test ! -e "$2"
-    test -d "$1/sub/empty"
+    wait_absent "$2"
+    wait_created "$1/sub/empty"
     grep -qx hidden "$1/.hidden"
     grep -qx original "$1/sub/file with spaces"
   }

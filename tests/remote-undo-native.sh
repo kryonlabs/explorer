@@ -4,14 +4,6 @@ unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1
 exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
   . tests/desktop-waits.inc
-  wait_removed() {
-    for n in $(seq 1 40); do
-      if test ! -e "$1"; then return 0; fi
-      sleep .1
-    done
-    echo "Undo did not remove $1" >&2
-    return 1
-  }
   folder="$HOME/share/Documents"
   mkdir "$HOME/local"
   build/explorer --select "${ZX_DAV}Documents/file%20name.txt" & pid=$!
@@ -47,19 +39,19 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   create Local
   wait_created "$HOME/local/Local"
   xdotool key ctrl+z sleep .8
-  wait_removed "$HOME/local/Local"
+  wait_absent "$HOME/local/Local"
   wait_created "$folder/Project"
   xdotool key ctrl+z sleep 1.3
-  wait_removed "$folder/Project"
+  wait_absent "$folder/Project"
   xdotool key ctrl+shift+z sleep 1.3
   wait_created "$folder/Project"
-  wait_removed "$HOME/local/Local"
+  wait_absent "$HOME/local/Local"
   xdotool key ctrl+shift+z sleep .8
   wait_created "$HOME/local/Local"
   echo "Local and server history order passed"
   echo unrelated > "$folder/Project/keep"
   xdotool key ctrl+z sleep .8 key ctrl+z sleep 1.2
-  wait_removed "$HOME/local/Local"
+  wait_absent "$HOME/local/Local"
   grep -qx unrelated "$folder/Project/keep"
   echo "Preserved unrelated content on undo"
 '

@@ -54,3 +54,12 @@ history_labels() {
   import -window "$win" png:- | convert - +repage -crop 275x79+35+27 +repage -resize 300% png:- |
     tesseract stdin stdout --psm 6 2>/dev/null
 }
+
+wait_absent() {
+  for attempt in $(seq 1 40); do
+    if [ ! -e "$1" ] && [ ! -L "$1" ]; then return 0; fi
+    sleep .1
+  done
+  printf 'Path still exists at %s\n' "$1" >&2
+  return 1
+}
