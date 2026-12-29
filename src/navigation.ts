@@ -21,6 +21,10 @@ import {
   mountedParents,
   editingLocation,
   newTab,
+  prepareFolderTab,
+  listingMessage,
+  insideTrash,
+  resolvePath,
   openFolderTab,
   closeTab,
   rememberClosed,
@@ -85,6 +89,43 @@ export function paneActive(index: number): number {
 
 export function paneTab(index: number): Tab {
   return paneTabs(index)[paneActive(index)];
+}
+
+function restoredPane(paths: string[], selected: number): Pane {
+  const opened: Tab[] = [];
+  let index = 0;
+  for (let i = 0; i < paths.length; i++) {
+    const path = paths[i];
+    if (typeof path !== "string" || !path.startsWith("/")) continue;
+    const folder = resolvePath("/", path);
+    if (insideTrash(folder)) continue;
+    const tab = prepareFolderTab(folder);
+    if (!tab) continue;
+    if (i <= selected) index = opened.length;
+    opened.push(tab);
+  }
+  const message = opened.length ? listingMessage(opened[index]) : "";
+  return { tabs: opened, active: index, status: message, error: "" };
+}
+
+// Build the replacement before releasing the old watches. Never forward a
+// restored tab to another window or record startup tabs in the undo history.
+export function restorePanes(
+  folders: string[], selected: number, boundary: number, other: number, ratio: number
+): void {
+  const count = boundary > 0 && boundary < folders.length ? boundary : folders.length;
+  const rightActive = selected >= count && count < folders.length;
+  const left = restoredPane(folders.slice(0, count), rightActive ? other : selected);
+  const right = restoredPane(folders.slice(count), (rightActive ? selected : other) - count);
+  if (!left.tabs.length && !right.tabs.length) return;
+  for (const tab of tabs.value) disposeTab(tab);
+  for (const tab of parked.value.tabs) disposeTab(tab);
+  const useRight = !left.tabs.length || (rightActive && right.tabs.length > 0);
+  load(useRight ? right : left);
+  parked.value = useRight ? left : right;
+  split.value = parked.value.tabs.length > 0;
+  activePane.value = useRight && split.value ? 1 : 0;
+  if (ratio >= 1 && ratio <= 99) splitRatio.value = ratio;
 }
 
 export function activatePane(index: number): void {

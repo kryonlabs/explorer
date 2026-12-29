@@ -36,6 +36,14 @@ Use the native app for independent windows.
 Embedded hosts can register `onDirectoryChanged(listener)` from `src/windows.ts`.
 The first window tick and each change of the active folder report an absolute
 namespace path, or an empty string for virtual locations, servers and Trash.
+For per-window persistence, register `onLocalTabsChanged(listener)` before the
+first frame. Pass the five callback arguments back to `restoreLocalTabs` on
+startup. They are the local folder paths in left-to-right order, the active
+index, the number of left tabs, the inactive pane's selected index and the
+left pane percentage (1–99). Both indices are zero-based across the entire
+list. Single panes use zero for the left tab count and inactive index.
+Duplicate paths retain independent tabs. Missing folders are skipped and an
+empty pane is omitted. Restoration acts only on the current window.
 
 ```sh
 ./ziran build ../../kryon/explorer/explorer.tsx --target native -o ../../kryon/explorer/build/explorer

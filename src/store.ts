@@ -801,7 +801,7 @@ export function toggleStatusField(index: number): void {
   statusFields.value = statusFields.value.map((v, i) => (i === index ? !v : v));
   status.value = listingMessage(currentTab());
 }
-function listingMessage(tab: Tab): string {
+export function listingMessage(tab: Tab): string {
   if (tab.cwd === COMPUTER || isNetwork(tab.cwd)) return virtualName(tab.cwd);
   if (
     tab.entries.length === 0 &&
@@ -1091,7 +1091,7 @@ export const focusOpenedTabs = signal(true);
 export function openFolderTab(path: string): void {
   newTab(path, focusOpenedTabs.value);
 }
-export function newTab(path?: string, foreground = true): void {
+export function prepareFolderTab(path?: string): Tab | undefined {
   const source = currentTab();
   const fresh = makeTab(path === undefined ? source.cwd : path);
   fresh.showHidden = source.showHidden;
@@ -1100,7 +1100,16 @@ export function newTab(path?: string, foreground = true): void {
   fresh.viewMode = source.viewMode;
   fresh.zoom = source.zoom;
   fresh.zoomLevels = source.zoomLevels;
-  appendTab(refreshTab(fresh), foreground);
+  const opened = refreshTab(fresh);
+  if (!refreshFailure) return opened;
+  error.value = refreshFailure;
+  refreshFailure = "";
+  return undefined;
+}
+
+export function newTab(path?: string, foreground = true): void {
+  const fresh = prepareFolderTab(path);
+  if (fresh) appendTab(fresh, foreground);
 }
 
 function appendTab(fresh: Tab, foreground = true): void {

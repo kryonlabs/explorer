@@ -1,5 +1,12 @@
 import { sleeping, withdraw } from "./resident";
-import { paneTabs, split } from "./navigation";
+import {
+  activePane,
+  paneActive,
+  paneTabs,
+  restorePanes,
+  split,
+  splitRatio
+} from "./navigation";
 import { trackSize } from "./geometry";
 import {
   desktopCapabilities,
@@ -111,15 +118,80 @@ export function onDirectoryChanged(listener: (path: string) => void): void {
   lastDirectory = undefined;
 }
 
+type LocalTabsListener = (
+  folders: string[], active: number, split: number, other: number, ratio: number
+) => void;
+let tabsListener: LocalTabsListener | undefined;
+let lastLayout: {
+  folders: string[];
+  active: number;
+  boundary: number;
+  other: number;
+  ratio: number;
+} | undefined;
+
+export function onLocalTabsChanged(listener: LocalTabsListener): void {
+  tabsListener = listener;
+  lastLayout = undefined;
+}
+
+export function restoreLocalTabs(
+  folders: string[], active: number, split: number, other: number, ratio: number
+): void {
+  restorePanes(folders, active, split, other, ratio);
+}
+
+function localFolder(path: string): boolean {
+  return path.startsWith("/") && !insideTrash(path);
+}
+
+function reportLocalTabs(listener: LocalTabsListener): void {
+  const folders: string[] = [];
+  let left = 0;
+  let right = 0;
+  let boundary = 0;
+  for (let pane = 0; pane < (split.value ? 2 : 1); pane++) {
+    const list = paneTabs(pane);
+    const selected = paneActive(pane);
+    let current = folders.length;
+    for (let i = 0; i < list.length; i++) {
+      const path = list[i].cwd;
+      if (!localFolder(path)) continue;
+      if (i <= selected) current = folders.length;
+      folders.push(path);
+    }
+    if (pane === 0) {
+      left = current;
+      boundary = folders.length;
+    } else right = current;
+  }
+  // A pane containing only virtual tabs has no place in a local layout.
+  if (!boundary) left = right;
+  if (boundary === folders.length) boundary = 0;
+  const active = boundary && activePane.value === 1 ? right : left;
+  const other = !boundary ? 0 : activePane.value === 1 ? left : right;
+  const ratio = splitRatio.value;
+  const previous = lastLayout;
+  if (
+    previous && previous.active === active && previous.boundary === boundary &&
+    previous.other === other && previous.ratio === ratio &&
+    previous.folders.length === folders.length &&
+    folders.every((path, i) => previous.folders[i] === path)
+  ) return;
+  lastLayout = { folders, active, boundary, other, ratio };
+  listener(folders.slice(), active, boundary, other, ratio);
+}
+
 export function tickWindows(time: number): boolean {
   // Embedded hosts track the active tab independently of desktop window polling.
   if (directoryListener) {
     const path = currentTab().cwd;
     if (path !== lastDirectory) {
       lastDirectory = path;
-      directoryListener(path.startsWith("/") && !insideTrash(path) ? path : "");
+      directoryListener(localFolder(path) ? path : "");
     }
   }
+  if (tabsListener) reportLocalTabs(tabsListener);
   if (time - last < 100) return false;
   last = time;
   if (!sleeping()) trackSize(time);
