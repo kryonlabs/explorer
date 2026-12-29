@@ -223,7 +223,7 @@ function fileItems(): MenuItem[] {
   const noSelection = !mounted && tab.selected.indexOf(true) < 0;
   const permanent = isTrash() || (mounted && !remoteTrashAvailable(activePane.value));
   const opening: MenuItem[] = [
-    { id: "open", label: shortcutLabel("Open", "Ctrl+O") },
+    { id: "open", accessKey: "O", label: shortcutLabel("Open", "Ctrl+O") },
     { id: "openTab", label: shortcutLabel("Open in new tab", "Ctrl+Shift+P") },
     {
       id: "openWindow",
@@ -241,6 +241,7 @@ function fileItems(): MenuItem[] {
   )
     opening.push({
       id: "parent",
+      accessKey: "L",
       label: "Open Item Location",
       disabled:
         mounted &&
@@ -253,6 +254,7 @@ function fileItems(): MenuItem[] {
   return [
     {
       id: "newFolder",
+      accessKey: "f",
       label: shortcutLabel("New folder", "Ctrl+Shift+N"),
       disabled: !!virtualName(currentTab().cwd) && !mountedParents[currentTab().cwd]
     },
@@ -267,9 +269,10 @@ function fileItems(): MenuItem[] {
       disabled: isTrash() || busy.value || (!!virtualName(currentTab().cwd) && !mounted)
     },
     sep(),
-    { id: "newTab", label: shortcutLabel("New tab", "Ctrl+T") },
+    { id: "newTab", accessKey: "t", label: shortcutLabel("New tab", "Ctrl+T") },
     {
       id: "newWindow",
+      accessKey: "w",
       label: shortcutLabel("New window", "Ctrl+N"),
       disabled: !canOpenWindow(currentTab().cwd)
     },
@@ -278,12 +281,17 @@ function fileItems(): MenuItem[] {
       label: shortcutLabel("Reopen closed tab", "Ctrl+Shift+T"),
       disabled: !canReopen()
     },
-    { id: "detach", label: "Detach tab", disabled: !canDetach() },
+    { id: "detach", accessKey: "h", label: "Detach tab", disabled: !canDetach() },
     { id: "closeOthers", label: "Close other tabs", disabled: tabs.value.length < 2 },
-    { id: "closeTab", label: shortcutLabel("Close tab", "Ctrl+W") },
-    { id: "closeWindow", label: shortcutLabel("Close window", "Ctrl+Q") },
+    { id: "closeTab", accessKey: "b", label: shortcutLabel("Close tab", "Ctrl+W") },
+    {
+      id: "closeWindow",
+      accessKey: "C",
+      label: shortcutLabel("Close window", "Ctrl+Q")
+    },
     {
       id: "closeWindows",
+      accessKey: "a",
       label: shortcutLabel("Close all windows", "Ctrl+Shift+W"),
       disabled: !desktopCapabilities().windowGroup
     },
@@ -347,7 +355,11 @@ function fileItems(): MenuItem[] {
     },
     sep(),
     { id: "marks", label: "Emblems and highlighting…" },
-    { id: "properties", label: shortcutLabel("Properties", "Alt+Enter") },
+    {
+      id: "properties",
+      accessKey: "P",
+      label: shortcutLabel("Properties", "Alt+Enter")
+    },
     { id: "preview", label: shortcutLabel("Preview", "Ctrl+P") },
     ...(entries.length &&
     !isTrash() &&
@@ -373,19 +385,32 @@ function editItems(): MenuItem[] {
   return [
     {
       id: "undo",
+      accessKey: "U",
       label: shortcutLabel(undoLabel.value || "Undo", "Ctrl+Z"),
       disabled: !undoLabel.value || busy.value || serverHistoryPending.value
     },
     {
       id: "redo",
+      accessKey: "o",
       label: shortcutLabel(redoLabel.value || "Redo", "Ctrl+Shift+Z"),
       disabled: !redoLabel.value || busy.value || serverHistoryPending.value
     },
     sep(),
-    { id: "cut", label: shortcutLabel("Cut", "Ctrl+X"), disabled: !canCopyFiles() },
-    { id: "copy", label: shortcutLabel("Copy", "Ctrl+C"), disabled: !canCopyFiles() },
+    {
+      id: "cut",
+      accessKey: "t",
+      label: shortcutLabel("Cut", "Ctrl+X"),
+      disabled: !canCopyFiles()
+    },
+    {
+      id: "copy",
+      accessKey: "C",
+      label: shortcutLabel("Copy", "Ctrl+C"),
+      disabled: !canCopyFiles()
+    },
     {
       id: "paste",
+      accessKey: "P",
       label: shortcutLabel("Paste", "Ctrl+V"),
       disabled:
         (!!virtualName(currentTab().cwd) && !mountedParents[currentTab().cwd]) ||
@@ -401,17 +426,30 @@ function editItems(): MenuItem[] {
       label: "Move to other pane",
       disabled: !split.value
     },
-    { id: "selectAll", label: shortcutLabel("Select all", "Ctrl+A") },
-    { id: "unselect", label: shortcutLabel("Unselect all", "Ctrl+Shift+A") },
+    { id: "selectAll", accessKey: "a", label: shortcutLabel("Select all", "Ctrl+A") },
+    {
+      id: "unselect",
+      accessKey: "n",
+      label: shortcutLabel("Unselect all", "Ctrl+Shift+A")
+    },
     { id: "duplicate", label: "Duplicate", disabled: !mounted && !localTarget },
     {
       id: "makeLink",
+      accessKey: "k",
       label: "Make link",
       disabled: !mounted && (!localTarget || !desktopCapabilities().links)
     },
     sep(),
-    { id: "pattern", label: shortcutLabel("Select by pattern", "Ctrl+S") },
-    { id: "invert", label: shortcutLabel("Invert selection", "Ctrl+Shift+I") },
+    {
+      id: "pattern",
+      accessKey: "b",
+      label: shortcutLabel("Select by pattern", "Ctrl+S")
+    },
+    {
+      id: "invert",
+      accessKey: "I",
+      label: shortcutLabel("Invert selection", "Ctrl+Shift+I")
+    },
     {
       id: "actions",
       label: "Configure Custom Actions…",
@@ -423,7 +461,7 @@ function editItems(): MenuItem[] {
       disabled: !desktopCapabilities().extensions
     },
     { id: "shortcuts", label: "Keyboard shortcuts…" },
-    { id: "preferences", label: "Preferences…" },
+    { id: "preferences", accessKey: "e", label: "Preferences…" },
     { id: "operations", label: "File operations…" }
   ];
 }
@@ -433,16 +471,22 @@ function viewModeItems(): MenuItem[] {
   return [
     {
       id: "icons",
+      accessKey: "I",
+      kind: "radio",
       label: shortcutLabel("Icons", "Ctrl+1"),
       checked: tab.viewMode === "icons"
     },
     {
       id: "list",
+      accessKey: "L",
+      kind: "radio",
       label: shortcutLabel("Detailed List", "Ctrl+2"),
       checked: tab.viewMode === "list"
     },
     {
       id: "compact",
+      accessKey: "C",
+      kind: "radio",
       label: shortcutLabel("Compact List", "Ctrl+3"),
       checked: tab.viewMode === "compact"
     }
@@ -456,9 +500,10 @@ function viewItems(): MenuItem[] {
     { id: "sort", label: "Sort by…" },
     { id: "clearView", label: "Reset folder view", disabled: !hasFolderSettings() },
     { id: "columns", label: "Configure columns…" },
-    { id: "toolbar", label: "Configure toolbar…" },
+    { id: "toolbar", accessKey: "t", label: "Configure toolbar…" },
     {
       id: "hidden",
+      accessKey: "h",
       label: shortcutLabel("Show hidden files", "Ctrl+H"),
       checked: tab.showHidden
     },
@@ -477,7 +522,12 @@ function viewItems(): MenuItem[] {
       label: shortcutLabel("Folder tree", "Ctrl+E"),
       checked: sidebarVisible.value && treeVisible.value
     },
-    { id: "split", label: shortcutLabel("Split view", "F3"), checked: split.value },
+    {
+      id: "split",
+      accessKey: "p",
+      label: shortcutLabel("Split view", "F3"),
+      checked: split.value
+    },
     {
       id: "otherPane",
       label: shortcutLabel("Other pane", "F6"),
@@ -485,7 +535,7 @@ function viewItems(): MenuItem[] {
     },
     { id: "movePane", label: "Move tab to other pane", disabled: !split.value },
     sep(),
-    { id: "reload", label: shortcutLabel("Reload", "F5") },
+    { id: "reload", accessKey: "R", label: shortcutLabel("Reload", "F5") },
     {
       id: "zoomIn",
       label: shortcutLabel("Zoom in", "Ctrl+="),
@@ -493,12 +543,14 @@ function viewItems(): MenuItem[] {
     },
     {
       id: "zoomOut",
+      accessKey: "o",
       label: shortcutLabel("Zoom out", "Ctrl+-"),
       disabled: tab.zoom === 0
     },
-    { id: "normal", label: shortcutLabel("Normal size", "Ctrl+0") },
+    { id: "normal", accessKey: "z", label: shortcutLabel("Normal size", "Ctrl+0") },
     {
       id: "highlights",
+      accessKey: "f",
       label: "Show file highlighting",
       checked: showHighlights.value
     },
@@ -509,11 +561,21 @@ function viewItems(): MenuItem[] {
     },
     {
       id: "menubar",
+      accessKey: "M",
       label: shortcutLabel("Menu bar", "Ctrl+M"),
       checked: menubarVisible.value
     },
-    { id: "statusbar", label: "Status bar", checked: statusbarVisible.value },
-    { id: "pathbar", label: "Pathbar buttons", checked: locationBar.value === "buttons" },
+    {
+      id: "statusbar",
+      accessKey: "a",
+      label: "Status bar",
+      checked: statusbarVisible.value
+    },
+    {
+      id: "pathbar",
+      label: "Pathbar buttons",
+      checked: locationBar.value === "buttons"
+    },
     { id: "entry", label: "Location entry", checked: locationBar.value === "entry" }
   ];
 }
@@ -523,35 +585,43 @@ function goItems(): MenuItem[] {
   return [
     {
       id: "back",
+      accessKey: "B",
       label: shortcutLabel("Back", "Alt+ArrowLeft"),
       disabled: tab.back.length === 0
     },
     {
       id: "forward",
+      accessKey: "F",
       label: shortcutLabel("Forward", "Alt+ArrowRight"),
       disabled: tab.forward.length === 0
     },
-    { id: "parent", label: shortcutLabel("Parent", "Alt+ArrowUp") },
-    { id: "home", label: shortcutLabel("Home", "Alt+Home") },
+    { id: "parent", accessKey: "P", label: shortcutLabel("Parent", "Alt+ArrowUp") },
+    { id: "home", accessKey: "H", label: shortcutLabel("Home", "Alt+Home") },
     { id: "desktop", label: "Desktop", disabled: !desktopFolder },
-    { id: "templates", label: "Templates", disabled: !templateFolder },
-    { id: "trash", label: "Trash", disabled: !hasTrash() },
-    { id: "recent", label: "Recent", disabled: !desktopCapabilities().recent },
+    { id: "templates", accessKey: "e", label: "Templates", disabled: !templateFolder },
+    { id: "trash", accessKey: "T", label: "Trash", disabled: !hasTrash() },
+    {
+      id: "recent",
+      accessKey: "R",
+      label: "Recent",
+      disabled: !desktopCapabilities().recent
+    },
     {
       id: "network",
+      accessKey: "N",
       label: "Browse Network",
       disabled: !desktopCapabilities().network
     },
-    { id: "computer", label: "Computer" },
-    { id: "fileSystem", label: "File System" },
+    { id: "computer", accessKey: "C", label: "Computer" },
+    { id: "fileSystem", accessKey: "i", label: "File System" },
     sep(),
     {
       id: "connect",
       label: "Connect to Server…",
       disabled: !desktopCapabilities().devices || deviceBusy.value
     },
-    { id: "location", label: shortcutLabel("Location", "Ctrl+L") },
-    { id: "search", label: shortcutLabel("Search", "Ctrl+F") },
+    { id: "location", accessKey: "o", label: shortcutLabel("Location", "Ctrl+L") },
+    { id: "search", accessKey: "S", label: shortcutLabel("Search", "Ctrl+F") },
     sep(),
     {
       id: "previousTab",
@@ -574,7 +644,11 @@ function bookmarkItems(): MenuItem[] {
     items.push({ id: "bm" + marks[i], label: bookmarkLabel(marks[i], false) });
   }
   items.push(sep());
-  items.push({ id: "add", label: shortcutLabel("Add bookmark", "Ctrl+D") });
+  items.push({
+    id: "add",
+    accessKey: "A",
+    label: shortcutLabel("Add bookmark", "Ctrl+D")
+  });
   if (canImportBookmarks()) items.push({ id: "import", label: "Import GTK bookmarks" });
   items.push({ id: "renameMark", label: "Rename bookmark", disabled: index < 0 });
   items.push({ id: "removeMark", label: "Remove bookmark", disabled: index < 0 });
@@ -589,9 +663,9 @@ function bookmarkItems(): MenuItem[] {
 
 function helpItems(): MenuItem[] {
   return [
-    { id: "contents", label: shortcutLabel("Contents", "F1") },
+    { id: "contents", accessKey: "C", label: shortcutLabel("Contents", "F1") },
     { id: "shortcuts", label: "Keyboard shortcuts…" },
-    { id: "about", label: "About Explorer" }
+    { id: "about", accessKey: "A", label: "About Explorer" }
   ];
 }
 
@@ -847,6 +921,7 @@ export function menuItems(index: number): MenuItem[] {
               ? bookmarkItems()
               : helpItems();
   for (const item of items) {
+    if (item.checked !== undefined && !item.kind) item.kind = "checkbox";
     item.label = shortcutLabel(item.label, "menu." + index + "." + item.id);
   }
   return items;

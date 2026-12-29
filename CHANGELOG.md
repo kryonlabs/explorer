@@ -44,7 +44,7 @@
 - Preview files with F12 and enlarge with Ctrl+P. Show image dimensions in the status bar even with local thumbnails hidden.
 - Open selected files together and selected folders in separate tabs or windows.
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
-- Switch between path buttons and a text address, hide the toolbar, or type / or ~ to enter a path. Open all six menus from the Menu button or a shortcut, even with the menu bar hidden.
+- Switch between path buttons and a text address, hide the toolbar, or type / or ~ to enter a path. Open all six menus with the menu bar hidden and use underlined letters to run commands.
 - Optionally mount newly connected removable drives, unmount and eject devices, connect to servers and see free disk space.
 - Filter and edit shortcuts for commands, bookmarks and custom actions. Use combinations such as Ctrl+F7, Shift+F8 and Alt+J. Group actions in submenus with icons, descriptions and selection filters.
 - Undo additions to merged copies, merge one or all folders during moves, compare file dates and sizes, replace with undo, skip conflicts or keep numbered copies in batches.

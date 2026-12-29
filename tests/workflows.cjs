@@ -64,7 +64,7 @@ function load(name) {
   new Function("require", "exports", js)(load, exports);
   return exports;
 }
-const { menuTarget } = load("./menu-navigation");
+const { menuTarget, menuAccess } = load("./menu-navigation");
 const menu = [{ disabled: true }, {}, { kind: "separator" }, {}, { disabled: true }];
 assert.equal(menuTarget("Home", menu, 3), 1);
 assert.equal(menuTarget("End", menu, 1), 3);
@@ -74,6 +74,11 @@ assert.equal(menuTarget("ArrowDown", menu, 1), 3);
 assert.equal(menuTarget("Home", [{ disabled: true }], -1), -1);
 assert.equal(menuTarget("End", [], -1), -1);
 assert.equal(menuTarget("Escape", menu, 1), -1);
+const letters = [{ accessKey: "a", disabled: true }, {}, { accessKey: "B" }];
+assert.equal(menuAccess("a", letters), -1);
+assert.equal(menuAccess("b", letters), 2);
+assert.equal(menuAccess("B", letters), 2);
+assert.equal(menuAccess("Backspace", letters), -1);
 const s = load("./store");
 s.reload();
 // A watched refresh may replace the focused row before Enter arrives.

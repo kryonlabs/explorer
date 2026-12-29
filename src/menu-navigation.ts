@@ -16,3 +16,15 @@ export function menuTarget(
   }
   return -1;
 }
+
+// Use the same letter for the toolbar popup as the native menu bar.
+export function menuAccess(
+  key: string,
+  items: { accessKey?: string; disabled?: boolean }[]
+): number {
+  if (key.length !== 1) return -1;
+  const letter = key.toUpperCase();
+  return items.findIndex(
+    (item) => !item.disabled && item.accessKey?.toUpperCase() === letter
+  );
+}

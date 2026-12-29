@@ -3,17 +3,31 @@ import type { Element } from "ziran";
 import type { MenuItem } from "ziran/mui/menu";
 import { Popover } from "ziran/ui/popover";
 import { menuIndex, setMenuIndex } from "./store";
-import { menuTarget } from "./menu-navigation";
+import { menuAccess, menuTarget } from "./menu-navigation";
 
 export const applicationMenu = 7;
 export const viewSwitcher = 8;
 const groups = ["File", "Edit", "View", "Go", "Bookmarks", "Help"].map((label) => ({
   label,
+  accessKey: label.charAt(0),
   disabled: false
 }));
 const expanded = signal(0);
 const groupId = "explorer-category-";
 const commandId = "explorer-command-";
+
+function menuLabel(item: { label: string; accessKey?: string }): Element {
+  const text = item.label;
+  const pos = item.accessKey ? text.indexOf(item.accessKey) : -1;
+  if (pos < 0) return <span>{text}</span>;
+  return (
+    <span>
+      {text.slice(0, pos)}
+      <span className="mui-access-key">{text.charAt(pos)}</span>
+      {text.slice(pos + 1)}
+    </span>
+  );
+}
 
 export function openApplicationMenu(): void {
   expanded.value = 0;
@@ -75,7 +89,9 @@ export function ApplicationMenu(props: {
         onClick={() => enter(index)}
         onKeyDown={(event) => {
           const key = event.key;
-          if (key === "ArrowRight") enter(index);
+          const match = event.ctrlKey ? -1 : menuAccess(key, groups);
+          if (match >= 0) enter(match + 1);
+          else if (key === "ArrowRight") enter(index);
           else if (key === "ArrowLeft") expanded.value = 0;
           else {
             const next = menuTarget(key, groups, i);
@@ -87,13 +103,17 @@ export function ApplicationMenu(props: {
         }}
       >
         {left ? "‹ " : ""}
-        <span style="flex:1;text-align:left">{groups[i].label}</span>
+        <span style="flex:1;text-align:left">{menuLabel(groups[i])}</span>
         {left ? "" : "›"}
       </button>
     );
   }
   const commands: Element[] = [];
   const items = group ? props.items(group) : [];
+  function select(item: MenuItem): void {
+    setMenuIndex(0);
+    props.select("menu." + group + "." + item.id);
+  }
   if (group && narrow)
     commands.push(
       <button className="explorer-menu-item" onClick={back}>
@@ -109,17 +129,25 @@ export function ApplicationMenu(props: {
     commands.push(
       <button
         id={commandId + i}
-        role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+        role={
+          item.kind === "radio"
+            ? "menuitemradio"
+            : item.checked === undefined
+              ? "menuitem"
+              : "menuitemcheckbox"
+        }
         aria-checked={item.checked}
         disabled={item.disabled === true}
         className="explorer-menu-item"
-        onClick={() => {
-          setMenuIndex(0);
-          props.select("menu." + group + "." + item.id);
-        }}
+        onClick={() => select(item)}
         onKeyDown={(event) => {
           if (event.key === "ArrowLeft") {
             back();
+            return true;
+          }
+          const match = event.ctrlKey ? -1 : menuAccess(event.key, items);
+          if (match >= 0) {
+            select(items[match]);
             return true;
           }
           const next = menuTarget(event.key, items, i);
@@ -129,7 +157,8 @@ export function ApplicationMenu(props: {
         }}
       >
         <span style="flex:1;text-align:left">
-          {(item.checked ? "✓ " : "") + item.label}
+          {item.checked ? "✓ " : ""}
+          {menuLabel(item)}
         </span>
       </button>
     );
