@@ -2204,13 +2204,17 @@ function finishOperation(job: FileJob, description: string): void {
       ? " · " + first.path + (first.destination ? " → " + first.destination : "")
       : "") +
     (errors.length ? " · " + errors[0] : "");
+  recordOperation(record);
+  if (errors.length > 1 && !dialog.value.kind) {
+    openInfo(description, errors);
+  }
+}
+
+export function recordOperation(record: string): void {
   const log = [record];
   for (let i = 0; i < operations.value.length && log.length < HISTORY_LIMIT; i++)
     log.push(operations.value[i]);
   operations.value = log;
-  if (errors.length > 1 && !dialog.value.kind) {
-    openInfo(description, errors);
-  }
 }
 
 function startOperation(tasks: FileTask[], label: string): void {

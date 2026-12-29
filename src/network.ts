@@ -32,6 +32,7 @@ import {
   isNetwork,
   networkRevision,
   localFilesChanged,
+  recordOperation,
   verifyServerCopies,
   navigateTracked,
   networkNames
@@ -191,13 +192,67 @@ export function submitRemotePrompt(pane: number): boolean {
   else dialog.value = { ...current, note: error.value };
   return true;
 }
+let interrupted: { owner: Dialog; batch: Transfer[]; next: number } | undefined;
+function transferPath(request: NetworkRequest): string {
+  if (request.op === "upload" || request.op === "moveToServer") return request.source;
+  return "uri" in request ? request.uri : "";
+}
+export function serverProgress(): string {
+  if (!networkAction.value || !transfers.length) return "";
+  const request = transfers[position - 1].request;
+  const action =
+    request.op === "openRemote"
+      ? "Opening"
+      : request.op === "deleteRemote"
+        ? "Deleting"
+        : request.op === "trashRemote"
+          ? "Moving to Trash"
+          : request.op.startsWith("move")
+            ? "Moving"
+            : "Copying";
+  return (
+    action + " " + position + " of " + transfers.length + " · " + transferPath(request)
+  );
+}
+function logTransfer(result: string): void {
+  if (!transfers.length) return;
+  const request = transfers[position - 1].request;
+  if (request.op !== "openRemote")
+    recordOperation(result + " · " + transferPath(request));
+}
+function transferFailed(message: string): void {
+  error.value = message;
+  logTransfer("Failed · " + message);
+  if (
+    position < transfers.length &&
+    (!dialog.value.kind || dialog.value.kind === "operations")
+  ) {
+    const owner = makeDialog("serverFailure");
+    owner.text = message;
+    owner.note = transferPath(transfers[position - 1].request);
+    owner.index = transfers.length - position;
+    interrupted = { owner, batch: transfers, next: position };
+    openDialog(owner);
+  }
+  transfers = [];
+}
+export function skipServerFailure(): void {
+  const job = interrupted;
+  if (!job || dialog.value !== job.owner || networkAction.value || discovery.value)
+    return;
+  interrupted = undefined;
+  closeDialog();
+  transfers = job.batch;
+  position = job.next;
+  nextTransfer();
+}
 function nextTransfer(): void {
   if (position >= transfers.length) {
     transfers = [];
     return;
   }
   const item = transfers[position++];
-  if (!beginRemote(item.request, item.success)) transfers = [];
+  if (!beginRemote(item.request, item.success)) transferFailed(error.value);
 }
 function startTransfers(batch: Transfer[]): void {
   if (networkAction.value || discovery.value) {
@@ -221,6 +276,7 @@ function startTransfers(batch: Transfer[]): void {
       }
     }
   }
+  interrupted = undefined;
   transfers = batch;
   position = 0;
   nextTransfer();
@@ -766,6 +822,7 @@ function searchMounted(tab: Tab, results: RemoteResults): boolean {
 
 export function stopDiscovery(): void {
   if (networkAction.value) {
+    logTransfer("Cancellation requested");
     desktopNetwork({ op: "cancelNetwork" });
     networkAction.value = "";
     transfers = [];
@@ -781,14 +838,17 @@ export function stopDiscovery(): void {
   if (!cancelling) discovery.value = "";
 }
 export function tickNetwork(otherPath: string = ""): boolean {
+  if (interrupted) {
+    if (dialog.value === interrupted.owner) return false;
+    interrupted = undefined;
+  }
   if (networkAction.value) {
     const state = desktopNetwork({ op: "pollNetwork" });
     if (state.ok && state.pending) return false;
-    if (state.ok) status.value = networkAction.value;
-    else {
-      error.value = state.message;
-      transfers = [];
-    }
+    if (state.ok) {
+      status.value = networkAction.value;
+      logTransfer(status.value);
+    } else transferFailed(state.message);
     networkAction.value = "";
     if (changesServer) networkRevision.value++;
     if (changesLocal) localFilesChanged();

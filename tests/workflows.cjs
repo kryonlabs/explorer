@@ -766,6 +766,35 @@ assert.equal(requests[4].verify, undefined);
 network.tickNetwork();
 assert.equal(requests[6].uri, sample[0].uri);
 network.tickNetwork();
+const normalNetwork = host.desktopNetwork;
+for (const choice of ["cancel", "skip"]) {
+  const batch = [];
+  host.desktopNetwork = (r) => {
+    batch.push(r);
+    if (r.op === "pollNetwork" && batch.length === 2)
+      return { ok: false, message: "Already exists" };
+    return { ok: true, pending: r.op === "download", locations: [] };
+  };
+  network.downloadFiles(sample.slice(0, 2), "/sub");
+  assert.match(network.serverProgress(), /Copying 1 of 2/);
+  network.tickNetwork();
+  assert.equal(s.dialog.value.kind, "serverFailure");
+  assert.match(s.operations.value[0], /Failed · Already exists/);
+  network.tickNetwork();
+  assert.equal(batch.length, 2);
+  if (choice === "cancel") s.closeDialog();
+  network.skipServerFailure();
+  assert.equal(s.dialog.value.kind, "");
+  if (choice === "cancel") assert.equal(batch.length, 2);
+  else {
+    assert.equal(batch[2].uri, sample[1].uri);
+    assert.equal(batch[2].directory, "/sub");
+    network.tickNetwork();
+    assert.match(s.operations.value[0], /Saved B to \/sub/);
+  }
+  assert.equal(network.serverProgress(), "");
+}
+host.desktopNetwork = normalNetwork;
 network.openRemoteTab(childFolder, remote);
 assert.notEqual(s.currentTab().id, previousTab);
 assert.equal(s.currentTab().cwd, childFolder.uri);

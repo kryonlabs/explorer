@@ -268,6 +268,8 @@ if a transfer is cancelled during staging.
 
 ## File operations
 
+Edit → File operations shows the current server transfer and recent results. When an item fails in a batch, choose **Skip** to continue with the next item or **Cancel remaining** to stop. Skipping leaves existing destination files untouched.
+
 Enable Verify local copies before saving in Edit → Preferences to read back regular files before committing local copies and cross-filesystem moves. This adds read time and can use filesystem caches. The comparison also applies to nested files. Moves that only rename an entry skip this check.
 
 Enable **Verify copies to and from servers** separately for downloads, uploads and copies between mounted folders. Explorer reads both sides after copying, which adds network traffic. If verification fails, it reports the error and keeps both copies for inspection. Moves between local and mounted storage always verify files before removing the originals.

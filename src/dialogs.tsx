@@ -6,6 +6,9 @@ import { shortcutLabel } from "./shortcuts";
 import { enterLocation, deviceChoices, toggleDevice } from "./devices";
 import {
   remoteCommand,
+  serverProgress,
+  stopDiscovery,
+  skipServerFailure,
   deleteRemoteItems,
   openDocuments,
   networkRows,
@@ -601,6 +604,35 @@ function PreviewDialog(): Element {
 function OtherDialogs(): Element {
   if (dialog.value.kind === "extensions") return <ExtensionDialog />;
   const current = dialog.value;
+  if (current.kind === "serverFailure") {
+    return (
+      <Dialog
+        id="explorer-server-failure"
+        open={() => true}
+        label={() => "Server operation failed"}
+        scrollable={true}
+        width={() => 540}
+        onCancel={dismissDialog}
+      >
+        <DialogBody>
+          <h2 className="explorer-modal-title">Server operation failed</h2>
+          <p className="explorer-modal-line">{current.note}</p>
+          <p className="explorer-modal-line">{current.text}</p>
+          <p className="explorer-modal-line">
+            {current.index === 1
+              ? "One item remains."
+              : current.index + " items remain."}
+          </p>
+        </DialogBody>
+        <DialogActions>
+          <button autoFocus={true} onClick={dismissDialog}>
+            Cancel remaining
+          </button>
+          <button onClick={skipServerFailure}>Skip</button>
+        </DialogActions>
+      </Dialog>
+    );
+  }
   if (current.kind === "operations") {
     return (
       <Dialog
@@ -622,6 +654,12 @@ function OtherDialogs(): Element {
                 </button>
                 <button onClick={cancelOperation}>Cancel operation</button>
               </div>
+            </div>
+          ) : null}
+          {serverProgress() ? (
+            <div>
+              <p className="explorer-modal-line">{serverProgress()}</p>
+              <button onClick={stopDiscovery}>Cancel server operation</button>
             </div>
           ) : null}
           {secondProgress.value ? (
@@ -660,7 +698,11 @@ function OtherDialogs(): Element {
           {operations.value.map((line) => (
             <p className="explorer-modal-line">{line}</p>
           ))}
-          {!busy.value && !queued.value.length && !operations.value.length ? (
+          {!busy.value &&
+          !secondProgress.value &&
+          !serverProgress() &&
+          !queued.value.length &&
+          !operations.value.length ? (
             <p className="explorer-modal-line">No file operations this session.</p>
           ) : null}
         </DialogBody>
