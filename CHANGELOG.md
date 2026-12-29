@@ -11,7 +11,7 @@
 - Right-click Places to choose sidebar shortcuts, or open a place in another tab or window.
 - Drop items onto Trash with confirmation and optionally confirm keyboard moves too.
 - Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.
-- Confirm before closing a pane with several tabs and reopen its tabs with Ctrl+Shift+T.
+- Confirm before closing a pane or window with several tabs and reopen closed tabs with Ctrl+Shift+T. Set the undo history size.
 - Open local paths in an existing window with `--new-tab` or Preferences, and close idle windows with Ctrl+Shift+W or `--quit`.
 - Customize status bar details, reset an individual folder’s view and visit Desktop, Templates or Trash from Go.
 - Open server documents in their default apps, download copies with Ctrl+Shift+D and record local opens in Recent when enabled.

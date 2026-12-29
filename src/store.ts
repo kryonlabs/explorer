@@ -1946,9 +1946,16 @@ let direction = "";
 let description = "";
 let confirmed: FileTask[] = [];
 
+export const undoLimit = signal(64);
+export function setUndoLimit(limit: number): void {
+  if (limit !== 16 && limit !== 32 && limit !== 64 && limit !== 128) return;
+  undoLimit.value = limit;
+  if (undoStack.length > limit) undoStack = undoStack.slice(undoStack.length - limit);
+  if (redoStack.length > limit) redoStack = redoStack.slice(redoStack.length - limit);
+}
 function historyWith(stack: FileJob[], job: FileJob): FileJob[] {
   const result: FileJob[] = [];
-  for (let i = Math.max(0, stack.length - HISTORY_LIMIT + 1); i < stack.length; i++) {
+  for (let i = Math.max(0, stack.length - undoLimit.value + 1); i < stack.length; i++) {
     result.push(stack[i]);
   }
   result.push(job);

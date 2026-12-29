@@ -1,3 +1,4 @@
+import { paneTabs, split } from "./navigation";
 import { trackSize } from "./geometry";
 import {
   desktopCapabilities,
@@ -8,6 +9,9 @@ import { deviceBusy } from "./devices";
 import { networkAction } from "./network";
 import {
   currentTab,
+  makeDialog,
+  openDialog,
+  closeDialog,
   isTrash,
   virtualName,
   busy,
@@ -20,7 +24,7 @@ import {
   quitWindow
 } from "./store";
 import { baseName } from "./model";
-import { preferencesOpen, fullTitle } from "./preferences";
+import { preferencesOpen, fullTitle, confirmClose } from "./preferences";
 import { marksOpen } from "./marks";
 import { bulkOpen } from "./bulk";
 import { imagePreview } from "./artwork";
@@ -38,16 +42,47 @@ function working(): boolean {
     busy.value || queued.value.length > 0 || deviceBusy.value || !!networkAction.value
   );
 }
+function tabCount(): number {
+  return paneTabs(0).length + (split.value ? paneTabs(1).length : 0);
+}
 export function mayCloseWindow(): boolean {
+  return requestClose(false, false);
+}
+function requestClose(all: boolean, confirmed: boolean): boolean {
   if (working()) {
     error.value = "Finish or cancel the current operation before closing this window";
+    return false;
+  }
+  if (
+    dialog.value.kind ||
+    preferencesOpen.value ||
+    bulkOpen.value ||
+    marksOpen.value ||
+    imagePreview.value ||
+    editingLocation.value
+  )
+    return false;
+  const count = tabCount();
+  if (confirmClose.value && !confirmed && count > 1) {
+    const request = makeDialog("closeWindow");
+    request.title = all ? "Close all windows?" : "Close this window?";
+    request.text = "This window has " + count + " open tabs.";
+    request.index = count;
+    request.value = all ? "all" : "";
+    openDialog(request);
     return false;
   }
   trackSize(0, true);
   return true;
 }
-export function closeWindows(all: boolean): void {
-  if (!mayCloseWindow()) return;
+export function confirmWindowClose(): void {
+  const request = dialog.value;
+  if (request.kind !== "closeWindow") return;
+  closeDialog();
+  closeWindows(request.value === "all", request.index === tabCount());
+}
+export function closeWindows(all: boolean, confirmed = false): void {
+  if (!requestClose(all, confirmed)) return;
   if (all) {
     const result = desktopRequest({ op: "closeWindows" });
     if (!result.ok) {
@@ -84,6 +119,6 @@ export function tickWindows(time: number): boolean {
     imagePreview.value
   )
     return false;
-  quitWindow();
+  closeWindows(false);
   return true;
 }

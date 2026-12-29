@@ -18,6 +18,7 @@ const host = {
   env: () => null,
   argv: () => [],
   focus() {},
+  viewport: () => ({ width: 960, height: 640 }),
   bounds: () => ({ x: 0, y: 0, width: 100, height: 30 }),
   readData: (_, key, fallback) => data[key] ?? fallback,
   writeData: (_, key, value) => {
@@ -48,7 +49,11 @@ function boot() {
     "./actions-ui": { managing: host.signal(false) },
     "./toolbar": { loadToolbar() {} },
     "./actions": { actions: host.signal([]), loadActions() {} },
-    "./artwork": { artwork() {}, requestArtwork() {} },
+    "./artwork": {
+      imagePreview: host.signal(false),
+      artwork() {},
+      requestArtwork() {}
+    },
     "./extensions": {}
   };
   function load(name) {
@@ -477,3 +482,27 @@ assert.equal(restoredLayout.store.currentTab().cwd, "/");
 assert.equal(restoredLayout.store.tabs.value[1].cwd, "/middle");
 restoredLayout.store.newTab("/middle");
 assert.equal(restoredLayout.store.active.value, 2);
+restoredLayout.button("Confirm before closing a window with multiple tabs").onClick();
+restoredLayout.button("Undo history · ").onClick();
+const closing = boot();
+assert.equal(closing.store.undoLimit.value, 128);
+closing.store.setUndoLimit(-1);
+assert.equal(closing.store.undoLimit.value, 128);
+closing.button("Undo history · ").onClick();
+assert.equal(boot().store.undoLimit.value, 16);
+const windows = closing.load("./windows");
+assert.equal(windows.mayCloseWindow(), true);
+closing.nav.toggleSplit();
+assert.equal(windows.mayCloseWindow(), false);
+assert.equal(closing.store.dialog.value.kind, "closeWindow");
+closing.store.closeDialog();
+closing.store.openPrompt("folder", "draft");
+assert.equal(windows.mayCloseWindow(), false);
+assert.equal(closing.store.dialog.value.kind, "folder");
+closing.store.closeDialog();
+let closed = 0;
+host.close = () => closed++;
+windows.closeWindows(false);
+assert.equal(closed, 0);
+windows.confirmWindowClose();
+assert.equal(closed, 1);

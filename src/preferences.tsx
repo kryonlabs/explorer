@@ -16,6 +16,8 @@ import {
   statusFields,
   verifyCopies,
   confirmTrash,
+  undoLimit,
+  setUndoLimit,
   focusOpenedTabs,
   currentTab,
   includeSubfolders,
@@ -84,6 +86,8 @@ type Settings = {
   preferTabs: boolean;
   fullTitle: boolean;
   verifyCopies: boolean;
+  confirmClose: boolean;
+  undoLimit: number;
   confirmTrash: boolean;
   recursive: boolean;
   matchAccents?: boolean;
@@ -113,6 +117,7 @@ export const wheelHistory = signal(false);
 export function saveSplitRatio(): void {
   writeData("explorer", "split-ratio", String(splitRatio.value));
 }
+export const confirmClose = signal(false);
 export const alwaysTabs = signal(false);
 export const startSplit = signal(false);
 export const preferTabs = signal(false);
@@ -206,6 +211,8 @@ function save(): void {
     preferTabs: preferTabs.value,
     fullTitle: fullTitle.value,
     verifyCopies: verifyCopies.value,
+    confirmClose: confirmClose.value,
+    undoLimit: undoLimit.value,
     confirmTrash: confirmTrash.value,
     recursive: includeSubfolders.value,
     matchCase: matchCase.value,
@@ -262,6 +269,8 @@ export function loadPreferences(): void {
     preferTabs.value = saved.preferTabs === true;
     fullTitle.value = saved.fullTitle === true;
     verifyCopies.value = saved.verifyCopies === true;
+    confirmClose.value = saved.confirmClose === true;
+    if (typeof saved.undoLimit === "number") setUndoLimit(saved.undoLimit);
     confirmTrash.value = saved.confirmTrash === true;
     includeSubfolders.value = saved.recursive !== false;
     matchCase.value = saved.matchCase === true;
@@ -622,6 +631,24 @@ export function Preferences(): Element {
           }}
         >
           {preferTabs.value ? "✓ " : ""}Open new launches in tabs
+        </button>
+        <button
+          aria-pressed={confirmClose.value}
+          onClick={() => {
+            confirmClose.value = !confirmClose.value;
+            save();
+          }}
+        >
+          {confirmClose.value ? "✓ " : ""}Confirm before closing a window with multiple
+          tabs
+        </button>
+        <button
+          onClick={() => {
+            setUndoLimit(undoLimit.value === 128 ? 16 : undoLimit.value * 2);
+            save();
+          }}
+        >
+          Undo history · {undoLimit.value} operations
         </button>
         <button
           aria-pressed={confirmTrash.value}
