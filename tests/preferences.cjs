@@ -624,3 +624,15 @@ field.props.onInput("%a %F %T");
 const restoredDate = boot().model;
 assert.equal(restoredDate.dateFormat.value, 3);
 assert.equal(restoredDate.customDate.value, "%a %F %T");
+
+data.preferences = JSON.stringify({ concurrentCopies: true });
+const legacyCopies = boot();
+assert.equal(legacyCopies.load("./copy-policy").copyMode.value, 1);
+legacyCopies.button("Independent copies").onClick();
+legacyCopies.button("Local files only").onClick();
+assert.equal(JSON.parse(data.preferences).copyMode, 3);
+const savedCopies = boot();
+assert.equal(savedCopies.load("./copy-policy").copyMode.value, 3);
+savedCopies.button("Same local filesystem").onClick();
+savedCopies.button("Idle local filesystems").onClick();
+assert.equal(JSON.parse(data.preferences).copyMode, 0);

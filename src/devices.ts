@@ -1,3 +1,4 @@
+import { mountedDevices, mountedVolumes } from "./copy-policy";
 import { localFilePath, mountedTrail, serverAddress } from "./locations";
 import { signal } from "ziran";
 import {
@@ -8,7 +9,6 @@ import {
 } from "ziran/desktop/desktop";
 import type {
   DesktopDevice,
-  DesktopVolume,
   DeviceRequest,
   DeviceState,
   DesktopError
@@ -35,8 +35,8 @@ import {
 } from "./store";
 import { formatSize, toLower } from "./model";
 
-export const devices = signal<DesktopDevice[]>([]);
-export const volumes = signal<DesktopVolume[]>([]);
+export const devices = mountedDevices;
+export const volumes = mountedVolumes;
 export const deviceBusy = signal(false);
 export const deviceError = signal("");
 export const deviceMenu = signal(0);

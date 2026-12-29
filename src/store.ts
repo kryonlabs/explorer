@@ -1,3 +1,4 @@
+import { copyMode, allowParallelCopy } from "./copy-policy";
 import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./expanded";
 import type { Branch } from "./expanded";
 import { gtkBookmarks, serverAddress, bookmarkAddress, userFolders } from "./locations";
@@ -2035,7 +2036,6 @@ export const canRedo = signal(false);
 export const busy = signal(false);
 export const verifyCopies = signal(false);
 export const verifyServerCopies = signal(false);
-export const concurrentCopies = signal(false);
 export const secondPaused = signal(false);
 export const secondProgress = signal("");
 let primaryTasks: FileTask[] = [];
@@ -2048,7 +2048,7 @@ function overlaps(a: string, b: string): boolean {
 // merges, moves and overlapping trees on the serial conflict-resolution path.
 function independentCopy(tasks: FileTask[]): boolean {
   if (
-    !concurrentCopies.value ||
+    copyMode.value === 0 ||
     !running ||
     second ||
     !primaryTasks.length ||
@@ -2081,7 +2081,7 @@ function independentCopy(tasks: FileTask[]): boolean {
     }
     if (filesystem({ action: "stat", path: to }).ok) return false;
   }
-  return true;
+  return allowParallelCopy(primaryTasks, tasks);
 }
 function checkedTasks(tasks: FileTask[]): FileTask[] {
   if (!verifyCopies.value) return tasks;

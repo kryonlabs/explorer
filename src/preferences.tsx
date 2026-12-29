@@ -1,3 +1,4 @@
+import { copyMode, copyModes } from "./copy-policy";
 import { embeddedPreview, togglePlacement } from "./preview-pane";
 import { shortcutEmblems } from "./marks";
 import { changeWindowIcon } from "./artwork";
@@ -25,7 +26,6 @@ import {
   active,
   statusFields,
   askScripts,
-  concurrentCopies,
   verifyCopies,
   includePermissionContents,
   verifyServerCopies,
@@ -110,7 +110,8 @@ type Settings = {
   preferTabs: boolean;
   fullTitle: boolean;
   askScripts: boolean;
-  concurrentCopies: boolean;
+  concurrentCopies?: boolean;
+  copyMode: number;
   verifyCopies: boolean;
   includePermissionContents: boolean;
   verifyServerCopies: boolean;
@@ -277,7 +278,7 @@ function save(): void {
     preferTabs: preferTabs.value,
     fullTitle: fullTitle.value,
     askScripts: askScripts.value,
-    concurrentCopies: concurrentCopies.value,
+    copyMode: copyMode.value,
     verifyCopies: verifyCopies.value,
     includePermissionContents: includePermissionContents.value,
     verifyServerCopies: verifyServerCopies.value,
@@ -355,7 +356,13 @@ export function loadPreferences(): void {
     preferTabs.value = saved.preferTabs === true;
     fullTitle.value = saved.fullTitle === true;
     askScripts.value = saved.askScripts === true;
-    concurrentCopies.value = saved.concurrentCopies === true;
+    const mode = saved.copyMode;
+    copyMode.value =
+      mode === 0 || mode === 1 || mode === 2 || mode === 3 || mode === 4
+        ? mode
+        : saved.concurrentCopies === true
+          ? 1
+          : 0;
     verifyCopies.value = saved.verifyCopies === true;
     includePermissionContents.value = saved.includePermissionContents === true;
     verifyServerCopies.value = saved.verifyServerCopies === true;
@@ -1131,13 +1138,12 @@ export function Preferences(): Element {
             {smallToolbar.value ? "✓ " : ""}Use small toolbar icons
           </button>
           <button
-            aria-pressed={concurrentCopies.value}
             onClick={() => {
-              concurrentCopies.value = !concurrentCopies.value;
+              copyMode.value = (copyMode.value + 1) % copyModes.length;
               save();
             }}
           >
-            {concurrentCopies.value ? "✓ " : ""}Run two independent local copies at once
+            Parallel copies · {copyModes[copyMode.value]}
           </button>
           {desktopCapabilities().devices ? (
             <button

@@ -639,7 +639,8 @@ assert.equal(jobs.length, 1);
 s.skipConflict();
 assert.equal(s.queued.value.length, 0);
 conflict = false;
-s.concurrentCopies.value = true;
+const policy = load("./copy-policy");
+policy.copyMode.value = 1;
 s.pastePaths(["/alpha"], false, "/to");
 s.togglePause();
 s.pastePaths(["/beta"], false, "/to");
@@ -669,7 +670,27 @@ assert.equal(jobs[3].status, "cancelled");
 assert.equal(jobs[2].status, "running");
 s.cancelOperation();
 assert.equal(s.busy.value, false);
-s.concurrentCopies.value = false;
+const oldStat = host.filesystem;
+host.filesystem = ({ path }) => ({ok:true,entry:{device:path.startsWith("/disk/") ? "b" : "a"}});
+const firstDisk = [{ path:"/a", destination:"/out/a" }];
+const sameDisk = [{ path:"/b", destination:"/out/b" }];
+const nextDisk = [{ path:"/disk/b", destination:"/disk/out/b" }];
+const across = [{ path:"/a", destination:"/disk/out/a" }];
+for (const [mode, same, other, shared] of [[0,false,false,false],[1,true,true,true],[2,true,true,true],[3,true,false,false],[4,false,true,false]]) {
+  policy.copyMode.value = mode;
+  assert.equal(policy.allowParallelCopy(firstDisk,sameDisk), same);
+  assert.equal(policy.allowParallelCopy(firstDisk,nextDisk), other);
+  assert.equal(policy.allowParallelCopy(firstDisk,across), shared);
+}
+policy.copyMode.value = 2;
+const savedVolumes = d.volumes.value;
+d.volumes.value = [{path:"/disk",removable:true}];
+assert.equal(policy.allowParallelCopy(firstDisk,nextDisk),false);
+assert.equal(policy.allowParallelCopy(firstDisk,sameDisk),true);
+d.volumes.value = savedVolumes;
+host.filesystem = oldStat;
+assert.equal(policy.allowParallelCopy(firstDisk,sameDisk),false);
+policy.copyMode.value = 0;
 const { userFolders } = load("./locations");
 assert.deepEqual(
   userFolders(
