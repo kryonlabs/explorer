@@ -26,6 +26,11 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool type marker
   xdotool key Return sleep 1
   test -d "$HOME/share/Documents/marker"
+  send ShowItemProperties Documents/updated.txt
+  xdotool type externally
+  xdotool key Return sleep 1
+  grep -qx spare "$HOME/share/Documents/externally.txt"
+  test ! -e "$HOME/share/Documents/updated.txt"
   send ShowItemProperties Documents/file%20name.txt
   import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 11 2>/dev/null | grep -i "11 bytes"
   xdotool key Escape sleep .4

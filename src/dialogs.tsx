@@ -18,6 +18,7 @@ import {
   skipServerFailure,
   repeatServerChoice,
   renameServerTransfer,
+  renameRemote,
   deleteRemoteItems,
   openDocuments,
   networkRows,
@@ -126,6 +127,8 @@ import {
   promptValue,
   reload,
   selectAll,
+  propertyError,
+  submitRenameNames,
   propertyPage,
   propertyPageSize,
   showProperties
@@ -559,11 +562,56 @@ function DeleteDialog(): Element {
   );
 }
 
+function renameFromProperties(): void {
+  const current = dialog.value;
+  const entry = current.renameItem;
+  const name = promptValue.value;
+  if (!entry || entry.name === name) return;
+  const remote = current.remoteItems?.[0];
+  if (remote) {
+    if (renameRemote(remote.uri, name)) closeDialog();
+    else propertyError.value = error.value;
+  } else if (entry.path) {
+    propertyError.value = submitRenameNames([entry], [entry.path], [name]);
+  }
+  if (!dialog.value.kind) focusFiles();
+  else focus("explorer-property-name");
+}
+
 function InfoDialog(): Element {
   const current = dialog.value;
   const items = current.propertyItems || [];
   const lines = current.kind === "info" ? current.lines : [];
   const body: Element[] = [];
+  const editing = !!current.renameItem && current.renameItem.name !== promptValue.value;
+  if (current.renameItem) {
+    body.push(
+      <div className="explorer-property-row">
+        <span>Name</span>
+        <input
+          id="explorer-property-name"
+          aria-label="Name"
+          autoFocus={true}
+          textSelection={current.textSelection}
+          value={promptValue.value}
+          onInput={(value) => {
+            propertyError.value = "";
+            promptValue.value = value;
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return false;
+            renameFromProperties();
+            return true;
+          }}
+        />
+        <button disabled={!editing} onClick={renameFromProperties}>
+          Rename
+        </button>
+      </div>
+    );
+    if (propertyError.value)
+      body.push(<p className="explorer-modal-line">{propertyError.value}</p>);
+  }
   for (let i = 0; i < lines.length; i++) {
     body.push(<p className="explorer-modal-line">{lines[i]}</p>);
   }
@@ -612,7 +660,7 @@ function InfoDialog(): Element {
       <div className="explorer-dialog-actions">
         <button
           when={items.length > 0 && items[0].mode !== undefined}
-          disabled={busy.value}
+          disabled={busy.value || editing}
           onClick={() => {
             closeDialog();
             editPermissions(items);
@@ -622,7 +670,7 @@ function InfoDialog(): Element {
         </button>
         <button
           when={items.length > 0 && items[0].gid !== undefined}
-          disabled={busy.value}
+          disabled={busy.value || editing}
           onClick={() => {
             closeDialog();
             editGroup(items);
@@ -636,6 +684,7 @@ function InfoDialog(): Element {
             items[0].kind === "file" &&
             desktopCapabilities().handlers
           }
+          disabled={editing}
           onClick={() => {
             closeDialog();
             openWith(true, items[0]);
@@ -644,8 +693,12 @@ function InfoDialog(): Element {
         >
           Default app…
         </button>
-        <button autoFocus={true} className="mui-filled" onClick={dismissDialog}>
-          Close
+        <button
+          autoFocus={!current.renameItem}
+          className="mui-filled"
+          onClick={dismissDialog}
+        >
+          {editing ? "Cancel" : "Close"}
         </button>
       </div>
     </Dialog>

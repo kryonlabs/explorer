@@ -124,6 +124,7 @@ export type Dialog = {
   merge?: string;
   mergeTarget?: string;
   textSelection?: string;
+  renameItem?: Entry;
   propertyItems?: Entry[];
   propertySelection?: Entry[];
   remoteItems?: NetworkLocation[];
@@ -1932,6 +1933,21 @@ export function showSelectionProperties(
   propertyPage(0);
 }
 
+export const propertyError = signal("");
+
+// Keep the original path and revision even if a watch changes the selected row.
+export function editPropertyName(entry: Entry, remote?: NetworkLocation): void {
+  propertyError.value = "";
+  promptValue.value = entry.name;
+  dialog.value = {
+    ...dialog.value,
+    renameItem: entry,
+    remoteItems: remote ? [remote] : undefined,
+    textSelection: renameSelection(entry.name, entry.kind === "dir")
+  };
+  focus("explorer-property-name");
+}
+
 export function showProperties(explicit?: Entry[]): void {
   stopProperties();
   const tab = currentTab();
@@ -1989,12 +2005,19 @@ export function showProperties(explicit?: Entry[]): void {
       showSelectionProperties(selection, lines);
     } else {
       const entry = items[0];
-      const lines = [
-        "Name: " + entry.name,
-        "Type: " + (entry.link ? "Symbolic link" : entryType(entry)),
-        "Permissions: " + permissions(entry.mode),
-        "Path: " + entryPath(tab, entry)
-      ];
+      const path = entryPath(tab, entry);
+      const editable =
+        index >= 0 &&
+        entry.revision &&
+        path !== "/" &&
+        !isTrash() &&
+        !isTrashPath(path) &&
+        !isTrashPath(parentPath(path));
+      const lines: string[] = [];
+      if (!editable) lines.push("Name: " + entry.name);
+      lines.push("Type: " + (entry.link ? "Symbolic link" : entryType(entry)));
+      lines.push("Permissions: " + permissions(entry.mode));
+      lines.push("Path: " + path);
       if (folders.length === 0) lines.push("Size: " + bytes + " bytes");
       if (entry.uid !== undefined && entry.gid !== undefined)
         lines.push(
@@ -2027,6 +2050,7 @@ export function showProperties(explicit?: Entry[]): void {
       if (index < 0 && !tab.searching)
         lines.push("Visible items: " + tab.entries.length);
       openInfo(index < 0 ? "Folder properties" : entry.name, lines);
+      if (editable) editPropertyName({ ...entry, path });
     }
   }
   if (

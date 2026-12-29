@@ -386,6 +386,19 @@
   font-size: var(--mui-font-13);
 }
 
+.explorer-property-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.explorer-property-row input {
+  flex: 1;
+  min-width: 0;
+}
+
 .explorer-batch-row {
   display: flex;
   flex-direction: row;

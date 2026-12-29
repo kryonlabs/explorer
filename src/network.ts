@@ -21,6 +21,7 @@ import {
   openContextMenu,
   openInfo,
   showSelectionProperties,
+  editPropertyName,
   runSearch,
   addFolderBookmarks,
   openFolderBatch,
@@ -235,6 +236,10 @@ export function remoteName(item?: NetworkLocation, file = false): void {
   promptValue.value = item ? item.name : file ? "New file" : "New Folder";
   openDialog(next);
 }
+export function renameRemote(uri: string, name: string): boolean {
+  if (!validName(name)) return false;
+  return beginRemote({ op: "renameRemote", uri, name }, "Renamed to " + name);
+}
 export function submitRemotePrompt(pane: number): boolean {
   const current = dialog.value;
   const tab = currentTab();
@@ -271,22 +276,21 @@ export function submitRemotePrompt(pane: number): boolean {
   }
   if (current.kind !== "remoteName") return false;
   const name = promptValue.value;
-  if (
-    beginRemote(
-      {
-        op:
-          current.value === "renameRemote"
-            ? "renameRemote"
-            : current.value === "createRemoteFile"
-              ? "createRemoteFile"
-              : "createRemoteFolder",
-        uri: current.text,
-        name
-      },
-      (current.value === "renameRemote" ? "Renamed to " : "Created ") + name
-    )
-  )
-    closeDialog();
+  const accepted =
+    current.value === "renameRemote"
+      ? renameRemote(current.text, name)
+      : beginRemote(
+          {
+            op:
+              current.value === "createRemoteFile"
+                ? "createRemoteFile"
+                : "createRemoteFolder",
+            uri: current.text,
+            name
+          },
+          "Created " + name
+        );
+  if (accepted) closeDialog();
   else dialog.value = { ...current, note: error.value };
   return true;
 }
@@ -785,7 +789,11 @@ function measureRemote(items: NetworkLocation[]): void {
   for (const item of items) countRemote(job, item);
   if (items.length > 1) {
     const selection = items.map((item) => ({ ...serverEntry(item), path: item.uri }));
-    showSelectionProperties(selection, ["Selected folders: " + job.folders.length], items);
+    showSelectionProperties(
+      selection,
+      ["Selected folders: " + job.folders.length],
+      items
+    );
     job.owner = dialog.value;
     job.details = job.owner.lines;
   }
@@ -954,6 +962,7 @@ export function remoteCommand(pane: number, command: string): boolean {
       const item = items[0];
       if (item.link) {
         showRemoteLink(item);
+        editPropertyName(serverEntry(item), item);
         return true;
       }
       const lines = [
@@ -967,6 +976,7 @@ export function remoteCommand(pane: number, command: string): boolean {
       if (item.accessed) lines.push("Accessed: " + modifiedLabel(item.accessed));
       if (item.changed) lines.push("Changed: " + modifiedLabel(item.changed));
       openInfo(item.name, lines);
+      editPropertyName(serverEntry(item), item);
       if (item.browse) measureRemote(items);
     } else measureRemote(items);
     return true;
