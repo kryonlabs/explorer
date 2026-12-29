@@ -1,3 +1,4 @@
+import { typeahead, resetPrefix } from "./typeahead";
 import { routeDrop } from "./drag";
 import { repeatedClick, resetClick } from "./click";
 import {
@@ -15,9 +16,7 @@ import {
   detailText,
   fileColumns,
   FileGlyph,
-  rowHeight,
-  prefixMatch,
-  resetPrefix
+  rowHeight
 } from "./file-list";
 import {
   serverFolderCounts,
@@ -70,23 +69,22 @@ function navigateRows(
 ): boolean {
   cancelHover();
   if (event.key === "Escape" && finishBand(true)) return true;
-  if (event.altKey || !rows.length) return false;
+  if (!rows.length) return false;
   const key = event.key;
-  if (!event.ctrlKey && key.length === 1 && key !== " " && key !== "/" && key !== "~") {
-    activatePane(pane);
-    const focused = paneTab(pane).remote?.focus;
-    const match = prefixMatch(
-      key,
-      rows,
-      rows.findIndex((row) => row.uri === focused)
-    );
-    if (match >= 0) {
-      markLocations(rows, "row", match);
-      focus("network-item-" + pane + "-" + match);
-    }
+  activatePane(pane);
+  const focused = paneTab(pane).remote?.focus;
+  let index = rows.findIndex((row) => row.uri === focused);
+  if (
+    typeahead(event, rows, index, (match) => {
+      if (match < 0) markLocations(rows, "none");
+      else {
+        markLocations(rows, "row", match);
+        focus("network-item-" + pane + "-" + match);
+      }
+    })
+  )
     return true;
-  }
-  if (key !== "Shift") resetPrefix();
+  if (event.altKey) return false;
   if (event.ctrlKey && (key === "PageUp" || key === "PageDown")) return false;
   const horizontal = key === "ArrowLeft" || key === "ArrowRight";
   if (horizontal && paneTab(pane).viewMode === "list") return false;
@@ -105,9 +103,6 @@ function navigateRows(
     ].indexOf(key) < 0
   )
     return false;
-  activatePane(pane);
-  const selection = paneTab(pane).remote;
-  let index = selection ? rows.findIndex((item) => item.uri === selection.focus) : -1;
   if (key === "Enter") {
     if (index < 0) return false;
     if (event.ctrlKey && rows[index].browse)

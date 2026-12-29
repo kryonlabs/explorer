@@ -58,6 +58,8 @@ Keep the generated JavaScript, module, WebAssembly and ZX files together.
 
 ## Everyday commands
 
+Type the start of a name in a local or mounted folder to select the first match. Explorer ignores case and accents. Up and Down move between matches, Backspace edits the text and Escape keeps the selection. Enter opens a match. The status bar shows the text until you finish or stop typing for five seconds.
+
 Ctrl+H reveals dotfiles, regular backup files ending in `~` and names listed one per line in a local folder’s `.hidden` file. These rules also apply to recursive searches. Folders ending in `~` remain visible.
 
 

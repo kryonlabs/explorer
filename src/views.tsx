@@ -1,3 +1,4 @@
+import { typeaheadHint } from "./typeahead";
 import { scrollTo } from "ziran/scroll/index";
 import { placeIcon } from "./places";
 import { imageDimensions, sidebarImage } from "./artwork";
@@ -1880,6 +1881,7 @@ export function StatusBar(): Element {
       }}
       when={
         statusbarVisible.value ||
+        !!typeaheadHint.value ||
         busy.value ||
         queued.value.length > 0 ||
         deviceBusy.value ||
@@ -1895,7 +1897,8 @@ export function StatusBar(): Element {
           ? error.value
           : busy.value
             ? progress.value
-            : status.value + (statusFields.value[8] ? imageDimensions() : "")}
+            : typeaheadHint.value ||
+              status.value + (statusFields.value[8] ? imageDimensions() : "")}
       </span>
       <button
         className="explorer-tool"

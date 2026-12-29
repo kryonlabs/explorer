@@ -1,3 +1,4 @@
+import { expirePrefix } from "./typeahead";
 import { sleeping } from "./resident";
 import { clientFrame, loadFrame, windowControl } from "./geometry";
 import { explorerTitle, closeWindows as closeFrame } from "./windows";
@@ -122,6 +123,7 @@ function frame(time: number): boolean {
     focusFiles();
   const panesChanged = tickPanes(time);
   const treeChanged = tickTree(time);
+  const expired = expirePrefix();
   const resized = tickFileList(0);
   if (!split.value) clearCounts(1);
   const secondResized = split.value && tickFileList(1);
@@ -139,6 +141,7 @@ function frame(time: number): boolean {
     devicesChanged ||
     panesChanged ||
     treeChanged ||
+    expired ||
     resized ||
     secondResized ||
     artworkChanged ||

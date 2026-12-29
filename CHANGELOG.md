@@ -55,5 +55,5 @@
 - Reopen closed tabs, drag tabs to reorder them or move them across panes, close other tabs and transfer files directly between split panes.
 - Resize Details columns manually or automatically as you scroll, and sort by any column.
 - Remember folder views and layout, browse nested document templates and choose default applications from local or server documents with confirmation.
-- Search by text or wildcard with case and diacritic controls in one folder or all subfolders without a 512-item cutoff.
+- Type to select names and use Up or Down to move between matches. Search by text or wildcard with case and diacritic controls in one folder or all subfolders without a 512-item cutoff.
 - Change individual permissions across mixed selections, change groups, set a default scope for folder permissions and toggle program execution with undo.

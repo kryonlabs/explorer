@@ -66,6 +66,22 @@ function load(name) {
 }
 const s = load("./store");
 s.reload();
+// A watched refresh may replace the focused row before Enter arrives.
+const typing = load("./typeahead");
+const typedRows = [{ name: "Straße", id: "first" }, { name: "Strand", id: "next" }];
+let typedIndex = -1;
+const typeKey = key => typing.typeahead({ key }, typedRows, typedIndex, i => { typedIndex = i; });
+assert.equal(typeKey("s"), true);
+assert.equal(typedIndex, 0);
+typedRows.shift();
+assert.equal(typeKey("Enter"), true);
+assert.equal(typing.typeaheadHint.value, "");
+typeKey("s");
+assert.equal(typeKey("Enter"), false);
+typeKey("s");
+s.newTab("/");
+assert.equal(typing.expirePrefix(), true);
+s.closeTab();
 s.currentTab().directory.hiddenCount = 3;
 s.clearSelection();
 assert.match(s.status.value, /3 hidden/);

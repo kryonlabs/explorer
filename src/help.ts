@@ -6,7 +6,7 @@ export function openHelp(): void {
   const lines = hostLimitations([
     "Browse folders",
     "Type / to start an absolute path or ~ for Home. Press Tab to complete a name and Enter to open it.",
-    "Type a name to select it. Open the Go menu for the parent folder, Home and history.",
+    "Type the start of a name to select it. Use Up and Down to move between matches, Backspace to edit and Escape to finish.",
     "Search accepts * for any text and ? for one character. Right-click a match to open its location.",
     "Work with files",
     "Shift extends a selection. Ctrl toggles individual items. Rename several files together by selecting them before choosing Rename.",

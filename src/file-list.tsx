@@ -1,3 +1,4 @@
+import { typeahead, resetPrefix } from "./typeahead";
 import { clearCounts, tickCounts, folderLabel } from "./folder-counts";
 import { offset } from "./rename";
 import { repeatedClick, resetClick } from "./click";
@@ -14,8 +15,7 @@ import {
   extension,
   formatSize,
   parentPath,
-  permissions,
-  toLower
+  permissions
 } from "./model";
 import type { Entry, SortMode } from "./model";
 import {
@@ -123,8 +123,6 @@ function rowId(pane: number, index: number): string {
 export function revealFocus(): void {
   focus(rowId(activePane.value, currentTab().focus));
 }
-
-let typing = { tab: "", folder: "", search: "", prefix: "", at: 0 };
 
 type MountedBand = {
   initial: boolean[];
@@ -273,38 +271,6 @@ function cancelPointer(): void {
   finishBand(true);
 }
 
-export function resetPrefix(): void {
-  typing.prefix = "";
-}
-export function prefixMatch(
-  key: string,
-  rows: { name: string }[],
-  focused: number
-): number {
-  const tab = currentTab();
-  const now = Date.now();
-  const continuing =
-    typing.tab === tab.id &&
-    typing.folder === tab.cwd &&
-    typing.search === tab.searchQuery &&
-    now >= typing.at &&
-    now - typing.at <= 900;
-
-  // A repeated initial cycles through matches. Refining a prefix keeps the
-  // current item selected if it still matches, even after the list wraps.
-  const letter = toLower(key);
-  const cycle = !continuing || typing.prefix === "" || typing.prefix === letter;
-  const prefix = cycle ? letter : typing.prefix + letter;
-  typing = { tab: tab.id, folder: tab.cwd, search: tab.searchQuery, prefix, at: now };
-  const count = rows.length;
-  const start = Math.max(0, focused + (cycle ? 1 : 0));
-  for (let step = 0; step < count; step++) {
-    const index = (start + step) % count;
-    if (toLower(rows[index].name.slice(0, prefix.length)) === prefix) return index;
-  }
-  return -1;
-}
-
 function openEntry(index: number): void {
   const previous = currentTab();
   activate(index);
@@ -366,21 +332,16 @@ function listKey(pane: number, event: KeyEvent): boolean {
     return true;
   }
   activatePane(pane);
-  if (!event.altKey && !event.ctrlKey && event.key.length === 1 && event.key !== " ") {
-    if (event.key === "/" || event.key === "~") {
-      typing.prefix = "";
-      return false;
-    }
-    const match = prefixMatch(event.key, currentTab().entries, currentTab().focus);
-    if (match >= 0) {
-      clickRow(match, false, false);
-      revealFocus();
-    }
+  if (
+    typeahead(event, currentTab().entries, currentTab().focus, (match) => {
+      if (match < 0) clearSelection();
+      else {
+        clickRow(match, false, false);
+        revealFocus();
+      }
+    })
+  )
     return true;
-  }
-  if (event.key !== "Shift") {
-    typing.prefix = "";
-  }
   const columns = fileColumns(pane);
   const box = bounds("explorer-files-" + pane);
   const page = Math.max(
@@ -791,7 +752,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
       pointerMiddle={true}
       onPointerDown={(event) => {
         hover = undefined;
-        typing.prefix = "";
+        resetPrefix();
         activatePane(props.pane);
         startBand(props.pane, props.index, event);
         beginDrag(props.pane, props.index, event);
@@ -930,7 +891,7 @@ export function FileList(props: { pane: number }): Element {
         aria-busy={tab.directory !== undefined && tab.directory.loading}
         tabIndex={0}
         onPointerDown={(event) => {
-          typing.prefix = "";
+          resetPrefix();
           activatePane(pane);
           const capture = startBand(pane, -1, event);
           if (event.button === 0 && !event.ctrlKey && !event.shiftKey) clearSelection();
