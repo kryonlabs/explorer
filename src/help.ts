@@ -11,7 +11,7 @@ export function openHelp(): void {
     "Work with files",
     "Shift extends a selection. Ctrl toggles individual items. Rename several files together by selecting them before choosing Rename.",
     "Drag to a folder to copy. Within the window, hold Shift to move or Ctrl+Shift to create links. Review transfers in Edit → File operations.",
-    "Delete moves local files to Trash when available. Shift+Delete asks to delete permanently. Deleting server files is permanent.",
+    "Delete moves local files to Trash when available. Shift+Delete asks to delete permanently. Check whether the server offers Trash before confirming deletion.",
     "Tabs and panes",
     "Middle-click a folder to open a tab. Switch tabs with Ctrl+Tab or Alt+1 through Alt+9. Right-click a tab for more actions.",
     "In split view, select files and use Edit to copy or move them to the other pane.",

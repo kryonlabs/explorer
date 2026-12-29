@@ -5,7 +5,13 @@ import { openHelp } from "./help";
 import { closeWindows } from "./windows";
 import { activePane, middleWindow } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
-import { remoteCommand, newFolderHere, newFileHere, pasteHere } from "./network";
+import {
+  remoteTrashAvailable,
+  remoteCommand,
+  newFolderHere,
+  newFileHere,
+  pasteHere
+} from "./network";
 import { Network } from "./network-view";
 import { openMarks, refreshBadges, shortcutBadge } from "./marks";
 import { Computer } from "./computer";
@@ -231,11 +237,12 @@ function fileItems(): MenuItem[] {
     { id: "bulk", label: "Bulk Rename…", disabled: isTrash() || busy.value },
     {
       id: "trash",
-      label: mountedParents[currentTab().cwd]
-        ? "Delete permanently…  Delete"
-        : isRecent()
-          ? "Remove from Recent  Delete"
-          : "Move to Trash  Delete",
+      label:
+        mounted && !remoteTrashAvailable(activePane.value)
+          ? "Delete permanently…  Delete"
+          : isRecent()
+            ? "Remove from Recent  Delete"
+            : "Move to Trash  Delete",
       disabled:
         !mountedParents[currentTab().cwd] && !isRecent() && (isTrash() || !hasTrash())
     },

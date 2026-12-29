@@ -932,7 +932,18 @@ host.desktopNetwork = (r) => {
   changes.push(r);
   return { ok: true, pending: r.op !== "pollNetwork", locations: [] };
 };
+network.remoteCommand(0, "trash");
+assert.equal(s.dialog.value.toTrash, false);
+s.closeDialog();
+const trashable = siblings.find(item => item.file);
+trashable.canTrash = true;
+assert.equal(network.remoteTrashAvailable(0), true);
+network.remoteCommand(0, "trash");
+assert.equal(s.dialog.value.toTrash, true);
+const toTrash = s.dialog.value.remoteItems;
+s.closeDialog();
 network.remoteCommand(0, "delete");
+assert.equal(s.dialog.value.toTrash, false);
 assert.equal(s.dialog.value.kind, "delete");
 assert.equal(changes.length, 0);
 s.closeDialog();
@@ -945,6 +956,9 @@ network.remoteCommand(0, "delete");
 const snapshot = s.dialog.value.remoteItems;
 s.closeDialog();
 network.markLocations(siblings, "all");
+assert.equal(network.remoteTrashAvailable(0), false);
+network.deleteRemoteItems(toTrash, true);
+network.tickNetwork();
 network.deleteRemoteItems(snapshot);
 network.tickNetwork();
 assert.deepEqual(
@@ -952,6 +966,7 @@ assert.deepEqual(
   [
     { op: "copyRemote", uri: textAt(childFolder.uri).uri, destination: remote },
     { op: "moveRemote", uri: textAt(childFolder.uri).uri, destination: remote },
+    { op: "trashRemote", uri: textAt(childFolder.uri).uri },
     { op: "deleteRemote", uri: textAt(childFolder.uri).uri }
   ]
 );

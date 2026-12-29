@@ -356,6 +356,11 @@ export function remoteMenu(pane: number, x: number, y: number, index: number): v
     items.length === 1 && items[0].file ? items[0] : undefined
   );
 }
+export function remoteTrashAvailable(pane: number): boolean {
+  const tab = currentTab();
+  const items = selectedLocations(tab, networkRows(pane, tab, networkListing(tab.cwd)));
+  return items.length > 0 && !items.some((item) => !item.canTrash);
+}
 export function remoteCommand(pane: number, command: string): boolean {
   const tab = currentTab();
   if (!mountedParents[tab.cwd]) return false;
@@ -376,7 +381,10 @@ export function remoteCommand(pane: number, command: string): boolean {
       return true;
     }
     const next = makeDialog("delete");
-    next.title = "Delete from server permanently?";
+    next.toTrash = command === "trash" && !items.some((item) => !item.canTrash);
+    next.title = next.toTrash
+      ? "Move to server Trash?"
+      : "Delete from server permanently?";
     next.names = items.map((item) => item.uri);
     next.remoteItems = items;
     openDialog(next);
@@ -495,12 +503,12 @@ export function remoteCommand(pane: number, command: string): boolean {
   }
   return false;
 }
-export function deleteRemoteItems(items: NetworkLocation[]): void {
+export function deleteRemoteItems(items: NetworkLocation[], toTrash = false): void {
   const batch: Transfer[] = [];
   for (const item of items)
     batch.push({
-      request: { op: "deleteRemote", uri: item.uri },
-      success: "Deleted " + item.name
+      request: { op: toTrash ? "trashRemote" : "deleteRemote", uri: item.uri },
+      success: (toTrash ? "Moved to server Trash: " : "Deleted ") + item.name
     });
   startTransfers(batch);
 }

@@ -470,7 +470,9 @@ function DeleteDialog(): Element {
       </h2>
       <p className="explorer-modal-line">
         {current.toTrash
-          ? "You can restore these items from Trash."
+          ? current.remoteItems
+            ? "The server manages recovery of these items."
+            : "You can restore these items from Trash."
           : "These items will be permanently removed. This cannot be undone."}
       </p>
       {lines}
@@ -483,7 +485,8 @@ function DeleteDialog(): Element {
           className={current.toTrash ? "mui-filled" : "mui-filled mui-error"}
           onClick={() => {
             dismissDialog();
-            if (current.remoteItems) deleteRemoteItems(current.remoteItems);
+            if (current.remoteItems)
+              deleteRemoteItems(current.remoteItems, current.toTrash);
             else confirmDelete(names);
           }}
         >
@@ -992,7 +995,10 @@ function remoteItems(): MenuEntry[] {
     menu.push({ id: "cut", label: "Cut", disabled: !canCopyFiles() });
     menu.push({ id: "copy", label: "Copy", disabled: !canCopyFiles() });
     menu.push({ id: "download", label: shortcutLabel("Download", "Ctrl+Shift+D") });
-    menu.push({ id: "delete", label: "Delete permanently…" });
+    const canTrash = !items.some((item) => !item.canTrash);
+    if (canTrash) menu.push({ id: "trash", label: "Move to Trash…" });
+    if (!canTrash || showDelete.value)
+      menu.push({ id: "delete", label: "Delete permanently…" });
     if (items.length === 1) {
       if (tab.search?.remote) menu.push({ id: "parent", label: "Open Item Location" });
       menu.push({ id: "rename", label: "Rename…" });

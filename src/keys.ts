@@ -218,7 +218,7 @@ function dispatchKey(event: KeyEvent): boolean {
     return true;
   }
   if (key === "Delete") {
-    if (!remoteCommand(activePane.value, "delete")) trashSelected();
+    if (!remoteCommand(activePane.value, "trash")) trashSelected();
     return true;
   }
   if (key === "Backspace") {
