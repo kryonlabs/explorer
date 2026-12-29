@@ -125,7 +125,7 @@ import {
   paneTab,
   split,
   toggleSidePane,
-  toggleSplit,
+  requestSplit,
   transferToOtherPane,
   treeVisible
 } from "./navigation";
@@ -525,7 +525,7 @@ function editAction(id: string): void {
 
 function viewAction(id: string): void {
   if (id === "split") {
-    toggleSplit();
+    requestSplit();
   } else if (id === "otherPane") {
     otherPane();
   } else if (id === "movePane") {
@@ -875,7 +875,7 @@ function toolbarButton(id: string): Element {
         aria-label={id}
         title={id}
         aria-pressed={split.value}
-        onClick={toggleSplit}
+        onClick={requestSplit}
       >
         ◫
       </button>

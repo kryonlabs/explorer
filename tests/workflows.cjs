@@ -879,4 +879,20 @@ assert.deepEqual(
   sent.filter((r) => r.op === "openRemote").map((r) => r.uri),
   documents.map((item) => item.uri)
 );
+s.navigateTracked("/");
+navWindow.requestSplit();
+navWindow.activatePane(1);
+s.newTab("/sub");
+navWindow.activatePane(0);
+navWindow.requestSplit();
+assert.equal(s.dialog.value.kind, "closePane");
+s.closeDialog();
+assert.equal(navWindow.paneTabs(1).length, 2);
+navWindow.requestSplit();
+navWindow.confirmClosePane();
+assert.equal(navWindow.split.value, false);
+s.reopenTab();
+assert.equal(s.currentTab().cwd, "/sub");
+s.reopenTab();
+assert.equal(s.currentTab().cwd, "/");
 console.log("Explorer workflow checks passed");

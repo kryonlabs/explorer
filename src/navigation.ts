@@ -1,4 +1,5 @@
-import { remoteCommand, transferRemote } from "./network";
+import { deviceBusy } from "./devices";
+import { networkAction, remoteCommand, transferRemote } from "./network";
 import { focus, signal } from "ziran";
 
 import {
@@ -11,6 +12,11 @@ import {
   rememberClosed,
   transferSelection,
   busy,
+  queued,
+  makeDialog,
+  openDialog,
+  closeDialog,
+  dialog,
   canOpenWindow,
   launchFolderWindow,
   error,
@@ -83,6 +89,38 @@ export function otherPane(): void {
   }
 }
 
+export function requestSplit(): void {
+  const other = parked.value.tabs;
+  if (!split.value) {
+    toggleSplit();
+    return;
+  }
+  if (other.length > 1) {
+    const next = makeDialog("closePane");
+    next.title = "Close " + other.length + " tabs?";
+    next.text = "Closing the other pane will close all of its tabs.";
+    next.names = other.map((tab) => tab.id);
+    openDialog(next);
+    return;
+  }
+  if (other.length) rememberClosed(other[0]);
+  toggleSplit();
+}
+
+export function confirmClosePane(): void {
+  const request = dialog.value;
+  if (request.kind !== "closePane") return;
+  closeDialog();
+  const other = parked.value;
+  if (!split.value || other.tabs.length !== request.names.length) return;
+  for (let i = 0; i < other.tabs.length; i++)
+    if (other.tabs[i].id !== request.names[i]) return;
+  for (let i = 0; i < other.tabs.length; i++)
+    if (i !== other.active) rememberClosed(other.tabs[i]);
+  rememberClosed(other.tabs[other.active]);
+  toggleSplit();
+}
+
 export function toggleSplit(): void {
   if (split.value) {
     for (let i = 0; i < parked.value.tabs.length; i++) {
@@ -106,6 +144,14 @@ export function toggleSplit(): void {
 }
 
 export function closePaneTab(): void {
+  if (
+    !split.value &&
+    tabs.value.length === 1 &&
+    (busy.value || queued.value.length || deviceBusy.value || networkAction.value)
+  ) {
+    error.value = "Finish or cancel the current operation before closing this window";
+    return;
+  }
   if (tabs.value.length === 1 && split.value) {
     rememberClosed(currentTab());
     disposeTab(currentTab());

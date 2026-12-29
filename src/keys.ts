@@ -64,7 +64,7 @@ import {
   newWindow,
   otherPane,
   toggleSidePane,
-  toggleSplit
+  requestSplit
 } from "./navigation";
 import { imagePreview, previewSelection, stepPreview } from "./artwork";
 import { trashSelected, undo, redo, busy, cancelOperation } from "./store";
@@ -178,7 +178,7 @@ function dispatchKey(event: KeyEvent): boolean {
     return true;
   }
   if (key === "F3") {
-    toggleSplit();
+    requestSplit();
     return true;
   }
   if (key === "F6") {

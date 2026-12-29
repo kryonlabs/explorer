@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Confirm before closing a pane with several tabs and reopen its tabs with Ctrl+Shift+T.
 - Close idle Explorer windows together with Ctrl+Shift+W while keeping active transfers and edits open.
 - Customize status bar details, reset an individual folder’s view and visit Desktop, Templates or Trash from Go.
 - Open server documents in their default apps, download copies with Ctrl+Shift+D and record local opens in Recent when enabled.

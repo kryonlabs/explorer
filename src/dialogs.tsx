@@ -1,5 +1,5 @@
 import { openItemLocation } from "./startup";
-import { activePane } from "./navigation";
+import { activePane, confirmClosePane } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
 import { enterLocation } from "./devices";
 import {
@@ -738,6 +738,7 @@ function OtherDialogs(): Element {
   if (
     current.kind === "execute" ||
     current.kind === "defaultApp" ||
+    current.kind === "closePane" ||
     current.kind === "openMany"
   ) {
     return (
@@ -772,16 +773,19 @@ function OtherDialogs(): Element {
                 closeDialog();
                 openDocuments(current.remoteItems, true);
               } else if (current.kind === "openMany") confirmOpen();
+              else if (current.kind === "closePane") confirmClosePane();
               else if (current.kind === "execute") confirmRun();
               else confirmDefault();
               focusFiles();
             }}
           >
-            {current.kind === "openMany"
-              ? "Open all"
-              : current.kind === "execute"
-                ? "Run"
-                : "Set default"}
+            {current.kind === "closePane"
+              ? "Close tabs"
+              : current.kind === "openMany"
+                ? "Open all"
+                : current.kind === "execute"
+                  ? "Run"
+                  : "Set default"}
           </button>
           <button
             when={
