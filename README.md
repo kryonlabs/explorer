@@ -104,6 +104,8 @@ one page per frame until the search finishes or you leave the results.
 Closing a tab releases its cursor and watch. Linux
 watches refresh a folder after changes. Use Refresh on hosts without watches.
 
+Right-click the status bar to choose selection details, hidden counts, free space and the folder path. View → Reset folder view clears the active folder’s saved settings. The Go menu includes Desktop, Templates and Trash.
+
 Right-click a single document to see its default application and up to three other registered handlers. Choose Open with another application for the full chooser.
 
 Open Properties with Alt+Enter to change permissions, group or the default application. With nothing selected, Properties describes the current folder. Ctrl+Shift+E changes permissions for selected files or folders. Enter an octal mode or toggle individual permissions. For files, toggle execution while preserving individual read and write permissions. Correct folder permissions restores owner read and entry access and lets group members and others enter only when they can read. With only folders selected, opt into recursion and set a separate file mode. This includes hidden files, skips links and supports undo. Removing read access can prevent undo on some hosts.

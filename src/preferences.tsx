@@ -10,6 +10,7 @@ import type { Element } from "ziran";
 import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
 import {
   active,
+  statusFields,
   currentTab,
   includeSubfolders,
   expandable,
@@ -69,6 +70,7 @@ type Settings = {
   sidebar: boolean;
   menubar: boolean;
   statusbar: boolean;
+  statusFields?: boolean[];
   pathbar: boolean;
   tree: boolean;
 };
@@ -130,6 +132,7 @@ function chromeKey(): string {
     sidebarVisible.value +
     menubarVisible.value +
     statusbarVisible.value +
+    statusFields.value.join("") +
     pathbarVisible.value +
     treeVisible.value +
     includeSubfolders.value +
@@ -160,6 +163,7 @@ function save(): void {
     sidebar: sidebarVisible.value,
     menubar: menubarVisible.value,
     statusbar: statusbarVisible.value,
+    statusFields: statusFields.value,
     pathbar: pathbarVisible.value,
     tree: treeVisible.value
   };
@@ -201,6 +205,11 @@ export function loadPreferences(): void {
     sidebarVisible.value = saved.sidebar !== false;
     menubarVisible.value = saved.menubar !== false;
     statusbarVisible.value = saved.statusbar !== false;
+    const fields = saved.statusFields;
+    if (Array.isArray(fields))
+      statusFields.value = statusFields.value.map((value, i) =>
+        typeof fields[i] === "boolean" ? fields[i] : value
+      );
     pathbarVisible.value = saved.pathbar === true;
     treeVisible.value = saved.tree === true;
     if (Array.isArray(saved.folders)) {
@@ -276,6 +285,19 @@ export function tickPreferences(): boolean {
   } else defaults = previous;
   save();
   return false;
+}
+export function hasFolderSettings(): boolean {
+  const tab = currentTab();
+  return (
+    remember.value && !tab.searching && folders.some((item) => item.path === tab.cwd)
+  );
+}
+export function clearFolderSettings(): void {
+  if (!hasFolderSettings()) return;
+  const tab = currentTab();
+  folders = folders.filter((item) => item.path !== tab.cwd);
+  restore(tab, false);
+  save();
 }
 export function openShortcuts(): void {
   openPreferences();

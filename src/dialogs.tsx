@@ -34,6 +34,9 @@ import {
   activate,
   openSelectedFolders,
   openWithApplication,
+  statusOptions,
+  statusFields,
+  toggleStatusField,
   askDelete,
   entryPath,
   newTab,
@@ -1109,6 +1112,11 @@ function contextAction(id: string, index: number): void {
 }
 
 function navigationItems(scope: string, index: number): MenuEntry[] {
+  if (scope === "status")
+    return statusOptions.map((name, i) => ({
+      id: String(i),
+      label: (statusFields.value[i] ? "✓ " : "") + name
+    }));
   if (scope === "tabs")
     return [
       { id: "new", label: "New tab" },
@@ -1159,7 +1167,8 @@ function navigationAction(
   id: string,
   distance: number
 ): void {
-  if (scope === "bookmark") {
+  if (scope === "status") toggleStatusField(Number(id));
+  else if (scope === "bookmark") {
     const path = bookmarks.value[index];
     if (id === "open") enterLocation(path);
     else if (id === "new") {

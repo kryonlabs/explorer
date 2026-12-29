@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Customize status bar details, reset an individual folder’s view and visit Desktop, Templates or Trash from Go.
 - Open server documents in their default apps, download copies with Ctrl+Shift+D and record local opens in Recent when enabled.
 - Search mounted servers recursively, reveal matches in their folders and inspect selected remote files in Properties.
 - Suggest applications when you right-click a file. Show creation dates and MIME types and change permissions, group or default application from Properties.

@@ -336,6 +336,10 @@
 }
 
 .explorer-status {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   flex-grow: 1;
   color: var(--mui-text-secondary);
 }

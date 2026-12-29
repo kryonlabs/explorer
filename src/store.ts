@@ -141,7 +141,7 @@ export function makeDialog(kind: string): Dialog {
 }
 
 export type ContextScope =
-  "remote" | "files" | "tabs" | "back" | "forward" | "bookmark";
+  "status" | "remote" | "files" | "tabs" | "back" | "forward" | "bookmark";
 export type ContextMenu = MenuState | null;
 type MenuState = {
   x: number;
@@ -224,7 +224,7 @@ export function userFolder(key: string, name: string): string {
   return folder === homeDirectory ? "" : folder;
 }
 export const desktopFolder = userFolder("DESKTOP", "Desktop");
-const templateFolder = userFolder("TEMPLATES", "Templates");
+export const templateFolder = userFolder("TEMPLATES", "Templates");
 
 let trashFolder = "";
 export const tabs = signal<Tab[]>([makeTab(homeDirectory)]);
@@ -651,6 +651,22 @@ export function selectionCount(selected: boolean[]): number {
   return count;
 }
 
+export const statusOptions = [
+  "Display name",
+  "File type",
+  "Size",
+  "Size in bytes",
+  "Last modified",
+  "Hidden items",
+  "Free space",
+  "Folder path"
+];
+export const statusFields = signal([true, true, true, false, false, true, true, true]);
+export function toggleStatusField(index: number): void {
+  if (index < 0 || index >= statusOptions.length) return;
+  statusFields.value = statusFields.value.map((v, i) => (i === index ? !v : v));
+  status.value = listingMessage(currentTab());
+}
 function listingMessage(tab: Tab): string {
   if (tab.cwd === COMPUTER || isNetwork(tab.cwd)) return virtualName(tab.cwd);
   if (
@@ -677,13 +693,45 @@ function listingMessage(tab: Tab): string {
   } else if (tab.directory !== undefined && tab.directory.watchError !== "") {
     scope = " · Watch failed · " + tab.directory.watchError;
   }
-  const count = selectionCount(tab.selected);
-  return (
-    tab.entries.length +
-    (tab.entries.length === 1 ? " item" : " items") +
-    scope +
-    (count ? "   ·   " + count + " selected" : "")
-  );
+  const fields = statusFields.value;
+  const details = [
+    tab.entries.length + (tab.entries.length === 1 ? " item" : " items") + scope
+  ];
+  let count = 0,
+    bytes = 0,
+    files = 0;
+  let last: Entry | undefined;
+  for (let i = 0; i < tab.selected.length; i++) {
+    if (!tab.selected[i]) continue;
+    last = tab.entries[i];
+    count++;
+    if (last.kind === "file") {
+      files++;
+      bytes += last.size;
+    }
+  }
+  if (
+    !count &&
+    fields[5] &&
+    !tab.showHidden &&
+    tab.directory?.hiddenCount &&
+    !isTrashPath(tab.cwd)
+  )
+    details.push(tab.directory.hiddenCount + " hidden");
+  if (count) details.push(count + " selected");
+  if (count === 1 && last) {
+    if (fields[0]) details.push(last.name);
+    if (fields[1]) details.push(entryType(last));
+  }
+  if (files) {
+    const size = formatSize(bytes);
+    if (fields[2]) details.push(size);
+    if (fields[3] && (!fields[2] || size !== bytes + " bytes"))
+      details.push(bytes + " bytes");
+  }
+  if (count === 1 && last?.modified && fields[4])
+    details.push(modifiedLabel(last.modified));
+  return details.join(" · ");
 }
 
 export function reload(): void {

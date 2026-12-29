@@ -26,6 +26,8 @@ import { openBulkRenamer } from "./bulk";
 import { targets } from "./store";
 import {
   openShortcuts,
+  hasFolderSettings,
+  clearFolderSettings,
   openActions,
   openPreferences,
   openToolbar,
@@ -40,6 +42,9 @@ import { Icon } from "ziran/icons/icon";
 import { iconNamed } from "ziran/icons/catalog";
 import {
   active,
+  statusFields,
+  desktopFolder,
+  templateFolder,
   activate,
   openSelectedFolders,
   addBookmarks,
@@ -315,6 +320,7 @@ function viewItems(): MenuItem[] {
       checked: tab.viewMode === "compact"
     },
     { id: "sort", label: "Sort by…" },
+    { id: "clearView", label: "Reset folder view", disabled: !hasFolderSettings() },
     { id: "columns", label: "Configure columns…" },
     { id: "toolbar", label: "Configure toolbar…" },
     {
@@ -363,6 +369,9 @@ function goItems(): MenuItem[] {
     { id: "forward", label: "Forward  Alt+Right", disabled: tab.forward.length === 0 },
     { id: "parent", label: "Parent  Alt+Up" },
     { id: "home", label: "Home  Alt+Home" },
+    { id: "desktop", label: "Desktop", disabled: !desktopFolder },
+    { id: "templates", label: "Templates", disabled: !templateFolder },
+    { id: "trash", label: "Trash", disabled: !hasTrash() },
     { id: "recent", label: "Recent", disabled: !desktopCapabilities().recent },
     {
       id: "network",
@@ -514,6 +523,8 @@ function viewAction(id: string): void {
     moveTabToOtherPane();
   } else if (id === "toolbar") {
     openToolbar();
+  } else if (id === "clearView") {
+    clearFolderSettings();
   } else if (id === "sort") {
     openDialog(makeDialog("sort"));
   } else if (id === "menubar") {
@@ -552,7 +563,10 @@ function goAction(id: string): void {
     goUp();
   } else if (id === "home") {
     goHome();
-  } else if (id === "recent") {
+  } else if (id === "desktop") navigateTracked(desktopFolder);
+  else if (id === "templates") navigateTracked(templateFolder);
+  else if (id === "trash") showTrash();
+  else if (id === "recent") {
     navigateTracked(RECENT);
   } else if (id === "network") {
     navigateTracked(NETWORK);
@@ -1465,6 +1479,10 @@ export function StatusBar(): Element {
   return (
     <div
       className="explorer-statusbar"
+      onContextMenu={(event) => {
+        openContextMenu(event.clientX, event.clientY, -1, "status");
+        return true;
+      }}
       when={
         statusbarVisible.value ||
         busy.value ||
@@ -1504,8 +1522,12 @@ export function StatusBar(): Element {
       <button className="explorer-tool" when={deviceBusy.value} onClick={cancelDevice}>
         Cancel device operation
       </button>
-      <span className="explorer-free-space">{freeSpace(currentTab().cwd)}</span>
-      <span className="explorer-status-path">{currentTab().cwd}</span>
+      <span className="explorer-free-space">
+        {statusFields.value[6] ? freeSpace(currentTab().cwd) : ""}
+      </span>
+      <span className="explorer-status-path" when={statusFields.value[7]}>
+        {currentTab().cwd}
+      </span>
     </div>
   );
 }

@@ -66,6 +66,17 @@ function load(name) {
 }
 const s = load("./store");
 s.reload();
+s.currentTab().directory.hiddenCount = 3;
+s.clearSelection();
+assert.match(s.status.value, /3 hidden/);
+s.clickRow(1, false, false);
+assert.match(s.status.value, /a.png.*Image.*4 bytes/);
+s.toggleStatusField(0);
+assert.doesNotMatch(s.status.value, /a.png/);
+s.toggleStatusField(0);
+s.selectAll();
+assert.match(s.status.value, /3 selected.*8 bytes/);
+s.clearSelection();
 s.newTab("/");
 s.navigateTracked("/sub");
 s.navigateTracked("/Templates");
