@@ -1,3 +1,4 @@
+import { hiddenDevices, savedDeviceKeys } from "./devices";
 import { rememberSize, toggleSize } from "./geometry";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import { visiblePlaces } from "./places";
@@ -117,6 +118,7 @@ type Settings = {
   statusbar: boolean;
   statusFields?: boolean[];
   places?: boolean[];
+  hiddenDevices?: string[];
   pathbar: boolean;
   tree: boolean;
 };
@@ -215,6 +217,7 @@ function chromeKey(): string {
     menubarVisible.value +
     statusbarVisible.value +
     visiblePlaces.value.join("") +
+    JSON.stringify(hiddenDevices.value) +
     statusFields.value.join("") +
     pathbarVisible.value +
     treeVisible.value +
@@ -272,6 +275,7 @@ function save(): void {
     statusbar: statusbarVisible.value,
     statusFields: statusFields.value,
     places: visiblePlaces.value,
+    hiddenDevices: savedDeviceKeys(hiddenDevices.value),
     pathbar: pathbarVisible.value,
     tree: treeVisible.value
   };
@@ -345,6 +349,8 @@ export function loadPreferences(): void {
     sidebarVisible.value = saved.sidebar !== false;
     menubarVisible.value = saved.menubar !== false;
     statusbarVisible.value = saved.statusbar !== false;
+    if (Array.isArray(saved.hiddenDevices))
+      hiddenDevices.value = savedDeviceKeys(saved.hiddenDevices);
     const places = saved.places;
     if (Array.isArray(places))
       visiblePlaces.value = visiblePlaces.value.map((_, i) => places[i] !== false);

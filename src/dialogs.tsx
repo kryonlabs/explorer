@@ -3,7 +3,7 @@ import { confirmWindowClose } from "./windows";
 import { openItemLocation } from "./startup";
 import { activePane, confirmClosePane } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
-import { enterLocation } from "./devices";
+import { enterLocation, deviceChoices, toggleDevice } from "./devices";
 import {
   remoteCommand,
   deleteRemoteItems,
@@ -1158,6 +1158,7 @@ function contextAction(id: string, index: number): void {
 }
 
 function navigationItems(scope: string, index: number): MenuEntry[] {
+  if (scope === "devices") return deviceChoices();
   if (scope === "places")
     return sidebarPlaces.map((place, i) => ({
       id: String(i),
@@ -1230,6 +1231,7 @@ function navigationAction(
   distance: number
 ): void {
   if (scope === "status") toggleStatusField(Number(id));
+  else if (scope === "devices") toggleDevice(id);
   else if (scope === "places") togglePlace(Number(id));
   else if (scope === "bookmark" || scope === "place") {
     const path = scope === "place" ? sidebarPlaces[index].path : bookmarks.value[index];

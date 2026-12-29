@@ -143,6 +143,7 @@ export function makeDialog(kind: string): Dialog {
 }
 
 export type ContextScope =
+  | "devices"
   | "place"
   | "places"
   | "status"

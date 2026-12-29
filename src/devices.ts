@@ -1,4 +1,4 @@
-import { localFilePath, mountedTrail } from "./locations";
+import { localFilePath, mountedTrail, serverAddress } from "./locations";
 import { signal } from "ziran";
 import {
   desktopCapabilities,
@@ -21,6 +21,7 @@ import {
   mountedParents,
   networkNames,
   NETWORK,
+  COMPUTER,
   virtualName,
   openPath,
   showTrash,
@@ -39,6 +40,51 @@ export const volumes = signal<DesktopVolume[]>([]);
 export const deviceBusy = signal(false);
 export const deviceError = signal("");
 export const deviceMenu = signal(0);
+export const hiddenDevices = signal<string[]>([]);
+export function deviceKey(item: DesktopDevice): string {
+  if (item.uuid) return "uuid:" + item.uuid;
+  if (item.path) return item.path;
+  if (item.uri && serverAddress(item.uri)) return item.uri;
+  return "session:" + item.id;
+}
+export function deviceVisible(key: string): boolean {
+  return hiddenDevices.value.indexOf(key) < 0;
+}
+export function toggleDevice(key: string): void {
+  deviceMenu.value = 0;
+  hiddenDevices.value = deviceVisible(key)
+    ? [...hiddenDevices.value, key]
+    : hiddenDevices.value.filter((item) => item !== key);
+}
+export function savedDeviceKeys(keys: string[]): string[] {
+  return keys.filter(
+    (key) =>
+      typeof key === "string" &&
+      (key.startsWith("/") ||
+        key.startsWith("uuid:") ||
+        key === COMPUTER ||
+        key === NETWORK ||
+        serverAddress(key))
+  );
+}
+export function deviceChoices(): { id: string; label: string }[] {
+  const choices = [
+    { id: "/", label: "File System" },
+    { id: COMPUTER, label: "Computer" }
+  ];
+  if (desktopCapabilities().network)
+    choices.push({ id: NETWORK, label: "Browse Network" });
+  for (const item of devices.value)
+    choices.push({ id: deviceKey(item), label: item.name });
+  for (const volume of volumes.value) {
+    if (volume.path !== "/" && !devices.value.some((item) => item.path === volume.path))
+      choices.push({ id: volume.path, label: volume.name });
+  }
+  return choices.map((item) => ({
+    id: item.id,
+    label: (deviceVisible(item.id) ? "✓ " : "") + item.label
+  }));
+}
 let lastRefresh = -10000;
 let sourceTab = "";
 let sourcePath = "";

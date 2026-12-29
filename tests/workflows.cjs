@@ -357,6 +357,27 @@ s.showProperties();
 s.tickFilesystem(6);
 assert.ok(s.dialog.value.lines.includes("Partial size: 0 bytes"));
 const d = load("./devices");
+const drive = d.deviceKey({ id: 1, uuid: "volume-1", path: "" });
+d.toggleDevice(drive);
+assert.equal(
+  d.deviceVisible(d.deviceKey({ id: 5, uuid: "volume-1", path: "/media/disk" })),
+  false
+);
+assert.equal(
+  d.deviceVisible(d.deviceKey({ id: 1, uuid: "volume-2", path: "/media/disk" })),
+  true
+);
+assert.deepEqual(
+  d.savedDeviceKeys([
+    drive,
+    "session:4",
+    "dav://user:pass@localhost/",
+    "dav://localhost/",
+    "/"
+  ]),
+  [drive, "dav://localhost/", "/"]
+);
+d.toggleDevice(drive);
 host.desktopCapabilities = () => ({ devices: true, volumes: true });
 host.desktopDevices = () => ({ ok: true, devices: [] });
 host.desktopVolumes = () => ({

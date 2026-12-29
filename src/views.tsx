@@ -114,6 +114,9 @@ import {
   cancelDevice,
   deviceMenu,
   deviceAction,
+  deviceKey,
+  deviceVisible,
+  toggleDevice,
   openDevice,
   connectServer,
   freeSpace,
@@ -1425,6 +1428,7 @@ function Volumes(): Element {
   const items: Element[] = [];
   for (let i = 0; i < devices.value.length; i++) {
     const item = devices.value[i];
+    if (!deviceVisible(deviceKey(item))) continue;
     items.push(
       <div className="explorer-device">
         <button
@@ -1515,6 +1519,12 @@ function Volumes(): Element {
           >
             Copy Here
           </button>
+          <button
+            className="explorer-place"
+            onClick={() => toggleDevice(deviceKey(item))}
+          >
+            Hide from Devices
+          </button>
         </div>
       );
     }
@@ -1525,7 +1535,7 @@ function Volumes(): Element {
     for (let j = 0; j < devices.value.length; j++) {
       if (devices.value[j].path === volume.path) known = true;
     }
-    if (!known)
+    if (!known && deviceVisible(volume.path))
       items.push(
         <button
           className="explorer-place"
@@ -1543,9 +1553,19 @@ function Volumes(): Element {
   }
   return (
     <div className="explorer-volumes">
-      <div className="explorer-place-header">Devices</div>
+      <div
+        className="explorer-place-header"
+        title="Right-click to choose visible devices"
+        onContextMenu={(event) => {
+          openContextMenu(event.clientX, event.clientY, -1, "devices");
+          return true;
+        }}
+      >
+        Devices
+      </div>
       <button
         id="explorer-root"
+        when={deviceVisible("/")}
         className={
           currentTab().cwd === "/" && homeDirectory !== "/"
             ? "explorer-place active"
@@ -1560,6 +1580,7 @@ function Volumes(): Element {
         <span>File System</span>
       </button>
       <button
+        when={deviceVisible(COMPUTER)}
         className={
           currentTab().cwd === COMPUTER ? "explorer-place active" : "explorer-place"
         }
@@ -1573,7 +1594,7 @@ function Volumes(): Element {
       </button>
       {items}
       <button
-        when={desktopCapabilities().network}
+        when={desktopCapabilities().network && deviceVisible(NETWORK)}
         className={
           isNetwork(currentTab().cwd) ? "explorer-place active" : "explorer-place"
         }
