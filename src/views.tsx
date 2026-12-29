@@ -57,6 +57,8 @@ import { iconNamed } from "ziran/icons/catalog";
 import {
   active,
   statusFields,
+  toggleStatusField,
+  sortCommand,
   desktopFolder,
   templateFolder,
   visitTemplates,
@@ -715,6 +717,14 @@ export function runMenuShortcut(command: string): boolean {
   const parts = command.split(".");
   const index = Number(parts[1]);
   const id = parts[2];
+  if (parts[1] === "sort") {
+    sortCommand(id);
+    return true;
+  }
+  if (parts[1] === "status") {
+    toggleStatusField(Number(id));
+    return true;
+  }
   const item = menuItems(index).find((row) => row.id === id);
   if (!item || item.kind === "separator" || item.disabled) return true;
   if (index === 1) fileAction(id);

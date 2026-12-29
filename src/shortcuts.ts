@@ -1,3 +1,4 @@
+import { sortOptions, statusOptions } from "./store";
 import { signal, parseJson, readData, writeData } from "ziran";
 import type { KeyEvent } from "ziran";
 
@@ -85,8 +86,15 @@ export const commands = [
   ["menu.5.upMark", "Move bookmark up"],
   ["menu.5.downMark", "Move bookmark down"],
   ["menu.5.import", "Import GTK bookmarks"],
-  ["menu.6.about", "About Explorer"]
+  ["menu.6.about", "About Explorer"],
+  ["menu.sort.ascending", "Sort ascending"],
+  ["menu.sort.descending", "Sort descending"],
+  ["menu.sort.reverse", "Reverse sort order"]
 ];
+for (const field of sortOptions)
+  commands.push(["menu.sort." + field.mode, "Sort by " + field.label]);
+for (let i = 0; i < statusOptions.length; i++)
+  commands.push(["menu.status." + i, "Status bar · " + statusOptions[i]]);
 export type Bindings = Record<string, string>;
 const bindings = signal<Bindings>({});
 export function assigned(map: Bindings, id: string): string {

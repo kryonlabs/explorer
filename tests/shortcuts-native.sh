@@ -2,7 +2,7 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 42 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   touch "$root/example.txt"
   launch() {
@@ -29,6 +29,10 @@ exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
   click_word Filter
   xdotool type "New file"
   xdotool sleep .4 key Tab sleep .3 key F8 sleep .4
+  xdotool key shift+Tab sleep .3
+  xdotool key ctrl+a
+  xdotool type "Sort descending"
+  xdotool sleep .4 key Tab sleep .3 key F11 sleep .4
   click_word Save
   kill "$pid"
   wait "$pid" || true
@@ -43,5 +47,10 @@ exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
   xdotool type "shortcut.txt"
   xdotool key Return sleep .6
   test -f "$root/shortcut.txt"
+  xdotool key F11 sleep .6 key End F2 sleep .4 key ctrl+a
+  xdotool type "last.txt"
+  xdotool key Return sleep .6
+  test -f "$root/last.txt"
+  test ! -e "$root/example.txt"
   kill "$pid"
 '

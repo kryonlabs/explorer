@@ -20,8 +20,7 @@ import {
   pasteHere,
   submitRemotePrompt
 } from "./network";
-import type { SortMode } from "./model";
-import { mountedParents, setSortMode } from "./store";
+import { mountedParents, canSortBy, sortCommand, sortOptions } from "./store";
 import { openMarks } from "./marks";
 import { isRecent, includeSubfolders, matchAccents, matchCase } from "./store";
 import { ExtensionDialog, showExtensions } from "./extensions";
@@ -755,38 +754,7 @@ function OtherDialogs(): Element {
   }
   if (current.kind === "sort") {
     const tab = currentTab();
-    const fields: SortMode[] = [
-      "name",
-      "size",
-      "type",
-      "modified",
-      "created",
-      "accessed",
-      "changed"
-    ];
-    const labels = [
-      "Name",
-      "Size",
-      "Type",
-      "Modified",
-      "Created",
-      "Accessed",
-      "Changed"
-    ];
-    fields.push("extension");
-    labels.push("Extension");
-    if (tab.searching || isRecent()) {
-      fields.push("location");
-      labels.push("Location");
-    }
-    if (isTrash()) {
-      fields.push("deleted", "original");
-      labels.push("Deleted", "Original location");
-    }
-    if (!mountedParents[tab.cwd]) {
-      fields.push("permissions", "owner", "group", "links");
-      labels.push("Permissions", "Owner", "Group", "Hard links");
-    }
+    const fields = sortOptions.filter((field) => canSortBy(field.mode));
     return (
       <Dialog
         id="explorer-sort"
@@ -798,27 +766,34 @@ function OtherDialogs(): Element {
       >
         <DialogBody>
           <h2 className="explorer-modal-title">Sort by</h2>
-          {fields.map((mode, i) => (
+          {fields.map((field) => (
             <button
-              autoFocus={tab.sortMode === mode}
-              aria-pressed={tab.sortMode === mode}
-              onClick={() => setSortMode(mode, tab.sortReverse)}
+              autoFocus={tab.sortMode === field.mode}
+              aria-pressed={tab.sortMode === field.mode}
+              onClick={() => sortCommand(field.mode)}
             >
-              {(tab.sortMode === mode ? "✓ " : "") + labels[i]}
+              {(tab.sortMode === field.mode ? "✓ " : "") +
+                shortcutLabel(field.label, "menu.sort." + field.mode)}
             </button>
           ))}
           <div className="explorer-preview-tools">
             <button
               aria-pressed={!tab.sortReverse}
-              onClick={() => setSortMode(tab.sortMode, false)}
+              onClick={() => sortCommand("ascending")}
             >
-              {tab.sortReverse ? "Ascending" : "✓ Ascending"}
+              {shortcutLabel(
+                tab.sortReverse ? "Ascending" : "✓ Ascending",
+                "menu.sort.ascending"
+              )}
             </button>
             <button
               aria-pressed={tab.sortReverse}
-              onClick={() => setSortMode(tab.sortMode, true)}
+              onClick={() => sortCommand("descending")}
             >
-              {tab.sortReverse ? "✓ Descending" : "Descending"}
+              {shortcutLabel(
+                tab.sortReverse ? "✓ Descending" : "Descending",
+                "menu.sort.descending"
+              )}
             </button>
           </div>
         </DialogBody>
@@ -1327,7 +1302,8 @@ function navigationItems(scope: string, index: number): MenuEntry[] {
   if (scope === "status")
     return statusOptions.map((name, i) => ({
       id: String(i),
-      label: (statusFields.value[i] ? "✓ " : "") + name
+      label:
+        (statusFields.value[i] ? "✓ " : "") + shortcutLabel(name, "menu.status." + i)
     }));
   if (scope === "tabs")
     return [

@@ -1946,6 +1946,49 @@ export function setViewMode(mode: ViewMode): void {
   commit(next, "View: " + mode, "");
 }
 
+export const sortOptions: { mode: SortMode; label: string }[] = [
+  { mode: "name", label: "Name" },
+  { mode: "size", label: "Size" },
+  { mode: "type", label: "Type" },
+  { mode: "modified", label: "Modified" },
+  { mode: "created", label: "Created" },
+  { mode: "accessed", label: "Accessed" },
+  { mode: "changed", label: "Changed" },
+  { mode: "extension", label: "Extension" },
+  { mode: "location", label: "Location" },
+  { mode: "deleted", label: "Deleted" },
+  { mode: "original", label: "Original location" },
+  { mode: "permissions", label: "Permissions" },
+  { mode: "owner", label: "Owner" },
+  { mode: "group", label: "Group" },
+  { mode: "links", label: "Hard links" }
+];
+export function canSortBy(mode: SortMode): boolean {
+  const tab = currentTab();
+  if (mode === "location") return tab.searching || isRecent();
+  if (mode === "deleted" || mode === "original") return isTrash();
+  if (
+    mode === "owner" ||
+    mode === "group" ||
+    mode === "permissions" ||
+    mode === "links"
+  )
+    return !mountedParents[tab.cwd];
+  return true;
+}
+export function sortCommand(id: string): void {
+  const tab = currentTab();
+  if (id === "ascending" || id === "descending" || id === "reverse") {
+    setSortMode(
+      tab.sortMode,
+      id === "reverse" ? !tab.sortReverse : id === "descending"
+    );
+    return;
+  }
+  const option = sortOptions.find((item) => item.mode === id);
+  if (option && canSortBy(option.mode)) setSortMode(option.mode, tab.sortReverse);
+}
+
 export function setSortMode(mode: SortMode, descending?: boolean): void {
   const tab = currentTab();
   const reversed =
