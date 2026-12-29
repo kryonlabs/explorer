@@ -4,6 +4,7 @@ import { focus, print } from "ziran";
 import { enterLocation, deviceBusy, setManagerActive } from "./devices";
 import { localFilePath, serverAddress } from "./locations";
 import { restoreSession } from "./session";
+import { startLocalTabs } from "./windows";
 import { argv, env } from "ziran/process/command";
 import { resolve } from "ziran/process/path";
 import { filesystem } from "ziran/namespace/filesystem";
@@ -275,6 +276,7 @@ export function tickStartup(): boolean {
 let restored = false;
 let forwarded = false;
 export function startExplorer(): boolean {
+  if (startLocalTabs()) return true;
   const args = argv();
   if (args.length === 2 && args[1] === "--daemon") {
     if (beginResident()) return true;

@@ -77,6 +77,7 @@ const appearance = systemTheme();
 
 let booted = false;
 let closing = false;
+let focusRestoredPane = false;
 
 function boot(): boolean {
   if (booted) {
@@ -90,7 +91,9 @@ function boot(): boolean {
     closing = true;
     return false;
   }
-  focus("explorer-files-" + activePane.value);
+  // A restored right pane isn't mounted until the first frame has rendered.
+  focusRestoredPane = split.value && activePane.value === 1;
+  if (!focusRestoredPane) focus("explorer-files-" + activePane.value);
   return true;
 }
 
@@ -98,6 +101,10 @@ function frame(time: number): boolean {
   const themeChanged = appearance.frame(time);
   const started = boot();
   if (closing) return false;
+  if (!started && focusRestoredPane) {
+    focusRestoredPane = false;
+    if (!dialog.value.kind && !preferencesOpen.value) focusFiles();
+  }
   if (sleeping()) return tickWindows(time) || tickManager(time);
   saveSession(time);
   if (tickWindows(time)) return true;

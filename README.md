@@ -43,7 +43,9 @@ index, the number of left tabs, the inactive pane's selected index and the
 left pane percentage (1–99). Both indices are zero-based across the entire
 list. Single panes use zero for the left tab count and inactive index.
 Duplicate paths retain independent tabs. Missing folders are skipped and an
-empty pane is omitted. Restoration acts only on the current window.
+empty pane is omitted. Restoration acts only on the current window. Supply
+the layout before the first frame to apply it after preferences load and
+skip normal launch arguments and global session restoration.
 
 ```sh
 ./ziran build ../../kryon/explorer/explorer.tsx --target native -o ../../kryon/explorer/build/explorer

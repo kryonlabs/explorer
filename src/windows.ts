@@ -1,6 +1,7 @@
 import { sleeping, withdraw } from "./resident";
 import {
   activePane,
+  focusFiles,
   paneActive,
   paneTabs,
   restorePanes,
@@ -122,13 +123,16 @@ type LocalTabsListener = (
   folders: string[], active: number, split: number, other: number, ratio: number
 ) => void;
 let tabsListener: LocalTabsListener | undefined;
-let lastLayout: {
+type LocalLayout = {
   folders: string[];
   active: number;
   boundary: number;
   other: number;
   ratio: number;
-} | undefined;
+};
+let lastLayout: LocalLayout | undefined;
+let initialLayout: LocalLayout | undefined;
+let started = false;
 
 export function onLocalTabsChanged(listener: LocalTabsListener): void {
   tabsListener = listener;
@@ -138,14 +142,30 @@ export function onLocalTabsChanged(listener: LocalTabsListener): void {
 export function restoreLocalTabs(
   folders: string[], active: number, split: number, other: number, ratio: number
 ): void {
+  if (!started) {
+    initialLayout = { folders: folders.slice(), active, boundary: split, other, ratio };
+    return;
+  }
   restorePanes(folders, active, split, other, ratio);
+  focusFiles();
+}
+
+// Preferences must be loaded before opening directories. A supplied layout
+// belongs to this window and takes precedence over the process command line.
+export function startLocalTabs(): boolean {
+  started = true;
+  const layout = initialLayout;
+  initialLayout = undefined;
+  if (!layout || !layout.folders.length) return false;
+  restorePanes(layout.folders, layout.active, layout.boundary, layout.other, layout.ratio);
+  return true;
 }
 
 function localFolder(path: string): boolean {
   return path.startsWith("/") && !insideTrash(path);
 }
 
-function reportLocalTabs(listener: LocalTabsListener): void {
+function reportLocalTabs(listener: LocalTabsListener): boolean {
   const folders: string[] = [];
   let left = 0;
   let right = 0;
@@ -177,21 +197,29 @@ function reportLocalTabs(listener: LocalTabsListener): void {
     previous.other === other && previous.ratio === ratio &&
     previous.folders.length === folders.length &&
     folders.every((path, i) => previous.folders[i] === path)
-  ) return;
+  ) return false;
   lastLayout = { folders, active, boundary, other, ratio };
   listener(folders.slice(), active, boundary, other, ratio);
+  return true;
 }
 
 export function tickWindows(time: number): boolean {
   // Embedded hosts track the active tab independently of desktop window polling.
+  let changed = false;
   if (directoryListener) {
     const path = currentTab().cwd;
     if (path !== lastDirectory) {
       lastDirectory = path;
       directoryListener(localFolder(path) ? path : "");
+      changed = true;
     }
   }
-  if (tabsListener) reportLocalTabs(tabsListener);
+  if (tabsListener && reportLocalTabs(tabsListener)) changed = true;
+  // A host may update its title or other visible state inside either callback.
+  return pollWindowGroup(time) || changed;
+}
+
+function pollWindowGroup(time: number): boolean {
   if (time - last < 100) return false;
   last = time;
   if (!sleeping()) trackSize(time);
