@@ -23,7 +23,7 @@
 - Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), show tree lines and drop files onto watched branches.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.
-- Drag local and server files between folders, tabs, places and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
+- Drag local and server files to folders, tabs, path buttons, bookmarks and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
 - Verify copies, schedule parallel copies by filesystem, pause and resume local and server copies, queue local and server copies, skip failed server items and review byte counts in Edit → File operations.
 - Reveal server items from desktop applications or --select, open server folders and special locations in separate windows, reopen server bookmarks and preserve server addresses and labels when importing GTK bookmarks.
 - Optionally prompt to run executable shell scripts, edit launchers and show application names and icons.

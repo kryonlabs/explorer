@@ -1,4 +1,5 @@
 import { uploadFiles, networkRows, networkListing, pasteLocations } from "./network";
+import { serverAddress } from "./locations";
 import { branches } from "./tree";
 import { offerDrop } from "./extensions";
 import { bounds } from "ziran";
@@ -9,6 +10,9 @@ import { devices, volumes } from "./devices";
 import { activatePane, paneTab, paneTabs, split } from "./navigation";
 import {
   bookmarks,
+  breadcrumbPaths,
+  editingLocation,
+  pathbarVisible,
   confirmTrashDrop,
   mountedParents,
   isTrashPath,
@@ -94,10 +98,10 @@ function sidebarTarget(x: number, y: number): string {
   for (let i = 0; i < PLACES.length; i++)
     if (inside("explorer-place-" + i, x, y)) return PLACES[i].path;
   for (let i = 0; i < bookmarks.value.length; i++)
-    if (inside("explorer-bookmark-" + i, x, y))
-      return bookmarks.value[i].charAt(0) === "/" ? bookmarks.value[i] : "";
+    if (inside("explorer-bookmark-" + i, x, y)) return bookmarks.value[i];
   for (let i = 0; i < devices.value.length; i++)
-    if (inside("explorer-device-" + i, x, y)) return devices.value[i].path;
+    if (inside("explorer-device-" + i, x, y))
+      return devices.value[i].path || devices.value[i].uri || "";
   for (let i = 0; i < volumes.value.length; i++)
     if (inside("explorer-volume-" + i, x, y)) return volumes.value[i].path;
   return "";
@@ -151,7 +155,17 @@ export function routeDrop(drop: {
   action: "copy" | "cut" | "link";
 }): boolean {
   const sidebar = sidebarTarget(drop.x, drop.y);
-  if (sidebar) return deliver(drop.paths, sidebar, drop.action);
+  if (sidebar) return deliver(drop.paths, sidebar, drop.action, serverAddress(sidebar));
+  if (
+    pathbarVisible.value &&
+    !editingLocation.value &&
+    inside("explorer-crumbs", drop.x, drop.y)
+  ) {
+    const paths = breadcrumbPaths(currentTab().cwd);
+    for (let i = 0; i < paths.length; i++)
+      if (inside("explorer-crumb-" + i, drop.x, drop.y))
+        return deliver(drop.paths, paths[i], drop.action);
+  }
   for (let pane = 0; pane < (split.value ? 2 : 1); pane++) {
     const list = paneTabs(pane);
     for (let i = 0; i < list.length; i++) {

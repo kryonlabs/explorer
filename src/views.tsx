@@ -1,3 +1,4 @@
+import { scrollTo } from "ziran/scroll/index";
 import { placeIcon } from "./places";
 import { imageDimensions, sidebarImage } from "./artwork";
 import { displayedWidth } from "./geometry";
@@ -19,6 +20,7 @@ import {
   COMPUTER,
   NETWORK,
   isNetwork,
+  breadcrumbPaths,
   mountedParents,
   virtualName,
   RECENT,
@@ -1054,7 +1056,7 @@ export function ToolBar(): Element {
       className={smallToolbar.value ? "explorer-toolbar small" : "explorer-toolbar"}
       role="toolbar"
       aria-label="Navigation"
-      onFrame={tickLocation}
+      onFrame={tickNavigation}
       onContextMenu={() => {
         openToolbar();
         return true;
@@ -1062,6 +1064,7 @@ export function ToolBar(): Element {
     >
       {before}
       <div
+        id="explorer-crumbs"
         className="explorer-location"
         when={pathbarVisible.value && !editingLocation.value}
       >
@@ -1095,56 +1098,44 @@ export function ToolBar(): Element {
   );
 }
 
+// Reveal the current folder after navigation or resizing. Leave manual scrolling alone.
+let shownPath = "";
+let shownWidth = 0;
+function tickNavigation(time: number): boolean {
+  const changed = tickLocation(time);
+  const bar =
+    pathbarVisible.value && !editingLocation.value
+      ? bounds("explorer-crumbs")
+      : undefined;
+  if (!bar || bar.width <= 0) {
+    shownPath = "";
+    return changed;
+  }
+  const cwd = currentTab().cwd;
+  if (shownPath === cwd && shownWidth === bar.width) return changed;
+  shownPath = cwd;
+  shownWidth = bar.width;
+  return scrollTo("explorer-crumbs", 10000000, null) || changed;
+}
 function crumbs(cwd: string): Element[] {
   const parts: Element[] = [];
-  if (mountedParents[cwd]) {
-    const trail: string[] = [];
-    let path = cwd;
-    while (path && trail.indexOf(path) < 0) {
-      trail.push(path);
-      path = mountedParents[path];
-    }
-    for (let i = trail.length - 1; i >= 0; i--) {
-      const target = trail[i];
-      parts.push(
-        <button
-          className="explorer-crumb"
-          title={target}
-          onClick={() => navigateTracked(target)}
-        >
-          {virtualName(target)}
-        </button>
-      );
-    }
-    return parts;
-  }
-  if (virtualName(cwd)) return [<span>{virtualName(cwd)}</span>];
-  parts.push(
-    <button className="explorer-crumb" onClick={() => navigateTracked("/")}>
-      /
-    </button>
-  );
-  if (cwd === "/") {
-    return parts;
-  }
-  let walked = "";
-  let at = 0;
-  while (at < cwd.length) {
-    at++;
-    const next = cwd.indexOf("/", at);
-    const end = next < 0 ? cwd.length : next;
-    const segment = cwd.slice(at, end);
-    walked = walked + "/" + segment;
-    const target = walked;
+  const paths = breadcrumbPaths(cwd);
+  if (!paths.length) return [<span>{virtualName(cwd)}</span>];
+  for (let i = 0; i < paths.length; i++) {
+    const target = paths[i];
     parts.push(
-      <button className="explorer-crumb" onClick={() => navigateTracked(target)}>
-        {segment}
+      <button
+        className="explorer-crumb"
+        id={"explorer-crumb-" + i}
+        title={target}
+        pointerMiddle={true}
+        onPointerDown={() => true}
+        onPointerUp={(event) => releasePlace(event.button, target)}
+        onClick={() => navigateTracked(target)}
+      >
+        {virtualName(target) || (target === "/" ? "/" : baseName(target))}
       </button>
     );
-    if (next < 0) {
-      break;
-    }
-    at = next;
   }
   return parts;
 }

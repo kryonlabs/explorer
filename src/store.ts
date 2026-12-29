@@ -577,6 +577,26 @@ export function virtualName(path: string): string {
   if (path === RECENT) return "Recent";
   return "";
 }
+export function breadcrumbPaths(cwd: string): string[] {
+  const trail: string[] = [];
+  if (mountedParents[cwd]) {
+    let path = cwd;
+    while (path && trail.indexOf(path) < 0) {
+      trail.push(path);
+      path = mountedParents[path];
+    }
+    return trail.reverse();
+  }
+  if (virtualName(cwd)) return trail;
+  trail.push("/");
+  let walked = "";
+  for (const part of cwd.split("/"))
+    if (part) {
+      walked += "/" + part;
+      trail.push(walked);
+    }
+  return trail;
+}
 function requireFolder(path: string): boolean {
   if (!virtualName(path)) return true;
   error.value = "Open a folder before performing this action";
