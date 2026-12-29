@@ -2868,8 +2868,7 @@ export function trashSelected(): void {
     return;
   }
   if (isTrash()) {
-    error.value =
-      "Choose Delete permanently from the File menu to remove items from Trash";
+    askDelete();
     return;
   }
   const tasks = selectedTasks("trash");

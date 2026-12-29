@@ -12,7 +12,7 @@
 - See the action and item count for Undo and Redo, undo server moves that merge or replace, and confirm download removal.
 - Show the folder name or full path with or without Explorer in the title, use its icon on X11 and protect running transfers when closing a window.
 - Drag folders onto Places to bookmark them, drag bookmarks to reorder them, resize the sidebar, hide devices, bookmarks or shortcuts and middle-click Places, server bookmarks or devices to open a tab or window.
-- Drop items onto Trash with confirmation and optionally confirm keyboard moves too.
+- Restore or empty Trash directly in its pane. Delete asks before permanent removal there. Confirm drops into Trash and optionally confirm keyboard moves too.
 - Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.
 - Confirm before closing a pane or window with several tabs and reopen closed tabs with Ctrl+Shift+T. Set the history size and undo local and supported server changes in one history.
 - Open local paths in an existing window with `--new-tab` or Preferences, and close idle windows with Ctrl+Shift+W or `--quit`.

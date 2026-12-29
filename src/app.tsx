@@ -65,7 +65,15 @@ import {
   wheelHistory,
   wheelZoomEnabled
 } from "./preferences";
-import { FileView, MenuBar, SideBar, StatusBar, TabStrip, ToolBar } from "./views";
+import {
+  FileView,
+  MenuBar,
+  SideBar,
+  StatusBar,
+  TabStrip,
+  ToolBar,
+  TrashActions
+} from "./views";
 
 // Screen composition: chrome (menubar, toolbar, tab strip), the places
 // sidebar beside the file view and the status bar are laid out in one flex
@@ -310,6 +318,7 @@ function Pane(props: { index: number }): Element {
     >
       <TabStrip pane={props.index} />
       <FileView pane={props.index} />
+      <TrashActions pane={props.index} />
     </div>
   );
 }

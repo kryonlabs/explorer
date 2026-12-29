@@ -169,8 +169,7 @@ Right-click a local selection and choose Duplicate or Make link. Explorer number
 Copy and move jobs transfer binary data in chunks. Choose Keep both to edit a conflicting name, Skip to omit that item, or Cancel to abandon the whole batch before it starts. A collision during transfer leaves the
 existing destination in place. Cancelling stops the remaining work and
 reports items already committed. Undo checks that the destination is still
-the item recorded by the job. Open `trash:///` to see deletion dates, restore items or empty Trash after
-confirmation. Restore and Show selects recovered files in their original folder.
+the item recorded by the job. Open `trash:///` to see deletion dates. Use **Restore selected items** to recover a selection, or **Empty Trash** to remove everything after confirmation. In Trash, Delete and Shift+Delete both ask before permanently removing the selected items. Restore and Show selects recovered files in their original folder.
 If the original folder is missing, Explorer asks before recreating it. Undo keeps any
 recreated folder that now contains other files. Use Restore to Folder to choose
 another existing local folder. If a name is

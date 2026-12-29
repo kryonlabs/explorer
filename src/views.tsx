@@ -199,6 +199,7 @@ import {
   showTrash,
   emptyTrash,
   isTrash,
+  isTrashPath,
   canChooseApplication,
   openWith,
   openTerminalHere
@@ -216,7 +217,7 @@ function fileItems(): MenuItem[] {
   const tab = currentTab();
   const mounted = !!mountedParents[tab.cwd];
   const entries = mounted ? [] : targets();
-  const remoteDelete = mounted && !remoteTrashAvailable(activePane.value);
+  const permanent = isTrash() || (mounted && !remoteTrashAvailable(activePane.value));
   const opening: MenuItem[] = [
     { id: "open", label: shortcutLabel("Open", "Ctrl+O") },
     { id: "openTab", label: shortcutLabel("Open in new tab", "Ctrl+Shift+P") },
@@ -290,18 +291,18 @@ function fileItems(): MenuItem[] {
     {
       id: "trash",
       label: shortcutLabel(
-        remoteDelete
+        permanent
           ? "Delete permanently…"
           : isRecent()
             ? "Remove from Recent"
             : "Move to Trash",
         "Delete"
       ),
-      disabled: !mounted && !isRecent() && (isTrash() || !hasTrash())
+      disabled: !mounted && !isRecent() && !hasTrash()
     },
-    ...(!remoteDelete &&
+    ...(!permanent &&
     !isRecent() &&
-    (showDelete.value || isTrash() || (!mounted && !hasTrash()))
+    (showDelete.value || (!mounted && !hasTrash()))
       ? [{ id: "delete", label: shortcutLabel("Delete permanently…", "Shift+Delete") }]
       : []),
     { id: "restore", label: "Restore", disabled: !isTrash() || !hasTrash() },
@@ -1925,6 +1926,33 @@ export function StatusBar(): Element {
       <span className="explorer-status-path" when={statusFields.value[7]}>
         {currentTab().cwd}
       </span>
+    </div>
+  );
+}
+
+export function TrashActions(props: { pane: number }): Element {
+  const tab = paneTab(props.pane);
+  if (!isTrashPath(tab.cwd)) return <div when={false} />;
+  return (
+    <div className="explorer-trash-actions" role="group" aria-label="Trash actions">
+      <button
+        disabled={busy.value || tab.selected.indexOf(true) < 0}
+        onClick={() => {
+          activatePane(props.pane);
+          if (isTrash() && currentTab().selected.indexOf(true) >= 0) restoreSelected();
+        }}
+      >
+        Restore selected items
+      </button>
+      <button
+        disabled={busy.value || !tab.entries.length}
+        onClick={() => {
+          activatePane(props.pane);
+          if (isTrash()) emptyTrash();
+        }}
+      >
+        Empty Trash…
+      </button>
     </div>
   );
 }
