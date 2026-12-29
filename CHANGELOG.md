@@ -19,7 +19,7 @@
 - Show folder and selection totals in the status bar for local and mounted folders. Ctrl+H reveals backup files and .hidden entries. Reset a folder’s view and open or create Templates from Go.
 - Open server documents in their default apps or choose another application, download copies with Ctrl+Shift+D and record local opens in Recent when enabled.
 - Remember separate local and server subfolder search settings, reveal matches in their folders and measure remote folders in Properties. View Unix owner and group IDs and change permissions recursively on supported servers.
-- Suggest applications when you right-click a file. Properties shows size on disk when available, names, locations, link targets and MIME types, with actions for permissions, group, emblems, highlighting, extensions and default apps.
+- Suggest applications when you right-click a file. Properties shows size on disk when available, volume capacity and usage, names, locations, link targets and MIME types, with actions for permissions, group, emblems, highlighting, extensions and default apps.
 - Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), choose separate icon sizes up to 1,024 px and toggle emblems, show tree lines and manage folders from sidebar shortcuts.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand folders with Left and Right in Details. Keep the same icon column when moving vertically and move focus with Ctrl without changing the selection. Use dedicated Back, Forward, Reload, Search and Menu keys.

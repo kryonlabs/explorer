@@ -160,6 +160,7 @@ export type Dialog = {
   toTrash?: boolean;
   folderTarget?: "tab" | "window";
   launcherLink?: boolean;
+  volumePath?: string;
   nestedConflict?: number;
   mergeable?: boolean;
   replaceable?: boolean;
@@ -2274,6 +2275,8 @@ export function showProperties(explicit?: Entry[]): void {
       if (index < 0 && !tab.searching)
         lines.push("Visible items: " + tab.entries.length);
       openInfo(index < 0 ? "Folder properties" : entry.name, lines);
+      if (entry.kind === "dir" && !entry.link && !isTrash())
+        dialog.value = { ...dialog.value, volumePath: path };
       if (editable) editPropertyName({ ...entry, path });
     }
   }

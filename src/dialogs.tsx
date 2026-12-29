@@ -7,7 +7,7 @@ import { confirmWindowClose } from "./windows";
 import { openItemLocation } from "./startup";
 import { activePane, confirmClosePane } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
-import { enterLocation, deviceChoices, toggleDevice } from "./devices";
+import { enterLocation, deviceChoices, toggleDevice, volumeAt } from "./devices";
 import {
   remoteCommand,
   canEditServerPermissions,
@@ -54,7 +54,7 @@ import {
 } from "./actions";
 import { actionSelection, runAction } from "./run-action";
 import { error } from "./store";
-import { baseName, parentPath } from "./model";
+import { baseName, formatSize, parentPath } from "./model";
 import { focus, viewport } from "ziran";
 import type { Element } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
@@ -616,6 +616,32 @@ function renameFromProperties(): void {
   else focus("explorer-property-name");
 }
 
+function VolumeUsage(props: { path: string }): Element | null {
+  const volume = volumeAt(props.path);
+  if (!volume || volume.size <= 0) return null;
+  const used = Math.max(0, volume.size - volume.free);
+  const share = Math.floor((used * 100) / volume.size);
+  return (
+    <div>
+      <p className="explorer-modal-line">Capacity: {formatSize(volume.size)}</p>
+      <p className="explorer-modal-line">
+        {"Usage: " +
+          formatSize(used) +
+          " used (" +
+          share +
+          "%) · " +
+          formatSize(volume.free) +
+          " free (" +
+          (100 - share) +
+          "%)"}
+      </p>
+      <div className="explorer-usage" aria-hidden="true">
+        <div className="explorer-usage-part" style={"width:" + share + "%"} />
+      </div>
+    </div>
+  );
+}
+
 function InfoDialog(): Element {
   const current = dialog.value;
   const items = current.propertyItems || [];
@@ -657,6 +683,7 @@ function InfoDialog(): Element {
   for (let i = 0; i < lines.length; i++) {
     body.push(<p className="explorer-modal-line">{lines[i]}</p>);
   }
+  if (current.volumePath) body.push(<VolumeUsage path={current.volumePath} />);
   const total = current.propertySelection?.length ?? 0;
   if (total) {
     for (const name of current.names)

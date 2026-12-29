@@ -9,6 +9,7 @@ import {
 } from "ziran/desktop/desktop";
 import type {
   DesktopDevice,
+  DesktopVolume,
   DeviceRequest,
   DeviceState,
   DesktopError
@@ -162,22 +163,21 @@ function within(path: string, root: string): boolean {
   );
 }
 
+// The mounted volume holding a local folder, when its size is known.
+export function volumeAt(path: string): DesktopVolume | undefined {
+  if (!path.startsWith("/")) return undefined;
+  let best: DesktopVolume | undefined;
+  for (const volume of volumes.value)
+    if ((!best || volume.path.length > best.path.length) && within(path, volume.path))
+      best = volume;
+  if (!best) return undefined;
+  for (const item of devices.value)
+    if (item.path.length > best.path.length && within(path, item.path)) return undefined;
+  return best;
+}
 export function freeSpace(path: string): string {
-  if (!path.startsWith("/")) return "";
-  let best = "";
-  let free = 0;
-  for (let i = 0; i < volumes.value.length; i++) {
-    const volume = volumes.value[i];
-    if (volume.path.length > best.length && within(path, volume.path)) {
-      best = volume.path;
-      free = volume.free;
-    }
-  }
-  for (let i = 0; i < devices.value.length; i++) {
-    const mounted = devices.value[i].path;
-    if (mounted.length > best.length && within(path, mounted)) return "";
-  }
-  return best === "" ? "" : formatSize(free) + " free";
+  const volume = volumeAt(path);
+  return volume ? formatSize(volume.free) + " free" : "";
 }
 
 function receive(result: DeviceState | DesktopError): void {

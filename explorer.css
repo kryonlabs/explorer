@@ -1142,3 +1142,16 @@
   padding: 2px 4px;
   min-height: 24px;
 }
+
+.explorer-usage {
+  height: 6px;
+  margin: 2px 0 8px;
+  border-radius: 3px;
+  background: var(--mui-divider);
+  overflow: hidden;
+}
+.explorer-usage-part {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--mui-primary-main);
+}

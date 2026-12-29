@@ -444,6 +444,7 @@ assert.equal(sizes.propertySize(1023), "1023 bytes");
 assert.equal(sizes.propertySize(1024), "1.0 KiB (1,024 bytes)");
 tree["/sub"].push(large);
 s.showProperties([{ ...file("sub"), kind: "dir", path: "/sub" }]);
+assert.equal(s.dialog.value.volumePath, "/sub");
 s.tickFilesystem(4);
 assert.ok(s.dialog.value.lines.includes("Size: 16.0 MiB (16,777,228 bytes)"));
 assert.ok(!s.dialog.value.lines.some(line => line.startsWith("Size on disk:")));
