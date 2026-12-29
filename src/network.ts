@@ -1104,7 +1104,8 @@ export function markLocations(
 ): void {
   const before = currentTab().remote;
   const focus = index >= 0 ? rows[index].uri : before?.focus || "";
-  let anchor = shift && before ? before.anchor : focus;
+  const keepAnchor = shift || (mode === "focus" && currentTab().viewMode === "list");
+  let anchor = keepAnchor && before ? before.anchor : focus;
   let start = rows.findIndex((item) => item.uri === anchor);
   if (start < 0) {
     start = index;

@@ -1270,8 +1270,11 @@ export function moveFocus(delta: number, extend: boolean, ctrl: boolean): void {
     return;
   }
   const target = Math.max(0, Math.min(tab.entries.length - 1, tab.focus + delta));
-  if (ctrl && !extend) {
-    const next = selectionTab(tab, tab.selected, target, target);
+  // In Details, Ctrl moves only the cursor. Shift still extends from the
+  // last selected row, even after a Ctrl+Shift cursor movement.
+  const details = tab.viewMode === "list";
+  if (ctrl && (details || !extend)) {
+    const next = selectionTab(tab, tab.selected, target, details ? tab.anchor : target);
     commit(next, listingMessage(next), "");
     return;
   }

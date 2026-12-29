@@ -100,7 +100,9 @@ function navigateRows(
   }
   if (event.ctrlKey && (key === "PageUp" || key === "PageDown")) return false;
   const horizontal = key === "ArrowLeft" || key === "ArrowRight";
-  if (horizontal && paneTab(pane).viewMode === "list") return false;
+  const details = paneTab(pane).viewMode === "list";
+  if (horizontal && details) return false;
+  if (details && key === " " && event.shiftKey) return true;
   if (
     [
       "ArrowLeft",
@@ -143,7 +145,7 @@ function navigateRows(
   index = Math.min(rows.length - 1, Math.max(0, index));
   markLocations(
     rows,
-    event.ctrlKey && !event.shiftKey && key !== " " ? "focus" : "row",
+    event.ctrlKey && (details || !event.shiftKey) && key !== " " ? "focus" : "row",
     index,
     event.ctrlKey || key === " ",
     event.shiftKey

@@ -402,6 +402,7 @@ function listKey(pane: number, event: KeyEvent): boolean {
     return true;
   }
   if (event.key === " ") {
+    if (event.shiftKey && tab.viewMode === "list") return true;
     if (event.shiftKey) clickRow(tab.focus, event.ctrlKey, true);
     else spaceToggle();
     return true;
@@ -429,6 +430,8 @@ function listKey(pane: number, event: KeyEvent): boolean {
       }
     }
   }
+  if (tab.viewMode === "list" && (event.key === "ArrowLeft" || event.key === "ArrowRight"))
+    return false;
   if (event.key === "ArrowDown") {
     delta = columns;
   } else if (event.key === "ArrowUp") {
