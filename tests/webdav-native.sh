@@ -17,7 +17,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   click_row() {
     for attempt in 1 2 3 4; do
       sleep .7
-      words=$(import -window "$win" png:- | convert - +repage -crop 635x195+185+137 +repage -resize 220% -threshold 65% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null)
+      words=$(import -window "$win" png:- | convert - +repage -crop 635x370+185+137 +repage -resize 220% -threshold 65% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null)
       row=$(echo "$words" | grep -i "$1" | tail -1 | cut -f8)
       if test -n "$row"; then
         xdotool mousemove --window "$win" "${2:-315}" $((row*10/22+143)) click 1
@@ -29,7 +29,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   }
   sleep 1
   read_names() {
-    import -window "$win" png:- | convert - +repage -crop 635x235+185+137 +repage -resize 220% -threshold 65% png:- | tesseract stdin stdout --psm 6 2>/dev/null
+    import -window "$win" png:- | convert - +repage -crop 635x370+185+137 +repage -resize 220% -threshold 65% png:- | tesseract stdin stdout --psm 6 2>/dev/null
   }
   if read_names | grep -iq hidden; then exit 1; fi
   xdotool key ctrl+h sleep .5
@@ -66,7 +66,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   cmp "$HOME/from/first.txt" "$HOME/share/Incoming/first.txt"
   cmp "$HOME/from/second.txt" "$HOME/share/Incoming/second.txt"
   width=$(xdotool getwindowgeometry --shell "$win" | sed -n "s/^WIDTH=//p")
-  click_row first.txt $((width-65))
+  click_row first $((width-65))
   xdotool sleep .3 key ctrl+a
   xdotool type renamed.txt
   xdotool key Return sleep .8
