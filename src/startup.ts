@@ -241,5 +241,5 @@ function openArguments(args: string[], method: string): void {
     enterLocation(path);
   } else tickStartup();
   if (failure) error.value = failure;
-  else if (bulk && items.length) openBulkRenamer(items);
+  else if (bulk) openBulkRenamer(items);
 }

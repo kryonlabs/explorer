@@ -393,3 +393,37 @@ clickRemote({ ctrlKey: true });
 assert.equal(share.store.currentTab().cwd, rootUri);
 clickRemote();
 assert.equal(share.store.currentTab().cwd, child.uri);
+const browse = boot();
+const picker = browse.load("./bulk-picker");
+let selected = [];
+picker.chooseFiles(["/z.txt"]);
+function pickerButton(label) {
+  const dialog = picker.BulkPicker({
+    add: (items) => {
+      selected = items;
+    }
+  });
+  function find(node) {
+    if (!node?.children || node.props?.when === false) return;
+    if (
+      node.type === "button" &&
+      (node.props["aria-label"] === label || node.children.includes(label))
+    )
+      return node.props;
+    for (const child of node.children) {
+      const result = find(child);
+      if (result) return result;
+    }
+  }
+  return find(dialog);
+}
+assert.equal(pickerButton("Select z.txt").disabled, true);
+pickerButton("Select a.txt").onClick();
+pickerButton("Open").onClick();
+pickerButton("Select a.txt").onClick();
+pickerButton("Add selected (2)").onClick();
+assert.deepEqual(
+  selected.map((entry) => entry.path),
+  ["/a.txt", "/middle/a.txt"]
+);
+assert.equal(picker.pickingFiles(), false);

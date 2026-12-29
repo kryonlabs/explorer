@@ -26,7 +26,7 @@
 - Right-click Back or Forward to jump through history, or right-click tabs and bookmarks for actions.
 - Drag across empty space to select items, use Ctrl to toggle or Shift to add, and Escape to cancel.
 - Choose sort direction in every view and remember status bar visibility.
-- Start with several folders, reveal files with --select or preview a batch with --bulk-rename.
+- Start with several folders, reveal files with --select or choose files across folders with --bulk-rename.
 - Open symbolic links and inspect their resolved targets within the filesystem root.
 - Reveal items in their folders from Recent, search and expanded rows. Remove history entries without deleting files.
 - Customize text and background colors and apply multiple emblems to selections.

@@ -1,3 +1,4 @@
+import { tickPicker } from "./bulk-picker";
 import { tickWindows } from "./windows";
 import { tickTree } from "./tree";
 import { saveSession } from "./session";
@@ -62,6 +63,7 @@ function frame(time: number): boolean {
   const started = boot();
   saveSession(time);
   if (tickWindows(time)) return true;
+  const pickerChanged = tickPicker(time);
   const preferencesChanged = tickPreferences();
   const filesystemChanged = tickFilesystem(time);
   const selected = tickStartup();
@@ -80,6 +82,7 @@ function frame(time: number): boolean {
   return (
     themeChanged ||
     started ||
+    pickerChanged ||
     preferencesChanged ||
     requested ||
     selected ||

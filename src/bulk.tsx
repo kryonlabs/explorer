@@ -1,3 +1,4 @@
+import { BulkPicker, chooseFiles, pickingFiles, closePicker } from "./bulk-picker";
 import { readFiles } from "ziran/clipboard/clipboard";
 import { filesystem } from "ziran/namespace/filesystem";
 import { signal, localTime } from "ziran";
@@ -24,16 +25,17 @@ export function openBulkRenamer(initial?: Entry[]): void {
   if (isTrash() || bulkOpen.value) return;
   const tab = currentTab();
   items = initial === undefined ? targets() : initial.slice();
-  if (!items.length) return;
-  initialFocus = true;
+  initialFocus = items.length > 0;
   openedAt = Math.floor(Date.now() / 1000);
   paths = items.map((item) => entryPath(tab, item));
   rule.value = renameRule("Number");
   problem.value = "";
   page.value = 0;
   bulkOpen.value = true;
+  if (!items.length) chooseFiles(paths);
 }
 function close(): void {
+  closePicker();
   bulkOpen.value = false;
   items = [];
   paths = [];
@@ -58,7 +60,7 @@ function editBatch(index: number, delta: number): void {
     items[target] = item;
     paths[target] = path;
   }
-  page.value = Math.floor(Math.min(target, items.length - 1) / pageSize);
+  page.value = Math.max(0, Math.floor(Math.min(target, items.length - 1) / pageSize));
   change({ ...rule.value });
 }
 function addCopiedFiles(): void {
@@ -94,6 +96,10 @@ function addCopiedFiles(): void {
     problem.value = "Copy additional files first";
     return;
   }
+  addItems(added);
+}
+function addItems(added: Entry[]): void {
+  const sources = added.map((item) => entryPath(currentTab(), item));
   page.value = Math.floor(items.length / pageSize);
   items = items.concat(added);
   paths = paths.concat(sources);
@@ -224,6 +230,7 @@ function controls(r: RenameRule): Element {
   );
 }
 export function BulkRenamer(): Element {
+  if (pickingFiles()) return <BulkPicker add={addItems} />;
   const r = rule.value;
   const rows: Element[] = [];
   const names: string[] = [];
@@ -286,9 +293,7 @@ export function BulkRenamer(): Element {
         >
           ↓
         </button>
-        <button disabled={items.length === 1} onClick={() => editBatch(index, 0)}>
-          Exclude
-        </button>
+        <button onClick={() => editBatch(index, 0)}>Exclude</button>
       </div>
     );
   }
@@ -337,6 +342,7 @@ export function BulkRenamer(): Element {
         <p when={!!issue || !!problem.value}>{issue || problem.value}</p>
       </DialogBody>
       <DialogActions>
+        <button onClick={() => chooseFiles(paths)}>Add files…</button>
         <button onClick={addCopiedFiles}>Add copied files</button>
         <button onClick={close}>Cancel</button>
         <button
