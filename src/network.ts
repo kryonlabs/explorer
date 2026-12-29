@@ -138,12 +138,16 @@ export function newFolderHere(): void {
   if (mountedParents[currentTab().cwd]) remoteName();
   else openPrompt("folder", "New Folder");
 }
-export function remoteName(item?: NetworkLocation): void {
+export function newFileHere(): void {
+  if (mountedParents[currentTab().cwd]) remoteName(undefined, true);
+  else openPrompt("file", "New file");
+}
+export function remoteName(item?: NetworkLocation, file = false): void {
   const next = makeDialog("remoteName");
-  next.title = item ? "Rename" : "New folder";
+  next.title = item ? "Rename" : file ? "New file" : "New folder";
   next.text = item ? item.uri : currentTab().cwd;
-  next.index = item ? 1 : 0;
-  promptValue.value = item ? item.name : "New Folder";
+  next.value = item ? "renameRemote" : file ? "createRemoteFile" : "createRemoteFolder";
+  promptValue.value = item ? item.name : file ? "New file" : "New Folder";
   openDialog(next);
 }
 export function submitRemotePrompt(pane: number): boolean {
@@ -165,11 +169,16 @@ export function submitRemotePrompt(pane: number): boolean {
   if (
     beginRemote(
       {
-        op: current.index ? "renameRemote" : "createRemoteFolder",
+        op:
+          current.value === "renameRemote"
+            ? "renameRemote"
+            : current.value === "createRemoteFile"
+              ? "createRemoteFile"
+              : "createRemoteFolder",
         uri: current.text,
         name
       },
-      (current.index ? "Renamed to " : "Created ") + name
+      (current.value === "renameRemote" ? "Renamed to " : "Created ") + name
     )
   )
     closeDialog();

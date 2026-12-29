@@ -5,7 +5,7 @@ import { openHelp } from "./help";
 import { closeWindows } from "./windows";
 import { activePane, middleWindow } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
-import { remoteCommand, newFolderHere, pasteHere } from "./network";
+import { remoteCommand, newFolderHere, newFileHere, pasteHere } from "./network";
 import { Network } from "./network-view";
 import { openMarks } from "./marks";
 import { Computer } from "./computer";
@@ -189,7 +189,11 @@ function fileItems(): MenuItem[] {
       label: shortcutLabel("New folder", "Ctrl+Shift+N"),
       disabled: !!virtualName(currentTab().cwd) && !mountedParents[currentTab().cwd]
     },
-    { id: "newFile", label: "New file", disabled: !!virtualName(currentTab().cwd) },
+    {
+      id: "newFile",
+      label: "New file",
+      disabled: !!virtualName(currentTab().cwd) && !mountedParents[currentTab().cwd]
+    },
     {
       id: "template",
       label: "Create from template…",
@@ -463,7 +467,7 @@ function fileAction(id: string): void {
   } else if (id === "newFolder") {
     newFolderHere();
   } else if (id === "newFile") {
-    openPrompt("file", "New file");
+    newFileHere();
   } else if (id === "newTab") {
     newTab();
   } else if (id === "reopen") {

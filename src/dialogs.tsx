@@ -12,6 +12,7 @@ import {
   networkListing,
   selectedLocations,
   newFolderHere,
+  newFileHere,
   pasteHere,
   submitRemotePrompt
 } from "./network";
@@ -948,6 +949,7 @@ function remoteItems(): MenuEntry[] {
   const menu: MenuEntry[] = [];
   if (!items.length) {
     menu.push({ id: "newFolder", label: "New folder" });
+    menu.push({ id: "newFile", label: "New file" });
     menu.push({ id: "paste", label: "Paste", disabled: !canPasteFiles() });
     menu.push({ id: "selectAll", label: "Select all" });
   } else {
@@ -1099,7 +1101,7 @@ function contextAction(id: string, index: number): void {
   } else if (id === "newFolder") {
     newFolderHere();
   } else if (id === "newFile") {
-    openPrompt("file", "New file");
+    newFileHere();
   } else if (id === "paste") {
     pasteHere();
   } else if (id === "selectAll") {

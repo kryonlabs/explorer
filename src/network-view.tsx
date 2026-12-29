@@ -30,6 +30,7 @@ import {
   selectedLocations,
   remoteName,
   newFolderHere,
+  newFileHere,
   pasteHere,
   discovery,
   networkListing,
@@ -134,6 +135,16 @@ export function Network(props: { pane: number }): Element {
           }}
         >
           New folder
+        </button>
+        <button
+          when={mounted}
+          disabled={working}
+          onClick={() => {
+            activatePane(props.pane);
+            newFileHere();
+          }}
+        >
+          New file
         </button>
         <button
           when={mounted}
