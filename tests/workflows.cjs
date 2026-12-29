@@ -791,6 +791,26 @@ network.tickNetwork();
 assert.equal(requests[6].uri, sample[0].uri);
 network.tickNetwork();
 const normalNetwork = host.desktopNetwork;
+const queuedRequests = [];
+host.desktopNetwork = (request) => {
+  queuedRequests.push(request);
+  return { ok: true, pending: request.op !== "pollNetwork", locations: [] };
+};
+network.downloadFiles([sample[0]], "/sub");
+network.downloadFiles([sample[1]], "/other");
+s.verifyServerCopies.value = true;
+network.uploadFiles(remote, ["/picture.png"]);
+s.verifyServerCopies.value = false;
+assert.equal(network.serverQueue.value.length, 2);
+assert.match(network.queuedServerLabel(network.serverQueue.value[1]), /picture.png/);
+network.removeServerBatch(0);
+assert.equal(queuedRequests.length, 1);
+network.tickNetwork();
+network.tickNetwork();
+assert.equal(queuedRequests[2].op, "upload");
+assert.equal(queuedRequests[2].verify, true);
+assert.equal(network.serverQueue.value.length, 0);
+network.tickNetwork();
 const pauseEvents = [];
 host.desktopNetwork = (request) => {
   pauseEvents.push(request.paused ?? request.op);

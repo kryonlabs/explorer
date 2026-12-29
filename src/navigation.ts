@@ -1,5 +1,5 @@
 import { deviceBusy } from "./devices";
-import { networkAction, remoteCommand, transferRemote } from "./network";
+import { serverQueue, networkAction, remoteCommand, transferRemote } from "./network";
 import { focus, signal } from "ziran";
 
 import {
@@ -153,7 +153,11 @@ export function closePaneTab(): void {
   if (
     !split.value &&
     tabs.value.length === 1 &&
-    (busy.value || queued.value.length || deviceBusy.value || networkAction.value)
+    (busy.value ||
+      queued.value.length ||
+      deviceBusy.value ||
+      serverQueue.value.length ||
+      networkAction.value)
   ) {
     error.value = "Finish or cancel the current operation before closing this window";
     return;

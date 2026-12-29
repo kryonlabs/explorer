@@ -6,7 +6,7 @@ import {
   pollWindows
 } from "ziran/desktop/desktop";
 import { deviceBusy } from "./devices";
-import { networkAction } from "./network";
+import { serverQueue, networkAction } from "./network";
 import {
   currentTab,
   makeDialog,
@@ -39,7 +39,11 @@ export function explorerTitle(): string {
 }
 function working(): boolean {
   return (
-    busy.value || queued.value.length > 0 || deviceBusy.value || !!networkAction.value
+    busy.value ||
+    queued.value.length > 0 ||
+    deviceBusy.value ||
+    serverQueue.value.length > 0 ||
+    !!networkAction.value
   );
 }
 function tabCount(): number {

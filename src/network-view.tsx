@@ -221,7 +221,7 @@ export function Network(props: { pane: number }): Element {
         </button>
         <button
           when={mounted}
-          disabled={working}
+          disabled={!!discovery.value}
           onClick={() => {
             activatePane(props.pane);
             pasteHere();
@@ -257,7 +257,7 @@ export function Network(props: { pane: number }): Element {
       <div className="explorer-storage-row" style="flex-wrap:wrap" when={mounted}>
         <span>{selected.length + " selected"}</span>
         <button
-          disabled={working || !selected.length}
+          disabled={!!discovery.value || !selected.length}
           onClick={() => {
             activatePane(props.pane);
             downloadFiles(selected, userFolder("DOWNLOAD", "Downloads"));
@@ -267,7 +267,7 @@ export function Network(props: { pane: number }): Element {
         </button>
         <button
           when={split.value}
-          disabled={working || !selected.length}
+          disabled={!!discovery.value || !selected.length}
           onClick={() => {
             activatePane(props.pane);
             transferToOtherPane(false);

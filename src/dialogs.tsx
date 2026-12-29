@@ -8,6 +8,9 @@ import { enterLocation, deviceChoices, toggleDevice } from "./devices";
 import {
   remoteCommand,
   serverProgress,
+  serverQueue,
+  queuedServerLabel,
+  removeServerBatch,
   canPauseServer,
   serverPaused,
   toggleServerPause,
@@ -766,6 +769,12 @@ function OtherDialogs(): Element {
               </div>
             </div>
           ) : null}
+          {serverQueue.value.map((batch, i) => (
+            <div>
+              <p className="explorer-modal-line">{queuedServerLabel(batch)}</p>
+              <button onClick={() => removeServerBatch(i)}>Remove from queue</button>
+            </div>
+          ))}
           {queued.value.length ? (
             <p className="explorer-modal-line">
               Waiting transfers start when you close this window.
@@ -794,6 +803,7 @@ function OtherDialogs(): Element {
           {!busy.value &&
           !secondProgress.value &&
           !serverProgress() &&
+          !serverQueue.value.length &&
           !queued.value.length &&
           !operations.value.length ? (
             <p className="explorer-modal-line">No file operations this session.</p>

@@ -152,6 +152,22 @@ export function networkListing(uri: string): Listing | undefined {
   return cache.value[uri];
 }
 type Transfer = { request: NetworkRequest; success: string };
+export const serverQueue = signal<Transfer[][]>([]);
+export function queuedServerLabel(batch: Transfer[]): string {
+  const request = batch[0].request;
+  const destination =
+    request.op === "upload"
+      ? request.uri
+      : request.op === "download"
+        ? request.directory
+        : request.op === "copyRemote"
+          ? request.destination
+          : "";
+  return "Copy · " + batch.length + " · " + transferPath(request) + " → " + destination;
+}
+export function removeServerBatch(index: number): void {
+  serverQueue.value = serverQueue.value.filter((_, i) => i !== index);
+}
 let transfers: Transfer[] = [];
 let position = 0;
 let completedImmediately = false;
@@ -403,7 +419,17 @@ function nextTransfer(): void {
   );
 }
 function startTransfers(batch: Transfer[]): void {
-  if (networkAction.value || discovery.value) {
+  const waiting = !!networkAction.value || serverQueue.value.length > 0;
+  if (
+    discovery.value ||
+    (waiting &&
+      batch.some(
+        ({ request }) =>
+          request.op !== "download" &&
+          request.op !== "upload" &&
+          request.op !== "copyRemote"
+      ))
+  ) {
     error.value = "Finish the current network operation first";
     return;
   }
@@ -423,6 +449,12 @@ function startTransfers(batch: Transfer[]): void {
         item.success += " · Verified";
       }
     }
+  }
+  if (waiting) {
+    serverQueue.value = [...serverQueue.value, batch];
+    error.value = "";
+    status.value = "Queued for copying · " + batch.length;
+    return;
   }
   interrupted = undefined;
   transfers = batch;
@@ -1114,6 +1146,19 @@ function tickListing(otherPath: string): boolean {
     resetPause();
     networkAction.value = "";
     if (transfers.length) nextTransfer();
+    return true;
+  }
+  if (
+    serverQueue.value.length &&
+    !discovery.value &&
+    !cancelling &&
+    !measurement &&
+    (!dialog.value.kind || dialog.value.kind === "operations")
+  ) {
+    transfers = serverQueue.value[0];
+    removeServerBatch(0);
+    position = 0;
+    nextTransfer();
     return true;
   }
   if (measurement) {
