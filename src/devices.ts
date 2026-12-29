@@ -14,6 +14,7 @@ import type {
   DesktopError
 } from "ziran/desktop/desktop";
 import {
+  linkedAddress,
   busy,
   openFolderTab,
   resolveTrash,
@@ -281,6 +282,12 @@ export function enterLocation(
 
 export function tickDevices(time: number): boolean {
   let changed = false;
+  if (linkedAddress.value) {
+    const address = linkedAddress.value;
+    linkedAddress.value = "";
+    enterLocation(address);
+    changed = true;
+  }
   if (deviceBusy.value) {
     receive(desktopDevice({ op: "pollDevice" }));
     changed = !deviceBusy.value;

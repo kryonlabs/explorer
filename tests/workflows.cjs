@@ -722,6 +722,42 @@ s.askScripts.value = false;
 program.mode = 0o600;
 s.reload();
 assert.equal(s.canRun(0), false);
+// Launchers run without a question only after their contents were approved.
+{
+  tree["/"] = [file("tool.desktop")];
+  s.reload();
+  host.desktopCapabilities = () => ({ launchers: true, devices: true });
+  let review = { ok: true, command: "tool", version: "v1", trusted: true };
+  host.inspectLauncher = () => review;
+  request = undefined;
+  s.activate(0);
+  assert.equal(s.dialog.value.kind, "");
+  assert.deepEqual(request, { op: "runLauncher", path: "/tool.desktop", version: "v1" });
+  review = { ...review, version: "v2", trusted: false };
+  request = undefined;
+  s.activate(0);
+  assert.equal(s.dialog.value.kind, "execute");
+  assert.equal(request, undefined);
+  s.confirmRun(false, true);
+  assert.deepEqual(request, {
+    op: "runLauncher",
+    path: "/tool.desktop",
+    version: "v2",
+    trust: true
+  });
+  review = { ...review, command: "https://example.org", url: "https://example.org" };
+  s.activate(0);
+  assert.equal(s.dialog.value.title, "Open this link?");
+  s.confirmRun();
+  assert.equal(request.trust, false);
+  request = undefined;
+  review = { ...review, url: "sftp://host/files" };
+  s.activate(0);
+  assert.equal(s.linkedAddress.value, "sftp://host/files");
+  assert.equal(s.dialog.value.kind, "");
+  assert.equal(request, undefined);
+  s.linkedAddress.value = "";
+}
 const uris = load("./locations");
 assert.equal(
   uris.localFilePath("file://localhost/Users/a%20b/%23%C3%A9"),
@@ -1724,7 +1760,9 @@ network.remoteMenu(0, 10, 10, -1);
 assert.equal(s.context.value.applications.remote.uri, textAt(childFolder.uri).uri);
 assert.equal(s.context.value.applications.alternatives[0].id, "editor.desktop");
 s.closeContextMenu();
-host.chooseHandler = (r) => {
+const offers = [];
+host.chooseHandler = ({ offerDefault, ...r }) => {
+  offers.push(offerDefault);
   assert.deepEqual(r, { op: "choose", uri: textAt(childFolder.uri).uri });
   return { ok: true, handler: { id: "editor.desktop", name: "Editor" } };
 };
@@ -1742,6 +1780,7 @@ const beforeDefault = host.desktopRequest;
 const associations = [];
 host.desktopRequest = (r) => { associations.push(r); return {ok:true}; };
 network.remoteCommand(0, "defaultApp");
+assert.deepEqual(offers, [false]);
 assert.match(s.dialog.value.title, /local and server/);
 s.closeDialog();
 s.confirmDefault();

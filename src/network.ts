@@ -1328,7 +1328,11 @@ export function chooseRemoteApplication(
   items: NetworkLocation[],
   changeDefault: boolean
 ): void {
-  const choice = chooseHandler({ op: "choose", uri: items[0].uri });
+  const choice = chooseHandler({
+    op: "choose",
+    uri: items[0].uri,
+    offerDefault: !changeDefault
+  });
   if (choice.ok && changeDefault) {
     const next = makeDialog("defaultApp");
     next.title =

@@ -6,7 +6,7 @@
 - Choose symbolic icons separately for the sidebar and toolbar, shrink toolbar icons, switch layouts from the toolbar and hide permanent deletion in file menus.
 - Choose relative dates, ISO timestamps or a custom format and optionally show local and mounted folder item counts in Details.
 - Open server folder links in tabs and windows, create and copy links, create documents from local templates and duplicate files, resolve conflicts inside folder copies and moves individually or in batches and browse large mounted folders and search results in icon, compact or detailed views.
-- Sort names by number, with fewer leading zeros first for equal names. Sort by extension, location or file attributes and customize Details columns in local and mounted folders.
+- Sort names by number, with fewer leading zeros first for equal names. Sort by extension, location or file attributes and customize Details columns in local and mounted folders. Resize columns manually or automatically as you scroll.
 - Remember size and maximization separately for file browsing and `-B` windows. Optionally use Explorer’s title bar on X11.
 - Choose thumbnail frames, a size limit and whether to fetch visible thumbnails from mounted servers.
 - See the action and item count for Undo and Redo, undo server moves that merge or replace, and confirm download removal.
@@ -26,6 +26,7 @@
 - Drag local and server files to folders, tabs, path buttons, bookmarks and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
 - Choose when to use intermediate files, verify copies, schedule parallel copies by filesystem, pause and resume local and server copies, queue local and server copies, skip failed server items and review byte counts in Edit → File operations.
 - Reveal server items from desktop applications or --select, open server folders and special locations in separate windows, reopen server bookmarks and preserve server addresses and labels when importing GTK bookmarks.
+- Trust launchers so they open without a question, open link launchers and add custom commands in Open with.
 - Optionally prompt to run executable shell scripts and show application names and icons. F2 can change a launcher’s display name or its filename.
 - Detach a folder tab into its own window or open a bookmark in a separate window.
 - Browse Compact List from top to bottom in sliding columns, choose label lengths, dates, sizes and sorting, and toggle thumbnails, emblems and highlighting.
@@ -53,7 +54,6 @@
 - Rename directly in Properties or use F2 to edit the name without its extension. Bulk Rename keeps drafts when switching tools, selects by pattern, sorts rows and shifts numbering without overwriting files.
 - Inspect selection totals, open folders in tabs and paste directly into folders.
 - Cycle tabs from Go, close background tabs without losing focus, reopen tabs and drag tabs or files across split panes.
-- Resize Details columns manually or automatically as you scroll, and sort by any column.
 - Remember folder views and layout, open new windows in the last or a fixed view, browse nested document templates and choose default applications for local, server and Taiji guest files with confirmation.
 - Type to select names and use Up or Down to move between matches. Ctrl+S selects by pattern with its own case and diacritic options. Ctrl+F finds words in any order or wildcard patterns across local and mounted subfolders.
 - Change individual permissions across mixed selections, change groups, set a default scope for folder permissions and toggle program execution with undo.

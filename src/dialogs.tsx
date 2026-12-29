@@ -1265,7 +1265,9 @@ function OtherDialogs(): Element {
           ) : null}
           {current.kind === "execute" ? (
             <p className="explorer-modal-line">
-              Only run programs you trust. This program can read and change your files.
+              {current.launcherLink
+                ? "Only open links you trust."
+                : "Only run programs you trust. This program can read and change your files."}
             </p>
           ) : null}
         </DialogBody>
@@ -1304,8 +1306,20 @@ function OtherDialogs(): Element {
                   : current.kind === "openMany"
                     ? "Open all"
                     : current.kind === "execute"
-                      ? "Run"
+                      ? current.launcherLink
+                        ? "Open"
+                        : "Run"
                       : "Set default"}
+          </button>
+          <button
+            when={current.kind === "execute" && !!current.note}
+            title="Open this launcher without asking until its contents change"
+            onClick={() => {
+              confirmRun(false, true);
+              focusFiles();
+            }}
+          >
+            {current.launcherLink ? "Trust and Open" : "Trust and Run"}
           </button>
           <button
             when={

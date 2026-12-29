@@ -11,7 +11,13 @@ import { planRenames } from "./rename-plan";
 import { directCopy, copyMode, allowParallelCopy, mountedDevices } from "./copy-policy";
 import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./expanded";
 import type { Branch } from "./expanded";
-import { gtkBookmarks, serverAddress, bookmarkAddress, userFolders } from "./locations";
+import {
+  gtkBookmarks,
+  localFilePath,
+  serverAddress,
+  bookmarkAddress,
+  userFolders
+} from "./locations";
 import { toLower, hiddenNames, isHidden } from "./model";
 import { expandedName, renameSelection } from "./rename";
 import { close, focus, parseJson, readData, signal, writeData } from "ziran";
@@ -153,6 +159,7 @@ export type Dialog = {
   confirmDownloads?: () => void;
   toTrash?: boolean;
   folderTarget?: "tab" | "window";
+  launcherLink?: boolean;
   nestedConflict?: number;
   mergeable?: boolean;
   replaceable?: boolean;
@@ -1541,6 +1548,8 @@ export function chooseLauncherRename(edit: boolean): void {
     openDialog({ ...request, kind: "rename" });
   }
 }
+// Set by a launcher that points to a server or a virtual folder.
+export const linkedAddress = signal("");
 function askLauncher(item: Entry): void {
   const path = entryPath(currentTab(), item);
   const review = inspectLauncher({ op: "inspectLauncher", path });
@@ -1548,8 +1557,26 @@ function askLauncher(item: Entry): void {
     error.value = review.message;
     return;
   }
+  // Folder links open here. Other addresses go to their desktop application.
+  if (review.url) {
+    const local = localFilePath(review.url);
+    if (local) {
+      openPath(local);
+      return;
+    }
+    if (serverAddress(review.url) || virtualName(review.url)) {
+      linkedAddress.value = review.url;
+      return;
+    }
+  }
+  if (review.trusted) {
+    const result = desktopRequest({ op: "runLauncher", path, version: review.version });
+    error.value = result.ok ? "" : result.message;
+    return;
+  }
   const request = makeDialog("execute");
-  request.title = "Run this desktop launcher?";
+  request.title = review.url ? "Open this link?" : "Run this desktop launcher?";
+  request.launcherLink = !!review.url;
   request.text = path;
   request.note = review.command;
   request.value = review.version;
@@ -1590,13 +1617,18 @@ export function askRun(index: number): void {
   dialog.value = request;
 }
 
-export function confirmRun(inTerminal: boolean = false): void {
+export function confirmRun(inTerminal: boolean = false, trust: boolean = false): void {
   const request = dialog.value;
   if (request.kind !== "execute") return;
   closeDialog();
   const path = request.text;
   if (request.note) {
-    const result = desktopRequest({ op: "runLauncher", path, version: request.value });
+    const result = desktopRequest({
+      op: "runLauncher",
+      path,
+      version: request.value,
+      trust
+    });
     error.value = result.ok ? "" : result.message;
     return;
   }
@@ -3756,7 +3788,7 @@ export function openWith(changeDefault: boolean = false, explicit?: Entry): void
     chooseGuest(paths, changeDefault ? "default" : "open");
     return;
   }
-  const choice = chooseHandler({ op: "choose", path: path });
+  const choice = chooseHandler({ op: "choose", path, offerDefault: !changeDefault });
   if (!choice.ok) {
     if (choice.error !== "cancelled") {
       error.value = choice.message;
