@@ -9,6 +9,11 @@ import {
 } from "ziran/desktop/desktop";
 import {
   currentTab,
+  COMPUTER,
+  NETWORK,
+  RECENT,
+  mountedParents,
+  isTrash,
   iconSize,
   selectionCount,
   entryPath,
@@ -228,8 +233,26 @@ export function imageDimensions(): string {
   return picture?.dimensions ? " · " + picture.dimensions : "";
 }
 
-export function sidebarImage(name: string): ImageHandle | undefined {
+export const changeWindowIcon = signal(true);
+export function windowIcon(): ImageHandle | undefined {
+  if (!changeWindowIcon.value) return undefined;
+  const path = currentTab().cwd;
+  const name = isTrash()
+    ? "user-trash"
+    : path === COMPUTER
+      ? "computer"
+      : path === RECENT
+        ? "document-open-recent"
+        : path === NETWORK
+          ? "network-workgroup"
+          : mountedParents[path]
+            ? "folder-remote"
+            : placeIcon(path) || (path === "/" ? "drive-harddisk" : "folder");
+  return sidebarImage(name, 64);
+}
+
+export function sidebarImage(name: string, size = 20): ImageHandle | undefined {
   const key = "theme:" + name;
-  requestArtwork(key, "", 20, false);
-  return artwork(key, "", 20, false)?.image;
+  requestArtwork(key, "", size, false);
+  return artwork(key, "", size, false)?.image;
 }

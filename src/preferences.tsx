@@ -1,3 +1,4 @@
+import { changeWindowIcon } from "./artwork";
 import { automount, hiddenDevices, savedDeviceKeys } from "./devices";
 import { rememberSize, toggleSize } from "./geometry";
 import { desktopCapabilities } from "ziran/desktop/desktop";
@@ -100,6 +101,7 @@ type Settings = {
   undoLimit: number;
   templatePageSize: number;
   compactChars: number;
+  changeWindowIcon: boolean;
   smallToolbar: boolean;
   showDelete: boolean;
   folderCounts: boolean;
@@ -262,6 +264,7 @@ function save(): void {
     undoLimit: undoLimit.value,
     templatePageSize: templatePageSize.value,
     compactChars: compactChars.value,
+    changeWindowIcon: changeWindowIcon.value,
     smallToolbar: smallToolbar.value,
     showDelete: showDelete.value,
     folderCounts: folderCounts.value,
@@ -336,6 +339,7 @@ export function loadPreferences(): void {
     const chars = saved.compactChars;
     compactChars.value = chars === 12 || chars === 32 || chars === 48 ? chars : 20;
     treeLines.value = saved.treeLines === true;
+    changeWindowIcon.value = saved.changeWindowIcon !== false;
     smallToolbar.value = saved.smallToolbar === true;
     showDelete.value = saved.showDelete !== false;
     folderCounts.value = saved.folderCounts === true;
@@ -1029,6 +1033,15 @@ export function Preferences(): Element {
             }}
           >
             Templates per page · {templatePageSize.value}
+          </button>
+          <button
+            aria-pressed={changeWindowIcon.value}
+            onClick={() => {
+              changeWindowIcon.value = !changeWindowIcon.value;
+              save();
+            }}
+          >
+            {changeWindowIcon.value ? "✓ " : ""}Use the folder icon for the window
           </button>
           <button
             aria-pressed={smallToolbar.value}
