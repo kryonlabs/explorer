@@ -1381,7 +1381,11 @@ export function launchFolderWindow(path: string) {
     : desktopRequest({ op: "newWindow", uri: path });
 }
 
-export function openFolderBatch(paths: string[], windows: boolean): void {
+export function openFolderBatch(
+  paths: string[],
+  windows: boolean,
+  confirmed = false
+): void {
   if (!paths.length) {
     error.value = "Select folders to open";
     return;
@@ -1393,7 +1397,7 @@ export function openFolderBatch(paths: string[], windows: boolean): void {
   const request = makeDialog("openMany");
   request.names = paths;
   request.folderTarget = windows ? "window" : "tab";
-  if (paths.length > 5) {
+  if (!confirmed && paths.length > 5) {
     request.title = "Open " + paths.length + (windows ? " windows?" : " tabs?");
     request.text = "Each selected folder will open separately.";
     openDialog(request);

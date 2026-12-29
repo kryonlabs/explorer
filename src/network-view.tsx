@@ -60,6 +60,7 @@ import {
   networkRows,
   openLocation,
   openRemoteTab,
+  openServerItems,
   stopRemoteSearch,
   stopDiscovery
 } from "./network";
@@ -122,10 +123,11 @@ function navigateRows(
         ? selectedLocations(tab, rows).length > 0
         : tab.remote?.selected[rows[index].uri];
     if (selected && mountedParents[tab.cwd]) {
-      const tabs = event.ctrlKey && (index < 0 || rows[index].browse);
+      const tabs = event.ctrlKey && (index < 0 || rows[index].browse || rows[index].link);
       remoteCommand(pane, tabs ? "openTab" : "open");
     } else if (index < 0) return false;
-    else if (event.ctrlKey && rows[index].browse) openRemoteTab(rows[index], tab.cwd);
+    else if (event.ctrlKey && (rows[index].browse || rows[index].link))
+      openRemoteTab(rows[index], tab.cwd);
     else openLocation(rows[index]);
     if (paneTab(pane).id !== tab.id || paneTab(pane).cwd !== tab.cwd) focusFiles();
     return true;
@@ -591,7 +593,9 @@ function NetworkRow(props: {
           if (event.button === 1) {
             activatePane(props.pane);
             resetClick();
-            if (mounted && item.browse) {
+            if (mounted && item.link) {
+              openServerItems([item], false, "", middleWindow.value ? "window" : "tab");
+            } else if (mounted && item.browse) {
               if (middleWindow.value) openFolderWindow(item.uri);
               else openRemoteTab(item, paneTab(props.pane).cwd);
             }

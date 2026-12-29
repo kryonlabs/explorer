@@ -1243,7 +1243,12 @@ function OtherDialogs(): Element {
             onClick={() => {
               if (current.kind === "openMany" && current.remoteItems) {
                 closeDialog();
-                openServerItems(current.remoteItems, true, current.value);
+                openServerItems(
+                  current.remoteItems,
+                  true,
+                  current.value,
+                  current.folderTarget
+                );
               } else if (current.kind === "openMany") confirmOpen();
               else if (current.kind === "restoreParents") confirmRestoreParents();
               else if (current.kind === "closeWindow") confirmWindowClose();
@@ -1413,7 +1418,7 @@ function remoteItems(): MenuEntry[] {
       if (items.length === 1)
         menu.push({ id: "preview", label: shortcutLabel("Preview", "Ctrl+P") });
     }
-    if (!items.some((item) => !item.browse || item.file)) {
+    if (!items.some((item) => !item.link && (!item.browse || item.file))) {
       menu.push({
         id: "openTab",
         label: items.length === 1 ? "Open in new tab" : "Open in new tabs"
@@ -1423,6 +1428,8 @@ function remoteItems(): MenuEntry[] {
         label: items.length === 1 ? "Open in new window" : "Open in new windows",
         disabled: items.some((item) => !canOpenWindow(item.uri))
       });
+    }
+    if (!items.some((item) => !item.browse || item.file || item.link)) {
       if (items.length === 1)
         menu.push({
           id: "into",

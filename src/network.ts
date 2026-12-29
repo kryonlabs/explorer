@@ -185,7 +185,12 @@ type ConflictChoice = "skip" | "keep" | "replace" | "merge";
 type Transfer = {
   request: NetworkRequest;
   success: string;
-  follow?: { tab: string; parent: string; single: boolean };
+  follow?: {
+    tab: string;
+    parent: string;
+    single: boolean;
+    folderTarget?: "tab" | "window";
+  };
   choice?: ConflictChoice;
   templateRevision?: string;
   recreate?: NetworkRequest;
@@ -1306,18 +1311,16 @@ export function remoteCommand(pane: number, command: string): boolean {
         addFolderBookmarks(items.length ? folders.map((item) => item.uri) : [tab.cwd]);
     } else if (command === "open" && items.length === 1) openLocation(items[0]);
     else if (command === "open" && items.length) openServerItems(items);
-    else if (folders.length) {
-      if (command === "openWindow")
-        openFolderBatch(
-          folders.map((item) => item.uri),
-          true
-        );
-      else openRemoteTabs(folders, tab.cwd);
-    } else
-      error.value =
-        command === "openWindow"
+    else {
+      const candidates = items.filter((item) => item.link || (item.browse && !item.file));
+      const windows = command === "openWindow";
+      if (candidates.length)
+        openServerItems(candidates, false, "", windows ? "window" : "tab");
+      else
+        error.value = windows
           ? "Select folders to open in windows"
           : "Select folders to open in tabs";
+    }
     return true;
   }
   if (command === "into") {
@@ -1518,30 +1521,14 @@ export function pasteLocations(
   startTransfers(batch);
 }
 export function openRemoteTab(item: NetworkLocation, parent: string): void {
-  if (!item.browse || item.file || !mountedParents[parent]) return;
-  openRemoteTabs([item], parent);
-}
-function openRemoteTabs(
-  items: NetworkLocation[],
-  parent: string,
-  confirmed = false
-): void {
-  for (const item of items) {
-    networkNames[item.uri] = item.name;
-    mountedParents[item.uri] = resultParent(item, parent);
-  }
-  if (confirmed) {
-    for (const item of items) openFolderTab(item.uri);
-  } else
-    openFolderBatch(
-      items.map((item) => item.uri),
-      false
-    );
+  if (!mountedParents[parent] || (!item.link && (!item.browse || item.file))) return;
+  openServerItems([item], false, "", "tab");
 }
 export function openServerItems(
   items: NetworkLocation[],
   confirmed: boolean = false,
-  handler = ""
+  handler = "",
+  folderTarget?: "tab" | "window"
 ): void {
   const folders = items.filter((item) => item.browse && !item.file && !item.link);
   const documents = items.filter((item) => item.file && !item.link);
@@ -1549,7 +1536,8 @@ export function openServerItems(
   if (
     !items.length ||
     folders.length + documents.length + links.length !== items.length ||
-    (handler && (folders.length || links.length))
+    (handler && (folders.length || links.length)) ||
+    (folderTarget && documents.length)
   ) {
     error.value = "Select server items again before opening them";
     return;
@@ -1558,8 +1546,9 @@ export function openServerItems(
     const request = makeDialog("openMany");
     request.remoteItems = items;
     request.value = handler;
+    request.folderTarget = folderTarget;
     request.title =
-      "Open " + items.length + (folders.length ? " items?" : " documents?");
+      "Open " + items.length + (folders.length || links.length ? " items?" : " documents?");
     request.text = "This may open several application windows or tabs.";
     openDialog(request);
     return;
@@ -1569,7 +1558,12 @@ export function openServerItems(
     const tab = currentTab();
     batch.push({
       request: { op: "resolveRemote", uri: item.uri, expected: item.revision || "" },
-      follow: { tab: tab.id, parent: tab.cwd, single: items.length === 1 },
+      follow: {
+        tab: tab.id,
+        parent: tab.cwd,
+        single: items.length === 1,
+        folderTarget
+      },
       success: "Resolved " + item.name
     });
   }
@@ -1584,7 +1578,18 @@ export function openServerItems(
     startTransfers(batch);
     if (!networkAction.value || transfers !== batch) return;
   }
-  if (folders.length) openRemoteTabs(folders, currentTab().cwd, true);
+  if (folders.length) {
+    const parent = currentTab().cwd;
+    for (const item of folders) {
+      networkNames[item.uri] = item.name;
+      mountedParents[item.uri] = resultParent(item, parent);
+    }
+    openFolderBatch(
+      folders.map((item) => item.uri),
+      folderTarget === "window",
+      true
+    );
+  }
 }
 function showRemoteLink(item: NetworkLocation): void {
   const lines = ["Type: Symbolic link", "Location: " + item.uri];
@@ -1814,7 +1819,10 @@ function tickListing(otherPath: string): boolean {
       const follow = transfer?.follow;
       if (follow) {
         const target = state.locations[0];
-        if (target?.file) {
+        if (target?.file && follow.folderTarget) {
+          // A folder-only command must never launch a linked document.
+          error.value = "The server link points to a file. Choose Open to open it.";
+        } else if (target?.file) {
           transfers.push({
             request: { op: "openRemote", uri: target.uri },
             success: "Opened " + target.name
@@ -1826,7 +1834,8 @@ function tickListing(otherPath: string): boolean {
             mountedParents[target.uri] = follow.parent;
           }
           const here = currentTab();
-          if (!follow.single) openFolderTab(target.uri);
+          if (follow.folderTarget === "window") openFolderBatch([target.uri], true);
+          else if (follow.folderTarget === "tab" || !follow.single) openFolderTab(target.uri);
           else if (here.id === follow.tab && here.cwd === follow.parent)
             navigateTracked(target.uri);
         } else error.value = "The server link has no file or folder target";
