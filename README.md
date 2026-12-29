@@ -124,7 +124,8 @@ reports items already committed. Undo checks that the destination is still
 the item recorded by the job. Open `trash:///` to see deletion dates, restore items or empty Trash after
 confirmation. Restore and Show selects recovered files in their original folder.
 Use Restore to Folder to choose another existing local folder. If a name is
-already taken, keep both with a different name, skip the item or cancel. Permanent removal cannot be undone.
+already taken, keep both with a different name, skip the item or cancel. For regular files,
+Replace moves the previous version to Trash and supports undo. Permanent removal cannot be undone.
 
 ## Code map
 

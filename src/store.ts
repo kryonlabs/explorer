@@ -2933,7 +2933,6 @@ function continueTransfer(): void {
         !batch.reserved[destination] &&
         existing.ok &&
         existing.entry &&
-        task.action !== "restore" &&
         task.action !== "link" &&
         task.path !== destination &&
         destination.indexOf(task.path + "/") !== 0

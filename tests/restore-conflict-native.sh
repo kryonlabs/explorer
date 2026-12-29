@@ -57,4 +57,15 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   xdotool key ctrl+shift+z
   sleep .8
   test "$(cat "$root/alternate/rescued.txt")" = old
+  xdotool key Home Delete sleep .8
+  test ! -e "$root/alternate/rescued.txt"
+  echo replacement > "$root/alternate/rescued.txt"
+  trash
+  restore
+  xdotool key Tab Return sleep 1
+  test "$(cat "$root/alternate/rescued.txt")" = old
+  xdotool key ctrl+z sleep .8
+  test "$(cat "$root/alternate/rescued.txt")" = replacement
+  xdotool key ctrl+shift+z sleep .8
+  test "$(cat "$root/alternate/rescued.txt")" = old
 '
