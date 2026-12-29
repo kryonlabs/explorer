@@ -1,3 +1,4 @@
+import { imageDimensions } from "./artwork";
 import { displayedWidth } from "./geometry";
 import { openHelp } from "./help";
 import { closeWindows } from "./windows";
@@ -1574,7 +1575,7 @@ export function StatusBar(): Element {
           ? error.value
           : busy.value
             ? progress.value
-            : status.value}
+            : status.value + (statusFields.value[8] ? imageDimensions() : "")}
       </span>
       <button
         className="explorer-tool"

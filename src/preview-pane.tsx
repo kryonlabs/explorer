@@ -61,6 +61,7 @@ export function PreviewPane(): Element {
       <span>
         {entry.kind === "file" ? type + " · " + formatSize(entry.size) : type}
       </span>
+      {item?.dimensions ? <span>{item.dimensions} px</span> : null}
       <span when={entry.mode !== undefined}>{permissions(entry.mode)}</span>
       <button when={image || text} onClick={previewSelection}>
         Enlarge preview

@@ -21,11 +21,15 @@ exec ../../ziran/ziran/tools/private-app timeout 22 sh -ec '
     done
     exit 1
   }
+  convert -size 321x123 xc:blue "$ZX_NAMESPACE_ROOT/docs/c.png"
   launch
   xdotool key F12
   expect_preview sunflower
   xdotool key ctrl+2 Down
   expect_preview waterfall
+  xdotool key End sleep .7
+  expect_preview "321.*123"
+  import -window "$win" png:- | convert - -gravity South -crop 100%x30+0+0 +repage -resize 250% png:- | tesseract stdin stdout --psm 7 2>/dev/null | grep -E "321.*123"
   kill "$pid"
   wait "$pid" || true
   launch

@@ -674,9 +674,20 @@ export const statusOptions = [
   "Last modified",
   "Hidden items",
   "Free space",
-  "Folder path"
+  "Folder path",
+  "Image dimensions"
 ];
-export const statusFields = signal([true, true, true, false, false, true, true, true]);
+export const statusFields = signal([
+  true,
+  true,
+  true,
+  false,
+  false,
+  true,
+  true,
+  true,
+  true
+]);
 export function toggleStatusField(index: number): void {
   if (index < 0 || index >= statusOptions.length) return;
   statusFields.value = statusFields.value.map((v, i) => (i === index ? !v : v));

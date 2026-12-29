@@ -7,12 +7,14 @@ import {
 } from "ziran/desktop/desktop";
 import {
   currentTab,
+  iconSize,
+  selectionCount,
   entryPath,
   previewFocused,
   selectedEntry,
   clickRow
 } from "./store";
-import { entryType } from "./model";
+import { entryType, showThumbnail } from "./model";
 
 type Artwork = {
   key: string;
@@ -20,6 +22,7 @@ type Artwork = {
   size: number;
   thumbnail: boolean;
   image?: ImageHandle;
+  dimensions?: string;
   error: string;
   ready: boolean;
   seen: number;
@@ -156,6 +159,8 @@ export function tickArtwork(): boolean {
     });
     if (reply.ok) {
       item.image = reply.image;
+      if (reply.sourceWidth && reply.sourceHeight)
+        item.dimensions = reply.sourceWidth + " × " + reply.sourceHeight;
     } else {
       item.error = reply.message;
     }
@@ -186,4 +191,20 @@ export function stepPreview(delta: number): void {
       return;
     }
   }
+}
+
+let lastSelection: boolean[] = [];
+let single = false;
+export function imageDimensions(): string {
+  const tab = currentTab();
+  if (lastSelection !== tab.selected) {
+    lastSelection = tab.selected;
+    single = selectionCount(tab.selected) === 1;
+  }
+  if (!single) return "";
+  const entry = selectedEntry();
+  if (!entry || entry.link || !showThumbnail(entry)) return "";
+  const revision = entry.revision === undefined ? "" + entry.modified : entry.revision;
+  const picture = artwork(entryPath(tab, entry), revision, iconSize(tab), true);
+  return picture?.dimensions ? " · " + picture.dimensions : "";
 }

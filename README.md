@@ -105,7 +105,7 @@ one page per frame until the search finishes or you leave the results.
 Closing a tab releases its cursor and watch. Linux
 watches refresh a folder after changes. Use Refresh on hosts without watches.
 
-Right-click the status bar to choose selection details, hidden counts, free space and the folder path. View → Reset folder view clears the active folder’s saved settings. The Go menu includes Desktop, Templates and Trash.
+Right-click the status bar to choose selection details, original image dimensions, hidden counts, free space and the folder path. View → Reset folder view clears the active folder’s saved settings. The Go menu includes Desktop, Templates and Trash.
 
 Right-click a single document to see its default application and up to three other registered handlers. Choose Open with another application for the full chooser.
 
@@ -155,13 +155,13 @@ Local shells require a host with PTY and drawing support.
 
 ## Templates, search and preferences
 
-File → Create from template copies a regular file from `~/Templates` to a new name in the current directory. File → Set default application asks for confirmation before changing the desktop association.
+File → Create from template copies a regular file from the Templates folder or one of its subfolders to a new name in the current directory. Preferences controls the number of templates per page. File → Set default application asks for confirmation before changing the desktop association.
 
 Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Plain text matches anywhere in a name. Right-click a result to open its containing folder.
 
-Edit → Preferences controls saved folder views. Turn off Remember window size to start each window at 960 × 640. Explorer keeps up to 128 folder settings and the last 20 closed tabs for reopening during this session.
+Edit → Preferences controls saved folder views. Icons, Details and Compact have independent zoom levels. Drag the sidebar edge to change its width. You can stack split panes, keep new folder tabs in the background, and change the middle-click and scroll wheel actions. Turn off Remember window size to start each window at 960 × 640. Explorer keeps up to 128 folder settings and the last 20 closed tabs for reopening during this session.
 Enable Reopen folder tabs and split panes to restore local folders, Trash, Recent, Computer and Network in the same namespace on startup. The session omits selections, search terms and server addresses. Explicit launch paths take precedence. New windows can start in split view unless a saved layout is restored. You can also keep the tab bar visible with a single tab. Disabling this setting clears the saved session.
-Preferences also lets you change the date order, switch between decimal and binary sizes, sort names by case and hide thumbnails, emblems or highlighting without deleting file marks. All three views support image thumbnails. Limit source files to 1, 4, 16 or 32 MiB in Preferences.
+Preferences also lets you change the date order, switch between decimal and binary sizes, sort names by case and hide thumbnails, emblems or highlighting without deleting file marks. All three views support image thumbnails. The Linux status bar and F12 preview show the original pixel dimensions when a thumbnail is available. Limit source files to 1, 4, 16 or 32 MiB in Preferences.
 Close all windows applies to the same Linux executable, display and filesystem root. Other windows with transfers or unfinished edits stay open.
 
 Right-click a folder tab and choose Detach tab to move its folder into a new window. The original tab closes only after the desktop accepts the launch. Open in new window keeps both tabs. You can also open mounted server folders and the Computer, Network, Recent and Trash views in separate windows.
@@ -181,7 +181,7 @@ Go → Connect to Server opens the location bar. Enter an address such as `sftp:
 
 Properties and date sorting use timestamps supplied by the server. Ctrl+F searches mounted servers by name using the same patterns and case settings as local search. Right-click a result and choose Open Item Location to select it in its folder. Stop search keeps partial results. Escape returns to the folder. Alt+Enter counts files and bytes inside mounted folders, including hidden items. Closing Properties stops the scan. A partial size means some folders or sizes are still outstanding or unavailable.
 
-Use Ctrl+C or Ctrl+X and Ctrl+V between server folders, or choose Edit → Copy to other pane. Cut and paste or Move to other pane also works between local storage and a server. Explorer compares the contents of each transferred file before removing its original. Cancelling a folder move can leave items in both locations. Moves between server folders require native server support. Delete asks for confirmation and permanently removes selected server items, including folder contents. These operations cannot be undone.
+Drag between local and mounted folders in a window to copy, or hold Shift to move. Use Ctrl+C or Ctrl+X and Ctrl+V between server folders, or choose Edit → Copy to other pane. Cut and paste or Move to other pane also works between local storage and a server. Explorer compares the contents of each transferred file before removing its original. Cancelling a folder move can leave items in both locations. Moves between server folders require native server support. Delete asks for confirmation and permanently removes selected server items, including folder contents. These operations cannot be undone.
 
 When a GVfs backend has no local FUSE path, Explorer lists folders and regular files directly. Click a breadcrumb to return to an ancestor within the share. Mounted folders follow the same single-click or double-click preference as local folders. Ctrl+H toggles hidden files and Ctrl+S selects by pattern. Middle-click a folder to open it in a new tab. Ctrl+Shift+P opens selected folders in tabs. Ctrl+O opens selected folders or sends documents to their default URI-capable applications. Use Ctrl+Shift+D to save a copy in Downloads. Copy local files or folders and press Ctrl+V in the mounted folder to upload them. Select remote files or folders and choose Download to save them in Downloads. Copies include hidden files and empty folders. Transfers stop at links or special files and leave completed files in place after cancellation or an error. Use Ctrl+Shift+N to make a folder or Rename to change an item’s name. Uploads require server support for moving a staged file into place. Existing names are preserved. This view skips links and reads folders in pages of 512 entries.
 
