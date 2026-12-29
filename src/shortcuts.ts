@@ -57,6 +57,20 @@ export const commands: string[][] = [
   ["Alt+Enter", "Properties"],
   ["Ctrl+Tab", "Next tab"],
   ["Ctrl+Shift+Tab", "Previous tab"],
+  ["Ctrl+PageDown", "Next tab · alternate"],
+  ["Ctrl+PageUp", "Previous tab · alternate"],
+  ["Ctrl+Shift+PageDown", "Move tab right"],
+  ["Ctrl+Shift+PageUp", "Move tab left"],
+  ["Ctrl+Insert", "Copy · alternate"],
+  ["Shift+Insert", "Paste · alternate"],
+  ["Ctrl+R", "Reload · alternate"],
+  ["Alt+D", "Edit location · alternate"],
+  ["Backspace", "Back · alternate"],
+  ["BrowserBack", "Back · dedicated key"],
+  ["BrowserForward", "Forward · dedicated key"],
+  ["BrowserSearch", "Search · dedicated key"],
+  ["BrowserRefresh", "Reload · dedicated key"],
+  ["F10", "Open File menu"],
   ["menu.3.highlights", "Show file highlighting"],
   ["menu.3.expandable", "Expandable folders in Details"],
   ["F1", "Help contents"],
@@ -168,7 +182,6 @@ export function allowed(value: string): boolean {
     return true;
   const key = value.slice(-1);
   if ("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".indexOf(key) < 0) return false;
-  if (value === "Ctrl+R") return false;
   return (
     ["Ctrl+", "Ctrl+Alt+", "Ctrl+Shift+", "Ctrl+Alt+Shift+"].indexOf(
       value.slice(0, -1)

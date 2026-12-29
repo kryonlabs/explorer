@@ -113,7 +113,7 @@ function dispatchKey(event: KeyEvent): boolean {
       openMenu(((menuIndex.value + (event.key === "ArrowLeft" ? 4 : 6)) % 6) + 1);
       return true;
     }
-    if (event.key === "Escape" || event.key === "F10") {
+    if (event.key === "Escape" || resolveShortcut(chord(event)) === "F10") {
       setMenuIndex(0);
       return true;
     }

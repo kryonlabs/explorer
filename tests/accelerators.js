@@ -129,6 +129,19 @@ for (const [, group, name, accel] of bindings.matchAll(entries)) {
   calls.length = 0;
   assert.equal(modules["./keys"].handleKey(event), true, label);
   assert.deepEqual(calls, [expected[action]], label);
+  // Escape belongs to the active search, dialog or file selection. All other
+  // default commands must also be reachable after rebinding in the editor.
+  if (key !== "Escape") {
+    const shortcuts = modules["./shortcuts"];
+    const id = shortcuts.chord(event);
+    assert.ok(shortcuts.activeOwner(id), label);
+    modules["./bindings"].bindings.value = { [id]: "F7" };
+    assert.equal(shortcuts.resolveShortcut(id), "", label);
+    calls.length = 0;
+    assert.equal(modules["./keys"].handleKey({ key: "F7" }), true, label);
+    assert.deepEqual(calls, [expected[action]], label);
+    modules["./bindings"].bindings.value = {};
+  }
   paths.add(group + "/" + name);
   seen.add(action);
 }

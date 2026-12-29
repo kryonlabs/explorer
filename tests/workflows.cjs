@@ -886,10 +886,23 @@ for (const [id, name] of shortcuts.commands) {
 }
 assert.equal(shortcuts.shortcutOwner({}, "Ctrl+Q"), "Close window");
 assert.equal(shortcuts.shortcutOwner({}, "Ctrl+Shift+W"), "Close all windows");
-assert.equal(shortcuts.allowed("Ctrl+R"), false);
-assert.equal(shortcuts.allowed("F10"), false);
+assert.equal(shortcuts.shortcutOwner({}, "Ctrl+R"), "Reload · alternate");
+assert.equal(shortcuts.shortcutOwner({}, "F10"), "Open File menu");
+assert.equal(shortcuts.allowed("Shift+F10"), false);
+assert.equal(shortcuts.allowed("Escape"), false);
 assert.equal(shortcuts.allowed("Ctrl+Alt+K"), true);
 const savedKeys = host.readData;
+host.readData = () => JSON.stringify({ "Ctrl+R": "F7", "F10": "Ctrl+R", "BrowserBack": "" });
+shortcuts.loadShortcuts();
+assert.equal(shortcuts.resolveShortcut("F7"), "Ctrl+R");
+assert.equal(shortcuts.resolveShortcut("Ctrl+R"), "F10");
+assert.equal(shortcuts.resolveShortcut("F10"), "");
+assert.equal(shortcuts.resolveShortcut("F5"), "F5");
+assert.equal(shortcuts.resolveShortcut("BrowserBack"), "");
+assert.equal(shortcuts.resolveShortcut("Backspace"), "Backspace");
+assert.equal(shortcuts.resolveShortcut("Alt+ArrowLeft"), "Alt+ArrowLeft");
+host.readData = savedKeys;
+shortcuts.loadShortcuts();
 assert.equal(shortcuts.shortcutLabel("Back", "Alt+ArrowLeft"), "Back  Alt+Left");
 assert.equal(shortcuts.shortcutLabel("Zoom in", "Ctrl+="), "Zoom in  Ctrl++");
 host.readData = () => JSON.stringify({ "Ctrl+=": "F7", "Alt+Enter": "Ctrl+K", "menu.3.highlights": "Alt+Enter" });

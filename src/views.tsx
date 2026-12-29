@@ -1149,7 +1149,7 @@ function toolbarButton(id: string): Element {
       <button
         className="explorer-tool"
         aria-label={id}
-        title={menu ? "Menu  F10" : "Switch view"}
+        title={menu ? shortcutLabel("Menu", "F10") : "Switch view"}
         onClick={() => openMenu(menu ? 1 : 3)}
       >
         {menu ? "≡" : "▾"}
