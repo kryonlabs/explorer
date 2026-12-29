@@ -351,6 +351,7 @@ export const binarySizes = signal(false);
 export const caseSensitive = signal(false);
 export const dateFormat = signal(0);
 export const customDate = signal("%Y-%m-%d %H:%M:%S");
+export const serverThumbnails = signal(false);
 export const thumbnails = signal(true);
 export const thumbnailLimit = signal(32);
 export function showThumbnail(entry: Entry): boolean {

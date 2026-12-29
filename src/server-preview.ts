@@ -19,10 +19,11 @@ let revision = -1;
 let reading = false;
 let operation = "";
 export function previewPending(): boolean {
-  return reading;
+  return reading || !!fetching;
 }
 export function cancelPreview(): void {
-  if (reading) desktopNetwork({ op: "cancelNetwork" });
+  if (reading || fetching) desktopNetwork({ op: "cancelNetwork" });
+  fetching = undefined;
   reading = false;
   const image = mountedPreview.value.image;
   if (image !== undefined) desktopRequest({ op: "release", image });
@@ -56,11 +57,16 @@ export function tickPreview(
         : "";
   if (!op || !item) {
     const changed = !!selected;
-    cancelPreview();
+    if (selected) cancelPreview();
     return changed;
   }
-  if (item !== selected || revision !== networkRevision.value || operation !== op)
+  if (item !== selected || revision !== networkRevision.value || operation !== op) {
+    if (fetching) {
+      cancelPreview();
+      return true;
+    }
     cancelPreview();
+  }
   if ((!available && !reading) || (selected && !reading)) return false;
   selected = item;
   operation = op;
@@ -88,5 +94,56 @@ export function tickPreview(
           ? response.sourceWidth + " × " + response.sourceHeight + " px"
           : ""
     };
+  return true;
+}
+
+// The provider bounds each decoded image to 512x512. Keep only visible
+// images and remember failures until they leave the viewport or refresh.
+type Tile = { item: NetworkLocation; image?: ImageHandle };
+const tiles = signal<Tile[]>([]);
+let fetching: NetworkLocation | undefined;
+let tileRevision = -1;
+export function serverThumbnail(item: NetworkLocation): ImageHandle | undefined {
+  for (const tile of tiles.value) if (tile.item === item) return tile.image;
+  return undefined;
+}
+export function tickThumbnails(
+  visible: NetworkLocation[],
+  available: boolean
+): boolean {
+  const fresh = tileRevision === networkRevision.value;
+  tileRevision = networkRevision.value;
+  if (fetching && (!fresh || visible.indexOf(fetching) < 0)) {
+    desktopNetwork({ op: "cancelNetwork" });
+    fetching = undefined;
+    available = false;
+  }
+  if (!tiles.value.length && !visible.length) return false;
+  const kept: Tile[] = [];
+  for (const tile of tiles.value) {
+    if (fresh && visible.indexOf(tile.item) >= 0) kept.push(tile);
+    else if (tile.image !== undefined)
+      desktopRequest({ op: "release", image: tile.image });
+  }
+  if (!reading && (fetching || available)) {
+    const next =
+      fetching || visible.find((item) => !kept.some((tile) => tile.item === item));
+    if (next) {
+      const response = fetching
+        ? desktopNetwork({ op: "pollNetwork" })
+        : desktopNetwork({ op: "previewImage", uri: next.uri });
+      if (response.ok && response.pending) fetching = next;
+      else {
+        fetching = undefined;
+        tiles.value = [
+          ...kept,
+          { item: next, image: response.ok ? response.image : undefined }
+        ];
+        return true;
+      }
+    }
+  }
+  if (kept.length === tiles.value.length) return false;
+  tiles.value = kept;
   return true;
 }

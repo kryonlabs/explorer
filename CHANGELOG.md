@@ -8,7 +8,7 @@
 - Create and duplicate server files, merge folders or keep both copies on a name conflict and browse large mounted folders and search results in icon, compact or detailed views.
 - Sort by extension, location or file attributes and customize Details columns in local and mounted folders.
 - Remember window size and maximization, and optionally use Explorer’s title bar on X11.
-- Show image thumbnails in all views and choose a frame and maximum file size in Preferences.
+- Choose thumbnail frames, a size limit and whether to fetch visible thumbnails from mounted servers.
 - Move files and folders between local storage and mounted servers with Cut and Paste or Move to other pane.
 - Show the active folder or its full local path in the title, use its icon on X11 and protect running transfers when closing a window.
 - Resize the sidebar, hide devices, bookmarks or shortcuts and middle-click Places, server bookmarks or devices to open a tab or window.

@@ -1,4 +1,9 @@
-import { cancelPreview, previewPending, tickPreview } from "./server-preview";
+import {
+  cancelPreview,
+  previewPending,
+  tickPreview,
+  tickThumbnails
+} from "./server-preview";
 import { focus, signal } from "ziran";
 import {
   chooseHandler,
@@ -1005,7 +1010,8 @@ let inspected:
 export function tickNetwork(
   otherPath: string = "",
   inspect = false,
-  pane = 0
+  pane = 0,
+  visibleImages: NetworkLocation[] = []
 ): boolean {
   const tab = currentTab();
   const explicit = dialog.value.kind === "serverPreview";
@@ -1037,7 +1043,12 @@ export function tickNetwork(
     !cancelling &&
     !measurement &&
     !interrupted;
-  return tickPreview(target, explicit, available) || changed;
+  const previewChanged = tickPreview(target, explicit, available);
+  return (
+    tickThumbnails(visibleImages, available && !previewChanged) ||
+    previewChanged ||
+    changed
+  );
 }
 function tickListing(otherPath: string): boolean {
   if (interrupted) {

@@ -67,6 +67,7 @@ import {
   caseSensitive,
   dateFormat,
   customDate,
+  serverThumbnails,
   thumbnails,
   thumbnailLimit,
   showEmblems,
@@ -89,6 +90,7 @@ type Settings = {
   sensitive: boolean;
   date: number;
   customDate: string;
+  serverThumbnails: boolean;
   thumbnails: boolean;
   thumbnailLimit: number;
   shortcutEmblems: boolean;
@@ -255,6 +257,7 @@ function save(): void {
     sensitive: caseSensitive.value,
     date: dateFormat.value,
     customDate: customDate.value,
+    serverThumbnails: serverThumbnails.value,
     thumbnails: thumbnails.value,
     thumbnailLimit: thumbnailLimit.value,
     shortcutEmblems: shortcutEmblems.value,
@@ -330,6 +333,7 @@ export function loadPreferences(): void {
       saved.date === 1 ? 1 : saved.date === 2 ? 2 : saved.date === 3 ? 3 : 0;
     if (typeof saved.customDate === "string" && saved.customDate.length <= 128)
       customDate.value = saved.customDate;
+    serverThumbnails.value = saved.serverThumbnails === true;
     thumbnails.value = saved.thumbnails !== false;
     const limitMiB = saved.thumbnailLimit;
     thumbnailLimit.value =
@@ -878,6 +882,16 @@ export function Preferences(): Element {
             }}
           >
             {thumbnails.value ? "✓ " : ""}Show image thumbnails
+          </button>
+          <button
+            disabled={!thumbnails.value}
+            aria-pressed={serverThumbnails.value}
+            onClick={() => {
+              serverThumbnails.value = !serverThumbnails.value;
+              save();
+            }}
+          >
+            {serverThumbnails.value ? "✓ " : ""}Fetch thumbnails from mounted servers
           </button>
           <button
             disabled={!thumbnails.value}

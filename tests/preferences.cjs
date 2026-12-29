@@ -339,7 +339,7 @@ assert.equal(
   Date.now = clock;
 }
 const columns = boot().columns;
-const divider = columns.Divider({ pane: 0, id: 0 }).props;
+const divider = columns.Divider({ pane: 0, id: 0, rightId: 1, percent: 42, inset: 20 }).props;
 const widths = (view) => view.visibleColumns().map((item) => item.width);
 divider.onPointerDown({ button: 0, clientX: 10 });
 divider.onPointerMove({ clientX: 60 });
@@ -531,12 +531,15 @@ assert.equal(closed, 1);
 const visual = boot();
 visual.button("Templates per page · ").onClick();
 visual.button("Compact labels · ").onClick();
+assert.equal(visual.button("Fetch thumbnails from mounted servers")["aria-pressed"], false);
+visual.button("Fetch thumbnails from mounted servers").onClick();
 visual.button("Draw frames around thumbnails").onClick();
 visual.button("Use small toolbar icons").onClick();
 visual.button("Show Delete permanently in file menus").onClick();
 visual.button("Show folder item counts in Details").onClick();
 visual.button("Show folder tree lines").onClick();
 const reopened = boot();
+assert.equal(reopened.button("Fetch thumbnails from mounted servers")["aria-pressed"], true);
 assert.equal(
   reopened.button("Show emblems in Places and bookmarks")["aria-pressed"],
   false

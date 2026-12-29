@@ -11,22 +11,23 @@ import {
   prefixMatch,
   resetPrefix
 } from "./file-list";
-import { singleClick, beside } from "./preferences";
+import { singleClick, beside, frameThumbnails } from "./preferences";
 import { VirtualList } from "ziran/ui/virtual-list";
 import type { NetworkLocation } from "ziran/desktop/desktop";
-import { focus } from "ziran";
+import { bounds, focus } from "ziran";
 import type { Element, KeyEvent } from "ziran";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import {
   activatePane,
+  activePane,
   paneTab,
   split,
   transferToOtherPane,
   middleWindow,
   openFolderWindow
 } from "./navigation";
-import { entryType } from "./model";
-import { serverEntry } from "./server-preview";
+import { entryType, serverThumbnails, thumbnails, showThumbnail } from "./model";
+import { serverEntry, serverThumbnail } from "./server-preview";
 import { autoColumns, ColumnEditor, columnMeasure } from "./columns";
 import { iconSize, mountedParents, virtualName, reload, userFolder } from "./store";
 import { connectServer, deviceBusy } from "./devices";
@@ -117,6 +118,30 @@ function navigateRows(
   );
   focus("network-item-" + pane + "-" + index);
   return true;
+}
+export function visibleServerImages(): NetworkLocation[] {
+  const images: NetworkLocation[] = [];
+  if (!serverThumbnails.value || !thumbnails.value) return images;
+  for (const pane of split.value ? [activePane.value, 1 - activePane.value] : [0]) {
+    const tab = paneTab(pane);
+    if (!mountedParents[tab.cwd]) continue;
+    const list = bounds("explorer-network-" + pane);
+    const area = bounds("explorer-files-" + pane);
+    if (!list || !area) continue;
+    const rows = networkRows(pane, tab, networkListing(tab.cwd));
+    const height = tab.viewMode === "list" ? 48 : rowHeight(pane);
+    const columns = fileColumns(pane);
+    const first = Math.max(0, Math.floor((area.y - list.y) / height)) * columns;
+    const end = Math.min(
+      rows.length,
+      Math.ceil((area.y + area.height - list.y) / height) * columns
+    );
+    for (let i = first; i < end && images.length < 48; i++) {
+      const item = rows[i];
+      if (item.file && showThumbnail(serverEntry(item))) images.push(item);
+    }
+  }
+  return images;
 }
 export function Network(props: { pane: number }): Element {
   const tab = paneTab(props.pane);
@@ -318,6 +343,21 @@ function NetworkRow(props: {
   const mode = tab.viewMode === "icons" && !beside.value ? " icon" : " compact";
   const marked = !!state && state.selected[item.uri] === true;
   const mounted = props.mounted;
+  const image = mounted && item.file ? serverThumbnail(item) : undefined;
+  const thumbSize = props.grid ? size : Math.min(size, 32);
+  const thumbnail =
+    image !== undefined ? (
+      <img
+        src={image}
+        width={thumbSize}
+        height={thumbSize}
+        style={
+          frameThumbnails.value
+            ? "border:1px solid var(--mui-divider);box-sizing:border-box;"
+            : ""
+        }
+      />
+    ) : null;
   const details: Element[] = [];
   if (mounted && !props.grid) {
     const entry = serverEntry(item);
@@ -334,6 +374,7 @@ function NetworkRow(props: {
           style={"width:" + field.width + "%;"}
           title={text}
         >
+          {field.id === 0 ? thumbnail : null}
           {text}
         </span>
       );
@@ -505,7 +546,7 @@ function NetworkRow(props: {
             className="explorer-art"
             style={"width:" + size + "px;height:" + size + "px"}
           >
-            <FileGlyph folder={!item.file} />
+            {thumbnail || <FileGlyph folder={!item.file} />}
           </span>
         ) : null}
         {mounted && !props.grid ? (
