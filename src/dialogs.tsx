@@ -61,6 +61,10 @@ import {
   removeQueued,
   paused,
   togglePause,
+  secondProgress,
+  secondPaused,
+  pauseSecond,
+  cancelSecond,
   progress,
   busy,
   cancelOperation,
@@ -611,6 +615,17 @@ function OtherDialogs(): Element {
                   {paused.value ? "Resume" : "Pause"}
                 </button>
                 <button onClick={cancelOperation}>Cancel operation</button>
+              </div>
+            </div>
+          ) : null}
+          {secondProgress.value ? (
+            <div>
+              <p className="explorer-modal-line">{secondProgress.value}</p>
+              <div className="explorer-dialog-actions">
+                <button onClick={pauseSecond}>
+                  {secondPaused.value ? "Resume" : "Pause"}
+                </button>
+                <button onClick={cancelSecond}>Cancel operation</button>
               </div>
             </div>
           ) : null}

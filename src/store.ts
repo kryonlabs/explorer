@@ -647,6 +647,10 @@ export function tickTab(tab: Tab, time: number): Tab {
 
 export function tickFilesystem(time: number): boolean {
   let changed = tickProperties();
+  if (second && !secondPaused.value) {
+    advanceSecond();
+    changed = true;
+  }
   if (busy.value && !paused.value) {
     advanceOperation();
     changed = true;
@@ -1981,6 +1985,81 @@ export const canUndo = signal(false);
 export const canRedo = signal(false);
 export const busy = signal(false);
 export const verifyCopies = signal(false);
+export const concurrentCopies = signal(false);
+export const secondPaused = signal(false);
+export const secondProgress = signal("");
+let primaryTasks: FileTask[] = [];
+let second: { job: FileJob; tasks: FileTask[] } | undefined;
+
+function overlaps(a: string, b: string): boolean {
+  return a === b || a.startsWith(b + "/") || b.startsWith(a + "/");
+}
+// The namespace worker steps each job independently. Keep all replacements,
+// merges, moves and overlapping trees on the serial conflict-resolution path.
+function independentCopy(tasks: FileTask[]): boolean {
+  if (
+    !concurrentCopies.value ||
+    !running ||
+    second ||
+    !primaryTasks.length ||
+    primaryTasks.length * tasks.length > 4096
+  )
+    return false;
+  const destinations: Record<string, boolean> = {};
+  for (const task of tasks) {
+    const to = task.destination;
+    if (
+      task.action !== "copy" ||
+      !to ||
+      task.replace ||
+      destinations[to] ||
+      overlaps(to, task.path)
+    )
+      return false;
+    destinations[to] = true;
+    for (const other of primaryTasks) {
+      const target = other.destination;
+      if (
+        other.action !== "copy" ||
+        !target ||
+        other.replace ||
+        overlaps(target, to) ||
+        overlaps(target, task.path) ||
+        overlaps(other.path, to)
+      )
+        return false;
+    }
+    if (filesystem({ action: "stat", path: to }).ok) return false;
+  }
+  return true;
+}
+function checkedTasks(tasks: FileTask[]): FileTask[] {
+  if (!verifyCopies.value) return tasks;
+  return tasks.map((task) =>
+    task.action === "copy" || task.action === "move" ? { ...task, verify: true } : task
+  );
+}
+function advanceSecond(): void {
+  if (!second) return;
+  const job = second.job;
+  if (job.status === "running") stepFileJob(job, 4);
+  if (job.status === "running") {
+    secondProgress.value = jobProgress(job, "Copy · " + second.tasks[0].path);
+    return;
+  }
+  second = undefined;
+  secondProgress.value = "";
+  secondPaused.value = false;
+  finishOperation(job, "Copy");
+}
+export function cancelSecond(): void {
+  if (!second) return;
+  cancelFileJob(second.job);
+  advanceSecond();
+}
+export function pauseSecond(): void {
+  if (second) secondPaused.value = !secondPaused.value;
+}
 export const confirmTrash = signal(false);
 type Waiting = { tasks: FileTask[]; move: boolean; label: string };
 export const queued = signal<Waiting[]>([]);
@@ -2028,29 +2107,39 @@ function historyWith(stack: FileJob[], job: FileJob): FileJob[] {
   return result;
 }
 
+function jobProgress(job: FileJob, label: string): string {
+  return (
+    label +
+    " · " +
+    job.completed +
+    " of " +
+    job.total +
+    " · " +
+    formatSize(job.bytes) +
+    (job.verifiedBytes ? " · Verified " + formatSize(job.verifiedBytes) : "")
+  );
+}
 function advanceOperation(): void {
   const job = running;
-  if (job === undefined) {
-    return;
-  }
-  stepFileJob(job, 8);
+  if (!job) return;
+  if (job.status === "running") stepFileJob(job, second ? 4 : 8);
   if (job.status === "running") {
-    progress.value =
-      description +
-      " · " +
-      job.completed +
-      " of " +
-      job.total +
-      " · " +
-      formatSize(job.bytes) +
-      (job.verifiedBytes ? " · Verified " + formatSize(job.verifiedBytes) : "");
+    progress.value = jobProgress(job, description);
     status.value = progress.value;
     return;
   }
-  running = undefined;
-  busy.value = false;
-  paused.value = false;
-  progress.value = "";
+  finishOperation(job, description);
+  running = second?.job;
+  primaryTasks = second ? second.tasks : [];
+  busy.value = !!running;
+  paused.value = secondPaused.value;
+  progress.value = secondProgress.value;
+  if (second) description = "Copy · " + second.tasks[0].path;
+  second = undefined;
+  secondProgress.value = "";
+  secondPaused.value = false;
+}
+function finishOperation(job: FileJob, description: string): void {
   if (revealRestore) {
     revealRestore = false;
     const paths: string[] = [];
@@ -2130,14 +2219,8 @@ function startOperation(tasks: FileTask[], label: string): void {
   description = label;
   direction = "";
   error.value = "";
-  if (verifyCopies.value) {
-    tasks = tasks.map((task) =>
-      task.action === "copy" || task.action === "move"
-        ? { ...task, verify: true }
-        : task
-    );
-  }
-  running = startFileJob(tasks);
+  primaryTasks = label === "Copy" ? tasks : [];
+  running = startFileJob(checkedTasks(tasks));
   busy.value = true;
   advanceOperation();
 }
@@ -2504,6 +2587,11 @@ function prepareTransfer(tasks: FileTask[], move: boolean): void {
       }
       saved.push({ ...task, expected: source.entry.revision });
     }
+  }
+  if (!queued.value.length && independentCopy(saved)) {
+    second = { job: startFileJob(checkedTasks(saved)), tasks: saved };
+    advanceSecond();
+    return;
   }
   const waiting = queued.value.map((item) => item);
   const label = tasks[0].action === "link" ? "Create link" : move ? "Move" : "Copy";
@@ -3252,6 +3340,7 @@ export function togglePathbar(): void {
 }
 
 export function quitWindow(): void {
+  if (second) cancelFileJob(second.job);
   if (running !== undefined) {
     cancelFileJob(running);
   }

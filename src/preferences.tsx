@@ -16,6 +16,7 @@ import {
   active,
   statusFields,
   askScripts,
+  concurrentCopies,
   verifyCopies,
   confirmTrash,
   undoLimit,
@@ -93,6 +94,7 @@ type Settings = {
   preferTabs: boolean;
   fullTitle: boolean;
   askScripts: boolean;
+  concurrentCopies: boolean;
   verifyCopies: boolean;
   confirmClose: boolean;
   undoLimit: number;
@@ -253,6 +255,7 @@ function save(): void {
     preferTabs: preferTabs.value,
     fullTitle: fullTitle.value,
     askScripts: askScripts.value,
+    concurrentCopies: concurrentCopies.value,
     verifyCopies: verifyCopies.value,
     confirmClose: confirmClose.value,
     undoLimit: undoLimit.value,
@@ -324,6 +327,7 @@ export function loadPreferences(): void {
     preferTabs.value = saved.preferTabs === true;
     fullTitle.value = saved.fullTitle === true;
     askScripts.value = saved.askScripts === true;
+    concurrentCopies.value = saved.concurrentCopies === true;
     verifyCopies.value = saved.verifyCopies === true;
     const page = saved.templatePageSize;
     templatePageSize.value = page === 20 || page === 100 || page === 200 ? page : 50;
@@ -1031,6 +1035,15 @@ export function Preferences(): Element {
             }}
           >
             {smallToolbar.value ? "✓ " : ""}Use small toolbar icons
+          </button>
+          <button
+            aria-pressed={concurrentCopies.value}
+            onClick={() => {
+              concurrentCopies.value = !concurrentCopies.value;
+              save();
+            }}
+          >
+            {concurrentCopies.value ? "✓ " : ""}Run two independent local copies at once
           </button>
           <button onClick={openToolbar}>Configure toolbar…</button>
           <button onClick={openActions}>Configure custom actions…</button>

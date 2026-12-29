@@ -151,6 +151,7 @@ import {
   paused,
   progress,
   togglePause,
+  secondProgress,
   queued,
   showOperations,
   undo,
@@ -1663,10 +1664,10 @@ export function StatusBar(): Element {
       </span>
       <button
         className="explorer-tool"
-        when={queued.value.length > 0}
+        when={!!secondProgress.value || queued.value.length > 0}
         onClick={showOperations}
       >
-        {queued.value.length + " waiting"}
+        {secondProgress.value ? "2 active" : queued.value.length + " waiting"}
       </button>
       <button className="explorer-tool" when={busy.value} onClick={togglePause}>
         {paused.value ? "Resume" : "Pause"}

@@ -547,7 +547,7 @@ assert.equal(s.bookmarkLabel("dav://server/a%20folder/", true), "a folder");
 const jobs = [];
 let conflict = false;
 host.filesystem = ({ path }) =>
-  path.startsWith("/to/")
+  path.startsWith("/to/") && path !== "/to/beta/nested"
     ? { ok: conflict, entry: file("existing") }
     : { ok: true, entry: file(path.slice(1)) };
 host.startFileJob = (tasks) => {
@@ -588,6 +588,38 @@ assert.equal(s.dialog.value.text, "/to/beta");
 assert.equal(jobs.length, 1);
 s.skipConflict();
 assert.equal(s.queued.value.length, 0);
+conflict = false;
+s.concurrentCopies.value = true;
+s.pastePaths(["/alpha"], false, "/to");
+s.togglePause();
+s.pastePaths(["/beta"], false, "/to");
+assert.equal(jobs.length, 3);
+assert.match(s.secondProgress.value, /beta/);
+s.tickFilesystem(557);
+assert.equal(jobs[1].bytes, 100);
+assert.equal(jobs[2].bytes, 200);
+s.pauseSecond();
+s.cancelOperation();
+assert.equal(s.paused.value, true);
+assert.equal(s.busy.value, true);
+assert.equal(s.secondProgress.value, "");
+s.pastePaths(["/nested/beta"], false, "/to");
+assert.equal(s.queued.value.length, 1);
+s.removeQueued(0);
+s.pastePaths(["/one/same", "/two/same"], false, "/to");
+assert.equal(s.queued.value.length, 1);
+s.removeQueued(0);
+s.pastePaths(["/to/beta/nested"], false, "/to");
+assert.equal(s.queued.value.length, 1);
+s.removeQueued(0);
+s.pastePaths(["/gamma"], false, "/to");
+assert.equal(jobs.length, 4);
+s.cancelSecond();
+assert.equal(jobs[3].status, "cancelled");
+assert.equal(jobs[2].status, "running");
+s.cancelOperation();
+assert.equal(s.busy.value, false);
+s.concurrentCopies.value = false;
 const { userFolders } = load("./locations");
 assert.deepEqual(
   userFolders(
