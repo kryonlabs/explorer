@@ -670,3 +670,17 @@ assert.equal(titlePrefs.model.dateFormat.value, 8);
 assert.equal(titlePrefs.load("./windows").explorerTitle(), "/");
 titlePrefs.button("Include Explorer in the window title").onClick();
 assert.equal(titlePrefs.load("./windows").explorerTitle(), "/ — Explorer");
+
+data.preferences = JSON.stringify({ recursive: false });
+const searchDefaults = boot();
+assert.equal(searchDefaults.store.includeServerSubfolders.value, false);
+searchDefaults.button("Search local subfolders").onClick();
+const localSearch = boot();
+assert.equal(localSearch.store.searchSubfolders(), true);
+assert.equal(localSearch.store.includeServerSubfolders.value, false);
+localSearch.load("./devices").devices.value = [{ path: "/middle", uri: "dav://server/" }];
+localSearch.store.navigateTracked("/middle");
+assert.equal(localSearch.store.searchSubfolders(), false);
+localSearch.store.toggleSearchSubfolders();
+localSearch.prefs.tickPreferences();
+assert.equal(boot().store.includeServerSubfolders.value, true);

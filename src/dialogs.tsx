@@ -30,7 +30,13 @@ import {
 } from "./network";
 import { mountedParents, canSortBy, sortCommand, sortOptions } from "./store";
 import { openMarks } from "./marks";
-import { isRecent, includeSubfolders, matchAccents, matchCase } from "./store";
+import {
+  isRecent,
+  searchSubfolders,
+  toggleSearchSubfolders,
+  matchAccents,
+  matchCase
+} from "./store";
 import { ExtensionDialog, showExtensions } from "./extensions";
 import { openBulkRenamer } from "./bulk";
 import { targets } from "./store";
@@ -320,13 +326,13 @@ function PromptDialog(): Element {
         <div className="explorer-action-options" when={dialog.value.kind === "search"}>
           <button
             when={!isRecent()}
-            aria-pressed={includeSubfolders.value}
+            aria-pressed={searchSubfolders()}
             onClick={() => {
-              includeSubfolders.value = !includeSubfolders.value;
+              toggleSearchSubfolders();
               focus("explorer-dialog-input");
             }}
           >
-            {includeSubfolders.value ? "✓ " : ""}Include subfolders
+            {searchSubfolders() ? "✓ " : ""}Include subfolders
           </button>
           <button
             aria-pressed={matchCase.value}

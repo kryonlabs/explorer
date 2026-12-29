@@ -38,6 +38,7 @@ import {
   focusOpenedTabs,
   currentTab,
   includeSubfolders,
+  includeServerSubfolders,
   expandable,
   matchAccents,
   matchCase,
@@ -130,6 +131,7 @@ type Settings = {
   treeLines: boolean;
   confirmTrash: boolean;
   recursive: boolean;
+  recursiveServer: boolean;
   matchAccents?: boolean;
   matchCase?: boolean;
   singleClick: boolean;
@@ -252,6 +254,7 @@ function chromeKey(): string {
     pathbarVisible.value +
     treeVisible.value +
     includeSubfolders.value +
+    includeServerSubfolders.value +
     matchAccents.value +
     matchCase.value
   );
@@ -299,6 +302,7 @@ function save(): void {
     treeLines: treeLines.value,
     confirmTrash: confirmTrash.value,
     recursive: includeSubfolders.value,
+    recursiveServer: includeServerSubfolders.value,
     matchCase: matchCase.value,
     matchAccents: matchAccents.value,
     singleClick: singleClick.value,
@@ -391,6 +395,10 @@ export function loadPreferences(): void {
     if (typeof saved.undoLimit === "number") setUndoLimit(saved.undoLimit);
     confirmTrash.value = saved.confirmTrash === true;
     includeSubfolders.value = saved.recursive !== false;
+    includeServerSubfolders.value =
+      typeof saved.recursiveServer === "boolean"
+        ? saved.recursiveServer
+        : includeSubfolders.value;
     matchCase.value = saved.matchCase === true;
     matchAccents.value = saved.matchAccents === true;
     singleClick.value = saved.singleClick === true;
@@ -1065,6 +1073,25 @@ export function Preferences(): Element {
           >
             {askScripts.value ? "✓ " : ""}Ask to run executable shell scripts when
             opened
+          </button>
+          <button
+            aria-pressed={includeSubfolders.value}
+            onClick={() => {
+              includeSubfolders.value = !includeSubfolders.value;
+              save();
+            }}
+          >
+            {includeSubfolders.value ? "✓ " : ""}Search local subfolders
+          </button>
+          <button
+            when={desktopCapabilities().network}
+            aria-pressed={includeServerSubfolders.value}
+            onClick={() => {
+              includeServerSubfolders.value = !includeServerSubfolders.value;
+              save();
+            }}
+          >
+            {includeServerSubfolders.value ? "✓ " : ""}Search server subfolders
           </button>
           <button
             aria-pressed={verifyCopies.value}

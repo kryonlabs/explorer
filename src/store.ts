@@ -1,4 +1,4 @@
-import { copyMode, allowParallelCopy } from "./copy-policy";
+import { copyMode, allowParallelCopy, mountedDevices } from "./copy-policy";
 import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./expanded";
 import type { Branch } from "./expanded";
 import { gtkBookmarks, serverAddress, bookmarkAddress, userFolders } from "./locations";
@@ -177,6 +177,26 @@ export const ZOOM_LEVELS = [16, 22, 28, 34, 40, 48, 56, 64, 72, 84, 96, 112];
 const DEFAULT_ZOOM = 6;
 const HISTORY_LIMIT = 64;
 export const includeSubfolders = signal(true);
+export const includeServerSubfolders = signal(true);
+function serverSearch(): boolean {
+  const path = currentTab().cwd;
+  return (
+    !!mountedParents[path] ||
+    mountedDevices.value.some(
+      (device) =>
+        !!device.uri &&
+        !!device.path &&
+        (path === device.path || path.startsWith(device.path + "/"))
+    )
+  );
+}
+export function searchSubfolders(): boolean {
+  return serverSearch() ? includeServerSubfolders.value : includeSubfolders.value;
+}
+export function toggleSearchSubfolders(): void {
+  const pref = serverSearch() ? includeServerSubfolders : includeSubfolders;
+  pref.value = !pref.value;
+}
 export const matchAccents = signal(false);
 export const matchCase = signal(false);
 
@@ -3261,7 +3281,7 @@ function tickSearch(tab: Tab): Tab {
   return search.head >= search.pending.length ? orderResults(next) : next;
 }
 
-export function runSearch(query: string, recursive = includeSubfolders.value): void {
+export function runSearch(query: string, recursive = searchSubfolders()): void {
   const searched = beginSearch(withFields(currentTab(), { recursive }), query);
   if (searched.search?.remote) searched.remote = undefined;
   commit(searched, listingMessage(searched), "");

@@ -18,7 +18,7 @@
 - Open local paths in an existing window with `--new-tab` or Preferences, and close idle windows with Ctrl+Shift+W or `--quit`.
 - Customize status bar details, reset an individual folder’s view and open or create the Templates folder from Go.
 - Open server documents in their default apps or choose another application, download copies with Ctrl+Shift+D and record local opens in Recent when enabled.
-- Search mounted servers recursively, reveal matches in their folders and measure remote folders in Properties.
+- Remember separate local and server subfolder search settings, reveal matches in their folders and measure remote folders in Properties.
 - Suggest applications when you right-click a file. Show creation dates and MIME types and change permissions, group or default application from Properties.
 - Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), show tree lines and drop files onto watched branches.
 - Follow Linux user folder settings for Places, desktop links and document templates.

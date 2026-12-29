@@ -105,7 +105,7 @@ range. Ctrl+arrows moves focus without changing the selection. Space toggles the
 focused item. Ctrl+Shift adds a range to the existing selection.
 
 Each tab owns a paged directory or search cursor. Turn off Include subfolders
-to search only the current directory. Explorer remembers this choice and reads
+to search only the current directory. Explorer remembers this choice separately for local folders and mounted servers. You can also change both defaults in Preferences → Advanced. Explorer reads
 one page per frame until the search finishes or you leave the results.
 Closing a tab releases its cursor and watch. Linux
 watches refresh a folder after changes. Use Refresh on hosts without watches.
