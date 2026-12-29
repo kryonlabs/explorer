@@ -20,7 +20,7 @@
 - Keep the tab bar visible, open windows in split view or restore panes, folders and special locations on startup.
 - Sort Trash by deletion date and use Restore and Show to select restored items in their original folders.
 - Handle local file and folder requests from other Linux applications while Explorer is open.
-- Browse servers using tabs and breadcrumbs, bookmark folders, select by pattern, rename items and copy and cut server items, move between panes and confirm deletion.
+- Browse servers with the same click settings as local folders, bookmark folders, select by pattern, rename, copy, move and confirm deletion.
 - Browse Computer for file systems, free space and removable devices.
 - Right-click Back or Forward to jump through history, or right-click tabs and bookmarks for actions.
 - Drag across empty space to select items, use Ctrl to toggle or Shift to add, and Escape to cancel.

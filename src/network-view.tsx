@@ -1,3 +1,5 @@
+import { repeatedClick, resetClick } from "./click";
+import { singleClick } from "./preferences";
 import { VirtualList } from "ziran/ui/virtual-list";
 import type { NetworkLocation } from "ziran/desktop/desktop";
 import { focus } from "ziran";
@@ -241,6 +243,7 @@ function NetworkRow(props: {
       style="height:48px;box-sizing:border-box"
       onContextMenu={(event) => {
         if (!mounted) return false;
+        resetClick();
         activatePane(props.pane);
         if (!marked) markLocations(props.rows, "row", props.index);
         openContextMenu(event.clientX, event.clientY, props.index, "remote");
@@ -276,10 +279,21 @@ function NetworkRow(props: {
         onClick={(event) => {
           activatePane(props.pane);
           if (event.button === 1) {
+            resetClick();
             if (mounted && item.browse) openRemoteTab(item, paneTab(props.pane).cwd);
             return;
           }
-          if (mounted && (event.ctrlKey || event.shiftKey))
+          if (!mounted || event.detail === 0) {
+            openLocation(item);
+            return;
+          }
+          const repeat = repeatedClick(
+            paneTab(props.pane).id,
+            props.pane,
+            item.uri,
+            event
+          );
+          if (!repeat)
             markLocations(
               props.rows,
               "row",
@@ -287,7 +301,13 @@ function NetworkRow(props: {
               event.ctrlKey,
               event.shiftKey
             );
-          else openLocation(item);
+          if (
+            !event.ctrlKey &&
+            !event.shiftKey &&
+            !event.altKey &&
+            repeat !== singleClick.value
+          )
+            openLocation(item);
         }}
       >
         {resultLabel(props.pane, item)}

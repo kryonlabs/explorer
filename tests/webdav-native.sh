@@ -21,6 +21,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
       row=$(echo "$words" | grep -i "$1" | tail -1 | cut -f8)
       if test -n "$row"; then
         xdotool mousemove --window "$win" "${2:-315}" $((row*10/22+143)) click 1
+        if test -z "${2:-}"; then xdotool sleep .12 click 1; fi
         return
       fi
     done
@@ -35,6 +36,9 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   read_names | tee /dev/stderr | grep -iq hidden
   xdotool key ctrl+h
   click_row Documents
+  click_row name.txt 315
+  sleep .7
+  test ! -e "$HOME/opened-uri"
   click_row name.txt
   sleep 1
   test "$(cat "$HOME/opened-uri")" = "${ZX_DAV}Documents/file%20name.txt"

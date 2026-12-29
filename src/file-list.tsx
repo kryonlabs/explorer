@@ -1,3 +1,4 @@
+import { repeatedClick, resetClick } from "./click";
 import { bounds, focus, signal } from "ziran";
 import type { ClickEvent, Element, KeyEvent, PointerEvent } from "ziran";
 import { VirtualList } from "ziran/ui/virtual-list";
@@ -92,7 +93,6 @@ export function revealFocus(): void {
 }
 
 let typing = { tab: "", folder: "", search: "", prefix: "", at: 0 };
-let lastClick = { tab: "", path: "", pane: -1, at: -1000 };
 
 type Band = {
   pane: number;
@@ -125,7 +125,7 @@ function startBand(pane: number, index: number, event: PointerEvent): boolean {
     )
       return false;
   }
-  if (index < 0) lastClick.at = -1000;
+  if (index < 0) resetClick();
   band = {
     pane,
     tab,
@@ -179,7 +179,7 @@ function moveBand(event: PointerEvent): boolean {
   };
   if (!b.dragging && Math.abs(end.x - b.start.x) + Math.abs(end.y - b.start.y) < 5)
     return false;
-  lastClick.at = -1000;
+  resetClick();
   b.dragging = true;
   endDrag();
   const columns = fileColumns(b.pane);
@@ -430,16 +430,8 @@ function releaseEntry(pane: number, index: number, event: PointerEvent): void {
     }
     return;
   }
-  const now = Date.now();
   const plain = !event.ctrlKey && !event.shiftKey && !event.altKey;
-  const repeat =
-    plain &&
-    lastClick.tab === tab.id &&
-    lastClick.pane === pane &&
-    lastClick.path === path &&
-    now >= lastClick.at &&
-    now - lastClick.at < 500;
-  lastClick = { tab: tab.id, path, pane, at: plain && !repeat ? now : -1000 };
+  const repeat = repeatedClick(tab.id, pane, path, event);
   if (repeat) {
     // The first release already opened the file in single-click mode.
     if (!singleClick.value) openEntry(index);

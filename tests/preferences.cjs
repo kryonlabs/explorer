@@ -100,6 +100,7 @@ function boot() {
   }
   return {
     store,
+    load,
     prefs,
     list,
     columns: load("./columns"),
@@ -365,3 +366,26 @@ assert(Math.abs(automatic.reduce((sum, item) => sum + item.width, 0) - 100) < 0.
 assert(!sizing.columns.fitColumns(0, tab, 0, 1, 16));
 fit.props.onClick();
 assert.deepEqual(widths(boot().columns), [32, 26, 18, 24]);
+const share = boot();
+const rootUri = "dav://example.test/";
+const child = { name: "Folder", uri: rootUri + "Folder/", browse: true };
+share.store.visitMounted(rootUri, "Share");
+share.load("./network").networkListing = () => ({ locations: [child] });
+function clickRemote(options = {}) {
+  const network = share.load("./network-view").Network({ pane: 0 });
+  const row = network.children.find((c) => c?.props?.render).props.render(0);
+  const name = row.type(row.props).children[1];
+  name.props.onClick({ button: 0, detail: 1, ...options });
+}
+share.prefs.singleClick.value = false;
+clickRemote();
+assert.equal(share.store.currentTab().cwd, rootUri);
+assert.equal(share.store.currentTab().remote.selected[child.uri], true);
+clickRemote();
+assert.equal(share.store.currentTab().cwd, child.uri);
+share.store.goBack();
+share.prefs.singleClick.value = true;
+clickRemote({ ctrlKey: true });
+assert.equal(share.store.currentTab().cwd, rootUri);
+clickRemote();
+assert.equal(share.store.currentTab().cwd, child.uri);
