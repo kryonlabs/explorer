@@ -13,6 +13,7 @@ import {
   makeDialog,
   openDialog,
   closeDialog,
+  insideTrash,
   isTrash,
   virtualName,
   busy,
@@ -102,7 +103,23 @@ export function closeWindows(all: boolean, confirmed = false): void {
 }
 let enabled: boolean | undefined;
 let last = -100;
+let directoryListener: ((path: string) => void) | undefined;
+let lastDirectory: string | undefined;
+
+export function onDirectoryChanged(listener: (path: string) => void): void {
+  directoryListener = listener;
+  lastDirectory = undefined;
+}
+
 export function tickWindows(time: number): boolean {
+  // Embedded hosts track the active tab independently of desktop window polling.
+  if (directoryListener) {
+    const path = currentTab().cwd;
+    if (path !== lastDirectory) {
+      lastDirectory = path;
+      directoryListener(path.startsWith("/") && !insideTrash(path) ? path : "");
+    }
+  }
   if (time - last < 100) return false;
   last = time;
   if (!sleeping()) trackSize(time);

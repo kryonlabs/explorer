@@ -1795,4 +1795,22 @@ art.tickArtwork();
 assert.deepEqual(released, [512]);
 assert.equal(art.artwork("/small.png", "a", 56, true).image, 56);
 assert.equal(art.artwork("/large.png", "b", 1024, true), undefined);
+// The window-group branch is disabled, so the three TSX dialogs stay closed.
+for (const name of ["./preferences", "./marks", "./bulk"]) modules[name] = {};
+const windowEvents = load("./windows");
+const activeFolders = [];
+host.viewport = () => ({ width: 960, height: 640, maximized: false });
+host.desktopCapabilities = () => ({ windowGroup: false });
+host.filesystem = () => ({ ok: true, path: "/home/.Trash/files" });
+const trashPath = s.resolveTrash();
+windowEvents.onDirectoryChanged(path => activeFolders.push(path));
+windowEvents.tickWindows(0);
+windowEvents.tickWindows(1);
+for (const cwd of ["/home", s.RECENT, s.COMPUTER, s.NETWORK, "dav://shared/", trashPath,
+                   trashPath + "/folder", "relative", "/home/docs"]) {
+  s.currentTab().cwd = cwd;
+  windowEvents.tickWindows(2);
+}
+windowEvents.tickWindows(150);
+assert.deepEqual(activeFolders, ["/", "/home", "", "", "", "", "", "", "", "/home/docs"]);
 console.log("Explorer workflow checks passed");
