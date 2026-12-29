@@ -239,7 +239,10 @@ The runner discovers every `.cjs`, `.mjs` and `.sh` case in `tests/`. It runs
 one case at a time by default, prints the failing output and continues through
 independent checks. Use `--jobs 2` or `--jobs 3` for concurrent private displays
 when resources permit. Builds, unit tests and embedded desktops stay serial.
-Use `--reference` to compare behavior with the installed Thunar.
+Use `--reference` to compare behavior with the installed Thunar. This includes
+reading the default shortcuts from a fresh Thunar profile and checking which
+Explorer operations they invoke. Separate desktop tests exercise actual file
+changes, clipboard selections and navigation on private displays.
 A timeout, an unavailable prerequisite or a required build failure
 makes the run fail. A failed build blocks dependent tests so a previous binary
 cannot supply a passing result.

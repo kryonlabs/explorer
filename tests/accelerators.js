@@ -1,0 +1,139 @@
+// Dispatch every bound action from a new Thunar profile through Explorer's
+// actual shortcut resolver and key handler. Record the requested operations
+// without performing file actions or opening dialogs in the user's session.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const ts = require("../../../ziran/ziran/node_modules/typescript");
+const expected = {
+  back: ["goBack"],
+  "cancel-search": ["reload"],
+  "close-all-windows": ["closeWindows", true],
+  "close-tab": ["closePaneTab"],
+  "close-window": ["closeWindows", false],
+  contents: ["openHelp"],
+  copy: ["copySelection", false],
+  "create-folder": ["newFolderHere"],
+  cut: ["copySelection", true],
+  delete: ["askDelete"],
+  forward: ["goForward"],
+  "invert-selection": ["invertSelection"],
+  "new-tab": ["newTab"],
+  "new-window": ["newWindow", false],
+  open: ["activate", 2],
+  "open-file-menu": ["openMenu", 1],
+  "open-home": ["goHome"],
+  "open-in-new-tab": ["openSelectedFolders", false],
+  "open-in-new-window": ["newWindow", true],
+  "open-location": ["editLocation"],
+  "open-parent": ["goUp"],
+  paste: ["pasteHere"],
+  properties: ["showProperties"],
+  redo: ["redo"],
+  reload: ["reload"],
+  rename: ["renameSelected"],
+  search: ["openPrompt", "search", ""],
+  "select-all-files": ["selectAll"],
+  "select-by-pattern": ["openPrompt", "pattern", ""],
+  "sendto-shortcuts": ["addBookmarks"],
+  "show-hidden": ["toggleHidden"],
+  "switch-next-tab": ["switchTab", 1],
+  "switch-previous-tab": ["switchTab", -1],
+  "toggle-side-pane": ["toggleSidebar"],
+  "toggle-split-view": ["requestSplit"],
+  "trash-delete": ["trashSelected"],
+  undo: ["undo"],
+  "unselect-all-files": ["clearSelection"],
+  "view-as-compact-list": ["setViewMode", "compact"],
+  "view-as-detailed-list": ["setViewMode", "list"],
+  "view-as-icons": ["setViewMode", "icons"],
+  "view-menubar": ["toggleMenubar"],
+  "view-side-pane-shortcuts": ["toggleSidePane", false],
+  "view-side-pane-tree": ["toggleSidePane", true],
+  "zoom-in": ["changeZoom", 1],
+  "zoom-out": ["changeZoom", -1],
+  "zoom-reset": ["changeZoom", 0]
+};
+const names = {
+  BackSpace: "Backspace",
+  Back: "BrowserBack",
+  Forward: "BrowserForward",
+  Reload: "BrowserRefresh",
+  Search: "BrowserSearch",
+  Return: "Enter",
+  Left: "ArrowLeft",
+  Right: "ArrowRight",
+  Up: "ArrowUp",
+  ISO_Left_Tab: "Tab",
+  Page_Down: "PageDown",
+  Page_Up: "PageUp",
+  KP_Delete: "Delete",
+  KP_0: "0",
+  KP_Add: "+",
+  plus: "+",
+  equal: "=",
+  minus: "-",
+  KP_Subtract: "-"
+};
+const tab = { id: 1, cwd: "/", focus: 2, searching: false };
+const calls = [];
+const signal = (value) => ({ value });
+const host = {
+  signal,
+  currentTab: () => tab,
+  activePane: signal(0),
+  remoteCommand: () => false,
+  toLower: (key) => key.toLowerCase(),
+  bookmarks: signal([]),
+  sortOptions: [],
+  statusOptions: [],
+  bulkOpen: signal(false),
+  preferencesOpen: signal(false),
+  marksOpen: signal(false),
+  editingLocation: signal(false),
+  imagePreview: signal(""),
+  dialog: signal({ kind: "" }),
+  context: signal(null),
+  menuIndex: signal(0),
+  busy: signal(false)
+};
+for (const [name] of Object.values(expected))
+  host[name] = (...args) => calls.push([name, ...args]);
+const modules = {};
+for (const name of ["bindings", "shortcuts", "keys"]) {
+  const source = fs.readFileSync(`${__dirname}/../src/${name}.ts`, "utf8");
+  const output = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+  });
+  const exports = (modules["./" + name] = {});
+  new Function("require", "exports", output.outputText)(
+    (id) => modules[id] || host,
+    exports
+  );
+}
+const bindings = fs.readFileSync(process.argv[2], "utf8");
+const seen = new Set();
+const paths = new Set();
+const entries = /gtk_accel_path "<Actions>\/([^/]+)\/([^"]+)" "([^"]+)"/g;
+for (const [, group, name, accel] of bindings.matchAll(entries)) {
+  const action = name.replace(/-(?:alt-?)?\d+$|-alt$/, "");
+  const key = accel.replace(/<[^>]+>/g, "");
+  const event = {
+    key: names[key] ?? key,
+    ctrlKey: accel.includes("<Primary>"),
+    shiftKey: accel.includes("<Shift>"),
+    altKey: accel.includes("<Alt>")
+  };
+  const label = `${group}/${name} (${accel})`;
+  assert.ok(Object.hasOwn(expected, action), `Unhandled Thunar binding ${label}`);
+  tab.searching = action === "cancel-search";
+  calls.length = 0;
+  assert.equal(modules["./keys"].handleKey(event), true, label);
+  assert.deepEqual(calls, [expected[action]], label);
+  paths.add(group + "/" + name);
+  seen.add(action);
+}
+assert.ok(paths.size >= 64, `Only ${paths.size} default bindings in Thunar profile`);
+assert.deepEqual([...seen].sort(), Object.keys(expected).sort());
+console.log(
+  `${paths.size} Thunar bindings dispatched to ${seen.size} Explorer actions`
+);
