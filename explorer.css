@@ -434,6 +434,14 @@
   border-radius: 6px;
 }
 
+.explorer-panes.stacked {
+  flex-direction: column;
+}
+.explorer-panes.stacked .explorer-splitter {
+  width: 100%;
+  height: 8px;
+  cursor: row-resize;
+}
 .explorer-panes {
   display: flex;
   flex-direction: row;

@@ -1,6 +1,6 @@
 import { openHelp } from "./help";
 import { closeWindows } from "./windows";
-import { activePane } from "./navigation";
+import { activePane, middleOpen } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
 import { remoteCommand, newFolderHere, pasteHere } from "./network";
 import { Network } from "./network-view";
@@ -28,6 +28,8 @@ import { openBulkRenamer } from "./bulk";
 import { targets } from "./store";
 import {
   alwaysTabs,
+  fullTabPaths,
+  middleClose,
   openShortcuts,
   hasFolderSettings,
   clearFolderSettings,
@@ -77,6 +79,7 @@ import {
   moveBookmark,
   navigateTracked,
   newTab,
+  openFolderTab,
   openBookmarkRename,
   openContextMenu,
   openPrompt,
@@ -1165,7 +1168,7 @@ export function TabStrip(props: { pane: number }): Element {
               pressedTab = tab.id;
               return true;
             }
-            if (event.button !== 1) return false;
+            if (event.button !== 1 || !middleClose.value) return false;
             activatePane(props.pane);
             selectTab(index);
             closePaneTab();
@@ -1192,7 +1195,7 @@ export function TabStrip(props: { pane: number }): Element {
             return true;
           }}
         >
-          {virtualName(tab.cwd) || baseName(tab.cwd)}
+          {virtualName(tab.cwd) || (fullTabPaths.value ? tab.cwd : baseName(tab.cwd))}
         </button>
         <button
           className="explorer-tab-close"
@@ -1277,7 +1280,9 @@ export function SideBar(): Element {
           openContextMenu(event.clientX, event.clientY, i, "place");
           return true;
         }}
-        onClick={() => navigateTracked(place.path)}
+        onClick={(event) =>
+          event.button === 1 ? middleOpen(place.path) : navigateTracked(place.path)
+        }
       >
         {i === 0 ? (
           <Icon id={() => homeIcon} size={20} label={() => "Home"} />
@@ -1330,7 +1335,11 @@ export function SideBar(): Element {
             openContextMenu(event.clientX, event.clientY, i, "bookmark");
             return true;
           }}
-          onClick={() => enterLocation(mark)}
+          onClick={(event) =>
+            event.button === 1 && mark.charAt(0) === "/"
+              ? middleOpen(mark)
+              : enterLocation(mark)
+          }
         >
           {bookmarkLabel(mark, true)}
         </button>
@@ -1452,7 +1461,7 @@ function Volumes(): Element {
             when={item.path !== ""}
             onClick={() => {
               deviceMenu.value = 0;
-              newTab(item.path);
+              openFolderTab(item.path);
             }}
           >
             Open in New Tab

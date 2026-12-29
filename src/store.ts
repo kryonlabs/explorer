@@ -950,7 +950,11 @@ export function moveTab(delta: number): void {
   active.value = to;
 }
 
-export function newTab(path?: string): void {
+export const focusOpenedTabs = signal(true);
+export function openFolderTab(path: string): void {
+  newTab(path, focusOpenedTabs.value);
+}
+export function newTab(path?: string, foreground = true): void {
   const source = currentTab();
   const fresh = makeTab(path === undefined ? source.cwd : path);
   fresh.showHidden = source.showHidden;
@@ -958,10 +962,10 @@ export function newTab(path?: string): void {
   fresh.sortReverse = source.sortReverse;
   fresh.viewMode = source.viewMode;
   fresh.zoom = source.zoom;
-  appendTab(refreshTab(fresh));
+  appendTab(refreshTab(fresh), foreground);
 }
 
-function appendTab(fresh: Tab): void {
+function appendTab(fresh: Tab, foreground = true): void {
   if (refreshFailure !== "") {
     error.value = refreshFailure;
     refreshFailure = "";
@@ -970,6 +974,10 @@ function appendTab(fresh: Tab): void {
   const list = tabs.value.map((item) => item);
   list.push(fresh);
   tabs.value = list;
+  if (!foreground) {
+    error.value = "";
+    return;
+  }
   active.value = list.length - 1;
   status.value = listingMessage(fresh);
   error.value = "";
@@ -1370,7 +1378,7 @@ function launchItems(request: Dialog): void {
       if (!result.ok && !failure) failure = path + ": " + result.message;
     } else {
       if (!request.folderTarget && request.names.length === 1) navigateTracked(path);
-      else newTab(path);
+      else openFolderTab(path);
       if (error.value && !failure) failure = error.value;
     }
   }

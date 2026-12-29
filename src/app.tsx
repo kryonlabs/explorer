@@ -21,7 +21,7 @@ import "ziran/mui/navigation.css";
 import { systemTheme } from "ziran/mui/system";
 import { ContextMenuPanel, Dialogs } from "./dialogs";
 import { handleKey } from "./keys";
-import { changeZoom, tickFilesystem } from "./store";
+import { changeZoom, tickFilesystem, dialog, goBack, goForward } from "./store";
 import {
   activePane,
   activatePane,
@@ -33,7 +33,16 @@ import {
 import { tickFileList } from "./file-list";
 import { tickArtwork } from "./artwork";
 import { tickDrops } from "./drag";
-import { loadPreferences, Preferences, tickPreferences } from "./preferences";
+import {
+  loadPreferences,
+  Preferences,
+  tickPreferences,
+  preferencesOpen,
+  stackPanes,
+  saveSplitRatio,
+  wheelHistory,
+  wheelZoomEnabled
+} from "./preferences";
 import { FileView, MenuBar, SideBar, StatusBar, TabStrip, ToolBar } from "./views";
 
 // Screen composition: chrome (menubar, toolbar, tab strip), the places
@@ -111,7 +120,9 @@ function Splitter(): Element {
       className="explorer-splitter"
       role="separator"
       aria-label="Resize panes"
-      aria-orientation={viewport().width < 650 ? "horizontal" : "vertical"}
+      aria-orientation={
+        stackPanes.value || viewport().width <= 650 ? "horizontal" : "vertical"
+      }
       aria-valuenow={splitRatio.value}
       aria-valuemin={25}
       aria-valuemax={75}
@@ -120,6 +131,7 @@ function Splitter(): Element {
         draggingSplit = true;
       }}
       onPointerUp={() => {
+        if (draggingSplit) saveSplitRatio();
         draggingSplit = false;
       }}
       onPointerCancel={() => {
@@ -132,7 +144,7 @@ function Splitter(): Element {
         const box = bounds("explorer-panes");
         if (box !== undefined) {
           const value =
-            viewport().width < 650
+            stackPanes.value || viewport().width <= 650
               ? (event.clientY - box.y) / box.height
               : (event.clientX - box.x) / box.width;
           splitRatio.value = Math.max(25, Math.min(75, Math.floor(value * 100)));
@@ -154,6 +166,7 @@ function Splitter(): Element {
                 (event.key === "ArrowLeft" || event.key === "ArrowUp" ? -5 : 5)
             )
           );
+          saveSplitRatio();
           return true;
         }
         return false;
@@ -185,8 +198,25 @@ function Pane(props: { index: number }): Element {
   );
 }
 
+let lastWheel = 0;
 function wheelZoom(event: WheelEvent): boolean {
-  if (!event.ctrlKey) {
+  if (dialog.value.kind || preferencesOpen.value) return false;
+  if (
+    wheelHistory.value &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey &&
+    Math.abs(event.deltaX) > Math.abs(event.deltaY)
+  ) {
+    const now = Date.now();
+    if (now - lastWheel > 250) {
+      if (event.deltaX < 0) goBack();
+      else goForward();
+    }
+    lastWheel = now;
+    return true;
+  }
+  if (!event.ctrlKey || !event.deltaY || !wheelZoomEnabled.value) {
     return false;
   }
   changeZoom(event.deltaY < 0 ? 1 : -1);
@@ -208,7 +238,10 @@ export function App(): Element {
       <ToolBar />
       <div className="explorer-body">
         <SideBar />
-        <div id="explorer-panes" className="explorer-panes">
+        <div
+          id="explorer-panes"
+          className={stackPanes.value ? "explorer-panes stacked" : "explorer-panes"}
+        >
           <Pane index={0} />
           {split.value ? <Splitter /> : <div when={false} />}
           {split.value ? <Pane index={1} /> : <div when={false} />}

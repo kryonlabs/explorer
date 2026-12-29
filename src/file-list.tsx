@@ -31,7 +31,7 @@ import {
   selectTab,
   clearSelection,
   clickRow,
-  newTab,
+  openFolderTab,
   currentTab,
   entryPath,
   openSelectedFolders,
@@ -41,7 +41,13 @@ import {
   spaceToggle,
   ZOOM_LEVELS
 } from "./store";
-import { activatePane, activePane, focusFiles, paneTab } from "./navigation";
+import {
+  activatePane,
+  activePane,
+  middleOpen,
+  focusFiles,
+  paneTab
+} from "./navigation";
 import { emblemText, fileMark, markStyle } from "./marks";
 import { singleClick, beside, hoverDelay, preferencesOpen } from "./preferences";
 import { artwork, requestArtwork } from "./artwork";
@@ -325,7 +331,7 @@ function listKey(pane: number, event: KeyEvent): boolean {
     entry.kind === "dir"
   ) {
     if (tab.selected[tab.focus]) openSelectedFolders(false);
-    else newTab(entryPath(tab, entry));
+    else openFolderTab(entryPath(tab, entry));
     focusFiles();
     return true;
   }
@@ -425,7 +431,7 @@ function releaseEntry(pane: number, index: number, event: PointerEvent): void {
   const path = entryPath(tab, entry);
   if (event.button === 1) {
     if (entry.kind === "dir") {
-      newTab(path);
+      middleOpen(path);
       focusFiles();
     }
     return;

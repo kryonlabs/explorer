@@ -26,7 +26,7 @@
 - Review programs before running them directly or in Terminal, and inspect and edit desktop launchers.
 - Detach a folder tab into its own window or open a bookmark in a separate window.
 - Choose date formats, binary sizes and case-sensitive sorting, and toggle thumbnails, emblems and highlighting.
-- Keep the tab bar visible, open windows in split view or restore panes, folders and special locations on startup.
+- Keep the tab bar visible, open windows in split view or restore panes, folders and special locations on startup. Choose stacked panes, background tabs, tab paths, middle-click actions and wheel navigation.
 - Sort Trash by deletion date and use Restore and Show to select restored items in their original folders.
 - Handle local file and folder requests from other Linux applications while Explorer is open.
 - Browse servers with the same click settings as local folders, bookmark folders, select by pattern, rename, copy, move and confirm deletion.

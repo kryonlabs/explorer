@@ -16,6 +16,7 @@ import {
   statusFields,
   verifyCopies,
   confirmTrash,
+  focusOpenedTabs,
   currentTab,
   includeSubfolders,
   expandable,
@@ -33,7 +34,15 @@ import {
   changeZoom
 } from "./store";
 import type { Tab } from "./store";
-import { activatePane, activePane, focusFiles, split, treeVisible } from "./navigation";
+import {
+  activatePane,
+  activePane,
+  focusFiles,
+  split,
+  treeVisible,
+  middleWindow,
+  splitRatio
+} from "./navigation";
 import {
   binarySizes,
   caseSensitive,
@@ -63,6 +72,13 @@ type Settings = {
   emblems: boolean;
   highlights: boolean;
   reopen: boolean;
+  stackPanes: boolean;
+  fullTabPaths: boolean;
+  middleClose: boolean;
+  focusOpenedTabs: boolean;
+  middleWindow: boolean;
+  wheelZoomEnabled: boolean;
+  wheelHistory: boolean;
   alwaysTabs: boolean;
   startSplit: boolean;
   preferTabs: boolean;
@@ -88,6 +104,15 @@ type Settings = {
   pathbar: boolean;
   tree: boolean;
 };
+export const stackPanes = signal(false);
+export const fullTabPaths = signal(false);
+export const middleClose = signal(true);
+
+export const wheelZoomEnabled = signal(true);
+export const wheelHistory = signal(false);
+export function saveSplitRatio(): void {
+  writeData("explorer", "split-ratio", String(splitRatio.value));
+}
 export const alwaysTabs = signal(false);
 export const startSplit = signal(false);
 export const preferTabs = signal(false);
@@ -169,6 +194,13 @@ function save(): void {
     emblems: showEmblems.value,
     highlights: showHighlights.value,
     reopen: reopen.value,
+    stackPanes: stackPanes.value,
+    fullTabPaths: fullTabPaths.value,
+    middleClose: middleClose.value,
+    focusOpenedTabs: focusOpenedTabs.value,
+    middleWindow: middleWindow.value,
+    wheelZoomEnabled: wheelZoomEnabled.value,
+    wheelHistory: wheelHistory.value,
     alwaysTabs: alwaysTabs.value,
     startSplit: startSplit.value,
     preferTabs: preferTabs.value,
@@ -202,6 +234,8 @@ export function loadPreferences(): void {
   loadShortcuts(actions.value);
   loadToolbar();
   defaults = snapshot(currentTab());
+  const ratio = Number(readData("explorer", "split-ratio", "50"));
+  if (ratio >= 25 && ratio <= 75) splitRatio.value = Math.floor(ratio);
   const parsed = parseJson(readData("explorer", "preferences", "{}"));
   if (parsed.ok && parsed.value && typeof parsed.value === "object") {
     const saved = parsed.value as Partial<Settings>;
@@ -216,6 +250,13 @@ export function loadPreferences(): void {
     showEmblems.value = saved.emblems !== false;
     showHighlights.value = saved.highlights !== false;
     reopen.value = saved.reopen === true;
+    stackPanes.value = saved.stackPanes === true;
+    fullTabPaths.value = saved.fullTabPaths === true;
+    middleClose.value = saved.middleClose !== false;
+    focusOpenedTabs.value = saved.focusOpenedTabs !== false;
+    middleWindow.value = saved.middleWindow === true;
+    wheelZoomEnabled.value = saved.wheelZoomEnabled !== false;
+    wheelHistory.value = saved.wheelHistory === true;
     alwaysTabs.value = saved.alwaysTabs === true;
     startSplit.value = saved.startSplit === true;
     preferTabs.value = saved.preferTabs === true;
@@ -461,6 +502,76 @@ export function Preferences(): Element {
         >
           {alwaysTabs.value ? "✓ " : ""}Always show the tab bar
         </button>
+        <button
+          aria-pressed={stackPanes.value}
+          onClick={() => {
+            stackPanes.value = !stackPanes.value;
+            save();
+          }}
+        >
+          {stackPanes.value ? "✓ " : ""}Stack split panes vertically
+        </button>
+
+        <button
+          aria-pressed={fullTabPaths.value}
+          onClick={() => {
+            fullTabPaths.value = !fullTabPaths.value;
+            save();
+          }}
+        >
+          {fullTabPaths.value ? "✓ " : ""}Show full paths in folder tabs
+        </button>
+
+        <button
+          aria-pressed={middleClose.value}
+          onClick={() => {
+            middleClose.value = !middleClose.value;
+            save();
+          }}
+        >
+          {middleClose.value ? "✓ " : ""}Close tabs with middle-click
+        </button>
+
+        <button
+          aria-pressed={focusOpenedTabs.value}
+          onClick={() => {
+            focusOpenedTabs.value = !focusOpenedTabs.value;
+            save();
+          }}
+        >
+          {focusOpenedTabs.value ? "✓ " : ""}Switch to newly opened folder tabs
+        </button>
+
+        <button
+          aria-pressed={middleWindow.value}
+          onClick={() => {
+            middleWindow.value = !middleWindow.value;
+            save();
+          }}
+        >
+          {middleWindow.value ? "✓ " : ""}Middle-click opens folders in new windows
+        </button>
+
+        <button
+          aria-pressed={wheelZoomEnabled.value}
+          onClick={() => {
+            wheelZoomEnabled.value = !wheelZoomEnabled.value;
+            save();
+          }}
+        >
+          {wheelZoomEnabled.value ? "✓ " : ""}Zoom with Ctrl and the scroll wheel
+        </button>
+
+        <button
+          aria-pressed={wheelHistory.value}
+          onClick={() => {
+            wheelHistory.value = !wheelHistory.value;
+            save();
+          }}
+        >
+          {wheelHistory.value ? "✓ " : ""}Navigate with horizontal scrolling
+        </button>
+
         <button
           aria-pressed={startSplit.value}
           onClick={() => {

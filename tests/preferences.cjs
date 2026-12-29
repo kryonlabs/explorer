@@ -453,3 +453,27 @@ assert.equal(picker.pickingFiles(), false);
   data["window-size"] = '{"width":-1,"height":500}';
   assert.equal(boot().load("./geometry").initialWindow.height, 640);
 }
+const layout = boot();
+for (const label of [
+  "Stack split panes vertically",
+  "Switch to newly opened folder tabs",
+  "Show full paths in folder tabs",
+  "Close tabs with middle-click",
+  "Zoom with Ctrl and the scroll wheel",
+  "Navigate with horizontal scrolling"
+])
+  layout.button(label).onClick();
+layout.nav.splitRatio.value = 62;
+layout.prefs.saveSplitRatio();
+const restoredLayout = boot();
+assert.equal(restoredLayout.nav.splitRatio.value, 62);
+assert.equal(restoredLayout.prefs.stackPanes.value, true);
+assert.equal(restoredLayout.prefs.fullTabPaths.value, true);
+assert.equal(restoredLayout.prefs.middleClose.value, false);
+assert.equal(restoredLayout.prefs.wheelZoomEnabled.value, false);
+assert.equal(restoredLayout.prefs.wheelHistory.value, true);
+restoredLayout.nav.middleOpen("/middle");
+assert.equal(restoredLayout.store.currentTab().cwd, "/");
+assert.equal(restoredLayout.store.tabs.value[1].cwd, "/middle");
+restoredLayout.store.newTab("/middle");
+assert.equal(restoredLayout.store.active.value, 2);

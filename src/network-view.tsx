@@ -5,7 +5,14 @@ import type { NetworkLocation } from "ziran/desktop/desktop";
 import { focus } from "ziran";
 import type { Element, KeyEvent } from "ziran";
 import { desktopCapabilities } from "ziran/desktop/desktop";
-import { activatePane, paneTab, split, transferToOtherPane } from "./navigation";
+import {
+  activatePane,
+  paneTab,
+  split,
+  transferToOtherPane,
+  middleWindow,
+  openFolderWindow
+} from "./navigation";
 import { formatSize } from "./model";
 import {
   openContextMenu,
@@ -276,7 +283,10 @@ function NetworkRow(props: {
           activatePane(props.pane);
           if (event.button === 1) {
             resetClick();
-            if (mounted && item.browse) openRemoteTab(item, paneTab(props.pane).cwd);
+            if (mounted && item.browse) {
+              if (middleWindow.value) openFolderWindow(item.uri);
+              else openRemoteTab(item, paneTab(props.pane).cwd);
+            }
             return;
           }
           if (!mounted || event.detail === 0) {

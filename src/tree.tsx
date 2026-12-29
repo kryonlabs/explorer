@@ -7,8 +7,8 @@ import {
 } from "ziran/namespace/directory";
 import type { Directory } from "ziran/namespace/directory";
 import { baseName, joinPath, parentPath, directoryEntries } from "./model";
-import { currentTab, navigateTracked, newTab, sidebarVisible } from "./store";
-import { treeVisible } from "./navigation";
+import { currentTab, navigateTracked, sidebarVisible } from "./store";
+import { middleOpen, treeVisible } from "./navigation";
 
 type Branch = { path: string; depth: number; expanded: boolean; error: string };
 export const branches = signal<Branch[]>([]);
@@ -126,7 +126,7 @@ export function DirectoryTree(): Element {
           aria-expanded={branch.expanded}
           aria-selected={currentTab().cwd === branch.path}
           onPointerDown={(event) => {
-            if (event.button === 1) newTab(branch.path);
+            if (event.button === 1) middleOpen(branch.path);
             return true;
           }}
           onPointerUp={(event) => {

@@ -8,6 +8,7 @@ import {
   tabs,
   currentTab,
   newTab,
+  openFolderTab,
   closeTab,
   rememberClosed,
   transferSelection,
@@ -32,6 +33,11 @@ type Pane = { tabs: Tab[]; active: number; status: string; error: string };
 const parked = signal<Pane>({ tabs: [], active: 0, status: "", error: "" });
 export const split = signal(false);
 export const activePane = signal(0);
+export const middleWindow = signal(false);
+export function middleOpen(path: string): void {
+  if (middleWindow.value) openFolderWindow(path);
+  else openFolderTab(path);
+}
 export const splitRatio = signal(50);
 export const treeVisible = signal(false);
 
