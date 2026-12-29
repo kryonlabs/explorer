@@ -16,6 +16,10 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   complete() {
     address "$1"
     xdotool key Tab sleep .3 key Return sleep 1.1
+    if test "$2" = Documents; then
+      xdotool key ctrl+a sleep .3 key ctrl+shift+d sleep 1.5
+      cmp "$HOME/share/Documents/file name.txt" "$HOME/Downloads/file name.txt"
+    fi
     xdotool key ctrl+shift+n sleep .4 key ctrl+a
     xdotool type marker
     xdotool key Return sleep 1
