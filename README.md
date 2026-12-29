@@ -171,7 +171,7 @@ Local shells require a host with PTY and drawing support.
 
 File → Create from template copies a regular file from the Templates folder or one of its subfolders to a new name in the current local or mounted folder. Explorer checks the selected template for changes before uploading it. Go → Templates offers to create the folder if it is missing. Preferences → Advanced controls the explanation and number of templates per page. File → Set default application asks for confirmation before changing the desktop association.
 
-Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Plain text matches anywhere in a name. Right-click a result to open its containing folder.
+Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Plain text finds names containing every word in any order. For example, `report march` finds `March-final-report.pdf` in local and mounted folders. Right-click a result to open its containing folder.
 
 Edit → Preferences → Advanced lets you shrink toolbar icons and hide Delete permanently in file menus. Shift+Delete still prompts for confirmation. The action remains available inside Trash and on hosts without Trash.
 

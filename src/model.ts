@@ -310,7 +310,15 @@ export function searchMatches(
     (query.indexOf("[") >= 0 && query.indexOf("]") > query.indexOf("["))
   )
     return glob(query, key);
-  return key.indexOf(query) >= 0;
+  // Thunar checks each space-separated word against the same filename.
+  if (query.indexOf(" ") < 0) return key.indexOf(query) >= 0;
+  let start = 0;
+  for (let end = 0; end <= query.length; end++) {
+    if (end < query.length && query.charAt(end) !== " ") continue;
+    if (start < end && key.indexOf(query.slice(start, end)) < 0) return false;
+    start = end + 1;
+  }
+  return true;
 }
 
 export function extension(name: string): string {
