@@ -1,3 +1,4 @@
+import { bulkArguments } from "./launch-mode";
 import { beginResident, sleeping, wake } from "./resident";
 import { focus, print } from "ziran";
 import { enterLocation, deviceBusy, setManagerActive } from "./devices";
@@ -369,16 +370,8 @@ function openArguments(args: string[], method: string): void {
   const first = external && !replace ? tabs.value.length : 0;
   const folders: Folder[] = [];
   const items: Entry[] = [];
-  let select = method === "ShowItems" || method === "ShowItemProperties";
-  let bulk = false;
-  // Options can follow file arguments. Resolve the batch mode before collecting
-  // any items, including directories and escaped server names.
-  if (!external) {
-    for (let i = 1; i < args.length && args[i] !== "--"; i++) {
-      if (args[i] === "-B" || args[i] === "--bulk-rename") bulk = true;
-    }
-    if (bulk) select = true;
-  }
+  const bulk = !external && bulkArguments(args);
+  let select = bulk || method === "ShowItems" || method === "ShowItemProperties";
   let reuse = preferTabs.value;
   let separate = external;
   const locations: string[] = [];

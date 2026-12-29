@@ -1,14 +1,16 @@
+import { argv } from "ziran/process/command";
+import { bulkArguments } from "./launch-mode";
 import { native, parseJson, readData, signal, viewport, writeData } from "ziran";
 
 // Read once before the first render. Reapplying the saved size during a
 // redraw would interfere with resizing by the window manager.
-function initialSize(): {
+function initialSize(key: string): {
   width: number;
   height: number;
   maximized?: boolean;
   remember: boolean;
 } {
-  const parsed = parseJson(readData("explorer", "window-size", "{}"));
+  const parsed = parseJson(readData("explorer", key, "{}"));
   if (parsed.ok && parsed.value && typeof parsed.value === "object") {
     const size = parsed.value as {
       width?: number;
@@ -16,7 +18,8 @@ function initialSize(): {
       remember?: boolean;
       maximized?: boolean;
     };
-    if (size.remember === false) return { width: 960, height: 640, remember: false };
+    if (key === "window-size" && size.remember === false)
+      return { width: 960, height: 640, remember: false };
     if (
       typeof size.width === "number" &&
       typeof size.height === "number" &&
@@ -43,7 +46,11 @@ function validSize(w: number, h: number): boolean {
     Math.floor(h) === h
   );
 }
-export const initialWindow = initialSize();
+const bulkWindow = bulkArguments(argv());
+const sizeKey = bulkWindow ? "bulk-window-size" : "window-size";
+const normalWindow = initialSize("window-size");
+export const initialWindow =
+  bulkWindow && normalWindow.remember ? initialSize(sizeKey) : normalWindow;
 export const rememberSize = signal(initialWindow.remember);
 let width = initialWindow.width;
 let height = initialWindow.height;
@@ -57,7 +64,7 @@ function persist(): void {
   normalHeight = height;
   writeData(
     "explorer",
-    "window-size",
+    sizeKey,
     JSON.stringify(
       rememberSize.value
         ? { width, height, maximized, remember: true }
@@ -68,6 +75,10 @@ function persist(): void {
 }
 export function toggleSize(): void {
   rememberSize.value = !rememberSize.value;
+  // The switch is shared. Turning it off clears both stored dimensions.
+  if (bulkWindow)
+    writeData("explorer", "window-size", JSON.stringify({ remember: rememberSize.value }));
+  else if (!rememberSize.value) writeData("explorer", "bulk-window-size", "{}");
   persist();
 }
 export function trackSize(time: number, closing = false): void {

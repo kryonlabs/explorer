@@ -309,7 +309,7 @@ reveals items in their parent folders. `--bulk-rename` or `-B` opens the
 renamer in argument order. Local files can come from several folders. For server addresses,
 pass items from one mounted folder per batch. Explorer checks the entire list before
 showing the preview and numbers duplicate arguments only once. Without arguments it opens a file picker. Use Add files to include more items across folders in selection order. Changes require
-confirmation in the preview.
+confirmation in the preview. With Remember window size enabled, windows launched with `-B` or `--bulk-rename` retain their own size and maximized state. Opening Bulk Rename with F2 keeps the current window settings.
 
 When copying or moving folders, Merge folders combines their contents and asks about
 conflicting children. Merge all folders repeats that choice for nested and sibling folders in this transfer. File replacements still need a separate choice. Compare sizes and modification dates before replacing. Moves send emptied source folders to Trash after their children move. Skipped files stay in place. Replace and Replace all files require distinct regular
