@@ -64,3 +64,8 @@
   background: var(--mui-divider);
   margin: 3px 5px;
 }
+.explorer-switch-icon {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}

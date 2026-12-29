@@ -1,5 +1,5 @@
 import { emblemText, treeMark } from "./marks";
-import { treeEmblems, treeLines, treeSize } from "./preferences";
+import { symbolicSidebar, treeEmblems, treeLines, treeSize } from "./preferences";
 import { sidebarPicture } from "./sidebar-icon";
 import { placeIcon } from "./places";
 import { bounds, focus, signal } from "ziran";
@@ -230,7 +230,7 @@ export function DirectoryTree(): Element {
             return false;
           }}
         >
-          {sidebarPicture(name, treeSize.value)}
+          {sidebarPicture(name, treeSize.value, symbolicSidebar.value)}
           <span>
             {emblemText(bits, false)}
             {label}

@@ -29,7 +29,7 @@ const host = {
     data[key] = value;
   },
   parseJson: (text) => ({ ok: true, value: JSON.parse(text) }),
-  desktopCapabilities: () => ({ devices: true, network: true }),
+  desktopCapabilities: () => ({ devices: true, network: true, icons: true }),
   filesystem: ({ path, action }) =>
     action === "trashPath"
       ? { ok: true, path: "/middle" }
@@ -566,6 +566,7 @@ assert.equal(visual.button("Fetch thumbnails from mounted servers")["aria-presse
 visual.button("Fetch thumbnails from mounted servers").onClick();
 visual.button("Draw frames around thumbnails").onClick();
 visual.button("Use small toolbar icons").onClick();
+visual.button("Use symbolic icons in the sidebar").onClick();
 visual.button("Show Delete permanently in file menus").onClick();
 visual.button("Show folder item counts in Details").onClick();
 assert.equal(visual.button("Count folder items on mounted servers")["aria-pressed"],false);
@@ -589,6 +590,14 @@ assert.equal(
 );
 assert.equal(reopened.store.templatePageSize.value, 100);
 assert.equal(reopened.prefs.smallToolbar.value, true);
+assert.equal(reopened.prefs.symbolicSidebar.value, true);
+assert.equal(reopened.prefs.symbolicToolbar.value, false);
+const iconHost = host.desktopCapabilities;
+host.desktopCapabilities = () => ({ ...iconHost(), icons: false });
+const noTheme = boot();
+assert.equal(noTheme.prefs.symbolicSidebar.value, false);
+assert.equal(noTheme.button("Use symbolic icons in the sidebar").disabled, true);
+host.desktopCapabilities = iconHost;
 assert.equal(reopened.prefs.showDelete.value, false);
 assert.equal(reopened.prefs.folderCounts.value, true);
 assert.equal(reopened.prefs.serverFolderCounts.value, true);

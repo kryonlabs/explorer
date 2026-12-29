@@ -131,6 +131,8 @@ type Settings = {
   compactChars: number;
   changeWindowIcon: boolean;
   smallToolbar: boolean;
+  symbolicToolbar?: boolean;
+  symbolicSidebar?: boolean;
   showDelete: boolean;
   folderCounts: boolean;
   serverFolderCounts: boolean;
@@ -166,6 +168,8 @@ type Settings = {
 };
 export const compactChars = signal(20);
 export const smallToolbar = signal(false);
+export const symbolicToolbar = signal(false);
+export const symbolicSidebar = signal(false);
 export const showDelete = signal(true);
 export const launcherNames = signal(true);
 export const folderCounts = signal(false);
@@ -316,6 +320,8 @@ function save(): void {
     compactChars: compactChars.value,
     changeWindowIcon: changeWindowIcon.value,
     smallToolbar: smallToolbar.value,
+    symbolicToolbar: symbolicToolbar.value,
+    symbolicSidebar: symbolicSidebar.value,
     showDelete: showDelete.value,
     folderCounts: folderCounts.value,
     serverFolderCounts: serverFolderCounts.value,
@@ -420,6 +426,9 @@ export function loadPreferences(): void {
       treeSize.value = saved.treeSize;
     changeWindowIcon.value = saved.changeWindowIcon !== false;
     smallToolbar.value = saved.smallToolbar === true;
+    const themeIcons = desktopCapabilities().icons;
+    symbolicToolbar.value = themeIcons && saved.symbolicToolbar === true;
+    symbolicSidebar.value = themeIcons && saved.symbolicSidebar === true;
     showDelete.value = saved.showDelete !== false;
     folderCounts.value = saved.folderCounts === true;
     serverFolderCounts.value = saved.serverFolderCounts === true;
@@ -571,7 +580,7 @@ export function openShortcuts(): void {
 }
 export function openToolbar(): void {
   managing.value = false;
-  editToolbar();
+  editToolbar(symbolicToolbar.value);
   preferencesOpen.value = true;
 }
 export function openActions(): void {
@@ -619,7 +628,16 @@ function reorderPanes(): void {
 
 export function Preferences(): Element {
   if (editingShortcuts.value) return <ShortcutEditor close={closePreferences} />;
-  if (toolbarEditing.value) return <ToolbarEditor close={closePreferences} />;
+  if (toolbarEditing.value)
+    return (
+      <ToolbarEditor
+        close={closePreferences}
+        saveIcons={(symbolic) => {
+          symbolicToolbar.value = symbolic;
+          save();
+        }}
+      />
+    );
   if (managing.value) return <ActionManager close={closePreferences} />;
   const tab = currentTab();
   return (
@@ -899,6 +917,16 @@ export function Preferences(): Element {
           >
             %Y year · %m month · %d day · %H hour · %M minute · %S second
           </p>
+          <button
+            aria-pressed={symbolicSidebar.value}
+            disabled={!desktopCapabilities().icons}
+            onClick={() => {
+              symbolicSidebar.value = !symbolicSidebar.value;
+              save();
+            }}
+          >
+            {symbolicSidebar.value ? "✓ " : ""}Use symbolic icons in the sidebar
+          </button>
           <button
             aria-pressed={beside.value}
             onClick={() => {

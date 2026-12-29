@@ -3,7 +3,22 @@ import { Icon } from "ziran/icons/icon";
 import { iconNamed } from "ziran/icons/catalog";
 import { sidebarImage } from "./artwork";
 
-export function sidebarPicture(name: string, size: number): Element {
+// Symbolic theme artwork is an alpha mask. Tint it with the control text so
+// it follows dark mode, active selection, hover and disabled states.
+export function symbolicPicture(name: string, size: number): Element {
+  const image = sidebarImage(name + "-symbolic", size);
+  return (
+    <span aria-hidden="true" style={"width:" + size + "px;height:" + size + "px"}>
+      {image !== undefined ? (
+        <img src={image} width={size} height={size} imageColor="currentColor" />
+      ) : null}
+    </span>
+  );
+}
+
+export function sidebarPicture(name: string, size: number, symbolic: boolean): Element {
+  if (symbolic)
+    return symbolicPicture(name === "folder-bookmarks" ? "user-bookmarks" : name, size);
   const image = sidebarImage(name, size);
   if (image !== undefined)
     return <img src={image} width={size} height={size} aria-hidden="true" />;

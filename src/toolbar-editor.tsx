@@ -1,4 +1,5 @@
 import { signal } from "ziran";
+import { desktopCapabilities } from "ziran/desktop/desktop";
 import type { Element } from "ziran";
 import { Dialog, DialogBody, DialogActions } from "ziran/ui/dialog";
 import { changeTool, saveToolbar, toolbar, toolbarDefaults } from "./toolbar";
@@ -6,11 +7,16 @@ import "./toolbar.css";
 
 export const toolbarEditing = signal(false);
 const draft = signal(toolbarDefaults());
-export function editToolbar(): void {
+const useSymbols = signal(false);
+export function editToolbar(symbolic: boolean): void {
+  useSymbols.value = symbolic;
   draft.value = toolbar.value;
   toolbarEditing.value = true;
 }
-export function ToolbarEditor(props: { close: () => void }): Element {
+export function ToolbarEditor(props: {
+  close: () => void;
+  saveIcons: (symbolic: boolean) => void;
+}): Element {
   const rows: Element[] = [];
   const order = draft.value;
   for (let i = 0; i < order.length; i++) {
@@ -66,8 +72,18 @@ export function ToolbarEditor(props: { close: () => void }): Element {
       </DialogBody>
       <DialogActions>
         <button
+          disabled={!desktopCapabilities().icons}
+          aria-pressed={useSymbols.value}
+          onClick={() => {
+            useSymbols.value = !useSymbols.value;
+          }}
+        >
+          {useSymbols.value ? "✓ " : ""}Symbolic icons
+        </button>
+        <button
           onClick={() => {
             draft.value = toolbarDefaults();
+            useSymbols.value = false;
           }}
         >
           Reset
@@ -76,6 +92,7 @@ export function ToolbarEditor(props: { close: () => void }): Element {
         <button
           onClick={() => {
             saveToolbar(draft.value);
+            props.saveIcons(useSymbols.value);
             props.close();
           }}
         >

@@ -100,7 +100,7 @@ Drag a tab label onto another tab to reorder it or across the divider to transfe
 
 Open a server address such as `sftp://host/folder/` from the location bar or command line. Press Ctrl+D to save the folder. The Bookmarks menu can import GTK bookmarks with their labels. Omit passwords, queries and fragments from addresses.
 
-Press Ctrl+E to show the folder tree. Right-click a folder or press Shift+F10 on a focused branch to create a subfolder, paste files, rename the folder or inspect its properties without switching tabs. Press Ctrl+B to return to Places. In Preferences → Display, choose separate icon sizes for Places and the folder tree. Each button cycles through 16, 20, 24, 32, 40 and 48 pixels. You can show or hide emblems independently in file views, Places and the folder tree.
+Press Ctrl+E to show the folder tree. Right-click a folder or press Shift+F10 on a focused branch to create a subfolder, paste files, rename the folder or inspect its properties without switching tabs. Press Ctrl+B to return to Places. In Preferences → Display, choose separate icon sizes for Places and the folder tree. Each button cycles through 16, 20, 24, 32, 40 and 48 pixels. You can show or hide emblems independently in file views, Places and the folder tree. On desktops with theme icons, **Use symbolic icons in the sidebar** applies to Places, bookmarks, devices and the folder tree.
 
 Right-click a local folder in Places or a local or server bookmark to paste files or create a subfolder there. Local shortcuts also offer Properties and, when available, Open Terminal here. Rename bookmark changes only the sidebar label.
 
@@ -349,7 +349,7 @@ and matching desktop handlers from the XDG `Thunar/sendto` directories.
 
 Use Tab to complete a path, then Up or Down to select a suggestion. In a mounted folder, type a relative name or server URL to complete it from previously read folders. Use `..` to go up within the mount and `~/` for local Home. Press Escape
 to dismiss it. Right-click the toolbar or choose View → Configure toolbar to hide,
-reorder or restore its buttons. Optional buttons include Menu, New window, View switcher and all three zoom controls.
+reorder or restore its buttons. Optional buttons include Menu, New window, View switcher and all three zoom controls. Select **Symbolic icons** and Save to use monochrome desktop theme icons on the toolbar. Reset restores the original buttons and artwork. Neither operation changes the sidebar icon preference.
 The Menu button opens File, Edit, View, Go, Bookmarks and Help. Use Up or Down to choose a menu, Right to enter it and Left to go back. Assign **Open application menu** a shortcut to reach all six menus with both bars hidden. F10 opens File directly. Press an underlined letter in a menu to run that command. For example, Alt+F then F creates a folder, Alt+G then P goes to the parent folder, and Alt+E then B selects files by pattern. The View switcher offers just Icons, Detailed List and Compact List.
 
 After building `build/explorer`, run `sh tests/extensions-native.sh` on a Linux
