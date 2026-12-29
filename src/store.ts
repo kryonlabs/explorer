@@ -1409,8 +1409,31 @@ export function editLauncher(index: number): void {
   const tab = currentTab();
   const item = tab.entries[index];
   if (!item || !isLauncher(item) || !desktopCapabilities().launcherEditor) return;
-  const result = desktopRequest({ op: "editLauncher", path: entryPath(tab, item) });
+  editLauncherAt(entryPath(tab, item), item);
+}
+function editLauncherAt(path: string, item: Entry): void {
+  const info = filesystem({ action: "stat", path });
+  if (!info.ok) {
+    error.value = info.message;
+    return;
+  }
+  if (!item.revision || info.entry?.revision !== item.revision || info.entry.link) {
+    error.value = "The launcher changed. Select it again.";
+    return;
+  }
+  const result = desktopRequest({ op: "editLauncher", path });
   error.value = result.ok ? "" : result.message;
+}
+export function chooseLauncherRename(edit: boolean): void {
+  const request = dialog.value;
+  if (request.kind !== "launcherRename" || !request.renameItem) return;
+  if (edit) {
+    closeDialog();
+    editLauncherAt(request.names[0], request.renameItem);
+  } else {
+    promptValue.value = request.value;
+    openDialog({ ...request, kind: "rename" });
+  }
 }
 function askLauncher(item: Entry): void {
   const path = entryPath(currentTab(), item);
@@ -3898,8 +3921,17 @@ export function openPrompt(
     const tab = currentTab();
     next.names = renameSources.map((entry) => entryPath(tab, entry));
     initial = renameSources.length === 1 ? renameSources[0].name : "{n}-{#}{e}";
-    if (renameSources.length === 1)
-      next.textSelection = renameSelection(initial, renameSources[0].kind === "dir");
+    if (renameSources.length === 1) {
+      const item = renameSources[0];
+      next.textSelection = renameSelection(initial, item.kind === "dir");
+      if (isLauncher(item) && desktopCapabilities().launcherEditor) {
+        next.kind = "launcherRename";
+        next.renameItem = item;
+        next.value = initial;
+        dialog.value = next;
+        return;
+      }
+    }
   }
   promptValue.value = initial;
   next.value = initial;

@@ -100,6 +100,7 @@ import {
   cancelOperation,
   canRun,
   editLauncher,
+  chooseLauncherRename,
   isLauncher,
   askRun,
   confirmRun,
@@ -785,6 +786,40 @@ function PreviewDialog(): Element {
 function OtherDialogs(): Element {
   if (dialog.value.kind === "extensions") return <ExtensionDialog />;
   const current = dialog.value;
+  if (current.kind === "launcherRename") {
+    return (
+      <Dialog
+        id="explorer-launcher-rename"
+        open={() => true}
+        label={() => "Rename launcher"}
+        width={() => 460}
+        onCancel={dismissDialog}
+      >
+        <DialogBody>
+          <h2 className="explorer-modal-title">Rename {current.value}</h2>
+          <p className="explorer-modal-line">
+            Change the name shown for the launcher or rename the file itself?
+          </p>
+        </DialogBody>
+        <DialogActions>
+          <button
+            className="mui-filled"
+            autoFocus={true}
+            onClick={() => {
+              chooseLauncherRename(true);
+              focusFiles();
+            }}
+          >
+            Rename launcher
+          </button>
+          <button onClick={() => chooseLauncherRename(false)}>Rename file</button>
+          <button className="mui-outlined" onClick={dismissDialog}>
+            Cancel
+          </button>
+        </DialogActions>
+      </Dialog>
+    );
+  }
   if (current.kind === "serverPreview") {
     const preview =
       mountedPreview.value.uri === current.remoteItems?.[0].uri

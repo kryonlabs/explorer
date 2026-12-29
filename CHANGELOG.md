@@ -26,7 +26,7 @@
 - Drag local and server files to folders, tabs, path buttons, bookmarks and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
 - Choose when to use intermediate files, verify copies, schedule parallel copies by filesystem, pause and resume local and server copies, queue local and server copies, skip failed server items and review byte counts in Edit → File operations.
 - Reveal server items from desktop applications or --select, open server folders and special locations in separate windows, reopen server bookmarks and preserve server addresses and labels when importing GTK bookmarks.
-- Optionally prompt to run executable shell scripts, edit launchers and show application names and icons.
+- Optionally prompt to run executable shell scripts and show application names and icons. F2 can change a launcher’s display name or its filename.
 - Detach a folder tab into its own window or open a bookmark in a separate window.
 - Choose compact label lengths, date formats, binary sizes and case-sensitive sorting, and toggle thumbnails, emblems and highlighting.
 - Keep the tab bar visible, open windows in split view or restore panes, folders and special locations on startup. Choose stacked panes, background tabs, tab paths, middle-click actions and wheel navigation.
