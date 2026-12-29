@@ -170,7 +170,7 @@ On compatible X11 desktops, Preferences → Windows lets you use Explorer’s ti
 
 Edit → Preferences → Views controls saved folder views. Icons, Details and Compact have independent zoom levels. Drag the sidebar edge to change its width. You can stack split panes, keep new folder tabs in the background, and change the middle-click and scroll wheel actions. Turn off Remember window size to start each window at 960 × 640. Explorer keeps up to 128 folder settings and the last 20 closed tabs for reopening during this session.
 Enable Reopen folder tabs and split panes to restore local folders, Trash, Recent, Computer and Network in the same namespace on startup. The session omits selections, search terms and server addresses. Explicit launch paths take precedence. New windows can start in split view unless a saved layout is restored. You can also keep the tab bar visible with a single tab. Disabling this setting clears the saved session.
-Enable Show folder item counts in Details to count immediate children, including hidden items, in the Size column. Only visible folders are scanned. Linked folders are skipped.
+Enable Show folder item counts in Details to count immediate children, including hidden items, in the Size column. Enable Count folder items on mounted servers separately for server folders. Only visible folders are scanned. Linked folders are skipped.
 
 In Display, cycle Date format to Custom and enter a strftime pattern such as `%d %b %Y %H:%M:%S`. Explorer uses the portable C99 formatter in `ziran/lua/os` for this option. Names use the C locale.
 

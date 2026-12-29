@@ -126,6 +126,7 @@ type Settings = {
   smallToolbar: boolean;
   showDelete: boolean;
   folderCounts: boolean;
+  serverFolderCounts: boolean;
   launcherNames: boolean;
   frameThumbnails: boolean;
   treeLines: boolean;
@@ -157,6 +158,7 @@ export const smallToolbar = signal(false);
 export const showDelete = signal(true);
 export const launcherNames = signal(true);
 export const folderCounts = signal(false);
+export const serverFolderCounts = signal(false);
 export const frameThumbnails = signal(false);
 export const treeLines = signal(false);
 export const stackPanes = signal(false);
@@ -297,6 +299,7 @@ function save(): void {
     smallToolbar: smallToolbar.value,
     showDelete: showDelete.value,
     folderCounts: folderCounts.value,
+    serverFolderCounts: serverFolderCounts.value,
     launcherNames: launcherNames.value,
     frameThumbnails: frameThumbnails.value,
     treeLines: treeLines.value,
@@ -389,6 +392,7 @@ export function loadPreferences(): void {
     smallToolbar.value = saved.smallToolbar === true;
     showDelete.value = saved.showDelete !== false;
     folderCounts.value = saved.folderCounts === true;
+    serverFolderCounts.value = saved.serverFolderCounts === true;
     launcherNames.value = saved.launcherNames !== false;
     frameThumbnails.value = saved.frameThumbnails === true;
     confirmClose.value = saved.confirmClose === true;
@@ -875,6 +879,15 @@ export function Preferences(): Element {
             }}
           >
             {folderCounts.value ? "✓ " : ""}Show folder item counts in Details
+          </button>
+          <button
+            aria-pressed={serverFolderCounts.value}
+            onClick={() => {
+              serverFolderCounts.value = !serverFolderCounts.value;
+              save();
+            }}
+          >
+            {serverFolderCounts.value ? "✓ " : ""}Count folder items on mounted servers
           </button>
           <button
             aria-pressed={launcherNames.value}

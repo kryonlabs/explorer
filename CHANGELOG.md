@@ -4,7 +4,7 @@
 
 - Show command-line help and build information and accept -w or --window for a separate window.
 - Group preferences by category, shrink toolbar icons and hide permanent deletion in file menus.
-- Choose relative dates, ISO timestamps or a custom format and optionally show folder item counts in Details.
+- Choose relative dates, ISO timestamps or a custom format and optionally show local and mounted folder item counts in Details.
 - Inspect server links, create documents from local templates and duplicate files, resolve conflicts inside folder copies and moves individually or in batches and browse large mounted folders and search results in icon, compact or detailed views.
 - Sort by extension, location or file attributes and customize Details columns in local and mounted folders.
 - Remember window size and maximization, and optionally use Explorer’s title bar on X11.

@@ -37,6 +37,7 @@ const host = {
   beside: signal(false),
   clearCounts() {},
   folderCounts: signal(false),
+  serverFolderCounts: signal(false),
   compactChars: signal(20),
   offset: (name, start, count) => Math.min(name.length, count),
   expandable: signal(true),

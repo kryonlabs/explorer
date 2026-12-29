@@ -13,7 +13,12 @@ import {
   prefixMatch,
   resetPrefix
 } from "./file-list";
-import { singleClick, beside, frameThumbnails } from "./preferences";
+import {
+  serverFolderCounts,
+  singleClick,
+  beside,
+  frameThumbnails
+} from "./preferences";
 import { VirtualList } from "ziran/ui/virtual-list";
 import type { NetworkLocation } from "ziran/desktop/desktop";
 import { bounds, focus } from "ziran";
@@ -29,7 +34,7 @@ import {
   openFolderWindow
 } from "./navigation";
 import { entryType, serverThumbnails, thumbnails, showThumbnail } from "./model";
-import { serverEntry, serverThumbnail } from "./server-preview";
+import { serverCount, serverEntry, serverThumbnail } from "./server-preview";
 import { autoColumns, ColumnEditor, columnMeasure } from "./columns";
 import { iconSize, mountedParents, virtualName, reload, userFolder } from "./store";
 import { connectServer, deviceBusy } from "./devices";
@@ -122,12 +127,18 @@ function navigateRows(
   focus("network-item-" + pane + "-" + index);
   return true;
 }
-export function visibleServerImages(): NetworkLocation[] {
-  const images: NetworkLocation[] = [];
-  if (!serverThumbnails.value || !thumbnails.value) return images;
+export function visibleServerItems(): NetworkLocation[] {
+  const visible: NetworkLocation[] = [];
+  const photos = serverThumbnails.value && thumbnails.value;
+  if (!photos && !serverFolderCounts.value) return visible;
   for (const pane of split.value ? [activePane.value, 1 - activePane.value] : [0]) {
     const tab = paneTab(pane);
     if (!mountedParents[tab.cwd]) continue;
+    const count =
+      serverFolderCounts.value &&
+      tab.viewMode === "list" &&
+      detailColumns(pane, true).some((field) => field.id === 1);
+    if (!photos && !count) continue;
     const list = bounds("explorer-network-" + pane);
     const area = bounds("explorer-files-" + pane);
     if (!list || !area) continue;
@@ -139,12 +150,16 @@ export function visibleServerImages(): NetworkLocation[] {
       rows.length,
       Math.ceil((area.y + area.height - list.y) / height) * columns
     );
-    for (let i = first; i < end && images.length < 48; i++) {
+    for (let i = first; i < end && visible.length < 48; i++) {
       const item = rows[i];
-      if (item.file && showThumbnail(serverEntry(item))) images.push(item);
+      if (
+        !item.link &&
+        (item.file ? photos && showThumbnail(serverEntry(item)) : count)
+      )
+        visible.push(item);
     }
   }
-  return images;
+  return visible;
 }
 export function Network(props: { pane: number }): Element {
   const tab = paneTab(props.pane);
@@ -373,7 +388,9 @@ function NetworkRow(props: {
           ? label
           : item.link && (field.id === 1 || field.id === 6)
             ? ""
-            : detailText(entry, field.id, path, type);
+            : field.id === 1 && !item.file && serverFolderCounts.value
+              ? serverCount(item)
+              : detailText(entry, field.id, path, type);
       if (autoColumns.value)
         metrics.push(columnMeasure(props.pane, props.index, field.id, text));
       details.push(

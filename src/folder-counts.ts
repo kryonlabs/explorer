@@ -1,5 +1,5 @@
 import { filesystem } from "ziran/namespace/filesystem";
-import { entryPath } from "./store";
+import { entryPath, serverPath } from "./store";
 import type { Tab } from "./store";
 
 type Count = {
@@ -38,7 +38,9 @@ export function tickCounts(
   pane: number,
   tab: Tab,
   first: number,
-  end: number
+  end: number,
+  local = true,
+  server = false
 ): boolean {
   const old = visible[pane];
   const rows: Record<string, Count> = {};
@@ -48,6 +50,7 @@ export function tickCounts(
     const entry = tab.entries[i];
     if (entry.kind !== "dir" || entry.link) continue;
     const path = entryPath(tab, entry);
+    if (!(serverPath(path) ? server : local)) continue;
     const revision =
       entry.revision === undefined ? "" + entry.modified : entry.revision;
     const last = old[path];

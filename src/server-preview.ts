@@ -99,8 +99,15 @@ export function tickPreview(
 }
 
 // The provider bounds each decoded image to 512x512. Keep only visible
-// images and remember failures until they leave the viewport or refresh.
-type Tile = { item: NetworkLocation; image?: ImageHandle };
+// images and folder counts. Remember failures until they leave the viewport or refresh.
+type Tile = { item: NetworkLocation; image?: ImageHandle; count?: number };
+let total = 0;
+export function serverCount(item: NetworkLocation): string {
+  for (const tile of tiles.value)
+    if (tile.item === item && tile.count !== undefined)
+      return tile.count + (tile.count === 1 ? " item" : " items");
+  return "";
+}
 const tiles = signal<Tile[]>([]);
 let fetching: NetworkLocation | undefined;
 let tileRevision = -1;
@@ -108,7 +115,7 @@ export function serverThumbnail(item: NetworkLocation): ImageHandle | undefined 
   for (const tile of tiles.value) if (tile.item === item) return tile.image;
   return undefined;
 }
-export function tickThumbnails(
+export function tickServerItems(
   visible: NetworkLocation[],
   available: boolean
 ): boolean {
@@ -130,15 +137,23 @@ export function tickThumbnails(
     const next =
       fetching || visible.find((item) => !kept.some((tile) => tile.item === item));
     if (next) {
+      if (!fetching) total = 0;
       const response = fetching
         ? desktopNetwork({ op: "pollNetwork" })
-        : desktopNetwork({ op: "previewImage", uri: next.uri });
+        : next.file
+          ? desktopNetwork({ op: "previewImage", uri: next.uri })
+          : desktopNetwork({ op: "browseMounted", uri: next.uri, pageSize: 512 });
+      if (response.ok && !next.file) total += response.locations?.length || 0;
       if (response.ok && response.pending) fetching = next;
       else {
         fetching = undefined;
         tiles.value = [
           ...kept,
-          { item: next, image: response.ok ? response.image : undefined }
+          {
+            item: next,
+            count: response.ok && !next.file ? total : undefined,
+            image: response.ok ? response.image : undefined
+          }
         ];
         return true;
       }

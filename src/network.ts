@@ -3,7 +3,7 @@ import {
   cancelPreview,
   previewPending,
   tickPreview,
-  tickThumbnails
+  tickServerItems
 } from "./server-preview";
 import { filesystem } from "ziran/namespace/filesystem";
 import { focus, signal } from "ziran";
@@ -1281,7 +1281,7 @@ export function tickNetwork(
   otherPath: string = "",
   inspect = false,
   pane = 0,
-  visibleImages: NetworkLocation[] = []
+  visibleItems: NetworkLocation[] = []
 ): boolean {
   const tab = currentTab();
   const explicit = dialog.value.kind === "serverPreview";
@@ -1315,7 +1315,7 @@ export function tickNetwork(
     !interrupted;
   const previewChanged = tickPreview(target, explicit, available);
   return (
-    tickThumbnails(visibleImages, available && !previewChanged) ||
+    tickServerItems(visibleItems, available && !previewChanged) ||
     previewChanged ||
     changed
   );

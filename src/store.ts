@@ -178,8 +178,7 @@ const DEFAULT_ZOOM = 6;
 const HISTORY_LIMIT = 64;
 export const includeSubfolders = signal(true);
 export const includeServerSubfolders = signal(true);
-function serverSearch(): boolean {
-  const path = currentTab().cwd;
+export function serverPath(path: string): boolean {
   return (
     !!mountedParents[path] ||
     mountedDevices.value.some(
@@ -191,10 +190,14 @@ function serverSearch(): boolean {
   );
 }
 export function searchSubfolders(): boolean {
-  return serverSearch() ? includeServerSubfolders.value : includeSubfolders.value;
+  return serverPath(currentTab().cwd)
+    ? includeServerSubfolders.value
+    : includeSubfolders.value;
 }
 export function toggleSearchSubfolders(): void {
-  const pref = serverSearch() ? includeServerSubfolders : includeSubfolders;
+  const pref = serverPath(currentTab().cwd)
+    ? includeServerSubfolders
+    : includeSubfolders;
   pref.value = !pref.value;
 }
 export const matchAccents = signal(false);

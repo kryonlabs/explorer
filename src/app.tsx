@@ -7,7 +7,7 @@ import { tickPicker } from "./bulk-picker";
 import { tickWindows } from "./windows";
 import { tickTree } from "./tree";
 import { saveSession } from "./session";
-import { visibleServerImages } from "./network-view";
+import { visibleServerItems } from "./network-view";
 import { tickNetwork } from "./network";
 import { startExplorer, tickStartup, tickManager } from "./startup";
 import { MarksDialog } from "./marks";
@@ -99,7 +99,7 @@ function frame(time: number): boolean {
     split.value ? paneTab(1 - activePane.value).cwd : "",
     previewVisible.value,
     activePane.value,
-    visibleServerImages()
+    visibleServerItems()
   );
   const devicesChanged = tickDevices(time);
   const panesChanged = tickPanes(time);

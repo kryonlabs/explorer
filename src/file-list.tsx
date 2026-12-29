@@ -56,6 +56,7 @@ import {
   singleClick,
   compactChars,
   folderCounts,
+  serverFolderCounts,
   launcherNames,
   frameThumbnails,
   beside,
@@ -554,11 +555,18 @@ export function tickFileList(pane: number): boolean {
   }
   let count = false;
   if (
-    folderCounts.value &&
+    (folderCounts.value || serverFolderCounts.value) &&
     tab.viewMode === "list" &&
     visibleColumns(pane, area.width).some((field) => field.id === 1)
   )
-    count = tickCounts(pane, tab, first, end);
+    count = tickCounts(
+      pane,
+      tab,
+      first,
+      end,
+      folderCounts.value,
+      serverFolderCounts.value
+    );
   else clearCounts(pane);
   return fitColumns(pane, tab, first, end, size) || resized || hovered || count;
 }
@@ -706,7 +714,9 @@ function EntryCell(props: { pane: number; index: number }): Element {
       continue;
     }
     const text =
-      id === 1 && entry.kind === "dir" && folderCounts.value
+      id === 1 &&
+      entry.kind === "dir" &&
+      (folderCounts.value || serverFolderCounts.value)
         ? folderLabel(props.pane, path, revision)
         : detailText(entry, id, path, type);
     if (autoColumns.value)

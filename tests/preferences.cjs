@@ -537,6 +537,8 @@ visual.button("Draw frames around thumbnails").onClick();
 visual.button("Use small toolbar icons").onClick();
 visual.button("Show Delete permanently in file menus").onClick();
 visual.button("Show folder item counts in Details").onClick();
+assert.equal(visual.button("Count folder items on mounted servers")["aria-pressed"],false);
+visual.button("Count folder items on mounted servers").onClick();
 visual.button("Show folder tree lines").onClick();
 const reopened = boot();
 assert.equal(reopened.button("Fetch thumbnails from mounted servers")["aria-pressed"], true);
@@ -552,6 +554,7 @@ assert.equal(reopened.store.templatePageSize.value, 100);
 assert.equal(reopened.prefs.smallToolbar.value, true);
 assert.equal(reopened.prefs.showDelete.value, false);
 assert.equal(reopened.prefs.folderCounts.value, true);
+assert.equal(reopened.prefs.serverFolderCounts.value, true);
 assert.equal(reopened.prefs.treeLines.value, true);
 assert.equal(reopened.prefs.frameThumbnails.value, true);
 assert.equal(
