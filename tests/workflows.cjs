@@ -1924,6 +1924,36 @@ art.tickArtwork();
 assert.deepEqual(released, [512]);
 assert.equal(art.artwork("/small.png", "a", 56, true).image, 56);
 assert.equal(art.artwork("/large.png", "b", 1024, true), undefined);
+// Image dimensions use the original dimensions, even when no thumbnail is
+// displayed. Retain only the measurements, and respect the local read limit.
+const savedTab = s.currentTab();
+const priorThumbs = modelSearch.thumbnails.value;
+const picture = { ...file("image.png"), size: 4096 };
+const imageTab = { ...savedTab, cwd: "/", entries: [picture], selected: [true], focus: 0 };
+s.tabs.value[s.active.value] = imageTab;
+modelSearch.thumbnails.value = false;
+const decoded = [];
+host.desktopArtwork = r => {
+  decoded.push(r.path);
+  return { ok: true, image: 77, sourceWidth: 714, sourceHeight: 283 };
+};
+assert.equal(s.statusFields.value[8], false);
+assert.equal(art.imageDimensions(), "");
+art.tickArtwork();
+assert.equal(art.imageDimensions(), " · 714 × 283");
+art.tickArtwork();
+assert.deepEqual(released, [512, 77]);
+imageTab.selected = [false];
+assert.equal(art.imageDimensions(), "");
+imageTab.selected = [true];
+imageTab.entries = [{ ...picture, link: true }];
+assert.equal(art.imageDimensions(), "");
+imageTab.entries = [{ ...picture, size: 33554433 }];
+assert.equal(art.imageDimensions(), "");
+art.tickArtwork();
+assert.deepEqual(decoded, ["/image.png"]);
+s.tabs.value[s.active.value] = savedTab;
+modelSearch.thumbnails.value = priorThumbs;
 // The window-group branch is disabled, so the three TSX dialogs stay closed.
 for (const name of ["./preferences", "./marks", "./bulk"]) modules[name] = {};
 const windowEvents = load("./windows");

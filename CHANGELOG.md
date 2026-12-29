@@ -41,7 +41,7 @@
 - Duplicate files and make links from the selection menu without overwriting existing names. Inspect link targets inside the filesystem root.
 - Reveal items in their folders. In Recent, Delete moves the file to Trash. Remove from Recent clears only the history entry.
 - Customize text and background colors and apply multiple emblems to selections. Show emblems in Places and bookmarks independently.
-- Preview local and mounted files in the sidebar or a separate pane with F12 and enlarge with Ctrl+P.
+- Preview files with F12 and enlarge with Ctrl+P. Show image dimensions in the status bar even with local thumbnails hidden.
 - Open selected files together and selected folders in separate tabs or windows.
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
 - Switch between path buttons and a text address, hide the toolbar, or type / or ~ to enter a path. Assign shortcuts to the main menus.

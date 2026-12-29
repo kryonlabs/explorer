@@ -3,11 +3,12 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 22 sh -ec '
+  . tests/desktop-waits.inc
   mkdir "$ZX_NAMESPACE_ROOT/docs"
   echo preview sunflower > "$ZX_NAMESPACE_ROOT/docs/a.txt"
   echo preview waterfall > "$ZX_NAMESPACE_ROOT/docs/b.txt"
   launch() {
-    build/explorer --location /docs & pid=$!
+    "${EXPLORER_TEST_BINARY:-build/explorer}" --location /docs & pid=$!
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
     xdotool windowfocus "$win" sleep .7
     xdotool key Home
@@ -29,7 +30,8 @@ exec ../../ziran/ziran/tools/private-app timeout 22 sh -ec '
   expect_preview waterfall
   xdotool key End sleep .7
   expect_preview "321.*123"
-  import -window "$win" png:- | convert - -gravity South -crop 100%x30+0+0 +repage -resize 250% png:- | tesseract stdin stdout --psm 7 2>/dev/null | grep -E "321.*123"
+  toggle_dimensions
+  check_status "321.*123"
   kill "$pid"
   wait "$pid" || true
   launch

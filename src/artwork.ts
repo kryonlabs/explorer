@@ -21,7 +21,7 @@ import {
   selectedEntry,
   clickRow
 } from "./store";
-import { entryType, showThumbnail } from "./model";
+import { canReadImage, entryType, showThumbnail } from "./model";
 
 type Artwork = {
   key: string;
@@ -38,6 +38,9 @@ type Artwork = {
 const cache = signal<Record<string, Artwork>>({});
 let items: Artwork[] = [];
 let frame = 0;
+// The desktop service supplies source dimensions with scaled artwork. When
+// only dimensions are requested, release the smallest possible image at once.
+const DIMENSIONS_ONLY = 1;
 const RETAINED_ICONS = 96;
 const MAX_ARTWORK = 4096;
 export const imagePreview = signal("");
@@ -183,7 +186,9 @@ export function tickArtwork(): boolean {
     if (!reply.ok && item.launcherName && theme)
       reply = desktopArtwork({ op: "icon", path: item.path, size: item.size });
     if (reply.ok) {
-      item.image = reply.image;
+      if (item.thumbnail && item.size === DIMENSIONS_ONLY)
+        desktopRequest({ op: "release", image: reply.image });
+      else item.image = reply.image;
       if (reply.sourceWidth && reply.sourceHeight)
         item.dimensions = reply.sourceWidth + " × " + reply.sourceHeight;
     } else {
@@ -228,9 +233,14 @@ export function imageDimensions(): string {
   }
   if (!single) return "";
   const entry = selectedEntry();
-  if (!entry || entry.link || !showThumbnail(entry)) return "";
+  if (!entry || entry.link || !canReadImage(entry)) return "";
   const revision = entry.revision === undefined ? "" + entry.modified : entry.revision;
-  const picture = artwork(entryPath(tab, entry), revision, iconSize(tab), true);
+  const path = entryPath(tab, entry);
+  const preview = artwork(path, revision, PREVIEW_SIZE, true);
+  if (preview?.dimensions) return " · " + preview.dimensions;
+  const size = showThumbnail(entry) ? iconSize(tab) : DIMENSIONS_ONLY;
+  requestArtwork(path, revision, size, true);
+  const picture = artwork(path, revision, size, true);
   return picture?.dimensions ? " · " + picture.dimensions : "";
 }
 

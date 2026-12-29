@@ -25,6 +25,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   wait_preview "from WebDAV" -crop 680x640+0+0
   xdotool key Escape sleep .4 key End sleep 1
   wait_preview "768.*192"
+  toggle_dimensions
   check_status "zzz.png.*768.*192"
   xdotool key ctrl+p sleep .6
   import -window "$win" png:- | convert - -crop 680x640+0+0 -format %c histogram:info:- | grep -i "#008080"

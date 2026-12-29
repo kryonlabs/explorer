@@ -1914,7 +1914,10 @@ export function StatusBar(): Element {
             : typeaheadHint.value ||
               (mountedParents[currentTab().cwd]
                 ? status.value || mountedListingMessage(activePane.value)
-                : status.value + (statusFields.value[8] ? imageDimensions() : ""))}
+                : status.value +
+                  (statusbarVisible.value && statusFields.value[8]
+                    ? imageDimensions()
+                    : ""))}
       </span>
       <button
         className="explorer-tool"

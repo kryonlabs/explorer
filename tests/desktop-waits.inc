@@ -76,3 +76,9 @@ check_status() {
   printf 'Expected %s in the status bar, saw %s\n' "$1" "$text" >&2
   return 1
 }
+
+# Image dimensions is the last checkable status item.
+toggle_dimensions() {
+  height=$(xdotool getwindowgeometry --shell "$win" | sed -n 's/^HEIGHT=//p')
+  xdotool mousemove --window "$win" 60 $((height-13)) click 3 sleep .4 key End Return sleep .5
+}

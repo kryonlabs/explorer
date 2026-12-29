@@ -814,7 +814,7 @@ export const statusFields = signal([
   true,
   true,
   true,
-  true
+  false
 ]);
 export function toggleStatusField(index: number): void {
   if (index < 0 || index >= statusOptions.length) return;
