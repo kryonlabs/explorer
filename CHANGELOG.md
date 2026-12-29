@@ -7,7 +7,7 @@
 - Customize date and time formats and optionally show folder item counts in Details.
 - Create empty files on servers and browse and search mounted folders with more than 16,384 entries.
 - Sort by extension, location or file attributes in any view and show available server dates in Properties.
-- Remember the last window size and maximized state unless disabled in Preferences.
+- Remember window size and maximization, and optionally use Explorer’s title bar on X11.
 - Show image thumbnails in all views and choose a frame and maximum file size in Preferences.
 - Move files and folders between local storage and mounted servers with Cut and Paste or Move to other pane.
 - Show the active folder or its full local path in the title, use its icon on X11 and protect running transfers when closing a window.

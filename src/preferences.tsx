@@ -1,7 +1,13 @@
 import { shortcutEmblems } from "./marks";
 import { changeWindowIcon } from "./artwork";
 import { automount, hiddenDevices, savedDeviceKeys } from "./devices";
-import { rememberSize, toggleSize } from "./geometry";
+import {
+  rememberSize,
+  toggleSize,
+  canFrame,
+  clientFrame,
+  toggleFrame
+} from "./geometry";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import { visiblePlaces } from "./places";
 import { loadShortcuts } from "./shortcuts";
@@ -596,6 +602,13 @@ export function Preferences(): Element {
             }}
           >
             {reopen.value ? "✓ " : ""}Reopen folder tabs and split panes
+          </button>
+          <button
+            when={canFrame.value}
+            aria-pressed={clientFrame.value}
+            onClick={toggleFrame}
+          >
+            {clientFrame.value ? "✓ " : ""}Use Explorer title bar
           </button>
           <button aria-pressed={rememberSize.value} onClick={toggleSize}>
             {rememberSize.value ? "✓ " : ""}Remember window size

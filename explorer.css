@@ -1,4 +1,5 @@
 .explorer {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -989,4 +990,47 @@
 .explorer-pref-page > button {
   text-align: left;
   justify-content: flex-start;
+}
+
+.explorer-titlebar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  height: 34px;
+  background: var(--mui-surface);
+  border-bottom: 1px solid var(--mui-divider);
+}
+.explorer-title {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  font-weight: bold;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.explorer .explorer-titlebar button {
+  appearance: none;
+  background: transparent;
+  color: var(--mui-text);
+  border: none;
+  box-shadow: none;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  width: 36px;
+  height: 32px;
+  font-size: 18px;
+}
+.explorer .explorer-titlebar button:hover { background: var(--mui-divider); }
+.explorer-resize {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 15px;
+  height: 15px;
+  font-size: 12px;
+  text-align: right;
+  cursor: se-resize;
 }

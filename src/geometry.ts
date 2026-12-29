@@ -1,4 +1,4 @@
-import { parseJson, readData, signal, viewport, writeData } from "ziran";
+import { native, parseJson, readData, signal, viewport, writeData } from "ziran";
 
 // Read once before the first render. Reapplying the saved size during a
 // redraw would interfere with resizing by the window manager.
@@ -108,4 +108,24 @@ export function displayedWidth(): number {
 }
 export function saveSidebar(): void {
   writeData("explorer", "sidebar-width", String(sidebarWidth.value));
+}
+
+export const canFrame = signal(false);
+export const clientFrame = signal(false);
+export function windowControl(action: string): boolean {
+  return (native("window.control") as (action: string) => boolean)(action);
+}
+export function loadFrame(): void {
+  canFrame.value = windowControl("available");
+  if (canFrame.value && Number(readData("explorer", "client-frame", "0")) === 1)
+    clientFrame.value = windowControl("clientFrame");
+}
+export function toggleFrame(): void {
+  if (
+    !canFrame.value ||
+    !windowControl(clientFrame.value ? "systemFrame" : "clientFrame")
+  )
+    return;
+  clientFrame.value = !clientFrame.value;
+  writeData("explorer", "client-frame", clientFrame.value ? "1" : "0");
 }

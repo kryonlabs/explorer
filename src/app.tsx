@@ -1,3 +1,5 @@
+import { clientFrame, loadFrame, windowControl } from "./geometry";
+import { explorerTitle, closeWindows as closeFrame } from "./windows";
 import { clearCounts } from "./folder-counts";
 import { displayedWidth, sidebarMaximum, sidebarWidth, saveSidebar } from "./geometry";
 import { sidebarVisible } from "./store";
@@ -65,6 +67,7 @@ function boot(): boolean {
   }
   booted = true;
   loadPreferences();
+  loadFrame();
   loadPreview();
   if (!startExplorer()) {
     closing = true;
@@ -286,6 +289,39 @@ export function App(): Element {
       onKeyDown={handleKey}
       onWheel={wheelZoom}
     >
+      <div className="explorer-titlebar" when={clientFrame.value}>
+        <div
+          className="explorer-title"
+          onPointerDown={(event) => event.button === 0 && windowControl("move")}
+        >
+          {explorerTitle()}
+        </div>
+        <button
+          aria-label="Minimize"
+          title="Minimize"
+          onClick={() => {
+            windowControl("minimize");
+          }}
+        >
+          −
+        </button>
+        <button
+          aria-label={viewport().maximized ? "Restore" : "Maximize"}
+          title={viewport().maximized ? "Restore" : "Maximize"}
+          onClick={() => {
+            windowControl("toggleMaximize");
+          }}
+        >
+          {viewport().maximized ? "❐" : "□"}
+        </button>
+        <button
+          aria-label="Close window"
+          title="Close window"
+          onClick={() => closeFrame(false)}
+        >
+          ×
+        </button>
+      </div>
       <MenuBar />
       <ToolBar />
       <div className="explorer-body">
@@ -302,6 +338,14 @@ export function App(): Element {
         <PreviewPane />
       </div>
       <StatusBar />
+      <div
+        when={clientFrame.value && !viewport().maximized}
+        className="explorer-resize"
+        title="Resize window"
+        onPointerDown={(event) => event.button === 0 && windowControl("resize")}
+      >
+        ◢
+      </div>
       <Dialogs />
       <Preferences />
       <BulkRenamer />
