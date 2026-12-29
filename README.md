@@ -68,7 +68,7 @@ Name sorting compares numbers by value, so `file2` comes before `file02` and `fi
 
 Ctrl+F searches recursively by default. Enable Match case or Match diacritics to narrow matches. For example, `cafe` finds `CAFÉ` with both controls off. Search supports `*`, `?` and bracket ranges such as `[a-c]`.
 
-Drag a tab label onto another tab to reorder it or across the divider to transfer it to the other pane. The tab keeps its history and selection.
+Drag a tab label onto another tab to reorder it or across the divider to transfer it to the other pane. The tab keeps its history and selection. Drag the divider to resize the panes. Double-click it or press Home while it has focus to make the panes equal again.
 
 Open a server address such as `sftp://host/folder/` from the location bar or command line. Press Ctrl+D to save the folder. The Bookmarks menu can import GTK bookmarks with their labels. Omit passwords, queries and fragments from addresses.
 

@@ -1,3 +1,4 @@
+import { repeatedClick, resetClick } from "./click";
 import { expirePrefix } from "./typeahead";
 import { sleeping } from "./resident";
 import { clientFrame, loadFrame, windowControl } from "./geometry";
@@ -197,7 +198,13 @@ function SidebarDivider(): Element {
     />
   );
 }
-let draggingSplit = false;
+let splitStart = -1;
+let pressPosition = 0;
+let movedSplit = false;
+
+function horizontalSplit(): boolean {
+  return stackPanes.value || viewport().width <= 650;
+}
 
 function Splitter(): Element {
   return (
@@ -205,38 +212,55 @@ function Splitter(): Element {
       className="explorer-splitter"
       role="separator"
       aria-label="Resize panes"
-      aria-orientation={
-        stackPanes.value || viewport().width <= 650 ? "horizontal" : "vertical"
-      }
+      aria-orientation={horizontalSplit() ? "horizontal" : "vertical"}
+      title="Double-click or press Home to make panes equal"
       aria-valuenow={splitRatio.value}
       aria-valuemin={25}
       aria-valuemax={75}
       tabIndex={0}
-      onPointerDown={() => {
-        draggingSplit = true;
+      onPointerDown={(event) => {
+        if (event.button !== 0) return false;
+        splitStart = splitRatio.value;
+        pressPosition = horizontalSplit() ? event.clientY : event.clientX;
+        movedSplit = false;
+        return true;
       }}
-      onPointerUp={() => {
-        if (draggingSplit) saveSplitRatio();
-        draggingSplit = false;
+      onPointerUp={(event) => {
+        if (splitStart < 0 || event.button !== 0) return false;
+        splitStart = -1;
+        if (movedSplit) resetClick();
+        else if (repeatedClick(currentTab().id, -1, "splitter", event))
+          splitRatio.value = 50;
+        else return true;
+        saveSplitRatio();
+        return true;
       }}
       onPointerCancel={() => {
-        draggingSplit = false;
+        if (splitStart >= 0) splitRatio.value = splitStart;
+        splitStart = -1;
+        resetClick();
       }}
       onPointerMove={(event) => {
-        if (!draggingSplit) {
-          return false;
-        }
+        if (splitStart < 0) return false;
+        const horizontal = horizontalSplit();
+        const position = horizontal ? event.clientY : event.clientX;
+        if (!movedSplit && Math.abs(position - pressPosition) < 3) return true;
+        movedSplit = true;
         const box = bounds("explorer-panes");
         if (box !== undefined) {
-          const value =
-            stackPanes.value || viewport().width <= 650
-              ? (event.clientY - box.y) / box.height
-              : (event.clientX - box.x) / box.width;
+          const value = horizontal
+            ? (position - box.y) / box.height
+            : (position - box.x) / box.width;
           splitRatio.value = Math.max(25, Math.min(75, Math.floor(value * 100)));
         }
         return true;
       }}
       onKeyDown={(event) => {
+        if (event.key === "Home") {
+          splitRatio.value = 50;
+          saveSplitRatio();
+          return true;
+        }
         if (
           event.key === "ArrowLeft" ||
           event.key === "ArrowUp" ||

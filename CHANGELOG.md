@@ -29,7 +29,7 @@
 - Optionally prompt to run executable shell scripts and show application names and icons. F2 can change a launcher’s display name or its filename.
 - Detach a folder tab into its own window or open a bookmark in a separate window.
 - Choose compact label lengths, date formats, binary sizes and case-sensitive sorting, and toggle thumbnails, emblems and highlighting.
-- Keep the tab bar visible, open windows in split view or restore panes, folders and special locations on startup. Choose stacked panes, background tabs, tab paths, middle-click actions and wheel navigation.
+- Keep the tab bar visible, open windows in split view or restore panes, folders and special locations on startup. Double-click the divider to equalize panes. Choose stacked panes, background tabs, tab paths, middle-click actions and wheel navigation.
 - Sort Trash by date, restore and reveal files, recreate missing folders, keep both or replace with undo. Preserve names on servers.
 - Handle local file and folder requests from other Linux applications while Explorer is open.
 - Open mixed server selections, rename batches with F2 and paste into mounted folders without opening them. Select by typing or pattern and use server Trash when available.
@@ -49,7 +49,7 @@
 - Filter shortcuts, assign keys to File and View actions, navigation, tabs, help, sorting and status fields, and group custom actions in submenus with theme icons, startup notification, descriptions and single or multiple selection filters.
 - Merge one or all folders during copies or moves, compare file dates and sizes, replace with undo, skip conflicts or keep numbered copies in batches.
 - Choose a hover delay for local and mounted folders, text beside icons and use View to toggle highlighting, expandable folders and per-view zoom up to 1,024 px in Icons.
-- Inspect recursive folder sizes without counting selected descendants twice, and see when a total is incomplete.
+- Inspect file and folder sizes in decimal or binary units alongside exact bytes. Recursive totals flag incomplete scans and count selected descendants once.
 - Rename directly in Properties or use F2 to edit the name without its extension. Bulk Rename keeps drafts when switching tools, selects by pattern, sorts rows and shifts numbering without overwriting files.
 - Inspect selection totals, open folders in tabs and paste directly into folders.
 - Cycle tabs from Go, close background tabs without losing focus, reopen tabs and drag tabs or files across split panes.
