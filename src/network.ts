@@ -105,6 +105,8 @@ let reveal: { tab: string; parent: string; uri: string; pane: number } | undefin
 let visited = "";
 let revision = -1;
 let cancelling = false;
+const pageSize = 512;
+let pages: NetworkLocation[] = [];
 export function networkListing(uri: string): Listing | undefined {
   return cache.value[uri];
 }
@@ -577,16 +579,17 @@ function searchMounted(tab: Tab, results: RemoteResults): boolean {
   const folder = search.pending[search.head];
   const reply = discovery.value
     ? desktopNetwork({ op: "pollNetwork" })
-    : desktopNetwork({ op: "browseMounted", uri: folder });
+    : desktopNetwork({ op: "browseMounted", uri: folder, pageSize });
   if (reply.ok && reply.pending) {
     const started = !discovery.value;
     runningSearch = results;
     discovery.value = folder;
-    return started;
+    if (!reply.locations?.length) return started;
+  } else {
+    runningSearch = undefined;
+    discovery.value = "";
+    search.head++;
   }
-  runningSearch = undefined;
-  discovery.value = "";
-  search.head++;
   if (!reply.ok) {
     search.skipped++;
     results.message = search.skipped + " folders skipped. " + reply.message;
@@ -628,6 +631,7 @@ export function stopDiscovery(): void {
   }
   if (!discovery.value || cancelling) return;
   runningSearch = undefined;
+  pages = [];
   const reply = desktopNetwork({ op: "cancelNetwork" });
   cancelling = reply.ok && reply.pending;
   if (!cancelling) discovery.value = "";
@@ -691,12 +695,16 @@ export function tickNetwork(otherPath: string = ""): boolean {
   }
   visited = primary;
   revision = networkRevision.value;
+  if (fresh) pages = [];
   const result = fresh
-    ? desktopNetwork({
-        op: mountedParents[uri] ? "browseMounted" : "browseNetwork",
-        uri
-      })
+    ? mountedParents[uri]
+      ? desktopNetwork({ op: "browseMounted", uri, pageSize })
+      : desktopNetwork({ op: "browseNetwork", uri })
     : desktopNetwork({ op: "pollNetwork" });
+  // Keep the previous folder snapshot available while the next one is read.
+  // Only sort and publish once, so entries stay still during selection.
+  if (result.ok && (!result.pending || mountedParents[uri]) && result.locations?.length)
+    for (const location of result.locations) pages.push(location);
   if (result.ok && result.pending) {
     discovery.value = uri;
     return fresh;
@@ -704,8 +712,9 @@ export function tickNetwork(otherPath: string = ""): boolean {
   discovery.value = "";
   const last = networkListing(uri);
   const listing: Listing = result.ok
-    ? { locations: result.locations, message: "" }
+    ? { locations: pages, message: "" }
     : { locations: last ? last.locations : [], message: result.message };
+  pages = [];
   listing.revision = revision;
   remember(uri, listing);
   if (reveal && reveal.tab === tab.id && reveal.parent === uri) {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Browse and search mounted folders with more than 16,384 entries.
 - Sort by extension, location or file attributes in any view and show available server dates in Properties.
 - Remember the last window size unless disabled in Preferences.
 - Show image thumbnails in all views and choose a maximum file size in Preferences.

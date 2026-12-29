@@ -714,11 +714,12 @@ host.desktopNetwork = (r) => {
     assert.equal(pendingUri, "");
     browsed.push(r.uri);
     pendingUri = r.uri;
-    return { ok: true, pending: true };
+    assert.equal(r.pageSize, 512);
+    return { ok: true, pending: true, locations: contents[r.uri]?.slice(0, 2) || [] };
   }
   assert.equal(r.op, "pollNetwork");
   assert.ok(pendingUri);
-  const locations = contents[pendingUri];
+  const locations = contents[pendingUri]?.slice(2);
   pendingUri = "";
   return locations ? { ok: true, locations } : { ok: false, message: "Denied" };
 };
@@ -840,6 +841,20 @@ assert.deepEqual(
   changes.filter((r) => r.op === "browseMounted").map((r) => r.uri),
   [childFolder.uri, remote]
 );
+const many = Array.from({ length: 16400 }, (_, i) => ({
+  name: "file" + i, uri: childFolder.uri + i, file: true
+}));
+let offset = 0;
+host.desktopNetwork = (r) => {
+  if (!offset) assert.equal(r.pageSize, 512);
+  const locations = many.slice(offset, offset + 512);
+  offset += locations.length;
+  return { ok: true, pending: offset < many.length, locations };
+};
+s.networkRevision.value++;
+for (let i = 0; i < 35; i++) network.tickNetwork();
+assert.equal(network.networkListing(childFolder.uri).locations.length, many.length);
+assert.ok(network.networkListing(childFolder.uri).locations.every((item, i) => item === many[i]));
 let selection;
 host.writeLocations = (paths, action) => {
   selection = { ok: true, paths, action };
