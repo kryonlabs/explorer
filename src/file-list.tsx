@@ -237,7 +237,14 @@ function cancelPointer(): void {
   finishBand(true);
 }
 
-function selectByPrefix(key: string): void {
+export function resetPrefix(): void {
+  typing.prefix = "";
+}
+export function prefixMatch(
+  key: string,
+  rows: { name: string }[],
+  focused: number
+): number {
   const tab = currentTab();
   const now = Date.now();
   const continuing =
@@ -253,16 +260,13 @@ function selectByPrefix(key: string): void {
   const cycle = !continuing || typing.prefix === "" || typing.prefix === letter;
   const prefix = cycle ? letter : typing.prefix + letter;
   typing = { tab: tab.id, folder: tab.cwd, search: tab.searchQuery, prefix, at: now };
-  const count = tab.entries.length;
-  const start = tab.focus + (cycle ? 1 : 0);
+  const count = rows.length;
+  const start = Math.max(0, focused + (cycle ? 1 : 0));
   for (let step = 0; step < count; step++) {
     const index = (start + step) % count;
-    if (toLower(tab.entries[index].name.slice(0, prefix.length)) === prefix) {
-      clickRow(index, false, false);
-      revealFocus();
-      return;
-    }
+    if (toLower(rows[index].name.slice(0, prefix.length)) === prefix) return index;
   }
+  return -1;
 }
 
 function openEntry(index: number): void {
@@ -308,7 +312,11 @@ function listKey(pane: number, event: KeyEvent): boolean {
       typing.prefix = "";
       return false;
     }
-    selectByPrefix(event.key);
+    const match = prefixMatch(event.key, currentTab().entries, currentTab().focus);
+    if (match >= 0) {
+      clickRow(match, false, false);
+      revealFocus();
+    }
     return true;
   }
   if (event.key !== "Shift") {

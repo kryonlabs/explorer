@@ -3,10 +3,11 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
+  touch "$HOME/share/Documents/first.txt" "$HOME/share/Documents/final.txt"
   build/explorer "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep 1.5 key ctrl+a sleep .4 key ctrl+shift+d sleep 1.2
+  xdotool windowfocus "$win" sleep 1.5 key ctrl+3 sleep .4 key --delay 120 End f i l sleep .4 key ctrl+1 sleep .4 key ctrl+shift+d sleep 1.2
   cmp "$HOME/share/Documents/file name.txt" "$HOME/Downloads/file name.txt"
   point=$(import -window "$win" png:- | convert - +repage -crop 700x95+180+100 +repage -resize 240% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -iw new | tail -1 | cut -f7,8)
   set -- $point

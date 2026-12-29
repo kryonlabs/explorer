@@ -1,6 +1,13 @@
 import { routeDrop } from "./drag";
 import { repeatedClick, resetClick } from "./click";
-import { compactName, fileColumns, FileGlyph, rowHeight } from "./file-list";
+import {
+  compactName,
+  fileColumns,
+  FileGlyph,
+  rowHeight,
+  prefixMatch,
+  resetPrefix
+} from "./file-list";
 import { singleClick, beside } from "./preferences";
 import { VirtualList } from "ziran/ui/virtual-list";
 import type { NetworkLocation } from "ziran/desktop/desktop";
@@ -44,6 +51,22 @@ function navigateRows(
 ): boolean {
   if (event.altKey || !rows.length) return false;
   const key = event.key;
+  if (!event.ctrlKey && key.length === 1 && key !== " " && key !== "/" && key !== "~") {
+    activatePane(pane);
+    const focused = paneTab(pane).remote?.focus;
+    const match = prefixMatch(
+      key,
+      rows,
+      rows.findIndex((row) => row.uri === focused)
+    );
+    if (match >= 0) {
+      markLocations(rows, "row", match);
+      focus("network-item-" + pane + "-" + match);
+    }
+    return true;
+  }
+  if (key !== "Shift") resetPrefix();
+  if (event.ctrlKey && (key === "PageUp" || key === "PageDown")) return false;
   const horizontal = key === "ArrowLeft" || key === "ArrowRight";
   if (horizontal && paneTab(pane).viewMode === "list") return false;
   if (
@@ -349,6 +372,7 @@ function NetworkRow(props: {
         title={item.uri}
         pointerMiddle={true}
         onPointerDown={(event) => {
+          resetPrefix();
           dragged = false;
           pressedUri = "";
           if (event.button === 1) {

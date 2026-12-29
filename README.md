@@ -96,7 +96,7 @@ Select multiple items and press F2 to open Bulk Rename. Use the arrows to change
 
 Use View → Configure columns to show ownership IDs, access and change times, hard link counts and other details. In split view, Edit → Copy to other pane and Move to other pane leave the clipboard alone.
 
-Type the beginning of a name to select a file or folder. Press the same initial
+Type the beginning of a name to select a file or folder locally or on a mounted server. Press the same initial
 again to cycle through matches. A pause of more than 900 ms starts a new prefix.
 Switching tabs or panes also starts a new prefix.
 
