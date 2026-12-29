@@ -714,3 +714,9 @@ assert.equal(localSearch.store.searchSubfolders(), false);
 localSearch.store.toggleSearchSubfolders();
 localSearch.prefs.tickPreferences();
 assert.equal(boot().store.includeServerSubfolders.value, true);
+
+for (const label of ["Show file highlighting", "Expandable folders in Details view"]) {
+  const option = boot().button(label);
+  option.onClick();
+  assert.equal(boot().button(label)["aria-pressed"], !option["aria-pressed"]);
+}

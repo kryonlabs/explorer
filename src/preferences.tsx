@@ -569,6 +569,14 @@ function toggleFoldersFirst(): void {
   foldersFirst.value = !foldersFirst.value;
   reorderPanes();
 }
+export function toggleExpandable(): void {
+  expandable.value = !expandable.value;
+  reorderPanes();
+}
+export function toggleHighlights(): void {
+  showHighlights.value = !showHighlights.value;
+  save();
+}
 function reorderPanes(): void {
   // Reorder snapshots in place without replacing directory or search cursors.
   const pane = activePane.value;
@@ -872,13 +880,7 @@ export function Preferences(): Element {
           >
             {beside.value ? "✓ " : ""}Show text beside icons
           </button>
-          <button
-            aria-pressed={expandable.value}
-            onClick={() => {
-              expandable.value = !expandable.value;
-              reorderPanes();
-            }}
-          >
+          <button aria-pressed={expandable.value} onClick={toggleExpandable}>
             {expandable.value ? "✓ " : ""}Expandable folders in Details view
           </button>
           <button
@@ -988,13 +990,7 @@ export function Preferences(): Element {
           >
             {shortcutEmblems.value ? "✓ " : ""}Show emblems in Places and bookmarks
           </button>
-          <button
-            aria-pressed={showHighlights.value}
-            onClick={() => {
-              showHighlights.value = !showHighlights.value;
-              save();
-            }}
-          >
+          <button aria-pressed={showHighlights.value} onClick={toggleHighlights}>
             {showHighlights.value ? "✓ " : ""}Show file highlighting
           </button>
           <button

@@ -146,7 +146,7 @@ function dispatchKey(event: KeyEvent): boolean {
       key,
       ctrlKey: parts.indexOf("Ctrl") >= 0,
       shiftKey: parts.indexOf("Shift") >= 0,
-      altKey: false
+      altKey: parts.indexOf("Alt") >= 0
     };
   }
   const key = event.key.length === 1 ? toLower(event.key) : event.key;

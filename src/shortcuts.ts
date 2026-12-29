@@ -45,6 +45,18 @@ export const commands = [
   ["F6", "Other pane"],
   ["F9", "Toggle sidebar"],
   ["F12", "Preview pane"],
+  ["Ctrl+=", "Zoom in"],
+  ["Ctrl+-", "Zoom out"],
+  ["Ctrl+0", "Normal size"],
+  ["Alt+ArrowLeft", "Back"],
+  ["Alt+ArrowRight", "Forward"],
+  ["Alt+ArrowUp", "Open parent"],
+  ["Alt+Home", "Home"],
+  ["Alt+Enter", "Properties"],
+  ["Ctrl+Tab", "Next tab"],
+  ["Ctrl+Shift+Tab", "Previous tab"],
+  ["menu.3.highlights", "Show file highlighting"],
+  ["menu.3.expandable", "Expandable folders in Details"],
   ["menu.1.newFile", "New file"],
   ["menu.1.template", "Create from template"],
   ["menu.1.closeOthers", "Close other tabs"],
@@ -104,9 +116,13 @@ export function assigned(map: Bindings, id: string): string {
 export function shortcut(id: string): string {
   return assigned(bindings.value, id);
 }
+export function displayBinding(value: string): string {
+  if (value === "Ctrl+=") return "Ctrl++";
+  return value.replace("Alt+Arrow", "Alt+");
+}
 export function shortcutLabel(label: string, id: string): string {
   const value = shortcut(id);
-  return value ? label + "  " + value : label;
+  return value ? label + "  " + displayBinding(value) : label;
 }
 export function shortcutOwner(map: Bindings, value: string): string {
   if (value)
@@ -118,6 +134,8 @@ export function activeOwner(value: string): string {
   return shortcutOwner(bindings.value, value);
 }
 export function chord(event: KeyEvent): string {
+  if (event.ctrlKey && !event.altKey && (event.key === "+" || event.key === "="))
+    return "Ctrl+=";
   const key = event.key.length === 1 ? event.key.toUpperCase() : event.key;
   return (
     (event.ctrlKey ? "Ctrl+" : "") +
@@ -128,13 +146,14 @@ export function chord(event: KeyEvent): string {
 }
 export function allowed(value: string): boolean {
   if (!value) return true;
+  for (const [id] of commands) if (!id.startsWith("menu.") && value === id) return true;
   if (
     ["F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F11", "F12"].indexOf(value) >= 0
   )
     return true;
   const key = value.slice(-1);
   if ("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".indexOf(key) < 0) return false;
-  if (["Ctrl+R", "Ctrl+0"].indexOf(value) >= 0) return false;
+  if (value === "Ctrl+R") return false;
   return (
     ["Ctrl+", "Ctrl+Alt+", "Ctrl+Shift+", "Ctrl+Alt+Shift+"].indexOf(
       value.slice(0, -1)

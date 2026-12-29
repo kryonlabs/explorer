@@ -35,8 +35,11 @@ import { toolbar } from "./toolbar";
 import { clearLocation, locationKey, tickLocation, updateLocation } from "./location";
 import { LocationList } from "./location-list";
 import { openBulkRenamer } from "./bulk";
-import { targets } from "./store";
+import { showHighlights } from "./model";
+import { targets, expandable, changeZoom, ZOOM_LEVELS } from "./store";
 import {
+  toggleHighlights,
+  toggleExpandable,
   smallToolbar,
   alwaysTabs,
   fullTabPaths,
@@ -395,6 +398,27 @@ function viewItems(): MenuItem[] {
     sep(),
     { id: "reload", label: shortcutLabel("Reload", "F5") },
     {
+      id: "zoomIn",
+      label: shortcutLabel("Zoom in", "Ctrl+="),
+      disabled: tab.zoom === ZOOM_LEVELS.length - 1
+    },
+    {
+      id: "zoomOut",
+      label: shortcutLabel("Zoom out", "Ctrl+-"),
+      disabled: tab.zoom === 0
+    },
+    { id: "normal", label: shortcutLabel("Normal size", "Ctrl+0") },
+    {
+      id: "highlights",
+      label: "Show file highlighting",
+      checked: showHighlights.value
+    },
+    {
+      id: "expandable",
+      label: "Expandable folders in Details",
+      checked: expandable.value
+    },
+    {
       id: "menubar",
       label: shortcutLabel("Menu bar", "Ctrl+M"),
       checked: menubarVisible.value
@@ -407,10 +431,18 @@ function viewItems(): MenuItem[] {
 function goItems(): MenuItem[] {
   const tab = currentTab();
   return [
-    { id: "back", label: "Back  Alt+Left", disabled: tab.back.length === 0 },
-    { id: "forward", label: "Forward  Alt+Right", disabled: tab.forward.length === 0 },
-    { id: "parent", label: "Parent  Alt+Up" },
-    { id: "home", label: "Home  Alt+Home" },
+    {
+      id: "back",
+      label: shortcutLabel("Back", "Alt+ArrowLeft"),
+      disabled: tab.back.length === 0
+    },
+    {
+      id: "forward",
+      label: shortcutLabel("Forward", "Alt+ArrowRight"),
+      disabled: tab.forward.length === 0
+    },
+    { id: "parent", label: shortcutLabel("Parent", "Alt+ArrowUp") },
+    { id: "home", label: shortcutLabel("Home", "Alt+Home") },
     { id: "desktop", label: "Desktop", disabled: !desktopFolder },
     { id: "templates", label: "Templates", disabled: !templateFolder },
     { id: "trash", label: "Trash", disabled: !hasTrash() },
@@ -565,6 +597,11 @@ function editAction(id: string): void {
 }
 
 function viewAction(id: string): void {
+  if (id === "zoomIn") return changeZoom(1);
+  if (id === "zoomOut") return changeZoom(-1);
+  if (id === "normal") return changeZoom(0);
+  if (id === "highlights") return toggleHighlights();
+  if (id === "expandable") return toggleExpandable();
   if (id === "split") {
     requestSplit();
   } else if (id === "otherPane") {
@@ -836,7 +873,7 @@ function toolbarButton(id: string): Element {
           openContextMenu(event.clientX, event.clientY, -1, "back");
           return true;
         }}
-        title="Back (Alt+Left)"
+        title={shortcutLabel("Back", "Alt+ArrowLeft")}
         onClick={() => goBack()}
       >
         ‹
@@ -852,7 +889,7 @@ function toolbarButton(id: string): Element {
           openContextMenu(event.clientX, event.clientY, -1, "forward");
           return true;
         }}
-        title="Forward (Alt+Right)"
+        title={shortcutLabel("Forward", "Alt+ArrowRight")}
         onClick={() => goForward()}
       >
         ›
@@ -864,7 +901,7 @@ function toolbarButton(id: string): Element {
         className="explorer-tool up"
         disabled={tab.cwd === "/"}
         aria-label="Up"
-        title="Parent folder (Alt+Up)"
+        title={shortcutLabel("Parent folder", "Alt+ArrowUp")}
         onClick={() => goUp()}
       >
         ↑
@@ -875,7 +912,7 @@ function toolbarButton(id: string): Element {
       <button
         className="explorer-tool home"
         aria-label="Home"
-        title="Home (Alt+Home)"
+        title={shortcutLabel("Home", "Alt+Home")}
         onClick={() => goHome()}
       >
         <Icon

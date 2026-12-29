@@ -9,6 +9,7 @@ import {
   chord,
   commands,
   draftBindings,
+  displayBinding,
   saveBindings,
   shortcutOwner
 } from "./shortcuts";
@@ -25,7 +26,7 @@ export function beginShortcuts(): void {
 }
 function assign(id: string, event: KeyEvent): boolean {
   const key = event.key;
-  if (key === "Escape" || key === "Tab") return false;
+  if (key === "Escape" || (key === "Tab" && !event.ctrlKey)) return false;
   if (["Control", "Alt", "Shift", "Meta"].indexOf(key) >= 0) return true;
   const value = key === "Delete" || key === "Backspace" ? "" : chord(event);
   if (!allowed(value)) {
@@ -38,7 +39,7 @@ function assign(id: string, event: KeyEvent): boolean {
     for (const action of actions.value)
       if (action.shortcut === value) owner = action.name;
     if (owner) {
-      message.value = value + " is assigned to " + owner;
+      message.value = displayBinding(value) + " is assigned to " + owner;
       return true;
     }
   }
@@ -54,7 +55,9 @@ export function ShortcutEditor(props: { close: () => void }): Element {
     const name = commands[i][1];
     if (
       query &&
-      !(name + " " + assigned(draft.value, id)).toLowerCase().includes(query)
+      !(name + " " + displayBinding(assigned(draft.value, id)))
+        .toLowerCase()
+        .includes(query)
     )
       continue;
     rows.push(
@@ -64,7 +67,7 @@ export function ShortcutEditor(props: { close: () => void }): Element {
           id={"binding-" + i}
           style="width:190px"
           aria-label={name}
-          value={assigned(draft.value, id)}
+          value={displayBinding(assigned(draft.value, id))}
           placeholder="Unassigned"
           onKeyDown={(event) => assign(id, event)}
         />
