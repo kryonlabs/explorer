@@ -2,7 +2,7 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 28 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   mkdir "$root/one" "$root/two" "$root/three"
   echo data > "$root/one/file.txt"
@@ -24,6 +24,17 @@ exec ../../ziran/ziran/tools/private-app timeout 28 sh -ec '
   xdotool key ctrl+z
   sleep .7
   test ! -L "$root/two/file.txt"
+  trash_drop() {
+    xdotool mousemove --window "$win" 228 154 mousedown 1 sleep .12 mousemove --window "$win" 262 157 sleep .2 mousemove --window "$win" 55 154 sleep .3 mouseup 1 sleep .5
+  }
+  trash_drop
+  xdotool key Escape sleep .4
+  test -f "$root/one/file.txt"
+  trash_drop
+  xdotool key Tab Return sleep .8
+  test ! -e "$root/one/file.txt"
+  xdotool key ctrl+z sleep .8
+  test "$(cat "$root/one/file.txt")" = data
   drag 290 91 two
   drag 50 207 three
   drag 50 119 .

@@ -9,7 +9,7 @@
 - Move files and folders between local storage and mounted servers with Cut and Paste or Move to other pane.
 - Show the active folder or its full local path in the title and protect running transfers when closing a window.
 - Right-click Places to choose sidebar shortcuts, or open a place in another tab or window.
-- Optionally confirm moves to Trash in Preferences.
+- Drop items onto Trash with confirmation and optionally confirm keyboard moves too.
 - Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.
 - Confirm before closing a pane with several tabs and reopen its tabs with Ctrl+Shift+T.
 - Open local paths in an existing window with `--new-tab` or Preferences, and close idle windows with Ctrl+Shift+W or `--quit`.

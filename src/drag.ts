@@ -9,6 +9,7 @@ import { devices, volumes } from "./devices";
 import { activatePane, paneTab, paneTabs, split } from "./navigation";
 import {
   bookmarks,
+  confirmTrashDrop,
   mountedParents,
   isTrashPath,
   sidebarVisible,
@@ -88,6 +89,7 @@ function sidebarTarget(x: number, y: number): string {
     const path = branches.value[i].path;
     if (inside("explorer-tree-" + path, x, y)) return path;
   }
+  if (inside("explorer-trash", x, y)) return "trash:///";
   if (inside("explorer-root", x, y)) return "/";
   for (let i = 0; i < PLACES.length; i++)
     if (inside("explorer-place-" + i, x, y)) return PLACES[i].path;
@@ -106,10 +108,13 @@ function deliver(
   destination: string,
   action: "copy" | "cut" | "link"
 ): boolean {
-  if (mountedParents[destination]) {
+  if (destination === "trash:///" || isTrashPath(destination)) {
+    if (action === "link") error.value = "Cannot create a link in Trash";
+    else confirmTrashDrop(paths);
+  } else if (mountedParents[destination]) {
     if (action !== "link") uploadFiles(destination, paths, action === "cut");
     else error.value = "Cannot create a local link on a server";
-  } else if (destination.charAt(0) !== "/" || isTrashPath(destination)) {
+  } else if (destination.charAt(0) !== "/") {
     error.value = "Drop files onto a writable folder";
   } else if (action === "link") pastePaths(paths, false, destination, true);
   else if (!offerDrop(paths, destination, action === "cut"))
@@ -143,6 +148,7 @@ export function tickDrops(): boolean {
       continue;
     }
     const tab = paneTab(pane);
+    if (isTrashPath(tab.cwd)) return deliver(drop.paths, tab.cwd, drop.action);
     let destination = tab.cwd;
     for (let i = 0; i < tab.entries.length; i++) {
       if (

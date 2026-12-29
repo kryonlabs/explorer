@@ -1290,6 +1290,7 @@ export function SideBar(): Element {
   }
   body.push(
     <button
+      id="explorer-trash"
       className={isTrash() ? "explorer-place active" : "explorer-place"}
       onContextMenu={(event) => {
         openContextMenu(event.clientX, event.clientY, PLACES.length, "place");

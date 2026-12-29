@@ -2288,6 +2288,30 @@ function confirmRemoval(tasks: FileTask[], title: string): void {
   openDialog(next);
 }
 
+// A drop can come from another application and need not match our selection.
+export function confirmTrashDrop(paths: string[]): void {
+  if (busy.value || dialog.value.kind) {
+    error.value = "Finish the current operation before dropping items in Trash";
+    return;
+  }
+  const trash = resolveTrash();
+  if (!trash) return;
+  const tasks: FileTask[] = [];
+  for (const path of paths) {
+    if (path === trash || path.startsWith(trash + "/") || !validName(baseName(path))) {
+      error.value = "Choose items outside Trash";
+      return;
+    }
+    const info = filesystem({ action: "stat", path });
+    if (!info.ok || !info.entry?.revision) {
+      error.value = info.ok ? "Cannot identify " + path : info.message;
+      return;
+    }
+    tasks.push({ action: "trash", path, expected: info.entry.revision });
+  }
+  confirmRemoval(tasks, "Move to Trash?");
+}
+
 export function askDelete(): void {
   if (isRecent()) {
     trashSelected();
