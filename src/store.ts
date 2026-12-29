@@ -2876,39 +2876,46 @@ export function showTrash(): void {
   if (path) navigateTracked(path);
 }
 
-function selectedTasks(action: "trash" | "restore" | "delete" | "purge"): FileTask[] {
-  const list = targets();
+// A focused row can remain after Unselect All. Destructive commands act only
+// on explicit selections, even in Recent and in search results.
+function selectedTasks(action: "trash" | "delete" | "purge"): FileTask[] {
+  const tab = currentTab();
   const tasks: FileTask[] = [];
-  for (let i = 0; i < list.length; i++) {
-    tasks.push({
-      action: action,
-      path: entryPath(currentTab(), list[i]),
-      expected: list[i].revision
-    });
+  for (let i = 0; i < tab.entries.length; i++) {
+    if (tab.selected[i])
+      tasks.push({
+        action,
+        path: entryPath(tab, tab.entries[i]),
+        expected: tab.entries[i].revision
+      });
   }
   return tasks;
 }
 
-export function trashSelected(): void {
-  if (isRecent()) {
-    const items = targets();
-    let failure = "";
-    for (let i = 0; i < items.length; i++) {
-      const reply = desktopRequest({
-        op: "forgetRecent",
-        path: entryPath(currentTab(), items[i])
-      });
-      if (!reply.ok) failure = reply.message;
-    }
-    fileChanges++;
-    error.value = failure;
-    return;
+export function removeFromRecent(): void {
+  if (!isRecent() || busy.value) return;
+  const tab = currentTab();
+  if (tab.selected.indexOf(true) < 0) return;
+  let failure = "";
+  for (let i = 0; i < tab.entries.length; i++) {
+    if (!tab.selected[i]) continue;
+    const reply = desktopRequest({
+      op: "forgetRecent",
+      path: entryPath(tab, tab.entries[i])
+    });
+    if (!reply.ok) failure = reply.message;
   }
+  fileChanges++;
+  error.value = failure;
+}
+
+export function trashSelected(): void {
   if (isTrash()) {
     askDelete();
     return;
   }
   const tasks = selectedTasks("trash");
+  if (!tasks.length) return;
   if (confirmTrash.value) confirmRemoval(tasks, "Move to Trash?");
   else startOperation(tasks, "Move to Trash");
 }
@@ -3012,10 +3019,6 @@ export function confirmTrashDrop(paths: string[]): void {
 }
 
 export function askDelete(): void {
-  if (isRecent()) {
-    trashSelected();
-    return;
-  }
   confirmRemoval(selectedTasks(isTrash() ? "purge" : "delete"), "Delete permanently?");
 }
 

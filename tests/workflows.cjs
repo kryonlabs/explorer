@@ -274,6 +274,12 @@ assert.deepEqual(submitted, [
     expected: "rev-note.md"
   }
 ]);
+s.clearSelection();
+submitted = [];
+s.trashSelected();
+s.askDelete();
+assert.equal(s.dialog.value.kind, "");
+assert.deepEqual(submitted, []);
 s.selectAll();
 s.confirmTrash.value = true;
 submitted = [];
@@ -936,6 +942,15 @@ shortcuts.loadShortcuts();
 assert.equal(shortcuts.resolveShortcut("F8"), "menu.1.newFile");
 assert.equal(shortcuts.resolveShortcut("Ctrl+Alt+K"), "menu.4.templates");
 assert.equal(shortcuts.shortcutLabel("New file", "menu.1.newFile"), "New file  F8");
+host.readData = () => JSON.stringify({
+  "menu.2.cut": "F7", "menu.1.moveToTrash": "F8", "menu.1.removeRecent": "F11"
+});
+shortcuts.loadShortcuts();
+assert.equal(shortcuts.resolveShortcut("F7"), "menu.2.cut");
+assert.equal(shortcuts.resolveShortcut("F8"), "menu.1.moveToTrash");
+assert.equal(shortcuts.resolveShortcut("F11"), "menu.1.removeRecent");
+assert.equal(shortcuts.resolveShortcut("Ctrl+X"), "Ctrl+X");
+assert.equal(shortcuts.resolveShortcut("Delete"), "Delete");
 host.readData = () => JSON.stringify({ F2: "F7", F3: "", "Ctrl+Shift+N": "Ctrl+K" });
 shortcuts.loadShortcuts();
 assert.equal(shortcuts.resolveShortcut("F2"), "");
@@ -1588,12 +1603,17 @@ assert.match(s.error.value, /Template changed/);
 assert.equal(changes.length, 0);
 s.error.value = "";
 host.filesystem = templateFs;
+assert.equal(network.remoteCommand(0, "moveToTrash"), true);
+assert.equal(s.dialog.value.kind, "");
 network.remoteCommand(0, "trash");
 assert.equal(s.dialog.value.toTrash, false);
 s.closeDialog();
 const trashable = siblings.find(item => item.file);
 trashable.canTrash = true;
 assert.equal(network.remoteTrashAvailable(0), true);
+network.remoteCommand(0, "moveToTrash");
+assert.equal(s.dialog.value.toTrash, true);
+s.closeDialog();
 network.remoteCommand(0, "trash");
 assert.equal(s.dialog.value.toTrash, true);
 const toTrash = s.dialog.value.remoteItems;

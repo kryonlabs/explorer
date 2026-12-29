@@ -39,7 +39,7 @@
 - Choose sort direction in every view and remember status bar visibility.
 - Complete local file URLs and names in mounted folders with Tab, open relative paths from the terminal and reveal files with --select.
 - Duplicate files and make links from the selection menu without overwriting existing names. Inspect link targets inside the filesystem root.
-- Reveal items in their folders from Recent, search and expanded rows. Remove history entries without deleting files.
+- Reveal items in their folders. In Recent, Delete moves the file to Trash. Remove from Recent clears only the history entry.
 - Customize text and background colors and apply multiple emblems to selections. Show emblems in Places and bookmarks independently.
 - Preview local and mounted files in the sidebar or a separate pane with F12 and enlarge with Ctrl+P.
 - Open selected files together and selected folders in separate tabs or windows.

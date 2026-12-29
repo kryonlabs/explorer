@@ -369,7 +369,7 @@ Skip all leaves conflicting items alone. Keep both for all picks unused names,
 including numbered copies when several items share the same name.
 
 On a full Linux desktop, Places → Recent or `recent:///` opens the desktop’s
-recent local files. Successful opens update this list when desktop history is enabled. Choose Open Item Location in Recent, search results or expanded folders to reveal an item in its parent folder. Delete removes a history entry and leaves the file intact.
+recent local files. Successful opens update this list when desktop history is enabled. Choose Open Item Location in Recent, search results or expanded folders to reveal an item in its parent folder. In Recent, **Delete moves the original file to Trash** and Shift+Delete asks to delete it permanently. To clear only the history entry, choose **Remove from Recent** from File or the context menu. You can assign separate keys to Remove from Recent, Move to Trash and an alternate Cut command in Keyboard shortcuts.
 File → Emblems and highlighting applies colors and emblems to selected items.
 Explorer stores these marks per namespace. Hard links with the same file ID
 share marks.

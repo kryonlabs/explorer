@@ -13,6 +13,7 @@ export function openHelp(): void {
     "In Bulk Rename, drag files into the preview or press Ctrl+O. Enter a pattern like *.jpg and choose Select matches to include files across pages.",
     "Drag to a folder to copy. Within the window, hold Shift to move or Ctrl+Shift to create links. Review transfers in Edit → File operations.",
     "Move to Trash keeps local files for recovery. Delete permanently asks for confirmation. Check whether the server offers Trash before confirming deletion.",
+    "In Recent, Delete moves the original file to Trash. Choose Remove from Recent to clear only the history entry.",
     "Tabs and panes",
     "Middle-click a folder to open a tab. Switch tabs with Alt+1 through Alt+9. Right-click a tab for more actions.",
     "In split view, select files and use Edit to copy or move them to the other pane.",

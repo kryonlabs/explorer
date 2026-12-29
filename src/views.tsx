@@ -193,6 +193,7 @@ import {
   undo,
   redo,
   makeLink,
+  removeFromRecent,
   trashSelected,
   restoreToFolder,
   restoreSelected,
@@ -218,6 +219,7 @@ function fileItems(): MenuItem[] {
   const tab = currentTab();
   const mounted = !!mountedParents[tab.cwd];
   const entries = mounted ? [] : targets();
+  const noSelection = !mounted && tab.selected.indexOf(true) < 0;
   const permanent = isTrash() || (mounted && !remoteTrashAvailable(activePane.value));
   const opening: MenuItem[] = [
     { id: "open", label: shortcutLabel("Open", "Ctrl+O") },
@@ -290,21 +292,30 @@ function fileItems(): MenuItem[] {
     { id: "rename", label: shortcutLabel("Rename", "F2") },
     { id: "bulk", label: "Bulk Rename…", disabled: isTrash() || busy.value },
     {
-      id: "trash",
+      id: permanent ? "delete" : "moveToTrash",
       label: shortcutLabel(
-        permanent
-          ? "Delete permanently…"
-          : isRecent()
-            ? "Remove from Recent"
-            : "Move to Trash",
+        permanent ? "Delete permanently…" : "Move to Trash",
         "Delete"
       ),
-      disabled: !mounted && !isRecent() && !hasTrash()
+      disabled: noSelection || (!mounted && !hasTrash())
     },
-    ...(!permanent &&
-    !isRecent() &&
-    (showDelete.value || (!mounted && !hasTrash()))
-      ? [{ id: "delete", label: shortcutLabel("Delete permanently…", "Shift+Delete") }]
+    ...(isRecent()
+      ? [
+          {
+            id: "removeRecent",
+            label: "Remove from Recent",
+            disabled: noSelection || busy.value
+          }
+        ]
+      : []),
+    ...(!permanent && (showDelete.value || (!mounted && !hasTrash()))
+      ? [
+          {
+            id: "delete",
+            label: shortcutLabel("Delete permanently…", "Shift+Delete"),
+            disabled: noSelection
+          }
+        ]
       : []),
     { id: "restore", label: "Restore", disabled: !isTrash() || !hasTrash() },
     {
@@ -593,8 +604,10 @@ function fileAction(id: string): void {
     showProperties();
   } else if (id === "newWindow") {
     newWindow(false);
-  } else if (id === "trash") {
-    trashSelected();
+  } else if (id === "moveToTrash") {
+    if (!isTrash() && hasTrash()) trashSelected();
+  } else if (id === "removeRecent") {
+    removeFromRecent();
   } else if (id === "restoreTo") {
     restoreToFolder();
   } else if (id === "restoreShow") {

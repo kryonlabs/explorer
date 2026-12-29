@@ -156,6 +156,7 @@ import {
   stepPreview
 } from "./artwork";
 import {
+  removeFromRecent,
   trashSelected,
   restoreToFolder,
   restoreSelected,
@@ -1561,13 +1562,19 @@ function contextItems(index: number): MenuEntry[] {
     },
     {
       id: "delete",
-      label: isRecent()
-        ? "Remove from Recent"
-        : isTrash()
-          ? "Restore"
-          : "Move to Trash",
-      disabled: !isRecent() && !hasTrash()
+      label: isTrash()
+        ? "Restore"
+        : shortcutLabel("Move to Trash", "menu.1.moveToTrash"),
+      disabled: !hasTrash()
     },
+    ...(isRecent()
+      ? [
+          {
+            id: "removeRecent",
+            label: shortcutLabel("Remove from Recent", "menu.1.removeRecent")
+          }
+        ]
+      : []),
     {
       id: "permissions",
       label: "Change permissions…",
@@ -1579,7 +1586,7 @@ function contextItems(index: number): MenuEntry[] {
       disabled: entry.link || entry.gid === undefined || isTrash()
     },
     { id: "marks", label: "Emblems and highlighting…" },
-    { id: "permanent", label: "Delete permanently…", disabled: isRecent() },
+    { id: "permanent", label: "Delete permanently…" },
     { id: "properties", label: "Properties" }
   ];
 }
@@ -1674,6 +1681,8 @@ function contextAction(id: string, index: number): void {
     restoreToFolder();
   } else if (id === "restoreShow") {
     restoreSelected(true);
+  } else if (id === "removeRecent") {
+    removeFromRecent();
   } else if (id === "delete") {
     if (isTrash()) {
       restoreSelected();

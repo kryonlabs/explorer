@@ -1416,14 +1416,16 @@ export function remoteCommand(pane: number, command: string): boolean {
     }
     return true;
   }
-  if (command === "delete" || command === "trash") {
+  if (command === "delete" || command === "trash" || command === "moveToTrash") {
     const items = selectedLocations(tab, rows);
+    const canTrash = items.length > 0 && !items.some((item) => !item.canTrash);
+    if (command === "moveToTrash" && !canTrash) return true;
     if (!items.length) {
       error.value = "Select items to delete";
       return true;
     }
     const next = makeDialog("delete");
-    next.toTrash = command === "trash" && !items.some((item) => !item.canTrash);
+    next.toTrash = command !== "delete" && canTrash;
     next.title = next.toTrash
       ? "Move to server Trash?"
       : "Delete from server permanently?";

@@ -166,3 +166,19 @@ for (const [index, menu] of ["file", "edit", "view", "go", "bookmarks", "help"].
   assert.equal(shortcuts.resolveShortcut("F10"), "F10");
   modules["./bindings"].bindings.value = {};
 }
+
+// Thunar exposes these as independently assignable actions with no default.
+for (const [path, command] of [
+  ["ThunarActionManager/cut-2", "menu.2.cut"],
+  ["ThunarActionManager/move-to-trash", "menu.1.moveToTrash"],
+  ["ThunarWindow/remove-from-recent", "menu.1.removeRecent"]
+]) {
+  assert.ok(bindings.includes(`/${path}" ""`), path);
+  const shortcuts = modules["./shortcuts"];
+  assert.equal(shortcuts.shortcut(command), "");
+  modules["./bindings"].bindings.value = { [command]: "F8" };
+  assert.equal(shortcuts.resolveShortcut("F8"), command);
+  assert.equal(shortcuts.resolveShortcut("Delete"), "Delete");
+  assert.equal(shortcuts.resolveShortcut("Ctrl+X"), "Ctrl+X");
+  modules["./bindings"].bindings.value = {};
+}
