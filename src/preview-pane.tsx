@@ -1,3 +1,12 @@
+import { activePane } from "./navigation";
+import {
+  networkRows,
+  networkListing,
+  selectedLocations,
+  remoteCommand
+} from "./network";
+import { mountedPreview, serverEntry } from "./server-preview";
+import { mountedParents } from "./store";
 import { readData, signal, writeData } from "ziran";
 import type { Element } from "ziran";
 import { filesystem } from "ziran/namespace/filesystem";
@@ -20,6 +29,49 @@ let excerpt = "";
 export function PreviewPane(): Element {
   if (!previewVisible.value) return <div when={false} />;
   const tab = currentTab();
+  if (mountedParents[tab.cwd]) {
+    const pane = activePane.value;
+    const items = selectedLocations(
+      tab,
+      networkRows(pane, tab, networkListing(tab.cwd))
+    );
+    const item = items.length === 1 ? items[0] : undefined;
+    const preview =
+      item && mountedPreview.value.uri === item.uri ? mountedPreview.value : undefined;
+    return (
+      <div className="explorer-inspector" aria-label="Preview">
+        {preview?.image !== undefined && item ? (
+          <img className="inspector-photo" src={preview.image} alt={item.name} />
+        ) : null}
+        <span className="inspector-name">
+          {item
+            ? item.name
+            : items.length
+              ? items.length + " items selected"
+              : "No selection"}
+        </span>
+        {item ? (
+          <span>
+            {entryType(serverEntry(item)) +
+              (item.file && item.size !== undefined
+                ? " · " + formatSize(item.size)
+                : "")}
+          </span>
+        ) : null}
+        {preview?.dimensions ? <span>{preview.dimensions}</span> : null}
+        {item?.file ? (
+          <button onClick={() => remoteCommand(pane, "preview")}>
+            Enlarge preview
+          </button>
+        ) : null}
+        <button onClick={togglePreview}>Close preview</button>
+        {preview?.text ? (
+          <p className="inspector-excerpt">{preview.text.slice(0, 2048)}</p>
+        ) : null}
+        {preview?.error ? <p>{preview.error}</p> : null}
+      </div>
+    );
+  }
   const count = selectionCount(tab.selected);
   const entry = tab.entries[targetIndex()];
   if (count > 1 || !entry)

@@ -402,7 +402,7 @@ function handleCtrl(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "p") {
-    previewSelection();
+    if (!remoteCommand(activePane.value, "preview")) previewSelection();
     return true;
   }
   if (key === "t") {

@@ -234,6 +234,9 @@ toolbar tests use the same executable and their own private displays.
 
 View → Preview pane (F12) follows the active selection and remembers its visibility.
 It reads up to 2,048 characters from recognized text files no larger than 64 KiB.
+On mounted servers, F12 and Ctrl+P read UTF-8 text and images directly into memory.
+Images are limited to 32 MiB and 32 megapixels. Changing selection cancels pending
+reads. Use Ctrl+Shift+D to save a copy to Downloads.
 Ctrl+O opens selected files with their handlers and folders in separate tabs.
 Opening more than five items asks for confirmation.
 

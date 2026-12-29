@@ -1,3 +1,4 @@
+import { cancelPreview, previewPending, tickPreview } from "./server-preview";
 import { focus, signal } from "ziran";
 import {
   chooseHandler,
@@ -130,6 +131,7 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
     error.value = "Finish the current network operation first";
     return false;
   }
+  if (previewPending()) cancelPreview();
   const result = desktopNetwork(request);
   if (!result.ok) {
     if (transfers.length) transferFailed(result.message, result.error === "exists");
@@ -491,6 +493,18 @@ export function remoteCommand(pane: number, command: string): boolean {
   const tab = currentTab();
   if (!mountedParents[tab.cwd]) return false;
   const rows = networkRows(pane, tab, networkListing(tab.cwd));
+  if (command === "preview") {
+    const items = selectedLocations(tab, rows);
+    if (items.length !== 1 || !items[0].file)
+      error.value = "Select one document to preview";
+    else {
+      const next = makeDialog("serverPreview");
+      next.title = items[0].name;
+      next.remoteItems = items;
+      openDialog(next);
+    }
+    return true;
+  }
   if (command === "duplicate") {
     const batch: Transfer[] = [];
     for (const item of selectedLocations(tab, rows)) {
@@ -910,7 +924,54 @@ export function stopDiscovery(): void {
   cancelling = reply.ok && reply.pending;
   if (!cancelling) discovery.value = "";
 }
-export function tickNetwork(otherPath: string = ""): boolean {
+// A mounted search may have thousands of results. Rescan them only when
+// the selection or the visible rows change, never on each animation frame.
+let inspected:
+  | {
+      selection: Tab["remote"];
+      rows: NetworkLocation[];
+      length: number;
+      item?: NetworkLocation;
+    }
+  | undefined;
+export function tickNetwork(
+  otherPath: string = "",
+  inspect = false,
+  pane = 0
+): boolean {
+  const tab = currentTab();
+  const explicit = dialog.value.kind === "serverPreview";
+  let target = explicit ? dialog.value.remoteItems?.[0] : undefined;
+  if (!explicit && inspect && mountedParents[tab.cwd] && tab.remote) {
+    const rows = networkRows(pane, tab, networkListing(tab.cwd));
+    if (
+      !inspected ||
+      inspected.selection !== tab.remote ||
+      inspected.rows !== rows ||
+      inspected.length !== rows.length
+    ) {
+      const items = selectedLocations(tab, rows);
+      inspected = {
+        selection: tab.remote,
+        rows,
+        length: rows.length,
+        item: items.length === 1 ? items[0] : undefined
+      };
+    }
+    target = inspected.item;
+  } else inspected = undefined;
+  if (measurement && previewPending()) cancelPreview();
+  const changed = previewPending() ? false : tickListing(otherPath);
+  const available =
+    !changed &&
+    !networkAction.value &&
+    !discovery.value &&
+    !cancelling &&
+    !measurement &&
+    !interrupted;
+  return tickPreview(target, explicit, available) || changed;
+}
+function tickListing(otherPath: string): boolean {
   if (interrupted) {
     if (dialog.value === interrupted.owner) return false;
     interrupted = undefined;

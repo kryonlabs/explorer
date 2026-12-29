@@ -1,3 +1,4 @@
+import { mountedPreview } from "./server-preview";
 import { showDelete } from "./preferences";
 import { confirmWindowClose } from "./windows";
 import { openItemLocation } from "./startup";
@@ -610,6 +611,43 @@ function PreviewDialog(): Element {
 function OtherDialogs(): Element {
   if (dialog.value.kind === "extensions") return <ExtensionDialog />;
   const current = dialog.value;
+  if (current.kind === "serverPreview") {
+    const preview =
+      mountedPreview.value.uri === current.remoteItems?.[0].uri
+        ? mountedPreview.value
+        : undefined;
+    return (
+      <Dialog
+        id="explorer-server-preview"
+        open={() => true}
+        label={() => current.title}
+        width={() => 720}
+        scrollable
+        onCancel={dismissDialog}
+      >
+        <DialogBody>
+          <h2 className="explorer-modal-title">{current.title}</h2>
+          {preview?.image !== undefined ? (
+            <img
+              className="explorer-image fit"
+              src={preview.image}
+              alt={current.title}
+            />
+          ) : null}
+          {preview?.dimensions ? <p>{preview.dimensions}</p> : null}
+          {preview?.text !== undefined ? (
+            <pre className="explorer-preview-text">{preview.text}</pre>
+          ) : null}
+          {preview?.error ? <p>{preview.error}</p> : null}
+        </DialogBody>
+        <DialogActions>
+          <button autoFocus={true} onClick={dismissDialog}>
+            Close
+          </button>
+        </DialogActions>
+      </Dialog>
+    );
+  }
   if (current.kind === "serverFailure") {
     const title = current.value
       ? "A file or folder already exists"
@@ -1074,6 +1112,8 @@ function remoteItems(): MenuEntry[] {
       menu.push({ id: "open", label: shortcutLabel("Open", "Ctrl+O") });
       if (desktopCapabilities().choose)
         menu.push({ id: "openWith", label: "Open with…" });
+      if (items.length === 1)
+        menu.push({ id: "preview", label: shortcutLabel("Preview", "Ctrl+P") });
     }
     if (!items.some((item) => !item.browse || item.file)) {
       if (items.length === 1) menu.push({ id: "open", label: "Open" });

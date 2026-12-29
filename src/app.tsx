@@ -10,7 +10,7 @@ import { saveSession } from "./session";
 import { tickNetwork } from "./network";
 import { startExplorer, tickStartup, tickManager } from "./startup";
 import { MarksDialog } from "./marks";
-import { loadPreview, PreviewPane } from "./preview-pane";
+import { loadPreview, PreviewPane, previewVisible } from "./preview-pane";
 import { tickExtensions } from "./extensions";
 import { BulkRenamer } from "./bulk";
 import { tickDevices } from "./devices";
@@ -90,7 +90,9 @@ function frame(time: number): boolean {
   const requested = tickManager(time);
   tickExtensions(time);
   const networkChanged = tickNetwork(
-    split.value ? paneTab(1 - activePane.value).cwd : ""
+    split.value ? paneTab(1 - activePane.value).cwd : "",
+    previewVisible.value,
+    activePane.value
   );
   const devicesChanged = tickDevices(time);
   const panesChanged = tickPanes(time);
