@@ -683,6 +683,10 @@ for (const [mode, same, other, shared] of [[0,false,false,false],[1,true,true,tr
   assert.equal(policy.allowParallelCopy(firstDisk,across), shared);
 }
 policy.copyMode.value = 2;
+const savedMounts = d.devices.value;
+d.devices.value = [{ path: "/disk", uri: "dav://server/" }];
+assert.equal(policy.allowParallelCopy(firstDisk,nextDisk),false);
+d.devices.value = savedMounts;
 const savedVolumes = d.volumes.value;
 d.volumes.value = [{path:"/disk",removable:true}];
 assert.equal(policy.allowParallelCopy(firstDisk,nextDisk),false);
@@ -1260,6 +1264,25 @@ host.desktopNetwork = (r) => {
   changes.push(r);
   return { ok: true, pending: r.op !== "pollNetwork", locations: [] };
 };
+const templateFs = host.filesystem;
+host.filesystem = ({action}) => action === "stat"
+  ? { ok: true, entry: { ...file("note.md"), revision:"changed" } }
+  : { ok: true, entries: tree["/Templates"] };
+s.chooseTemplate();
+s.nameDocument(0);
+s.promptValue.value = "../bad";
+network.submitRemotePrompt(0);
+assert.equal(s.dialog.value.kind,"document");
+s.promptValue.value = "Report.md";
+network.discovery.value = s.currentTab().cwd;
+network.submitRemotePrompt(0);
+assert.equal(network.serverQueue.value.length, 1);
+network.discovery.value = "";
+network.tickNetwork();
+assert.match(s.error.value, /Template changed/);
+assert.equal(changes.length, 0);
+s.error.value = "";
+host.filesystem = templateFs;
 network.remoteCommand(0, "trash");
 assert.equal(s.dialog.value.toTrash, false);
 s.closeDialog();

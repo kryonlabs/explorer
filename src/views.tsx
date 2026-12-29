@@ -211,7 +211,7 @@ function fileItems(): MenuItem[] {
     {
       id: "template",
       label: "Create from template…",
-      disabled: isTrash() || busy.value
+      disabled: isTrash() || busy.value || (!!virtualName(currentTab().cwd) && !mounted)
     },
     sep(),
     { id: "newTab", label: shortcutLabel("New tab", "Ctrl+T") },

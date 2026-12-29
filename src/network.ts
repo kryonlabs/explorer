@@ -5,6 +5,7 @@ import {
   tickPreview,
   tickThumbnails
 } from "./server-preview";
+import { filesystem } from "ziran/namespace/filesystem";
 import { focus, signal } from "ziran";
 import {
   chooseHandler,
@@ -42,6 +43,7 @@ import {
   duplicateName,
   recordOperation,
   verifyServerCopies,
+  validName,
   navigateTracked,
   networkNames
 } from "./store";
@@ -153,6 +155,7 @@ type Transfer = {
   request: NetworkRequest;
   success: string;
   choice?: ConflictChoice;
+  templateRevision?: string;
   original?: string;
   attempt?: number;
   nestedChoice?: "replace" | "skip" | "keep";
@@ -238,6 +241,26 @@ export function submitRemotePrompt(pane: number): boolean {
     const focus = matches.length ? matches[0].uri : "";
     closeDialog();
     selectRemote({ selected, focus, anchor: focus }, matches.length);
+    return true;
+  }
+  if (current.kind === "document" && mountedParents[tab.cwd]) {
+    const name = promptValue.value;
+    if (!validName(name)) {
+      dialog.value = {
+        ...current,
+        note: error.value
+      };
+      return true;
+    }
+    const source = current.value;
+    closeDialog();
+    startTransfers([
+      {
+        request: { op: "upload", uri: tab.cwd, source, name },
+        templateRevision: current.text,
+        success: "Created document"
+      }
+    ]);
     return true;
   }
   if (current.kind !== "remoteName") return false;
@@ -548,6 +571,21 @@ function nextTransfer(): void {
   while (position < transfers.length) {
     const item = transfers[position++];
     const request = item.request;
+    if (item.templateRevision !== undefined && request.op === "upload") {
+      const stat = filesystem({ action: "stat", path: request.source });
+      if (
+        !stat.ok ||
+        stat.entry?.kind !== "file" ||
+        stat.entry.link ||
+        stat.entry.revision !== item.templateRevision
+      ) {
+        transferFailed(
+          "Template changed. Choose it again before creating the document.",
+          false
+        );
+        continue;
+      }
+    }
     if (
       beginRemote(
         request,
@@ -559,16 +597,16 @@ function nextTransfer(): void {
   transfers = [];
 }
 function startTransfers(batch: Transfer[]): void {
-  const waiting = !!networkAction.value || serverQueue.value.length > 0;
+  const waiting =
+    !!discovery.value || !!networkAction.value || serverQueue.value.length > 0;
   if (
-    discovery.value ||
-    (waiting &&
-      batch.some(
-        ({ request }) =>
-          request.op !== "download" &&
-          request.op !== "upload" &&
-          request.op !== "copyRemote"
-      ))
+    waiting &&
+    batch.some(
+      ({ request }) =>
+        request.op !== "download" &&
+        request.op !== "upload" &&
+        request.op !== "copyRemote"
+    )
   ) {
     error.value = "Finish the current network operation first";
     return;

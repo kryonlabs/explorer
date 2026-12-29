@@ -160,7 +160,7 @@ Local shells require a host with PTY and drawing support.
 
 ## Templates, search and preferences
 
-File → Create from template copies a regular file from the Templates folder or one of its subfolders to a new name in the current directory. Go → Templates offers to create the folder if it is missing. Preferences → Advanced controls the explanation and number of templates per page. File → Set default application asks for confirmation before changing the desktop association.
+File → Create from template copies a regular file from the Templates folder or one of its subfolders to a new name in the current local or mounted folder. Explorer checks the selected template for changes before uploading it. Go → Templates offers to create the folder if it is missing. Preferences → Advanced controls the explanation and number of templates per page. File → Set default application asks for confirmation before changing the desktop association.
 
 Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Plain text matches anywhere in a name. Right-click a result to open its containing folder.
 

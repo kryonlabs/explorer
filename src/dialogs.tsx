@@ -104,6 +104,7 @@ import {
   nameDocument,
   templatePage,
   templateFolder,
+  chooseTemplate,
   confirmTemplates,
   explainTemplates,
   toggleTemplateHelp,
@@ -1174,6 +1175,7 @@ function remoteItems(): MenuEntry[] {
   if (!items.length) {
     menu.push({ id: "newFolder", label: "New folder" });
     menu.push({ id: "newFile", label: "New file" });
+    menu.push({ id: "template", label: "Create from template…" });
     menu.push({ id: "paste", label: "Paste", disabled: !canPasteFiles() });
     menu.push({ id: "selectAll", label: "Select all" });
   } else {
@@ -1222,6 +1224,11 @@ function contextItems(index: number): MenuEntry[] {
     return [
       { id: "newFolder", label: "New folder" },
       { id: "newFile", label: "New file" },
+      {
+        id: "template",
+        label: "Create from template…",
+        disabled: busy.value || isTrash()
+      },
       { id: "paste", label: "Paste", disabled: !canPasteFiles() },
       { id: "selectAll", label: "Select all" },
       { id: "reload", label: "Reload" },
@@ -1340,6 +1347,8 @@ function contextAction(id: string, index: number): void {
     if (!result.ok) error.value = result.message;
   } else if (id === "newFolder") {
     newFolderHere();
+  } else if (id === "template") {
+    chooseTemplate();
   } else if (id === "newFile") {
     newFileHere();
   } else if (id === "paste") {

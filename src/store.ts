@@ -2331,7 +2331,7 @@ export function targets(): Entry[] {
   return entries;
 }
 
-function validName(name: string): boolean {
+export function validName(name: string): boolean {
   if (name === "" || name === "." || name === ".." || name.indexOf("/") >= 0) {
     error.value = "Enter one file or folder name";
     return false;
@@ -2995,7 +2995,7 @@ export function confirmTemplates(): void {
 }
 
 export function chooseTemplate(): void {
-  if (!requireFolder(currentTab().cwd)) return;
+  if (!mountedParents[currentTab().cwd] && !requireFolder(currentTab().cwd)) return;
   const path = templateFolder;
   if (!path) {
     openInfo("Document templates", [
