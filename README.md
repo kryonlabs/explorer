@@ -20,6 +20,8 @@ PATH="$PWD/node_modules/.bin:$PATH" python3 tools/check-installed-types.py ../..
 ZX_NAMESPACE_ROOT="$HOME" ./ziran run ../../kryon/explorer/build/explorer.zx -- --location /Downloads
 ```
 
+Run `explorer --help` for options or `explorer --version` for build information. `-w` and `--window` are aliases for `--new-window`.
+
 Pass a directory as an absolute path or with `--location`. Relative arguments start in the launch directory when it is inside the namespace and otherwise start in Explorer’s home folder. Use `--` before a filename beginning with a dash. Absolute paths are relative
 to the namespace exposed by `ZX_NAMESPACE_ROOT`. With `/` as the root,
 Explorer starts in `$HOME`. Places, Alt+Home and `~` use that same directory.

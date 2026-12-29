@@ -1,3 +1,4 @@
+import { print } from "ziran";
 import { enterLocation, deviceBusy } from "./devices";
 import { localFilePath, serverAddress } from "./locations";
 import { restoreSession } from "./session";
@@ -222,6 +223,26 @@ function openArguments(args: string[], method: string): void {
       if (word !== "--select") bulk = true;
       continue;
     }
+    if (!literal && (word === "--help" || word === "--help-all" || word === "-h")) {
+      print("Usage: explorer [OPTIONS] [--] [FILE OR FOLDER]...");
+      print("  --select                 Select each item in its parent folder");
+      print("  -B, --bulk-rename        Open the bulk renamer");
+      print("  -w, --window, --new-window    Open a separate window");
+      print("  --new-tab                Open tabs in a running window when available");
+      print("  --location PATH          Start at PATH in a separate window");
+      print(
+        "  -q, --quit               Ask all Explorer windows in this namespace to close"
+      );
+      print("  -V, --version            Print version information");
+      print("  -h, --help               Show these options");
+      forwarded = true;
+      return;
+    }
+    if (!literal && (word === "--version" || word === "-V")) {
+      print("Kryon Explorer (development build, ZX API 1)");
+      forwarded = true;
+      return;
+    }
     if (!literal && (word === "--quit" || word === "-q")) {
       desktopRequest({ op: "closeWindows" });
       forwarded = true;
@@ -231,7 +252,13 @@ function openArguments(args: string[], method: string): void {
       reuse = true;
       continue;
     }
-    if (!literal && (word === "--location" || word === "--new-window")) {
+    if (
+      !literal &&
+      (word === "--location" ||
+        word === "--new-window" ||
+        word === "--window" ||
+        word === "-w")
+    ) {
       separate = true;
       continue;
     }
@@ -244,7 +271,12 @@ function openArguments(args: string[], method: string): void {
       folders.push({ path: word, wanted: {}, hidden: false, tab: "" });
       continue;
     }
-    if (!word || (!literal && word.charAt(0) === "-")) continue;
+    if (!word) continue;
+    if (!literal && word.charAt(0) === "-") {
+      failure =
+        "Unknown option " + word + ". Run explorer --help for available options.";
+      continue;
+    }
     const relative = word.charAt(0) !== "/" && word !== "~" && !word.startsWith("~/");
     if (relative && (external || word.indexOf("://") >= 0)) {
       failure = "Unsupported location";

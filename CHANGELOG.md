@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show command-line help and build information and accept -w or --window for a separate window.
 - Group preferences by category, shrink toolbar icons and hide permanent deletion in file menus.
 - Optionally show item counts for visible folders in the Details view.
 - Browse and search mounted folders with more than 16,384 entries.
