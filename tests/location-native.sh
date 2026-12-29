@@ -56,5 +56,11 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
   location file:///two%2Dwords
   xdotool key Return
   marker uri two-words
+  xdotool key slash sleep .25 type alpha
+  xdotool key Return
+  marker absolute alpha
+  xdotool key asciitilde sleep .25 type /alpine
+  xdotool key Return
+  marker relative alpine
   kill "$pid"
 '

@@ -5,6 +5,7 @@ import { openInfo } from "./store";
 export function openHelp(): void {
   const lines = hostLimitations([
     "Browse folders",
+    "Type / to start an absolute path or ~ for Home. Press Tab to complete a name and Enter to open it.",
     "Type a name to select it. Use Alt+Up for the parent folder, Alt+Home for Home and Alt+Left or Alt+Right for history.",
     "Search accepts * for any text and ? for one character. Right-click a match to open its location.",
     "Work with files",

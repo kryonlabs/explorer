@@ -304,6 +304,10 @@ function listKey(pane: number, event: KeyEvent): boolean {
   }
   activatePane(pane);
   if (!event.altKey && !event.ctrlKey && event.key.length === 1 && event.key !== " ") {
+    if (event.key === "/" || event.key === "~") {
+      typing.prefix = "";
+      return false;
+    }
     selectByPrefix(event.key);
     return true;
   }

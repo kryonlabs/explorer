@@ -10,7 +10,8 @@ import { togglePreview } from "./preview-pane";
 import { bulkOpen, openBulkRenamer } from "./bulk";
 import { targets } from "./store";
 import { preferencesOpen } from "./preferences";
-import { viewport } from "ziran";
+import { updateLocation } from "./location";
+import { focus, viewport } from "ziran";
 import type { KeyEvent } from "ziran";
 import { openHelp } from "./help";
 import {
@@ -123,6 +124,12 @@ function dispatchKey(event: KeyEvent): boolean {
       return true;
     }
     return false;
+  }
+  if (!event.ctrlKey && !event.altKey && (event.key === "/" || event.key === "~")) {
+    editingLocation.value = true;
+    updateLocation(event.key);
+    focus("explorer-address", 1);
+    return true;
   }
   const pressed = chord(event);
   const command = resolveShortcut(pressed);
