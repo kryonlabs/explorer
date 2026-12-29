@@ -32,7 +32,7 @@
 - Keep the tab bar visible, open windows in split view or restore panes, folders and special locations on startup. Choose stacked panes, background tabs, tab paths, middle-click actions and wheel navigation.
 - Sort Trash by date, restore and reveal files, recreate missing folders, keep both or replace with undo. Preserve names on servers.
 - Handle local file and folder requests from other Linux applications while Explorer is open.
-- Browse servers with the same click settings as local folders, bookmark folders, select by typing or pattern, rename, copy, move and use server Trash when available.
+- Open mixed server selections, rename batches with F2 and paste into mounted folders without opening them. Select by typing or pattern and use server Trash when available.
 - Browse Computer for file systems, free space and removable devices.
 - Right-click Back or Forward to jump through history, or right-click tabs and bookmarks for actions.
 - Drag across empty space to select local or mounted items, use Ctrl to toggle or Shift to add, and Escape to cancel.
