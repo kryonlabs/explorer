@@ -15,6 +15,7 @@ import {
   skipServerFailure,
   renameServerTransfer,
   mergeServerTransfer,
+  replaceServerTransfer,
   deleteRemoteItems,
   openDocuments,
   networkRows,
@@ -670,6 +671,10 @@ function OtherDialogs(): Element {
           <h2 className="explorer-modal-title">{title}</h2>
           <p className="explorer-modal-line">{current.note}</p>
           <p className="explorer-modal-line">{current.text}</p>
+          <p when={!!current.replaceable} className="explorer-modal-line">
+            Replacing {current.value} permanently removes the existing file. Enter a
+            different name to keep both.
+          </p>
           <p when={!!current.mergeable} className="explorer-modal-line">
             Merging combines folders and stops if a file already exists. Completed
             copies stay in place.
@@ -702,6 +707,9 @@ function OtherDialogs(): Element {
           </button>
           <button when={current.index > 0} onClick={skipServerFailure}>
             Skip
+          </button>
+          <button when={!!current.replaceable} onClick={replaceServerTransfer}>
+            Replace
           </button>
           <button when={!!current.mergeable} onClick={mergeServerTransfer}>
             Merge folders

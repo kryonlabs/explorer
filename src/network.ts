@@ -167,7 +167,12 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
   const result = desktopNetwork(request);
   if (!result.ok) {
     if (transfers.length)
-      transferFailed(result.message, result.error === "exists", result.mergeable);
+      transferFailed(
+        result.message,
+        result.error === "exists",
+        result.mergeable,
+        result.replaceable
+      );
     else error.value = result.message;
     return false;
   }
@@ -272,7 +277,12 @@ function logTransfer(result: string): void {
   if (request.op !== "openRemote")
     recordOperation(result + written() + " · " + transferPath(request));
 }
-function transferFailed(message: string, exists: boolean, mergeable = false): void {
+function transferFailed(
+  message: string,
+  exists: boolean,
+  mergeable = false,
+  replaceable = false
+): void {
   error.value = message;
   logTransfer("Failed · " + message);
   if (
@@ -286,6 +296,7 @@ function transferFailed(message: string, exists: boolean, mergeable = false): vo
     owner.index = transfers.length - position;
     if (exists) {
       owner.mergeable = mergeable;
+      owner.replaceable = replaceable;
       const request = transfers[position - 1].request;
       const path = owner.note.endsWith("/") ? owner.note.slice(0, -1) : owner.note;
       const name = baseName(path);
@@ -300,11 +311,17 @@ function transferFailed(message: string, exists: boolean, mergeable = false): vo
   transfers = [];
 }
 export function mergeServerTransfer(): void {
+  retryConflict(false);
+}
+export function replaceServerTransfer(): void {
+  retryConflict(true);
+}
+function retryConflict(replace: boolean): void {
   const job = interrupted;
   if (
     !job ||
     dialog.value !== job.owner ||
-    !job.owner.mergeable ||
+    !(replace ? job.owner.replaceable : job.owner.mergeable) ||
     networkAction.value ||
     discovery.value
   )
@@ -312,13 +329,15 @@ export function mergeServerTransfer(): void {
   const request = job.batch[job.next - 1].request;
   if (
     request.op !== "copyRemote" &&
+    !(replace && request.op === "moveRemote") &&
     request.op !== "download" &&
     request.op !== "upload" &&
     request.op !== "moveToLocal" &&
     request.op !== "moveToServer"
   )
     return;
-  request.merge = true;
+  if (replace) request.replace = true;
+  else request.merge = true;
   job.next--;
   skipServerFailure();
 }
@@ -357,6 +376,7 @@ export function renameServerTransfer(): void {
     return;
   request.name = name;
   request.merge = undefined;
+  if (request.replace) request.replace = undefined;
   job.next--;
   skipServerFailure();
 }
@@ -1078,7 +1098,13 @@ function tickListing(otherPath: string): boolean {
     if (!state || state.ok) {
       status.value = networkAction.value;
       logTransfer(status.value);
-    } else transferFailed(state.message, state.error === "exists", state.mergeable);
+    } else
+      transferFailed(
+        state.message,
+        state.error === "exists",
+        state.mergeable,
+        state.replaceable
+      );
     if (changesServer) networkRevision.value++;
     if (changesLocal) localFilesChanged();
     if (serverPaused.value && position < transfers.length) {

@@ -869,6 +869,18 @@ assert.equal(s.dialog.value.mergeable, true);
 network.mergeServerTransfer();
 assert.deepEqual(mergeAttempts[1], { ...mergeAttempts[0], merge: true });
 network.tickNetwork();
+const replacements = [];
+host.desktopNetwork = (request) => {
+  replacements.push({...request});
+  return replacements.length === 1
+    ? { ok: false, error: "exists", replaceable: true, message: "File exists" }
+    : { ok: true, pending: false, locations: [] };
+};
+network.downloadFiles([sample[0]], "/sub");
+assert.equal(s.dialog.value.replaceable, true);
+network.replaceServerTransfer();
+assert.deepEqual(replacements[1], {...replacements[0], replace: true});
+network.tickNetwork();
 const attempts = [];
 host.desktopNetwork = (request) => {
   attempts.push({ ...request });
@@ -880,6 +892,7 @@ network.downloadFiles([{...sample[0], uri: remote + "A%20B.txt"}], "/sub");
 s.verifyServerCopies.value = false;
 assert.equal(s.promptValue.value, "A B copy.txt");
 network.mergeServerTransfer();
+network.replaceServerTransfer();
 assert.equal(attempts.length, 1);
 s.promptValue.value = "../outside";
 network.renameServerTransfer();

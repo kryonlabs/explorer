@@ -125,6 +125,7 @@ export type Dialog = {
   toTrash?: boolean;
   folderTarget?: "tab" | "window";
   mergeable?: boolean;
+  replaceable?: boolean;
   foldersOnly?: boolean;
   filesOnly?: boolean;
   modes?: number[];
