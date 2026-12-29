@@ -279,6 +279,13 @@ function collectInverse(
         },
         success
       });
+    } else if (request.op === "trashRemote" && change.digest) {
+      inverse.push({
+        request: { op: "restoreTrashedRemote", uri, expected, digest: change.digest },
+        success
+      });
+    } else if (request.op === "restoreTrashedRemote") {
+      inverse.push({ request: { op: "trashRemote", uri, expected }, success });
     } else if (change.digest && change.local && request.op === "download") {
       inverse.push({
         request: {

@@ -30,7 +30,7 @@
 - Detach a folder tab into its own window or open a bookmark in a separate window.
 - Choose compact label lengths, date formats, binary sizes and case-sensitive sorting, and toggle thumbnails, emblems and highlighting.
 - Keep the tab bar visible, open windows in split view or restore panes, folders and special locations on startup. Double-click the divider to equalize panes. Choose stacked panes, background tabs, tab paths, middle-click actions and wheel navigation.
-- Sort Trash by date, restore and reveal files, recreate missing folders, keep both or replace with undo. Preserve names on servers.
+- Sort Trash by date, restore and reveal files, recreate missing folders, keep both or replace with undo. Restore unchanged server Trash items when the server provides a verifiable location.
 - Handle local file and folder requests from other Linux applications while Explorer is open.
 - Open mixed server selections, rename batches with F2 or `--bulk-rename` and paste into mounted folders without opening them. Select by typing or pattern and use server Trash when available.
 - Browse Computer for file systems, free space and removable devices.
