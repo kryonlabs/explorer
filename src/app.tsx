@@ -1,3 +1,4 @@
+import { clearCounts } from "./folder-counts";
 import { displayedWidth, sidebarMaximum, sidebarWidth, saveSidebar } from "./geometry";
 import { sidebarVisible } from "./store";
 import { tickPicker } from "./bulk-picker";
@@ -92,6 +93,7 @@ function frame(time: number): boolean {
   const panesChanged = tickPanes(time);
   const treeChanged = tickTree(time);
   const resized = tickFileList(0);
+  if (!split.value) clearCounts(1);
   const secondResized = split.value && tickFileList(1);
   const artworkChanged = tickArtwork();
   const dropsChanged = tickDrops();

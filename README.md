@@ -161,6 +161,8 @@ Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Pla
 
 Edit → Preferences controls saved folder views. Icons, Details and Compact have independent zoom levels. Drag the sidebar edge to change its width. You can stack split panes, keep new folder tabs in the background, and change the middle-click and scroll wheel actions. Turn off Remember window size to start each window at 960 × 640. Explorer keeps up to 128 folder settings and the last 20 closed tabs for reopening during this session.
 Enable Reopen folder tabs and split panes to restore local folders, Trash, Recent, Computer and Network in the same namespace on startup. The session omits selections, search terms and server addresses. Explicit launch paths take precedence. New windows can start in split view unless a saved layout is restored. You can also keep the tab bar visible with a single tab. Disabling this setting clears the saved session.
+Enable Show folder item counts in Details to count immediate children, including hidden items, in the Size column. Only visible folders are scanned. Linked folders are skipped.
+
 Preferences also lets you change the date order, switch between decimal and binary sizes, sort names by case and hide thumbnails, emblems or highlighting without deleting file marks. All three views support image thumbnails. The Linux status bar and F12 preview show the original pixel dimensions when a thumbnail is available. Limit source files to 1, 4, 16 or 32 MiB in Preferences.
 Close all windows applies to the same Linux executable, display and filesystem root. Other windows with transfers or unfinished edits stay open.
 

@@ -518,9 +518,11 @@ const visual = boot();
 visual.button("Templates per page · ").onClick();
 visual.button("Compact labels · ").onClick();
 visual.button("Draw frames around thumbnails").onClick();
+visual.button("Show folder item counts in Details").onClick();
 visual.button("Show folder tree lines").onClick();
 const reopened = boot();
 assert.equal(reopened.store.templatePageSize.value, 100);
+assert.equal(reopened.prefs.folderCounts.value, true);
 assert.equal(reopened.prefs.treeLines.value, true);
 assert.equal(reopened.prefs.frameThumbnails.value, true);
 assert.equal(
@@ -548,3 +550,30 @@ for (const [mode, expected] of [
   zoomBoot.store.setViewMode(mode);
   assert.equal(zoomBoot.store.currentTab().zoom, expected);
 }
+
+const counts = reopened.load("./folder-counts");
+const folder = { kind: "dir", name: "count", revision: "a" };
+const listing = {
+  cwd: "/",
+  entries: [folder, { ...folder, name: "link", link: true }]
+};
+const calls = [];
+host.filesystem = (request) => {
+  calls.push(request);
+  if (request.action === "list") return { ok: true, entries: Array(128), cursor: 44 };
+  return { ok: true, entries: [{ name: ".hidden" }] };
+};
+assert.equal(counts.tickCounts(0, listing, 0, 2), false);
+assert.equal(counts.folderLabel(0, "/count", "a"), "");
+assert.equal(counts.tickCounts(0, listing, 0, 2), true);
+assert.equal(counts.folderLabel(0, "/count", "a"), "129 items");
+assert.equal(counts.tickCounts(0, listing, 0, 2), false);
+assert.equal(calls.length, 2);
+folder.revision = "b";
+counts.tickCounts(0, listing, 0, 2);
+counts.tickCounts(0, listing, 1, 2);
+assert.deepEqual(calls.at(-1), { action: "close", handle: 44 });
+assert.equal(counts.folderLabel(0, "/count", "a"), "");
+counts.tickCounts(1, listing, 0, 2);
+counts.clearCounts(1);
+assert.deepEqual(calls.at(-1), { action: "close", handle: 44 });

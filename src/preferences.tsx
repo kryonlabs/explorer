@@ -93,6 +93,7 @@ type Settings = {
   undoLimit: number;
   templatePageSize: number;
   compactChars: number;
+  folderCounts: boolean;
   frameThumbnails: boolean;
   treeLines: boolean;
   confirmTrash: boolean;
@@ -116,6 +117,7 @@ type Settings = {
   tree: boolean;
 };
 export const compactChars = signal(20);
+export const folderCounts = signal(false);
 export const frameThumbnails = signal(false);
 export const treeLines = signal(false);
 export const stackPanes = signal(false);
@@ -241,6 +243,7 @@ function save(): void {
     undoLimit: undoLimit.value,
     templatePageSize: templatePageSize.value,
     compactChars: compactChars.value,
+    folderCounts: folderCounts.value,
     frameThumbnails: frameThumbnails.value,
     treeLines: treeLines.value,
     confirmTrash: confirmTrash.value,
@@ -304,6 +307,7 @@ export function loadPreferences(): void {
     const chars = saved.compactChars;
     compactChars.value = chars === 12 || chars === 32 || chars === 48 ? chars : 20;
     treeLines.value = saved.treeLines === true;
+    folderCounts.value = saved.folderCounts === true;
     frameThumbnails.value = saved.frameThumbnails === true;
     confirmClose.value = saved.confirmClose === true;
     if (typeof saved.undoLimit === "number") setUndoLimit(saved.undoLimit);
@@ -833,6 +837,15 @@ export function Preferences(): Element {
           }}
         >
           {frameThumbnails.value ? "✓ " : ""}Draw frames around thumbnails
+        </button>
+        <button
+          aria-pressed={folderCounts.value}
+          onClick={() => {
+            folderCounts.value = !folderCounts.value;
+            save();
+          }}
+        >
+          {folderCounts.value ? "✓ " : ""}Show folder item counts in Details
         </button>
         <button
           aria-pressed={treeLines.value}

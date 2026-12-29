@@ -1,3 +1,4 @@
+import { clearCounts, tickCounts, folderLabel } from "./folder-counts";
 import { offset } from "./rename";
 import { repeatedClick, resetClick } from "./click";
 import { bounds, focus, signal } from "ziran";
@@ -53,6 +54,7 @@ import { emblemText, fileMark, markStyle } from "./marks";
 import {
   singleClick,
   compactChars,
+  folderCounts,
   frameThumbnails,
   beside,
   hoverDelay,
@@ -461,6 +463,7 @@ function releaseEntry(pane: number, index: number, event: PointerEvent): void {
 export function tickFileList(pane: number): boolean {
   const area = bounds("explorer-files-" + pane);
   if (area === undefined) {
+    clearCounts(pane);
     return false;
   }
   const hovered = selectHovered(pane);
@@ -472,6 +475,7 @@ export function tickFileList(pane: number): boolean {
   }
   const tab = paneTab(pane);
   if (tab.entries.length === 0 || area.height <= 0) {
+    clearCounts(pane);
     return resized || hovered;
   }
   const list = bounds("explorer-list-" + pane);
@@ -493,7 +497,15 @@ export function tickFileList(pane: number): boolean {
       showThumbnail(entry)
     );
   }
-  return fitColumns(pane, tab, first, end, size) || resized || hovered;
+  let count = false;
+  if (
+    folderCounts.value &&
+    tab.viewMode === "list" &&
+    visibleColumns(pane, area.width).some((field) => field.id === 1)
+  )
+    count = tickCounts(pane, tab, first, end);
+  else clearCounts(pane);
+  return fitColumns(pane, tab, first, end, size) || resized || hovered || count;
 }
 
 export function compactName(name: string): string {
@@ -626,6 +638,8 @@ function EntryCell(props: { pane: number; index: number }): Element {
       continue;
     }
     let text = "";
+    if (id === 1 && entry.kind === "dir" && folderCounts.value)
+      text = folderLabel(props.pane, path, revision);
     if (id === 1 && entry.kind !== "dir") text = formatSize(entry.size);
     if (id === 2) text = type;
     if (id === 3) text = modifiedLabel(entry.modified);

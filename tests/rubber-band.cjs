@@ -35,6 +35,8 @@ const host = {
   ZOOM_LEVELS: [52],
   iconSize: (tab) => (tab.viewMode === "icons" ? 52 : 20),
   beside: signal(false),
+  clearCounts() {},
+  folderCounts: signal(false),
   compactChars: signal(20),
   offset: (name, start, count) => Math.min(name.length, count),
   expandable: signal(true),
