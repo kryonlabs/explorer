@@ -3,7 +3,7 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1
 exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
-  . tests/window-text.inc
+  . tests/desktop-waits.inc
   source="$HOME/share/Documents/Batch/Notes"
   target="$HOME/Downloads/Batch/Notes"
   mkdir -p "$source" "$target"
@@ -17,7 +17,8 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   choose() {
-    point=$(wait_word "$1" head 11)
+    # The explanation also contains the lowercase word “keep”.
+    point=$(wait_word "$1" head 11 exact)
     set -- $point
     xdotool mousemove --window "$win" $(($1/2+7)) $(($2/2+6)) click 1 sleep 1
   }
@@ -25,7 +26,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   choose Merge
   choose Keep
   for name in first second; do
-    cmp "$source/$name.txt" "$target/$name copy 2.txt"
+    wait_copy "$source/$name.txt" "$target/$name copy 2.txt"
     grep -qx original "$target/$name.txt"
     grep -qx taken "$target/$name copy.txt"
   done

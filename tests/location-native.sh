@@ -3,7 +3,7 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 55 sh -ec '
-  . tests/window-text.inc
+  . tests/desktop-waits.inc
   root="$ZX_NAMESPACE_ROOT"
   mkdir "$root/alpha" "$root/alpine" "$root/two-words" "$root/space #100%"
   build/explorer & pid=$!

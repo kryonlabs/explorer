@@ -3,7 +3,7 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1
 exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
-  . tests/window-text.inc
+  . tests/desktop-waits.inc
   root="$ZX_NAMESPACE_ROOT"
   echo first > "$root/1.txt"
   echo second > "$root/2.txt"

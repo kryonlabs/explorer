@@ -2,7 +2,7 @@
 set -eu
 sdk=../../ziran/ziran
 exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec '
-  . tests/window-text.inc
+  . tests/desktop-waits.inc
   folder="$HOME/send"
   app=build/explorer
   title=Explorer

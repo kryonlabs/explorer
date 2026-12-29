@@ -2,6 +2,7 @@
 set -eu
 sdk=../../ziran/ziran
 exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec '
+  . tests/desktop-waits.inc
   mkdir -p "$HOME/share/Folder" "$HOME/data/applications" "$HOME/settings"
   ln -s Folder "$HOME/share/alias"
   ln -s alias "$HOME/share/nested"
@@ -16,7 +17,7 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   xdotool windowfocus "$win" sleep 1.6
   edit() {
     xdotool key alt+e sleep .5
-    point=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -iw "$1" | head -1 | cut -f7,8)
+    point=$(wait_word "$1")
     set -- $point
     xdotool mousemove --window "$win" $(($1/2+5)) $(($2/2+6)) click 1 sleep 1.3
   }
@@ -35,7 +36,7 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   xdotool key Home sleep .2 type nested
   xdotool key Return sleep 1.3 key ctrl+shift+n sleep .5 key ctrl+a type Inside
   xdotool key Return sleep 1.3
-  test -d "$HOME/share/Folder/Inside"
+  wait_created "$HOME/share/Folder/Inside"
   test "$(cat "$HOME/share/document.txt")" = Document
   test -L "$HOME/share/broken"
   echo "Mounted Make link, file launch, no-follow duplicate and nested folder navigation passed"

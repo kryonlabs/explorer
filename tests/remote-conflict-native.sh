@@ -3,7 +3,7 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
-  . tests/window-text.inc
+  . tests/desktop-waits.inc
   echo remote > "$HOME/share/Documents/aaa.txt"
   echo original > "$HOME/Downloads/aaa.txt"
   build/explorer "${ZX_DAV}Documents/" & pid=$!

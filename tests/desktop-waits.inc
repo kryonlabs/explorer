@@ -1,10 +1,17 @@
 # On a private display, wait for a word to be painted before sending input.
 # Return its top left corner in the double-size image used for recognition.
 wait_word() {
+  match=-iwF
+  if [ "${4:-}" = exact ]; then match=-wF; fi
+  case ${2:-head} in
+    head) row=1 ;;
+    tail) row='$' ;;
+    *) row=$2 ;;
+  esac
   for attempt in 1 2 3 4 5 6; do
     words=$(import -window "$win" png:- | convert - +repage -resize 200% png:- |
       tesseract stdin stdout --psm "${3:-6}" tsv 2>/dev/null | grep '^5' | cut -f7,8,12)
-    point=$(printf '%s\n' "$words" | grep -iwF -- "$1" | "${2:-head}" -1 | cut -f1,2)
+    point=$(printf '%s\n' "$words" | grep "$match" -- "$1" | sed -n "${row}p" | cut -f1,2)
     if [ -n "$point" ]; then
       printf '%s\n' "$point"
       return 0
@@ -32,4 +39,12 @@ wait_created() {
   done
   printf 'Folder was not created at %s\n' "$1" >&2
   return 1
+}
+
+wait_copy() {
+  for attempt in $(seq 1 40); do
+    if cmp -s "$1" "$2"; then return 0; fi
+    sleep .1
+  done
+  cmp "$1" "$2"
 }

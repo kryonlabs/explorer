@@ -17,9 +17,17 @@ exec ../../ziran/ziran/tools/private-app timeout 45 sh -ec '
         dlg=$(xdotool search --sync --onlyvisible --name Rename | head -1)
         xdotool windowfocus "$dlg"
       fi
-      xdotool key ctrl+c sleep .15
-      xclip -selection clipboard -o
-      echo
+      # A previous clipboard owner must not supply a stale stem.
+      printf "" | xclip -selection clipboard
+      xdotool key ctrl+c
+      stem=""
+      for attempt in $(seq 1 20); do
+        stem=$(timeout 2 xclip -selection clipboard -o 2>/dev/null || true)
+        if test -n "$stem"; then break; fi
+        sleep .1
+      done
+      if test -z "$stem"; then echo "No $1 rename selection for $key" >&2; exit 1; fi
+      printf "%s\n" "$stem"
       xdotool key Escape sleep .2
     done
   }

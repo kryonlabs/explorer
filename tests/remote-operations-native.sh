@@ -3,6 +3,7 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
+  . tests/desktop-waits.inc
   mkdir "$HOME/share/Target" "$HOME/share/Source"
   mkdir -p "$HOME/share/Source/Batch/Notes"
   echo sample > "$HOME/share/Source/Batch/Notes/text"
@@ -18,14 +19,14 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   visit Source
   transfer() {
     xdotool key ctrl+a sleep .3 key alt+e sleep .5
-    point=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i other | sed -n "${1}p" | cut -f7,8)
+    point=$(wait_word other "$1")
     set -- $point
     xdotool mousemove --window "$win" $(($1/2+5)) $(($2/2+6)) click 1 sleep 1.5
   }
   transfer 1
   diff -r "$HOME/share/Source/Batch" "$HOME/share/Target/Batch"
   xdotool key alt+e sleep .5
-  point=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i operations | head -1 | cut -f7,8)
+  point=$(wait_word operations)
   set -- $point
   xdotool mousemove --window "$win" $(($1/2+5)) $(($2/2+6)) click 1 sleep .6
   import -window "$win" png:- | convert - -resize 220% png:- | tesseract stdin stdout --psm 6 2>/dev/null | grep -i "7 bytes written"
