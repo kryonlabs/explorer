@@ -47,7 +47,7 @@
 - Start a path with / or ~, complete it in the location bar and customize toolbar buttons and their order.
 - Optionally mount newly connected removable drives, unmount and eject devices, connect to servers and see free disk space.
 - Filter shortcuts, assign keys to sorting, status fields and menu actions, and group custom actions in submenus with theme icons, startup notification, descriptions and single or multiple selection filters.
-- Merge folders during copies or moves, replace files with undo, skip conflicts or keep numbered copies in batches.
+- Merge one or all folders during copies or moves, compare file dates and sizes, replace with undo, skip conflicts or keep numbered copies in batches.
 - Choose a hover delay for local and mounted folders, text beside icons, expandable folders and per-view zoom up to 1,024 px in Icons.
 - Inspect recursive folder sizes without counting selected descendants twice, and see when a total is incomplete.
 - Reorder, add and exclude files in Bulk Rename and preview numbering, dates, case changes and regular expressions.

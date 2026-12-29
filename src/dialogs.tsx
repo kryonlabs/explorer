@@ -405,6 +405,15 @@ function PromptDialog(): Element {
             Merge folders
           </button>
           <button
+            when={!!dialog.value.merge}
+            onClick={() => {
+              mergeConflict(true);
+              if (!dialog.value.kind) focusFiles();
+            }}
+          >
+            Merge all folders
+          </button>
+          <button
             when={!!dialog.value.replacement}
             onClick={() => {
               replaceConflict(false);

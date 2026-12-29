@@ -266,7 +266,7 @@ renamer with the listed items in argument order across folders. Without argument
 confirmation in the preview.
 
 When copying or moving folders, Merge folders combines their contents and asks about
-conflicting children. Moves send emptied source folders to Trash after their children move. Skipped files stay in place. Replace and Replace all files require distinct regular
+conflicting children. Merge all folders repeats that choice for nested and sibling folders in this transfer. File replacements still need a separate choice. Compare sizes and modification dates before replacing. Moves send emptied source folders to Trash after their children move. Skipped files stay in place. Replace and Replace all files require distinct regular
 files and a Trash service. Explorer checks revisions, stages incoming content
 and keeps the previous file in Trash for undo. It leaves the destination intact
 if a transfer is cancelled during staging.

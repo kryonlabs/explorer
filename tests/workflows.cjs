@@ -343,6 +343,26 @@ assert.deepEqual(submitted[1], {
   expected: "/sub",
   emptyOnly: true
 });
+tree["/sub/nested"] = [file("inside")];
+tree["/sub"].push(file("nested", "directory"));
+const mergeStat = host.filesystem;
+host.filesystem = (request) => {
+  const info = mergeStat(request);
+  if (request.path.endsWith("/nested")) info.entry.kind = "directory";
+  return info;
+};
+s.pastePaths(["/sub"], false, "/other");
+s.mergeConflict(true);
+assert.equal(s.dialog.value.text, "/other/sub/a.png");
+s.replaceConflict(true);
+assert.deepEqual(submitted.map(t=>t.destination), ["/other/sub/a.png", "/other/sub/nested/inside"]);
+s.pastePaths(["/sub"], false, "/other");
+s.dialog.value.mergeTarget = "replaced";
+s.mergeConflict(true);
+assert.match(s.dialog.value.note, /Destination folder changed/);
+s.closeDialog();
+tree["/sub"].pop();
+delete tree["/sub/nested"];
 host.filesystem = originalFilesystem;
 tree["/sub"].push(file(".hidden"), { ...file("loop", "directory"), link: true });
 s.showProperties();

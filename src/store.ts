@@ -121,6 +121,7 @@ export type Dialog = {
   note: string;
   replacement?: string;
   merge?: string;
+  mergeTarget?: string;
   propertyItems?: Entry[];
   remoteItems?: NetworkLocation[];
   toTrash?: boolean;
@@ -2662,6 +2663,8 @@ type Transfer = {
   ready: FileTask[];
   reserved: Record<string, boolean>;
   policy: string;
+  mergeAll: boolean;
+  parents: { tasks: FileTask[]; index: number; id: string }[];
   numbers: Record<string, number>;
   index: number;
   label: string;
@@ -2706,6 +2709,8 @@ function beginTransfer(tasks: FileTask[], move: boolean): void {
     ready: [],
     reserved: {},
     policy: "",
+    mergeAll: false,
+    parents: [],
     numbers: {},
     index: 0,
     label:
@@ -2738,6 +2743,7 @@ function availableCopy(batch: Transfer, path: string): string {
 
 export function applyConflicts(keep: boolean): void {
   if (!pendingTransfer || dialog.value.kind !== "conflict") return;
+  if (dialog.value.merge) pendingTransfer.mergeAll = false;
   pendingTransfer.policy = keep ? "keep" : "skip";
   if (keep && dialog.value.value) {
     // Use the suggestion already reserved for the current prompt.
@@ -2759,25 +2765,51 @@ export function replaceConflict(all: boolean): void {
   continueTransfer();
 }
 
-export function mergeConflict(): void {
+export function mergeConflict(all = false): void {
   const batch = pendingTransfer;
   const prompt = dialog.value;
   if (!batch || prompt.kind !== "conflict" || !prompt.merge) return;
+  const problem = expandMerge(batch, prompt);
+  if (problem) {
+    dialog.value = { ...prompt, note: problem };
+    return;
+  }
+  if (all) batch.mergeAll = true;
+  continueTransfer();
+}
+
+function expandMerge(batch: Transfer, prompt: Dialog): string {
   const task = batch.tasks[batch.index];
   const source = filesystem({
     action: "stat",
     path: task.path,
-    expected: prompt.merge
+    expected: task.expected || prompt.merge
   });
-  if (!source.ok || !source.entry || source.entry.id !== prompt.merge) {
-    dialog.value = { ...prompt, note: "Source folder changed. Restart the transfer." };
-    return;
-  }
+  const target = filesystem({
+    action: "stat",
+    path: prompt.text,
+    expected: prompt.mergeTarget
+  });
+  if (
+    !source.ok ||
+    !source.entry ||
+    source.entry.id !== prompt.merge ||
+    source.entry.link ||
+    source.entry.kind !== "directory"
+  )
+    return "Source folder changed. Restart the transfer.";
+  if (
+    !target.ok ||
+    !target.entry ||
+    target.entry.id !== prompt.mergeTarget ||
+    target.entry.link ||
+    target.entry.kind !== "directory"
+  )
+    return "Destination folder changed. Restart the transfer.";
+  if (batch.parents.some((parent) => parent.id === source.entry?.id))
+    return "This folder contains an ancestor of itself.";
   const listing = listDir(task.path, true);
-  if (!listing.ok) {
-    dialog.value = { ...prompt, note: listing.error };
-    return;
-  }
+  if (!listing.ok) return listing.error || "Could not list the source folder.";
   const expanded: FileTask[] = [];
   for (let i = 0; i < listing.entries.length; i++) {
     const item = listing.entries[i];
@@ -2795,17 +2827,32 @@ export function mergeConflict(): void {
       expected: prompt.merge,
       emptyOnly: true
     });
-  for (let i = batch.index + 1; i < batch.tasks.length; i++)
-    expanded.push(batch.tasks[i]);
+  // Resume siblings after the children, without copying the whole pending batch.
+  batch.parents.push({
+    tasks: batch.tasks,
+    index: batch.index + 1,
+    id: source.entry.id
+  });
   batch.tasks = expanded;
   batch.index = 0;
-  continueTransfer();
+  return "";
 }
 
+function conflictDetails(label: string, entry: FileEntry): string {
+  const date = modifiedLabel(entry.modified);
+  return label + " · " + formatSize(entry.size) + (date ? " · " + date : "");
+}
 function continueTransfer(): void {
   const batch = pendingTransfer;
   if (batch === undefined) return;
-  while (batch.index < batch.tasks.length) {
+  while (batch.index < batch.tasks.length || batch.parents.length) {
+    if (batch.index >= batch.tasks.length) {
+      const parent = batch.parents.pop();
+      if (!parent) break;
+      batch.tasks = parent.tasks;
+      batch.index = parent.index;
+      continue;
+    }
     const task = batch.tasks[batch.index];
     if (task.emptyOnly) {
       batch.ready.push(task);
@@ -2820,16 +2867,13 @@ function continueTransfer(): void {
     }
     const existing = filesystem({ action: "stat", path: destination });
     if (batch.reserved[destination] || existing.ok) {
-      if (batch.policy === "skip") {
+      if (batch.policy === "skip" && !batch.mergeAll) {
         batch.index++;
         continue;
       }
-      const proposed = availableCopy(batch, destination);
-      if (batch.policy === "keep" && proposed) {
-        task.destination = proposed;
-        continue;
-      }
+
       const next = makeDialog("conflict");
+      next.text = destination;
       if (
         !batch.reserved[destination] &&
         existing.ok &&
@@ -2856,8 +2900,14 @@ function continueTransfer(): void {
             source.entry.kind === "directory" &&
             (task.action === "copy" ||
               (task.action === "move" && fileSupport.ok && fileSupport.trash))
-          )
+          ) {
             next.merge = source.entry.id;
+            next.mergeTarget = old.id;
+            if (batch.mergeAll) {
+              next.note = expandMerge(batch, next);
+              if (!next.note) continue;
+            }
+          }
           if (
             old.kind === "file" &&
             source.entry.kind === "file" &&
@@ -2867,11 +2917,8 @@ function continueTransfer(): void {
             task.expected = source.entry.revision;
             next.replacement = old.revision;
             next.lines = [
-              "Existing: " +
-                old.size +
-                " bytes · Incoming: " +
-                source.entry.size +
-                " bytes",
+              conflictDetails("Existing", old),
+              conflictDetails("Incoming", source.entry),
               "Replace moves the existing file to Trash."
             ];
             if (batch.policy === "replace") {
@@ -2884,9 +2931,20 @@ function continueTransfer(): void {
           }
         }
       }
-      batch.policy = "";
-      next.text = destination;
+      const automatic = !next.merge || !batch.mergeAll;
+      if (automatic && batch.policy === "skip") {
+        batch.index++;
+        continue;
+      }
+      const proposed = availableCopy(batch, destination);
+      if (automatic && batch.policy === "keep" && proposed) {
+        task.destination = proposed;
+        continue;
+      }
+      if (!next.merge) batch.policy = "";
       next.index = batch.tasks.length - batch.index;
+      for (const parent of batch.parents)
+        next.index += parent.tasks.length - parent.index;
       next.value = proposed;
       promptValue.value = proposed ? baseName(proposed) : "";
       openDialog(next);
@@ -3555,6 +3613,7 @@ export function commitPrompt(value: string): void {
       retry.text = current.text;
       retry.lines = current.lines;
       retry.merge = current.merge;
+      retry.mergeTarget = current.mergeTarget;
       retry.replacement = current.replacement;
       retry.value = current.value;
       retry.index = current.index;
