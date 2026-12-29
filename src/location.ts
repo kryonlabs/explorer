@@ -21,7 +21,7 @@ import { focusFiles } from "./navigation";
 import { enterLocation } from "./devices";
 import { networkListing, openLocation } from "./network";
 import { localFilePath, serverAddress } from "./locations";
-import { lastOf } from "./model";
+import { hiddenNames, isHidden, lastOf } from "./model";
 
 export const suggestions = signal<string[]>([]);
 export const highlighted = signal(-1);
@@ -92,7 +92,8 @@ function serverSuggestions(text: string): void {
   const matches: string[] = [];
   const hidden = currentTab().showHidden || uri.charAt(lastOf(uri, "/") + 1) === ".";
   for (const item of listing.locations) {
-    if (!item.uri.startsWith(uri) || (!hidden && item.name.startsWith("."))) continue;
+    if (!item.uri.startsWith(uri) || (!hidden && isHidden(item.name, !!item.file)))
+      continue;
     matches.push(item.uri);
   }
   suggestions.value = matches;
@@ -172,8 +173,10 @@ export function tickLocation(time: number): boolean {
   }
   if (directory.loading) tickDirectory(directory, time);
   if (directory.loading) return false;
+  const excluded = includeHidden ? undefined : hiddenNames(directory.path);
   for (let i = 0; i < directory.entries.length; i++) {
     const item = directory.entries[i];
+    if (excluded && isHidden(item.name, item.kind === "file", excluded)) continue;
     names.push(item.name + (item.kind === "directory" ? "/" : ""));
   }
   closeDirectory(directory);

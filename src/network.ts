@@ -59,6 +59,7 @@ import {
   foldersFirst,
   caseSensitive
 } from "./model";
+import { isHidden } from "./model";
 import type { Entry } from "./model";
 import type { Tab, RemoteResults, Dialog } from "./store";
 import { enterLocation } from "./devices";
@@ -130,7 +131,7 @@ export function networkRows(
   const entries: Entry[] = [];
   for (let i = 0; i < listing.locations.length; i++) {
     const item = listing.locations[i];
-    if (!tab.showHidden && item.name.charAt(0) === ".") continue;
+    if (!tab.showHidden && isHidden(item.name, !!item.file)) continue;
     entries.push({
       ...serverEntry(item),
       path: item.uri.endsWith("/") ? item.uri.slice(0, -1) : item.uri,
@@ -1247,7 +1248,7 @@ function searchMounted(tab: Tab, results: RemoteResults): boolean {
   }
   for (const item of reply.locations) {
     if (
-      (!tab.showHidden && item.name.charAt(0) === ".") ||
+      (!tab.showHidden && isHidden(item.name, !!item.file)) ||
       item.uri === tab.cwd ||
       results.parents[item.uri]
     )

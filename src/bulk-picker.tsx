@@ -8,7 +8,7 @@ import {
 import type { Directory } from "ziran/namespace/directory";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { currentTab, homeDirectory, resolvePath, isTrashPath } from "./store";
-import { joinPath, parentPath, fileEntry, matchPattern } from "./model";
+import { joinPath, parentPath, directoryEntries, matchPattern } from "./model";
 import type { Entry } from "./model";
 
 const listing = signal<Directory | undefined>(undefined);
@@ -20,6 +20,7 @@ const page = signal(0);
 const size = 6;
 const chosen = signal<Entry[]>([]);
 let existing: string[] = [];
+let visible: Entry[] = [];
 
 function browse(path: string): void {
   if (path.charAt(0) !== "/" || isTrashPath(path)) {
@@ -38,6 +39,7 @@ function browse(path: string): void {
     return;
   }
   if (listing.value) closeDirectory(listing.value);
+  visible = directoryEntries(next, false, undefined, false, hidden.value);
   listing.value = next;
   location.value = path;
   page.value = 0;
@@ -56,7 +58,10 @@ export function tickPicker(time: number): boolean {
   if (!dir || !dir.loading) return false;
   const changed = tickDirectory(dir, time);
   if (dir.error) problem.value = dir.error;
-  if (changed) listing.value = { ...dir };
+  if (changed) {
+    visible = directoryEntries(dir, false, undefined, false, hidden.value);
+    listing.value = { ...dir };
+  }
   return changed;
 }
 export function pickingFiles(): boolean {
@@ -67,6 +72,7 @@ export function closePicker(): void {
   listing.value = undefined;
   chosen.value = [];
   existing = [];
+  visible = [];
 }
 function selectMatching(): void {
   const dir = listing.value;
@@ -75,11 +81,11 @@ function selectMatching(): void {
   const used: Record<string, boolean> = {};
   for (const path of existing) used[path] = true;
   for (const item of selected) if (item.path) used[item.path] = true;
-  for (const entry of dir.entries) {
+  for (const entry of visible) {
     const path = joinPath(dir.path, entry.name);
     if (used[path] || isTrashPath(path) || !matchPattern(pattern.value, entry.name))
       continue;
-    selected.push({ ...fileEntry(entry), path });
+    selected.push({ ...entry, path });
   }
   problem.value =
     selected.length === chosen.value.length
@@ -92,8 +98,8 @@ export function BulkPicker(props: { add: (items: Entry[]) => void }): Element {
   if (!dir) return <div />;
   const rows: Element[] = [];
   const start = page.value * size;
-  for (let i = start; i < dir.entries.length && i < start + size; i++) {
-    const item = fileEntry(dir.entries[i]);
+  for (let i = start; i < visible.length && i < start + size; i++) {
+    const item = visible[i];
     const path = joinPath(dir.path, item.name);
     const included = existing.indexOf(path) >= 0;
     const checked = chosen.value.some((entry) => entry.path === path);
@@ -197,7 +203,7 @@ export function BulkPicker(props: { add: (items: Entry[]) => void }): Element {
         <p when={!dir.loading && !rows.length && !problem.value}>
           This folder is empty.
         </p>
-        <div className="explorer-dialog-actions" when={dir.entries.length > size}>
+        <div className="explorer-dialog-actions" when={visible.length > size}>
           <button
             disabled={!start}
             onClick={() => {
@@ -207,7 +213,7 @@ export function BulkPicker(props: { add: (items: Entry[]) => void }): Element {
             Previous
           </button>
           <button
-            disabled={start + size >= dir.entries.length}
+            disabled={start + size >= visible.length}
             onClick={() => {
               page.value++;
             }}

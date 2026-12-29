@@ -97,8 +97,24 @@ export function baseName(path: string): string {
   return path.slice(lastOf(path, "/") + 1);
 }
 
-export function isHidden(name: string): boolean {
-  return name.length > 0 && name.charAt(0) === ".";
+// Read once per listing or search page. Names are literal, including spaces.
+export function hiddenNames(folder: string): Record<string, boolean> {
+  const names: Record<string, boolean> = {};
+  const result = filesystem({ action: "text", path: joinPath(folder, ".hidden") });
+  if (result.ok && result.text) {
+    for (const name of result.text.split("\n")) if (name) names["/" + name] = true;
+  }
+  return names;
+}
+
+export function isHidden(
+  name: string,
+  file = false,
+  names?: Record<string, boolean>
+): boolean {
+  return (
+    name.startsWith(".") || (file && name.endsWith("~")) || names?.["/" + name] === true
+  );
 }
 
 export function fileEntry(item: FileEntry): Entry {
@@ -126,11 +142,14 @@ export function directoryEntries(
   directory: Directory,
   trash: boolean,
   sort?: SortMode,
-  reverse = false
+  reverse = false,
+  showHidden = true
 ): Entry[] {
+  const names = showHidden || trash ? undefined : hiddenNames(directory.path);
   const entries: Entry[] = [];
   for (let i = 0; i < directory.entries.length; i++) {
     const item = directory.entries[i];
+    if (names && isHidden(item.name, item.kind === "file", names)) continue;
     const entry = fileEntry(item);
     if (trash) {
       const path = joinPath(directory.path, item.name);
@@ -153,7 +172,7 @@ export function listDir(path: string, showHidden: boolean): ListResult {
   while (model.loading) {
     tickDirectory(model, 0);
   }
-  const entries = directoryEntries(model, false);
+  const entries = directoryEntries(model, false, undefined, false, showHidden);
   closeDirectory(model);
   return { ok: model.error === "", entries: entries, error: model.error };
 }

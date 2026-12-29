@@ -82,6 +82,7 @@ import {
   showHighlights,
   foldersFirst
 } from "./model";
+import { hiddenNames, isHidden } from "./model";
 import type { SortMode, ViewMode } from "./model";
 
 type View = {
@@ -472,8 +473,12 @@ function restore(tab: Tab, boot: boolean): boolean {
       }
   }
   if (!view.showHidden && tab.showHidden) {
+    const names = tab.cwd.startsWith("/") ? hiddenNames(tab.cwd) : undefined;
     for (let i = 0; i < tab.entries.length; i++) {
-      if (tab.selected[i] && tab.entries[i].name.charAt(0) === ".") {
+      if (
+        tab.selected[i] &&
+        isHidden(tab.entries[i].name, tab.entries[i].kind === "file", names)
+      ) {
         view = { ...view, showHidden: true };
         break;
       }

@@ -69,7 +69,8 @@ function appendRows(
       branch.directory,
       false,
       tab.sortMode,
-      tab.sortReverse
+      tab.sortReverse,
+      tab.showHidden
     );
     appendRows(tab, rows, children, path, depth + 1, byPath, kept);
   }

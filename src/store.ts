@@ -2,7 +2,7 @@ import { directCopy, copyMode, allowParallelCopy, mountedDevices } from "./copy-
 import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./expanded";
 import type { Branch } from "./expanded";
 import { gtkBookmarks, serverAddress, bookmarkAddress, userFolders } from "./locations";
-import { toLower } from "./model";
+import { toLower, hiddenNames, isHidden } from "./model";
 import { expandedName } from "./rename";
 import { close, focus, parseJson, readData, signal, writeData } from "ziran";
 import { env } from "ziran/process/command";
@@ -89,6 +89,7 @@ export type Tab = {
   id: string;
   seenChanges: number;
   directory?: Directory;
+  extraHidden?: number;
   search?: Search;
   cwd: string;
   back: string[];
@@ -399,6 +400,7 @@ function saveBookmarks(): void {
 
 type TabFields = {
   directory?: Directory;
+  extraHidden?: number;
   search?: Search;
   cwd?: string;
   back?: string[];
@@ -429,6 +431,7 @@ function withFields(tab: Tab, fields: TabFields): Tab {
         : fields.search === undefined
           ? tab.search
           : fields.search,
+    extraHidden: fields.extraHidden ?? tab.extraHidden,
     directory: fields.directory === undefined ? tab.directory : fields.directory,
     cwd: fields.cwd === undefined ? tab.cwd : fields.cwd,
     back: fields.back === undefined ? tab.back : fields.back,
@@ -469,10 +472,14 @@ function selectionKey(entry: Entry): string {
 
 function applyDirectory(tab: Tab, directory: Directory): Tab {
   if (!expandable.value || tab.viewMode !== "list") closeBranches(tab);
-  const entries = expandedRows(
-    tab,
-    directoryEntries(directory, tab.cwd === trashFolder, tab.sortMode, tab.sortReverse)
+  const roots = directoryEntries(
+    directory,
+    tab.cwd === trashFolder,
+    tab.sortMode,
+    tab.sortReverse,
+    tab.showHidden
   );
+  const entries = expandedRows(tab, roots);
   const kept: Record<string, boolean> = {};
   const names: Record<string, boolean> = {};
   const relevant: Record<string, boolean> = {};
@@ -542,6 +549,7 @@ function applyDirectory(tab: Tab, directory: Directory): Tab {
   }
   return withFields(tab, {
     directory: directory,
+    extraHidden: directory.entries.length - roots.length,
     entries: entries,
     selected: selected,
     focus: focusRow,
@@ -823,10 +831,11 @@ function listingMessage(tab: Tab): string {
     !count &&
     fields[5] &&
     !tab.showHidden &&
-    tab.directory?.hiddenCount &&
+    tab.directory &&
+    (tab.directory.hiddenCount || tab.extraHidden) &&
     !isTrashPath(tab.cwd)
   )
-    details.push(tab.directory.hiddenCount + " hidden");
+    details.push(tab.directory.hiddenCount + (tab.extraHidden ?? 0) + " hidden");
   if (count) details.push(count + " selected");
   if (count === 1 && last) {
     if (fields[0]) details.push(last.name);
@@ -3501,7 +3510,7 @@ function tickSearch(tab: Tab): Tab {
     while (search.head < limit) {
       const path = search.pending[search.head++];
       const name = baseName(path);
-      if (!tab.showHidden && name.charAt(0) === ".") continue;
+
       if (
         search.query &&
         !searchMatches(search.query, name, search.accents, search.sensitive)
@@ -3509,6 +3518,11 @@ function tickSearch(tab: Tab): Tab {
         continue;
       const result = filesystem({ action: "stat", path });
       if (!result.ok || !result.entry) continue;
+      if (
+        !tab.showHidden &&
+        isHidden(name, result.entry.kind === "file", hiddenNames(parentPath(path)))
+      )
+        continue;
       const entry = fileEntry(result.entry);
       entry.path = path;
       entry.name = name;
@@ -3536,11 +3550,12 @@ function tickSearch(tab: Tab): Tab {
   // These arrays belong to this search. Append in place and publish a fresh tab
   // so scanning another page doesn't copy every previous result.
 
+  const names = tab.showHidden ? undefined : hiddenNames(at);
   const results = tab.entries;
   const selected = tab.selected;
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
-    if (!tab.showHidden && item.name.charAt(0) === ".") {
+    if (names && isHidden(item.name, item.kind === "file", names)) {
       continue;
     }
     const path = joinPath(at, item.name);

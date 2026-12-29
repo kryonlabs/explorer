@@ -6,7 +6,16 @@ import { restoreSession } from "./session";
 import { argv, env } from "ziran/process/command";
 import { resolve } from "ziran/process/path";
 import { filesystem } from "ziran/namespace/filesystem";
-import { toLower, baseName, fileEntry, parentPath, lastOf, joinPath } from "./model";
+import {
+  hiddenNames,
+  isHidden,
+  toLower,
+  baseName,
+  fileEntry,
+  parentPath,
+  lastOf,
+  joinPath
+} from "./model";
 import type { Entry } from "./model";
 import {
   desktopCapabilities,
@@ -97,7 +106,7 @@ function finishServer(request: ServerRequest): boolean {
     opening = undefined;
     return false;
   }
-  if (!tab.showHidden && request.names.some((name) => name.startsWith("."))) {
+  if (!tab.showHidden && request.names.some((name) => isHidden(name, true))) {
     toggleHidden();
     return true;
   }
@@ -153,7 +162,12 @@ export function openItemLocation(path: string): void {
   const folder = parentPath(path);
   navigateTracked(folder);
   if (error.value || currentTab().cwd !== folder) return;
-  const hidden = baseName(path).charAt(0) === ".";
+  const info = filesystem({ action: "stat", path });
+  const hidden = isHidden(
+    baseName(path),
+    info.ok && info.entry?.kind === "file",
+    hiddenNames(folder)
+  );
   if (hidden && !currentTab().showHidden) toggleHidden();
   pending.push({
     path: folder,
@@ -420,7 +434,8 @@ function openArguments(args: string[], method: string): void {
       item.name = baseName(path);
       item.path = path;
       folder.wanted[path] = true;
-      if (item.name.charAt(0) === ".") folder.hidden = true;
+      if (isHidden(item.name, item.kind === "file", hiddenNames(dir)))
+        folder.hidden = true;
       items.push(item);
     }
   }

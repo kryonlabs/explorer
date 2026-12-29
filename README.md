@@ -58,6 +58,9 @@ Keep the generated JavaScript, module, WebAssembly and ZX files together.
 
 ## Everyday commands
 
+Ctrl+H reveals dotfiles, regular backup files ending in `~` and names listed one per line in a local folder’s `.hidden` file. These rules also apply to recursive searches. Folders ending in `~` remain visible.
+
+
 Ctrl+F searches recursively by default. Enable Match case or Match diacritics to narrow matches. For example, `cafe` finds `CAFÉ` with both controls off. Search supports `*`, `?` and bracket ranges such as `[a-c]`.
 
 Drag a tab label onto another tab to reorder it or across the divider to transfer it to the other pane. The tab keeps its history and selection.

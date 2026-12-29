@@ -7,7 +7,14 @@ import {
   tickDirectory
 } from "ziran/namespace/directory";
 import type { Directory } from "ziran/namespace/directory";
-import { baseName, joinPath, parentPath, directoryEntries } from "./model";
+import {
+  hiddenNames,
+  isHidden,
+  baseName,
+  joinPath,
+  parentPath,
+  directoryEntries
+} from "./model";
 import { currentTab, navigateTracked, sidebarVisible } from "./store";
 import { middleOpen, treeVisible } from "./navigation";
 
@@ -50,6 +57,7 @@ function appendBranch(
   if (row.error) return;
   row.expanded = true;
   const children = directoryEntries(directory, false, "name");
+  const names = hidden ? undefined : hiddenNames(path);
   let sibling = -1;
   for (let i = 0; i < children.length; i++) {
     const item = children[i];
@@ -57,7 +65,7 @@ function appendBranch(
     const child = joinPath(path, item.name);
     if (
       !hidden &&
-      item.name.charAt(0) === "." &&
+      isHidden(item.name, false, names) &&
       child !== previous &&
       !ancestor(child, previous)
     )
