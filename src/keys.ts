@@ -196,7 +196,7 @@ function dispatchKey(event: KeyEvent): boolean {
     openTerminalHere();
     return true;
   }
-  if (key === "F5") {
+  if (key === "F5" || key === "BrowserRefresh") {
     reload();
     return true;
   }
@@ -216,7 +216,15 @@ function dispatchKey(event: KeyEvent): boolean {
     if (!remoteCommand(activePane.value, "trash")) trashSelected();
     return true;
   }
-  if (key === "Backspace") {
+  if (key === "BrowserSearch") {
+    openPrompt("search", "");
+    return true;
+  }
+  if (key === "BrowserForward") {
+    goForward();
+    return true;
+  }
+  if (key === "Backspace" || key === "BrowserBack") {
     goBack();
     return true;
   }
