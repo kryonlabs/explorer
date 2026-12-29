@@ -194,6 +194,7 @@ type Transfer = {
   choice?: ConflictChoice;
   templateRevision?: string;
   recreate?: NetworkRequest;
+  localReplacement?: boolean;
   sourceRevision?: string;
   original?: string;
   attempt?: number;
@@ -273,7 +274,14 @@ function collectInverse(
     const uri = change.uri;
     const expected = change.revision;
     const success = replayDirection === "undo" ? "Redo" : "Undo";
-    if (request.op === "chmodRemote" && change.previousMode !== undefined) {
+    if (change.token) {
+      // The provider binds both paths and the expected bytes to this one-use token.
+      inverse.push({
+        request: { op: "restoreReplacement", uri, token: change.token },
+        localReplacement: !!change.local,
+        success
+      });
+    } else if (request.op === "chmodRemote" && change.previousMode !== undefined) {
       inverse.push({
         request: {
           op: "chmodRemote",
@@ -428,7 +436,8 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
         result.message,
         result.error === "exists",
         result.mergeable,
-        result.replaceable
+        result.replaceable,
+        request.op === "restoreReplacement" && result.error === "invalid"
       );
     else error.value = result.message;
     return false;
@@ -437,12 +446,16 @@ function beginRemote(request: NetworkRequest, success: string): boolean {
   completedImmediately = result.pending ? undefined : result;
   currentRequest = request;
   error.value = "";
+  const localReplacement =
+    request.op === "restoreReplacement" && !!transfers[position - 1]?.localReplacement;
   changesLocal =
+    localReplacement ||
     request.op === "removeDownload" ||
     request.op === "download" ||
     request.op === "moveToLocal" ||
     request.op === "moveToServer";
   changesServer =
+    !localReplacement &&
     request.op !== "removeDownload" &&
     request.op !== "download" &&
     request.op !== "openRemote" &&
@@ -821,14 +834,16 @@ function transferFailed(
   message: string,
   exists: boolean,
   mergeable = false,
-  replaceable = false
+  replaceable = false,
+  expired = false
 ): void {
   // A failed rename never offers copy, merge or replacement actions.
   const op = transfers[position - 1]?.request.op;
   if (replayDirection) {
     // History never offers to replace, merge or rename an unrelated destination.
     // Leave blocked actions available for an explicit retry after a conflict.
-    const pending = transfers.slice(position - 1);
+    // An expired version cannot be retried and must not block older history.
+    const pending = transfers.slice(expired ? position : position - 1);
     if (pending.length)
       rememberBatch(replayDirection === "undo" ? "redo" : "undo", pending);
     error.value = message;
@@ -1915,6 +1930,13 @@ function tickListing(otherPath: string): boolean {
         });
       }
       status.value = networkAction.value + (skipped ? " · Skipped: " + skipped : "");
+      if (
+        request &&
+        (request.op === "download" || request.op === "upload" || request.op === "copyRemote") &&
+        request.replace &&
+        !state.changes?.some((change) => !!change.token)
+      )
+        status.value += " · Undo unavailable for this replacement";
       const follow = transfer?.follow;
       if (follow) {
         const target = state.locations[0];

@@ -892,8 +892,8 @@ function OtherDialogs(): Element {
           <p className="explorer-modal-line">{current.note}</p>
           <p className="explorer-modal-line">{current.text}</p>
           <p when={!!current.replaceable} className="explorer-modal-line">
-            Replacing {current.value} permanently removes the existing file. Enter a
-            different name to keep both.
+            Replacing {current.value} may permanently remove the existing file. Enter
+            a different name to keep both.
           </p>
           <p when={!!current.mergeable} className="explorer-modal-line">
             Merging combines folders and asks about conflicting files. Completed copies
