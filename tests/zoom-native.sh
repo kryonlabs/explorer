@@ -3,9 +3,10 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
-  mkdir "$ZX_NAMESPACE_ROOT/Zoom"
-  convert -size 700x700 xc:teal "$ZX_NAMESPACE_ROOT/Zoom/picture.png"
-  build/explorer --location /Zoom & pid=$!
+  . tests/desktop-waits.inc
+  mkdir "$ZX_NAMESPACE_ROOT/Preview"
+  convert -size 700x700 xc:teal "$ZX_NAMESPACE_ROOT/Preview/picture.png"
+  "${EXPLORER_TEST_BINARY:-build/explorer}" --location /Preview & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 1 key ctrl+1 sleep .4 key ctrl+0 sleep .4
@@ -14,19 +15,20 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
   }
   original=$(pixels)
   test "$original" -gt 2000
-  view_command() {
-    xdotool key alt+v sleep .4 key End sleep .2 key --repeat "$1" --delay 90 Up sleep .2 key Return sleep .6
-  }
-  view_command 7
+  # Locate Zoom in by its label so new entries in View cannot change the command.
+  xdotool key alt+v sleep .4 key End sleep .25
+  point=$(wait_word Zoom head 11)
+  set -- $point
+  xdotool mousemove --window "$win" $(($1/2+6)) $(($2/2+7)) click 1 sleep .6
   test "$(pixels)" -gt "$original"
-  view_command 6
+  xdotool key --delay 180 alt+v o sleep .6
   test "$(pixels)" -eq "$original"
   xdotool key ctrl+KP_Add sleep .5
   test "$(pixels)" -gt "$original"
   xdotool key ctrl+KP_Subtract sleep .5
   test "$(pixels)" -eq "$original"
   xdotool key ctrl+equal sleep .5
-  view_command 5
+  xdotool key --delay 180 alt+v z sleep .6
   test "$(pixels)" -eq "$original"
   xdotool key --repeat 12 --delay 120 ctrl+equal sleep 1
   large=$(pixels)
