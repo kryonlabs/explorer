@@ -1,10 +1,10 @@
 #!/bin/sh
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
-export HARMONY_DESKTOP_RECOVERY=0
+export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1
 exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
   mkdir "$HOME/share/Documents/Batch"
-  for n in $(seq 1 1500); do echo "$n" > "$HOME/share/Documents/Batch/item$n"; done
+  for n in $(seq 1 5000); do echo "$n" > "$HOME/share/Documents/Batch/item$n"; done
   build/explorer "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
@@ -18,12 +18,12 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   choose operations
   choose pause
   count=$(ls "$HOME/Downloads/Batch" | wc -l)
-  test "$count" -lt 1500
+  test "$count" -lt 5000
   sleep .6
   test "$count" -eq "$(ls "$HOME/Downloads/Batch" | wc -l)"
   choose resume
   for attempt in $(seq 1 150); do
-    test "$(ls "$HOME/Downloads/Batch" | wc -l)" -ne 1500 || break
+    test "$(ls "$HOME/Downloads/Batch" | wc -l)" -ne 5000 || break
     sleep .1
   done
   diff -r "$HOME/share/Documents/Batch" "$HOME/Downloads/Batch"
