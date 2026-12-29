@@ -735,14 +735,28 @@ export function remoteCommand(pane: number, command: string): boolean {
     openDialog(next);
     return true;
   }
-  if (command === "openWith") {
+  if (command === "openWith" || command === "defaultApp") {
     const items = selectedLocations(tab, rows);
+    if (command === "defaultApp" && items.length !== 1) {
+      error.value = "Select one document to change its default application";
+      return true;
+    }
     if (!items.length || items.some((item) => !item.file)) {
       error.value = "Select documents to open";
       return true;
     }
     const choice = chooseHandler({ op: "choose", uri: items[0].uri });
-    if (choice.ok) openDocuments(items, false, choice.handler.id);
+    if (choice.ok && command === "defaultApp") {
+      const next = makeDialog("defaultApp");
+      next.title =
+        "Always open local and server files of this type with " +
+        choice.handler.name +
+        "?";
+      next.remoteItems = items;
+      next.text = items[0].uri;
+      next.value = choice.handler.id;
+      openDialog(next);
+    } else if (choice.ok) openDocuments(items, false, choice.handler.id);
     else if (choice.error !== "cancelled") error.value = choice.message;
     return true;
   }

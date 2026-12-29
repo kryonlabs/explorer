@@ -259,7 +259,7 @@ function fileItems(): MenuItem[] {
     {
       id: "defaultApp",
       label: "Set default application…",
-      disabled: mounted || !desktopCapabilities().choose
+      disabled: !desktopCapabilities().choose
     },
     {
       id: "openWith",

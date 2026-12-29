@@ -3093,11 +3093,13 @@ export function confirmDefault(): void {
   const current = dialog.value;
   if (current.kind !== "defaultApp") return;
   closeDialog();
-  const result = desktopRequest({
-    op: "setDefault",
-    path: current.text,
-    handler: current.value
-  });
+  const result = current.remoteItems?.length
+    ? desktopRequest({
+        op: "setDefault",
+        uri: current.remoteItems[0].uri,
+        handler: current.value
+      })
+    : desktopRequest({ op: "setDefault", path: current.text, handler: current.value });
   error.value = result.ok ? "" : result.message;
   if (result.ok) status.value = "Default application changed";
 }

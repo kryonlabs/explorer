@@ -1178,6 +1178,8 @@ function remoteItems(): MenuEntry[] {
       menu.push({ id: "open", label: shortcutLabel("Open", "Ctrl+O") });
       if (desktopCapabilities().choose)
         menu.push({ id: "openWith", label: "Open with…" });
+      if (items.length === 1 && desktopCapabilities().choose)
+        menu.push({ id: "defaultApp", label: "Set default application…" });
       if (items.length === 1)
         menu.push({ id: "preview", label: shortcutLabel("Preview", "Ctrl+P") });
     }

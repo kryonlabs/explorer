@@ -1287,6 +1287,18 @@ host.chooseHandler = (r) => {
   assert.deepEqual(r, { op: "choose", uri: textAt(childFolder.uri).uri });
   return { ok: true, handler: { id: "editor.desktop", name: "Editor" } };
 };
+const beforeDefault = host.desktopRequest;
+const associations = [];
+host.desktopRequest = (r) => { associations.push(r); return {ok:true}; };
+network.remoteCommand(0, "defaultApp");
+assert.match(s.dialog.value.title, /local and server/);
+s.closeDialog();
+s.confirmDefault();
+assert.equal(associations.length, 0);
+network.remoteCommand(0, "defaultApp");
+s.confirmDefault();
+assert.deepEqual(associations, [{op:"setDefault", uri:textAt(childFolder.uri).uri, handler:"editor.desktop"}]);
+host.desktopRequest = beforeDefault;
 network.remoteCommand(0, "openWith");
 assert.deepEqual(changes.at(-1), {
   op: "openRemote", uri: textAt(childFolder.uri).uri, handler: "editor.desktop"
