@@ -877,6 +877,31 @@ for (const choice of ["cancel", "skip"]) {
   }
   assert.equal(network.serverProgress(), "");
 }
+for (const choice of ["skip", "merge", "replace"]) {
+  const seen = [];
+  host.desktopNetwork = (r) => {
+    seen.push({ ...r });
+    if (r.replace || r.merge) return { ok: true, pending: false, locations: [] };
+    const folder = r.uri === childFolder.uri;
+    return { ok: false, error: "exists", replaceable: !folder, mergeable: folder, message: "Exists" };
+  };
+  const selected = choice === "merge" ? [childFolder, childFolder, sample[0]] : [sample[0], sample[1], childFolder];
+  network.downloadFiles(selected, "/sub");
+  network.repeatServerChoice(choice);
+  if (choice === "skip") {
+    assert.equal(seen.length, 3);
+    assert.equal(s.dialog.value.kind, "");
+  } else {
+    network.tickNetwork();
+    network.tickNetwork();
+    assert.equal(seen.length, 5);
+    assert.equal(seen[1][choice], true);
+    assert.equal(seen[3][choice], true);
+    assert.equal(seen[4][choice], undefined);
+    assert.equal(s.dialog.value.kind, "serverFailure");
+    network.skipServerFailure();
+  }
+}
 const mergeAttempts = [];
 host.desktopNetwork = (request) => {
   mergeAttempts.push({ ...request });
@@ -886,7 +911,7 @@ host.desktopNetwork = (request) => {
 };
 network.downloadFiles([childFolder], "/sub");
 assert.equal(s.dialog.value.mergeable, true);
-network.mergeServerTransfer();
+network.repeatServerChoice("merge", false);
 assert.deepEqual(mergeAttempts[1], { ...mergeAttempts[0], merge: true });
 network.tickNetwork();
 const replacements = [];
@@ -898,7 +923,7 @@ host.desktopNetwork = (request) => {
 };
 network.downloadFiles([sample[0]], "/sub");
 assert.equal(s.dialog.value.replaceable, true);
-network.replaceServerTransfer();
+network.repeatServerChoice("replace", false);
 assert.deepEqual(replacements[1], {...replacements[0], replace: true});
 network.tickNetwork();
 const attempts = [];
@@ -911,8 +936,8 @@ s.verifyServerCopies.value = true;
 network.downloadFiles([{...sample[0], uri: remote + "A%20B.txt"}], "/sub");
 s.verifyServerCopies.value = false;
 assert.equal(s.promptValue.value, "A B copy.txt");
-network.mergeServerTransfer();
-network.replaceServerTransfer();
+network.repeatServerChoice("merge", false);
+network.repeatServerChoice("replace", false);
 assert.equal(attempts.length, 1);
 s.promptValue.value = "../outside";
 network.renameServerTransfer();

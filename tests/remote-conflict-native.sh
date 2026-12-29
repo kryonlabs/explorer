@@ -10,7 +10,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 1.5 key ctrl+a sleep .3 key ctrl+shift+d sleep 1
   test ! -e "$HOME/Downloads/file name.txt"
-  point=$(import -window "$win" png:- | convert - +repage -resize 200% png:- | tesseract stdin stdout --psm 11 tsv 2>/dev/null | grep -iw skip | head -1 | cut -f7,8)
+  point=$(import -window "$win" png:- | convert - +repage -resize 200% png:- | tesseract stdin stdout --psm 11 tsv 2>/dev/null | grep -iw skip | tail -1 | cut -f7,8)
   set -- $point
   xdotool mousemove --window "$win" $(($1/2+7)) $(($2/2+6)) click 1 sleep 1.2
   cmp "$HOME/share/Documents/file name.txt" "$HOME/Downloads/file name.txt"

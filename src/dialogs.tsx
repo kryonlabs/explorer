@@ -16,9 +16,8 @@ import {
   toggleServerPause,
   stopDiscovery,
   skipServerFailure,
+  repeatServerChoice,
   renameServerTransfer,
-  mergeServerTransfer,
-  replaceServerTransfer,
   deleteRemoteItems,
   openDocuments,
   networkRows,
@@ -698,6 +697,31 @@ function OtherDialogs(): Element {
               }}
             />
           ) : null}
+          <div
+            className="explorer-preview-tools"
+            when={current.index > 0 && !!current.value}
+          >
+            <button className="mui-outlined" onClick={() => repeatServerChoice("skip")}>
+              Skip all
+            </button>
+            <button className="mui-outlined" onClick={() => repeatServerChoice("keep")}>
+              Keep both for all
+            </button>
+            <button
+              className="mui-outlined"
+              when={!!current.replaceable}
+              onClick={() => repeatServerChoice("replace")}
+            >
+              Replace all files
+            </button>
+            <button
+              className="mui-outlined"
+              when={!!current.mergeable}
+              onClick={() => repeatServerChoice("merge")}
+            >
+              Merge all folders
+            </button>
+          </div>
           <p when={current.index > 0} className="explorer-modal-line">
             {current.index === 1
               ? "One item remains."
@@ -711,10 +735,16 @@ function OtherDialogs(): Element {
           <button when={current.index > 0} onClick={skipServerFailure}>
             Skip
           </button>
-          <button when={!!current.replaceable} onClick={replaceServerTransfer}>
+          <button
+            when={!!current.replaceable}
+            onClick={() => repeatServerChoice("replace", false)}
+          >
             Replace
           </button>
-          <button when={!!current.mergeable} onClick={mergeServerTransfer}>
+          <button
+            when={!!current.mergeable}
+            onClick={() => repeatServerChoice("merge", false)}
+          >
             Merge folders
           </button>
           <button when={!!current.value} onClick={renameServerTransfer}>

@@ -151,7 +151,14 @@ let pages: NetworkLocation[] = [];
 export function networkListing(uri: string): Listing | undefined {
   return cache.value[uri];
 }
-type Transfer = { request: NetworkRequest; success: string };
+type ConflictChoice = "skip" | "keep" | "replace" | "merge";
+type Transfer = {
+  request: NetworkRequest;
+  success: string;
+  choice?: ConflictChoice;
+  original?: string;
+  attempt?: number;
+};
 export const serverQueue = signal<Transfer[][]>([]);
 export function queuedServerLabel(batch: Transfer[]): string {
   const request = batch[0].request;
@@ -293,12 +300,96 @@ function logTransfer(result: string): void {
   if (request.op !== "openRemote")
     recordOperation(result + written() + " · " + transferPath(request));
 }
+function destinationName(request: NetworkRequest): string {
+  const source = transferPath(request);
+  const path = source.endsWith("/") ? source.slice(0, -1) : source;
+  const name = baseName(path);
+  return (
+    ("name" in request && request.name) ||
+    (path.startsWith("/") ? name : decodeURIComponent(name))
+  );
+}
+function applyChoice(
+  item: Transfer,
+  mergeable: boolean,
+  replaceable: boolean
+): boolean {
+  const request = item.request;
+  if (
+    !item.choice ||
+    (request.op !== "copyRemote" &&
+      request.op !== "moveRemote" &&
+      request.op !== "download" &&
+      request.op !== "upload" &&
+      request.op !== "moveToLocal" &&
+      request.op !== "moveToServer")
+  )
+    return false;
+  if (item.choice === "skip") {
+    logTransfer("Skipped");
+    return true;
+  }
+  if (item.choice === "keep") {
+    if ((item.attempt || 0) >= 100) return false;
+    item.original = item.original || destinationName(request);
+    item.attempt = (item.attempt || 0) + 1;
+    request.name = duplicateName(item.original, item.attempt);
+    request.merge = undefined;
+    request.replace = undefined;
+  } else if (item.choice === "replace" && replaceable && !request.replace)
+    request.replace = true;
+  else if (
+    item.choice === "merge" &&
+    mergeable &&
+    !request.merge &&
+    request.op !== "moveRemote"
+  )
+    request.merge = true;
+  else return false;
+  position--;
+  return true;
+}
+export function repeatServerChoice(choice: ConflictChoice, all = true): void {
+  const job = interrupted;
+  if (
+    !job ||
+    dialog.value !== job.owner ||
+    !job.owner.value ||
+    networkAction.value ||
+    discovery.value
+  )
+    return;
+  const remaining = job.next;
+  const item = job.batch[job.next - 1];
+  item.choice = choice;
+  item.attempt = undefined;
+  item.original = undefined;
+  transfers = job.batch;
+  position = job.next;
+  if (
+    applyChoice(transfers[position - 1], !!job.owner.mergeable, !!job.owner.replaceable)
+  )
+    job.next = position;
+  else {
+    transfers = [];
+    return;
+  }
+  if (all)
+    for (let i = remaining; i < job.batch.length; i++) job.batch[i].choice = choice;
+  skipServerFailure();
+}
 function transferFailed(
   message: string,
   exists: boolean,
   mergeable = false,
   replaceable = false
 ): void {
+  if (
+    exists &&
+    transfers.length &&
+    applyChoice(transfers[position - 1], mergeable, replaceable)
+  )
+    return;
   error.value = message;
   logTransfer("Failed · " + message);
   if (
@@ -314,48 +405,14 @@ function transferFailed(
       owner.mergeable = mergeable;
       owner.replaceable = replaceable;
       const request = transfers[position - 1].request;
-      const path = owner.note.endsWith("/") ? owner.note.slice(0, -1) : owner.note;
-      const name = baseName(path);
-      owner.value =
-        ("name" in request && request.name) ||
-        (path.startsWith("/") ? name : decodeURIComponent(name));
+      transfers[position - 1].choice = undefined;
+      owner.value = destinationName(request);
       promptValue.value = duplicateName(owner.value);
     }
     interrupted = { owner, batch: transfers, next: position };
     openDialog(owner);
   }
   transfers = [];
-}
-export function mergeServerTransfer(): void {
-  retryConflict(false);
-}
-export function replaceServerTransfer(): void {
-  retryConflict(true);
-}
-function retryConflict(replace: boolean): void {
-  const job = interrupted;
-  if (
-    !job ||
-    dialog.value !== job.owner ||
-    !(replace ? job.owner.replaceable : job.owner.mergeable) ||
-    networkAction.value ||
-    discovery.value
-  )
-    return;
-  const request = job.batch[job.next - 1].request;
-  if (
-    request.op !== "copyRemote" &&
-    !(replace && request.op === "moveRemote") &&
-    request.op !== "download" &&
-    request.op !== "upload" &&
-    request.op !== "moveToLocal" &&
-    request.op !== "moveToServer"
-  )
-    return;
-  if (replace) request.replace = true;
-  else request.merge = true;
-  job.next--;
-  skipServerFailure();
 }
 export function renameServerTransfer(): void {
   const job = interrupted;
@@ -407,16 +464,18 @@ export function skipServerFailure(): void {
   nextTransfer();
 }
 function nextTransfer(): void {
-  if (position >= transfers.length) {
-    transfers = [];
-    return;
+  while (position < transfers.length) {
+    const item = transfers[position++];
+    const request = item.request;
+    if (
+      beginRemote(
+        request,
+        item.success + ("name" in request && request.name ? " → " + request.name : "")
+      )
+    )
+      return;
   }
-  const item = transfers[position++];
-  const request = item.request;
-  beginRemote(
-    request,
-    item.success + ("name" in request && request.name ? " → " + request.name : "")
-  );
+  transfers = [];
 }
 function startTransfers(batch: Transfer[]): void {
   const waiting = !!networkAction.value || serverQueue.value.length > 0;
