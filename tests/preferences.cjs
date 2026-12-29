@@ -826,3 +826,32 @@ assert.deepEqual(address.suggestions.value, []);
 assert.equal(address.locationKey({ key: "Tab" }), false);
 address.updateLocation("file:///space%2F");
 assert.deepEqual(address.suggestions.value, []);
+
+const mountedAddress = boot();
+const serverInput = mountedAddress.load("./location");
+const mountedStore = mountedAddress.store;
+const baseAddress = "dav://example.test/share/";
+const projectAddress = baseAddress + "Project%20notes/";
+const snapshot = [
+  { name: "Project notes", uri: projectAddress, browse: true },
+  { name: ".private", uri: baseAddress + ".private/", browse: true }
+];
+mountedStore.visitMounted(baseAddress, "Share");
+mountedAddress.load("./network").networkListing = (uri) =>
+  uri === baseAddress ? { locations: snapshot, message: "" } : undefined;
+mountedStore.editingLocation.value = true;
+serverInput.updateLocation(baseAddress);
+assert.deepEqual(serverInput.suggestions.value, [projectAddress]);
+serverInput.updateLocation(".pr");
+assert.deepEqual(serverInput.suggestions.value, [baseAddress + ".private/"]);
+serverInput.updateLocation("Project n");
+assert.equal(serverInput.locationKey({ key: "Tab" }), true);
+assert.equal(mountedStore.locationText.value, projectAddress);
+serverInput.locationKey({ key: "Enter" });
+assert.equal(mountedStore.currentTab().cwd, projectAddress);
+assert.equal(mountedStore.mountedParents[projectAddress], baseAddress);
+serverInput.acceptLocation("..");
+assert.equal(mountedStore.currentTab().cwd, baseAddress);
+serverInput.acceptLocation("../outside");
+assert.match(mountedStore.error.value, /outside the mounted folder/);
+assert.equal(mountedStore.currentTab().cwd, baseAddress);

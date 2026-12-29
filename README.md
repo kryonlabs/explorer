@@ -248,7 +248,7 @@ same permissions as Explorer. The host must expose the full filesystem.
 File → Send To offers bookmarks, mounted devices, desktop links, folder shortcuts
 and matching desktop handlers from the XDG `Thunar/sendto` directories.
 
-Use Tab to complete a path, then Up or Down to select a suggestion. Press Escape
+Use Tab to complete a path, then Up or Down to select a suggestion. In a mounted folder, type a relative name or server URL to complete it from previously read folders. Use `..` to go up within the mount and `~/` for local Home. Press Escape
 to dismiss it. Right-click the toolbar or choose View → Configure toolbar to hide,
 reorder or restore its buttons. Optional buttons include Menu, New window, View switcher and all three zoom controls.
 

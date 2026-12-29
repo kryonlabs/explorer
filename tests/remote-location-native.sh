@@ -1,0 +1,30 @@
+#!/bin/sh
+set -eu
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
+export HARMONY_DESKTOP_RECOVERY=0
+exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py timeout 32 sh -ec '
+  mkdir "$HOME/share/Project notes" "$HOME/share/.private" "$HOME/Project notes"
+  build/explorer "$ZX_DAV" & pid=$!
+  trap "kill $pid" EXIT
+  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  xdotool windowfocus "$win" sleep 1.7
+  address() {
+    xdotool key ctrl+l sleep .25 key ctrl+a
+    xdotool type --delay 55 "$1"
+    sleep .3
+  }
+  complete() {
+    address "$1"
+    xdotool key Tab sleep .3 key Return sleep 1.1
+    xdotool key ctrl+shift+n sleep .4 key ctrl+a
+    xdotool type marker
+    xdotool key Return sleep 1
+    test -d "$HOME/share/$2/marker"
+    test ! -e "$HOME/Project notes/marker"
+    address ..
+    xdotool key Return sleep .9
+  }
+  complete "Project n" "Project notes"
+  complete "${ZX_DAV}Doc" Documents
+  complete .pr .private
+'
