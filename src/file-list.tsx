@@ -10,6 +10,7 @@ import {
   showHighlights,
   entryType,
   modifiedLabel,
+  dateFormat,
   extension,
   formatSize,
   parentPath,
@@ -659,7 +660,8 @@ function EntryCell(props: { pane: number; index: number }): Element {
       metrics.push(columnMeasure(props.pane, props.index, id, text));
     details.push(
       <span className="explorer-detail" style={style} title={text}>
-        {(id === 3 || id === 11 || id === 12 || id === 14 || id === 15) &&
+        {dateFormat.value !== 3 &&
+        (id === 3 || id === 11 || id === 12 || id === 14 || id === 15) &&
         paneWidths.value[props.pane] * fields[i].width < 13500
           ? text.slice(0, 10)
           : text}

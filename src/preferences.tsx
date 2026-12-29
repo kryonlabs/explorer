@@ -51,6 +51,7 @@ import {
   binarySizes,
   caseSensitive,
   dateFormat,
+  customDate,
   thumbnails,
   thumbnailLimit,
   showEmblems,
@@ -72,6 +73,7 @@ type Settings = {
   binary: boolean;
   sensitive: boolean;
   date: number;
+  customDate: string;
   thumbnails: boolean;
   thumbnailLimit: number;
   emblems: boolean;
@@ -226,6 +228,7 @@ function save(): void {
     binary: binarySizes.value,
     sensitive: caseSensitive.value,
     date: dateFormat.value,
+    customDate: customDate.value,
     thumbnails: thumbnails.value,
     thumbnailLimit: thumbnailLimit.value,
     emblems: showEmblems.value,
@@ -288,7 +291,10 @@ export function loadPreferences(): void {
     if (saved.defaults && valid(saved.defaults)) defaults = snapshot(saved.defaults);
     binarySizes.value = saved.binary === true;
     caseSensitive.value = saved.sensitive === true;
-    dateFormat.value = saved.date === 1 ? 1 : saved.date === 2 ? 2 : 0;
+    dateFormat.value =
+      saved.date === 1 ? 1 : saved.date === 2 ? 2 : saved.date === 3 ? 3 : 0;
+    if (typeof saved.customDate === "string" && saved.customDate.length <= 128)
+      customDate.value = saved.customDate;
     thumbnails.value = saved.thumbnails !== false;
     const limitMiB = saved.thumbnailLimit;
     thumbnailLimit.value =
@@ -729,6 +735,34 @@ export function Preferences(): Element {
           aria-label="Display"
         >
           <button
+            onClick={() => {
+              dateFormat.value = (dateFormat.value + 1) % 4;
+              save();
+            }}
+          >
+            Date format ·{" "}
+            {dateFormat.value === 1
+              ? "DD/MM/YYYY"
+              : dateFormat.value === 2
+                ? "MM/DD/YYYY"
+                : dateFormat.value === 3
+                  ? "Custom"
+                  : "YYYY-MM-DD"}
+          </button>
+          <input
+            when={dateFormat.value === 3}
+            aria-label="Custom date format"
+            value={customDate.value}
+            placeholder="%Y-%m-%d %H:%M:%S"
+            onInput={(pattern) => {
+              customDate.value = pattern.slice(0, 128);
+              save();
+            }}
+          />
+          <p when={dateFormat.value === 3} className="explorer-modal-line">
+            %Y year · %m month · %d day · %H hour · %M minute · %S second
+          </p>
+          <button
             aria-pressed={beside.value}
             onClick={() => {
               beside.value = !beside.value;
@@ -829,19 +863,6 @@ export function Preferences(): Element {
             }}
           >
             {binarySizes.value ? "✓ " : ""}Show sizes in binary units (KiB, MiB)
-          </button>
-          <button
-            onClick={() => {
-              dateFormat.value = (dateFormat.value + 1) % 3;
-              save();
-            }}
-          >
-            Date format ·{" "}
-            {dateFormat.value === 1
-              ? "DD/MM/YYYY"
-              : dateFormat.value === 2
-                ? "MM/DD/YYYY"
-                : "YYYY-MM-DD"}
           </button>
         </div>
         <div

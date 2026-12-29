@@ -591,3 +591,21 @@ assert.equal(counts.folderLabel(0, "/count", "a"), "");
 counts.tickCounts(1, listing, 0, 2);
 counts.clearCounts(1);
 assert.deepEqual(calls.at(-1), { action: "close", handle: 44 });
+
+const dates = boot();
+while (dates.model.dateFormat.value < 3) {
+  dates
+    .button(["YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY"][dates.model.dateFormat.value])
+    .onClick();
+}
+const displayPage = dates.prefs
+  .Preferences()
+  .children[0].children.find(
+    (item) => item.props?.["aria-label"] === "Display" && item.props.when
+  );
+const field = displayPage.children.find((item) => item.type === "input");
+assert.ok(field.props.when);
+field.props.onInput("%a %F %T");
+const restoredDate = boot().model;
+assert.equal(restoredDate.dateFormat.value, 3);
+assert.equal(restoredDate.customDate.value, "%a %F %T");

@@ -4,7 +4,7 @@
 
 - Show command-line help and build information and accept -w or --window for a separate window.
 - Group preferences by category, shrink toolbar icons and hide permanent deletion in file menus.
-- Optionally show item counts for visible folders in the Details view.
+- Customize date and time formats and optionally show folder item counts in Details.
 - Browse and search mounted folders with more than 16,384 entries.
 - Sort by extension, location or file attributes in any view and show available server dates in Properties.
 - Remember the last window size unless disabled in Preferences.

@@ -167,6 +167,8 @@ Edit → Preferences → Views controls saved folder views. Icons, Details and C
 Enable Reopen folder tabs and split panes to restore local folders, Trash, Recent, Computer and Network in the same namespace on startup. The session omits selections, search terms and server addresses. Explicit launch paths take precedence. New windows can start in split view unless a saved layout is restored. You can also keep the tab bar visible with a single tab. Disabling this setting clears the saved session.
 Enable Show folder item counts in Details to count immediate children, including hidden items, in the Size column. Only visible folders are scanned. Linked folders are skipped.
 
+In Display, cycle Date format to Custom and enter a strftime pattern such as `%d %b %Y %H:%M:%S`. Explorer uses the portable C99 formatter in `ziran/lua/os` for this option. Names use the C locale.
+
 Preferences also lets you change the date order, switch between decimal and binary sizes, sort names by case and hide thumbnails, emblems or highlighting without deleting file marks. All three views support image thumbnails. The Linux status bar and F12 preview show the original pixel dimensions when a thumbnail is available. Limit source files to 1, 4, 16 or 32 MiB in Preferences.
 Close all windows applies to the same Linux executable, display and filesystem root. Other windows with transfers or unfinished edits stay open.
 

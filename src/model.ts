@@ -1,3 +1,4 @@
+import { zoneDate } from "ziran/lua/os";
 import { transform } from "ziran/text/standards";
 import { signal, localTime } from "ziran";
 import { filesystem, FileEntry } from "ziran/namespace/filesystem";
@@ -349,6 +350,7 @@ export function isTextEntry(entry: Entry): boolean {
 export const binarySizes = signal(false);
 export const caseSensitive = signal(false);
 export const dateFormat = signal(0);
+export const customDate = signal("%Y-%m-%d %H:%M:%S");
 export const thumbnails = signal(true);
 export const thumbnailLimit = signal(32);
 export function showThumbnail(entry: Entry): boolean {
@@ -463,8 +465,12 @@ export function permissions(mode: number | undefined): string {
 }
 
 export function modifiedLabel(seconds: number | undefined): string {
-  if (seconds === undefined || seconds <= 0) {
+  if (seconds === undefined) {
     return "";
+  }
+  if (dateFormat.value === 3 && customDate.value) {
+    const formatted = zoneDate(customDate.value, seconds);
+    return typeof formatted === "string" ? formatted : "";
   }
   const value = localTime(seconds);
   const month = twoDigits(value.month);
