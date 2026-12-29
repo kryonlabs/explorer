@@ -1,6 +1,13 @@
 import type { Element } from "ziran";
 import { formatSize } from "./model";
-import { devices, volumes, deviceBusy, deviceAction, openDevice } from "./devices";
+import {
+  devices,
+  volumes,
+  deviceBusy,
+  deviceAction,
+  ejectLabel,
+  openDevice
+} from "./devices";
 import { busy, navigateTracked, homeDirectory, showTrash } from "./store";
 import { activatePane, middleWindow } from "./navigation";
 import { hasTrash } from "./capabilities";
@@ -52,7 +59,7 @@ export function Computer(props: { pane: number }): Element {
           disabled={busy.value || deviceBusy.value}
           onClick={() => deviceAction(device, "eject")}
         >
-          Eject
+          {ejectLabel(device)}
         </button>
       </div>
     );

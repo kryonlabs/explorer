@@ -36,7 +36,10 @@ import {
   pasteHere,
   submitRemotePrompt
 } from "./network";
-import { mountedParents, canSortBy, sortCommand, sortOptions } from "./store";
+import { mountedParents, canSortBy, sortCommand, sortOptions,
+  canSearchWithCatfish,
+  searchWithCatfish
+} from "./store";
 import { openMarks } from "./marks";
 import {
   isRecent,
@@ -387,6 +390,12 @@ function PromptDialog(): Element {
             }}
           >
             {searchSubfolders() ? "✓ " : ""}Include subfolders
+          </button>
+          <button
+            when={dialog.value.kind === "search" && canSearchWithCatfish()}
+            onClick={() => searchWithCatfish(promptValue.value)}
+          >
+            Search with Catfish…
           </button>
           <button
             aria-pressed={caseEnabled()}

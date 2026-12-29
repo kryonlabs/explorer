@@ -11,12 +11,19 @@ import {
   makeServerLinks
 } from "./network";
 import { filesystem } from "ziran/namespace/filesystem";
+import { joinPath } from "./model";
 import { serverAddress } from "./locations";
 import { branches } from "./tree";
 import { offerDrop } from "./extensions";
 import { bounds } from "ziran";
 import type { PointerEvent } from "ziran";
-import { fileCapabilities, readDrop, startDrag } from "ziran/clipboard/clipboard";
+import {
+  acceptSaves,
+  fileCapabilities,
+  readDrop,
+  saveDrop,
+  startDrag
+} from "ziran/clipboard/clipboard";
 import { PLACES } from "./places";
 import { devices, volumes } from "./devices";
 import { activatePane, paneTab, paneTabs, split } from "./navigation";
@@ -122,6 +129,7 @@ function sidebarTarget(x: number, y: number): string {
 }
 
 type Drop = {
+  save?: string;
   selection?: NetworkLocation[];
   x: number;
   y: number;
@@ -130,12 +138,22 @@ type Drop = {
   action: "copy" | "cut" | "link";
 };
 
+let saveAnswered = false;
 function deliver(
   drop: Drop,
   destination: string,
   server = !!mountedParents[destination]
 ): boolean {
   const { paths, action } = drop;
+  if (drop.save) {
+    // The other application writes the file itself, so it needs a local folder.
+    const local = !server && destination.startsWith("/") && !isTrashPath(destination);
+    const reply = saveDrop(local ? joinPath(destination, drop.save) : null);
+    saveAnswered = true;
+    if (!local) error.value = "Drop this file onto a local folder";
+    else if (!reply.ok) error.value = drop.save + ": " + reply.message;
+    return true;
+  }
   if (paths.length && paths[0].charAt(0) !== "/") {
     if (action === "link" && server && drop.selection)
       makeServerLinks(drop.selection, destination);
@@ -161,6 +179,7 @@ export function tickDrops(): boolean {
   if (!initialized) {
     const capabilities = fileCapabilities();
     dragAvailable = capabilities.drag;
+    if (capabilities.drop) acceptSaves();
     initialized = true;
   }
   const drop = readDrop();
@@ -176,17 +195,24 @@ export function tickDrops(): boolean {
     dialog.value.kind ||
     preferencesOpen.value ||
     marksOpen.value ||
-    imagePreview.value
-  )
+    imagePreview.value ||
+    (drop.save && bulkOpen.value)
+  ) {
+    if (drop.save) saveDrop(null);
     return false;
+  }
   if (bulkOpen.value) {
     addBatchPaths(drop.paths);
     return true;
   }
-  return routeDrop(drop);
+  saveAnswered = false;
+  const changed = routeDrop(drop);
+  if (drop.save && !saveAnswered) saveDrop(null);
+  return changed;
 }
 export function routeDrop(drop: Drop): boolean {
   if (
+    !drop.save &&
     sidebarVisible.value &&
     inside("explorer-sidebar", drop.x, drop.y) &&
     (inside("explorer-places-heading", drop.x, drop.y) ||

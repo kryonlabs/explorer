@@ -23,10 +23,10 @@
 - Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), choose separate icon sizes up to 1,024 px and toggle emblems, show tree lines and manage folders from sidebar shortcuts.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand folders with Left and Right in Details. Keep the same icon column when moving vertically and move focus with Ctrl without changing the selection. Use dedicated Back, Forward, Reload, Search and Menu keys.
-- Drag local and server files to folders, tabs, path buttons, bookmarks and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
+- Save files straight into a folder by dragging them out of an archive manager. Drag local and server files to folders, tabs, path buttons, bookmarks and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
 - Choose when to use intermediate files, verify copies, schedule parallel copies by filesystem, pause and resume local and server copies, queue local and server copies, skip failed server items and review byte counts in Edit → File operations.
 - Reveal server items from desktop applications or --select, open server folders and special locations in separate windows, reopen server bookmarks and preserve server addresses and labels when importing GTK bookmarks.
-- Manage new devices and media with Xfce’s volume manager, open its settings from Preferences, create folders and see properties from the device menu and see a warning when running as root.
+- Manage new devices and media with Xfce’s volume manager, open its settings from Preferences, stop or lock drives that support it, search with Catfish when installed, create folders and see properties from the device menu and see a warning when running as root.
 - Trust launchers so they open without a question, open link launchers and add custom commands in Open with.
 - Optionally prompt to run executable shell scripts and show application names and icons. F2 can change a launcher’s display name or its filename.
 - Browse Compact List from top to bottom in sliding columns, choose label lengths, dates, sizes and sorting, and toggle thumbnails, emblems and highlighting.

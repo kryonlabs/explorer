@@ -259,6 +259,14 @@ function begin(
   receive(desktopDevice(request));
 }
 
+export function ejectLabel(item: DesktopDevice): string {
+  if (item.stop === "remove") return "Safely Remove";
+  if (item.stop === "disconnect") return "Disconnect";
+  if (item.stop === "stop") return "Stop";
+  if (item.stop === "lock") return "Lock";
+  return "Eject";
+}
+
 export function deviceAction(
   item: DesktopDevice,
   action: "mount" | "eject" | "unmount"

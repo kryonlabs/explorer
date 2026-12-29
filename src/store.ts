@@ -4374,6 +4374,19 @@ export function commitPrompt(value: string): void {
   }
 }
 
+// Catfish searches local folders, including file contents, in its own window.
+export function canSearchWithCatfish(): boolean {
+  return desktopCapabilities().catfish && currentTab().cwd.startsWith("/");
+}
+export function searchWithCatfish(query: string): void {
+  const path = currentTab().cwd;
+  const argv = ["catfish", "--path=" + path];
+  if (query) argv.push("--start", query);
+  closeDialog();
+  const result = desktopRequest({ op: "action", path, argv, startupName: "Catfish" });
+  if (!result.ok) error.value = "Cannot open Catfish: " + result.message;
+}
+
 export function pendingCapabilities(): string[] {
   const pending: string[] = [];
   const caps = desktopCapabilities();

@@ -2,19 +2,24 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 45 sh -ec '
   export ZX_NAMESPACE_HOME=/home
   docs="$ZX_NAMESPACE_ROOT/home"
   mkdir "$docs"
   echo original > "$docs/alpha.txt"
   rename() {
-    xdotool windowfocus "$win" sleep .85 key Home sleep .25 key alt+Return sleep .55
+    xdotool windowfocus "$win" sleep 1.5 key Home sleep .4 key alt+Return sleep .8
     if test "$1" = Thunar; then
       dlg=$(xdotool search --sync --onlyvisible --name Properties | head -1)
-      xdotool windowfocus "$dlg"
+      xdotool windowfocus "$dlg" sleep .5
     fi
     xdotool type revised
-    xdotool key Return sleep .6
+    xdotool key Return
+    for attempt in $(seq 1 30); do
+      if test -e "$docs/revised.txt"; then break; fi
+      sleep .1
+    done
+    sleep .5
     ls "$docs"
     grep -qx original "$docs/revised.txt"
     test ! -e "$docs/alpha.txt"

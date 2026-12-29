@@ -154,6 +154,7 @@ import {
   cancelDevice,
   deviceMenu,
   deviceAction,
+  ejectLabel,
   deviceKey,
   deviceVisible,
   toggleDevice,
@@ -1932,8 +1933,8 @@ function Volumes(): Element {
         </button>
         <button
           className="explorer-tool"
-          title="Eject"
-          aria-label={"Eject " + item.name}
+          title={ejectLabel(item)}
+          aria-label={ejectLabel(item) + " " + item.name}
           when={item.canEject}
           disabled={busy.value || deviceBusy.value}
           onClick={() => deviceAction(item, "eject")}
@@ -1967,7 +1968,7 @@ function Volumes(): Element {
             disabled={deviceBusy.value || busy.value}
             onClick={() => deviceAction(item, "eject")}
           >
-            Eject
+            {ejectLabel(item)}
           </button>
           <button
             className="explorer-place"

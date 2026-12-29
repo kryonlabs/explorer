@@ -588,6 +588,16 @@ d.setManagerActive(false);
 plugged = [...plugged, { ...removable, id:72, volumeId:72 }];
 d.tickDevices(36000);
 assert.equal(deviceRequests.length, oldRequestCount + 1);
+assert.equal(d.ejectLabel({ canEject: true }), "Eject");
+assert.equal(d.ejectLabel({ canEject: true, stop: "remove" }), "Safely Remove");
+{
+  const before = host.desktopRequest;
+  let sent;
+  host.desktopRequest = (request) => ((sent = request), { ok: true });
+  s.searchWithCatfish("-old report");
+  assert.deepEqual(sent.argv, ["catfish", "--path=" + s.currentTab().cwd, "--start", "-old report"]);
+  host.desktopRequest = before;
+}
 d.toggleVolumeManager();
 assert.equal(d.automount.value, false);
 const oldDesktopRequest = host.desktopRequest;
