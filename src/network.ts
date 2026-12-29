@@ -1,4 +1,5 @@
 import {
+  serverEntry,
   cancelPreview,
   previewPending,
   tickPreview,
@@ -125,14 +126,8 @@ export function networkRows(
     const item = listing.locations[i];
     if (!tab.showHidden && item.name.charAt(0) === ".") continue;
     entries.push({
-      name: item.name,
+      ...serverEntry(item),
       path: item.uri.endsWith("/") ? item.uri.slice(0, -1) : item.uri,
-      kind: item.file ? "file" : "dir",
-      size: item.size || 0,
-      modified: item.modified,
-      created: item.created,
-      accessed: item.accessed,
-      changed: item.changed,
       id: "" + i
     });
   }
@@ -540,6 +535,10 @@ export function downloadFiles(
   }
   const batch: Transfer[] = [];
   for (const item of items) {
+    if (item.link) {
+      error.value = "Server links cannot be downloaded";
+      return;
+    }
     if (!item.file && !item.browse) {
       error.value = "Select files or folders on a mounted server";
       return;
@@ -601,6 +600,7 @@ type Measurement = {
   seen: Record<string, boolean>;
   bytes: number;
   files: number;
+  links: number;
   missed: number;
   reading: boolean;
 };
@@ -609,7 +609,8 @@ function countRemote(job: Measurement, item: NetworkLocation): void {
   const key = item.uri.endsWith("/") ? item.uri.slice(0, -1) : item.uri;
   if (job.seen[key]) return;
   job.seen[key] = true;
-  if (item.file) {
+  if (item.link) job.links++;
+  else if (item.file) {
     job.files++;
     if (item.size === undefined) job.missed++;
     else job.bytes += item.size;
@@ -624,6 +625,7 @@ function measureRemote(items: NetworkLocation[]): void {
     seen: {},
     bytes: 0,
     files: 0,
+    links: 0,
     missed: 0,
     reading: false
   };
@@ -645,6 +647,7 @@ function tickMeasurement(job: Measurement): boolean {
   const done = job.head >= job.folders.length;
   const lines = job.details.map((line) => line);
   lines.push("Files: " + job.files);
+  if (job.links) lines.push("Symbolic links: " + job.links);
   lines.push(
     (done && !job.missed ? "Size: " : "Partial size: ") + job.bytes + " bytes"
   );
@@ -689,6 +692,10 @@ export function remoteCommand(pane: number, command: string): boolean {
   if (command === "duplicate") {
     const batch: Transfer[] = [];
     for (const item of selectedLocations(tab, rows)) {
+      if (item.link) {
+        error.value = "Server links cannot be duplicated";
+        return true;
+      }
       const destination = tab.search?.remote?.parents[item.uri] || tab.cwd;
       batch.push({
         request: {
@@ -765,6 +772,10 @@ export function remoteCommand(pane: number, command: string): boolean {
         measureRemote([{ uri: tab.cwd, name: tab.cwd, browse: true }]);
     } else if (items.length === 1) {
       const item = items[0];
+      if (item.link) {
+        showRemoteLink(item);
+        return true;
+      }
       const lines = [
         "Type: " + (item.file ? "File" : "Folder"),
         "Location: " + item.uri
@@ -785,15 +796,16 @@ export function remoteCommand(pane: number, command: string): boolean {
           files++;
           bytes += item.size || 0;
         }
-      if (files < items.length) {
-        openInfo(items.length + " selected items", [
-          "Selected folders: " + (items.length - files)
-        ]);
+      const links = items.filter((item) => item.link).length;
+      const folders = items.length - files - links;
+      if (folders) {
+        openInfo(items.length + " selected items", ["Selected folders: " + folders]);
         measureRemote(items);
         return true;
       }
       openInfo(items.length + " selected items", [
-        "Folders: " + (items.length - files),
+        "Folders: " + folders,
+        ...(links ? ["Symbolic links: " + links] : []),
         "Files: " + files,
         "Size: " + bytes + " bytes"
       ]);
@@ -1004,8 +1016,15 @@ export function openDocuments(
     });
   startTransfers(batch);
 }
+function showRemoteLink(item: NetworkLocation): void {
+  const lines = ["Type: Symbolic link", "Location: " + item.uri];
+  if (item.linkTarget) lines.push("Target: " + item.linkTarget);
+  if (item.modified) lines.push("Modified: " + modifiedLabel(item.modified));
+  openInfo(item.name, lines);
+}
 export function openLocation(item: NetworkLocation): void {
-  if (item.file) {
+  if (item.link) showRemoteLink(item);
+  else if (item.file) {
     openDocuments([item]);
   } else if (item.browse && mountedParents[currentTab().cwd]) {
     visitMounted(item.uri, item.name, resultParent(item, currentTab().cwd));

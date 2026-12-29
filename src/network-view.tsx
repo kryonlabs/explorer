@@ -342,7 +342,7 @@ function NetworkRow(props: {
   const tab = paneTab(props.pane);
   const state = tab.remote;
   const size = iconSize(tab);
-  const label = resultLabel(props.pane, item);
+  const label = resultLabel(props.pane, item) + (item.link ? " ↗" : "");
   const mode = tab.viewMode === "icons" && !beside.value ? " icon" : " compact";
   const marked = !!state && state.selected[item.uri] === true;
   const mounted = props.mounted;
@@ -368,7 +368,12 @@ function NetworkRow(props: {
     const type = entryType(entry);
     const metrics: Element[] = [];
     for (const field of detailColumns(props.pane, true)) {
-      const text = field.id === 0 ? label : detailText(entry, field.id, path, type);
+      const text =
+        field.id === 0
+          ? label
+          : item.link && (field.id === 1 || field.id === 6)
+            ? ""
+            : detailText(entry, field.id, path, type);
       if (autoColumns.value)
         metrics.push(columnMeasure(props.pane, props.index, field.id, text));
       details.push(
@@ -568,7 +573,7 @@ function NetworkRow(props: {
             className="explorer-art"
             style={"width:" + size + "px;height:" + size + "px"}
           >
-            {thumbnail || <FileGlyph folder={!item.file} />}
+            {thumbnail || <FileGlyph folder={!item.file && !item.link} />}
           </span>
         ) : null}
         {mounted && !props.grid ? (

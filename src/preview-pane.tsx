@@ -78,6 +78,7 @@ export function PreviewPane(): Element {
                 : "")}
           </span>
         ) : null}
+        {item?.linkTarget ? <span>Target: {item.linkTarget}</span> : null}
         {preview?.dimensions ? <span>{preview.dimensions}</span> : null}
         {item?.file ? (
           <button onClick={() => remoteCommand(pane, "preview")}>

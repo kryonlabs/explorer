@@ -33,7 +33,8 @@ export function cancelPreview(): void {
 export function serverEntry(item: NetworkLocation): Entry {
   return {
     name: item.name,
-    kind: item.file ? "file" : "dir",
+    kind: item.link ? "other" : item.file ? "file" : "dir",
+    link: item.link,
     size: item.size || 0,
     accessed: item.accessed,
     created: item.created,

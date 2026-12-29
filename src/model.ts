@@ -315,6 +315,7 @@ function inTypeList(entry: Entry, list: string): boolean {
 }
 
 export function entryType(entry: Entry): string {
+  if (entry.link && entry.kind === "other") return "Symbolic link";
   if (entry.kind === "dir") {
     return "Folder";
   }

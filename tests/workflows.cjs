@@ -1064,6 +1064,7 @@ const contents = {
   [childFolder.uri]: [
     textAt(childFolder.uri),
     deepFolder,
+    { name: "shortcut", link: true, linkTarget: "../Folder", uri: childFolder.uri + "shortcut", browse: false },
     { name: "cycle", browse: true, uri: remote }
   ],
   [deepFolder.uri]: []
@@ -1172,11 +1173,17 @@ assert.deepEqual(network.selectedLocations(s.currentTab(), siblings), [
   textAt(childFolder.uri)
 ]);
 assert.equal(revealed, "network-item-0-" + siblings.findIndex((item) => item.file));
+const shortcut = siblings.find(item => item.link);
+network.openLocation(shortcut);
+assert.ok(s.dialog.value.lines.includes("Target: ../Folder"));
+assert.equal(s.currentTab().cwd, childFolder.uri);
+s.closeDialog();
 network.markLocations(siblings,"all");
 network.remoteCommand(0,"properties");
 for(let i=0;i<16;i++)network.tickNetwork();
 assert.ok(s.dialog.value.lines.includes("Partial size: 24 bytes"));
 assert.ok(s.dialog.value.lines.includes("Files: 2"));
+assert.ok(s.dialog.value.lines.includes("Symbolic links: 1"));
 s.closeDialog();
 network.remoteCommand(0,"properties");
 network.tickNetwork();
