@@ -15,7 +15,9 @@ import type {
 } from "ziran/desktop/desktop";
 import {
   busy,
-  visitMounted,
+  openFolderTab,
+  resolveTrash,
+  launchFolderWindow,
   mountedParents,
   networkNames,
   NETWORK,
@@ -41,7 +43,28 @@ let lastRefresh = -10000;
 let sourceTab = "";
 let sourcePath = "";
 let removedPath = "";
-let openAfterMount = false;
+export type Destination = "current" | "tab" | "window";
+let openAfterMount: Destination | "none" = "none";
+
+function visit(path: string, destination: Destination): void {
+  if (destination === "current") navigateTracked(path);
+  else if (destination === "tab") openFolderTab(path);
+  else {
+    const result = launchFolderWindow(path);
+    if (!result.ok) error.value = result.message;
+  }
+}
+function mounted(uri: string, name: string, destination: Destination): void {
+  networkNames[uri] = name;
+  mountedParents[uri] = NETWORK;
+  visit(uri, destination);
+}
+export function openDevice(item: DesktopDevice, destination: Destination): void {
+  deviceMenu.value = 0;
+  if (item.path) visit(item.path, destination);
+  else if (item.uri) mounted(item.uri, item.name, destination);
+  else begin({ op: "mount", device: item.id }, destination, "");
+}
 let cancelled = false;
 
 function within(path: string, root: string): boolean {
@@ -80,17 +103,18 @@ function receive(result: DeviceState | DesktopError): void {
   }
   const tab = currentTab();
   if (within(tab.cwd, removedPath)) goHome();
-  if (!cancelled && openAfterMount && result.uri) {
-    if (tab.id === sourceTab && tab.cwd === sourcePath)
-      visitMounted(result.uri, result.uri);
-    else status.value = "Mounted " + result.uri;
-  } else if (!cancelled && openAfterMount && result.path !== "") {
-    if (tab.id === sourceTab && tab.cwd === sourcePath) navigateTracked(result.path);
-    else status.value = "Mounted at " + result.path;
-  }
+  if (cancelled || openAfterMount === "none") return;
+  if (tab.id !== sourceTab || tab.cwd !== sourcePath) {
+    status.value = "Mounted " + (result.uri || result.path);
+  } else if (result.uri) mounted(result.uri, result.uri, openAfterMount);
+  else if (result.path) visit(result.path, openAfterMount);
 }
 
-function begin(request: DeviceRequest, open: boolean, removed: string): void {
+function begin(
+  request: DeviceRequest,
+  open: Destination | "none",
+  removed: string
+): void {
   deviceMenu.value = 0;
   if (deviceBusy.value) {
     error.value = "Finish or cancel the current device operation first";
@@ -111,12 +135,11 @@ function begin(request: DeviceRequest, open: boolean, removed: string): void {
 
 export function deviceAction(
   item: DesktopDevice,
-  action: "mount" | "eject" | "unmount",
-  open: boolean
+  action: "mount" | "eject" | "unmount"
 ): void {
   begin(
     { op: action, device: item.id },
-    open,
+    "none",
     action === "mount" ? "" : item.path || item.uri || ""
   );
 }
@@ -132,23 +155,32 @@ export function connectServer(): void {
   locationText.value = "sftp://";
 }
 
-export function enterLocation(path: string): void {
+export function enterLocation(
+  path: string,
+  destination: Destination = "current"
+): void {
   if (toLower(path.slice(0, 5)) === "file:") {
     const local = localFilePath(path);
-    if (local) openPath(local);
+    if (local && destination !== "current") visit(local, destination);
+    else if (local) openPath(local);
     else error.value = "Invalid local file address";
     return;
   }
   if (path === "trash:///") {
-    showTrash();
+    if (destination === "current") showTrash();
+    else {
+      const target = resolveTrash();
+      if (target) visit(target, destination);
+    }
     return;
   }
   const scheme = path.indexOf("://");
   if (virtualName(path) || scheme <= 0 || path.indexOf("/") < scheme)
-    navigateTracked(path);
+    visit(path, destination);
   else if (!desktopCapabilities().devices)
     error.value = "Network connections require desktop filesystem access";
-  else begin({ op: "connect", uri: path }, true, "");
+  else if (destination === "window") visit(path, destination);
+  else begin({ op: "connect", uri: path }, destination, "");
 }
 
 export function tickDevices(time: number): boolean {

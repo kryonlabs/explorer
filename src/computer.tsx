@@ -1,8 +1,8 @@
 import type { Element } from "ziran";
 import { formatSize } from "./model";
-import { devices, volumes, deviceBusy, deviceAction } from "./devices";
-import { busy, visitMounted, navigateTracked, homeDirectory, showTrash } from "./store";
-import { activatePane } from "./navigation";
+import { devices, volumes, deviceBusy, deviceAction, openDevice } from "./devices";
+import { busy, navigateTracked, homeDirectory, showTrash } from "./store";
+import { activatePane, middleWindow } from "./navigation";
 import { hasTrash } from "./capabilities";
 import "./places.css";
 
@@ -23,11 +23,18 @@ export function Computer(props: { pane: number }): Element {
           disabled={
             !device.path && !device.uri && (!device.canMount || deviceBusy.value)
           }
+          pointerMiddle={true}
+          onPointerDown={() => true}
+          onPointerUp={(event) => {
+            activatePane(props.pane);
+            if (event.button === 0) openDevice(device, "current");
+            else if (event.button === 1)
+              openDevice(device, middleWindow.value ? "window" : "tab");
+            return true;
+          }}
           onClick={() => {
             activatePane(props.pane);
-            if (device.path) visit(device.path);
-            else if (device.uri) visitMounted(device.uri, device.name);
-            else deviceAction(device, "mount", true);
+            openDevice(device, "current");
           }}
         >
           {device.name}
@@ -36,14 +43,14 @@ export function Computer(props: { pane: number }): Element {
         <button
           when={device.canUnmount}
           disabled={busy.value || deviceBusy.value}
-          onClick={() => deviceAction(device, "unmount", false)}
+          onClick={() => deviceAction(device, "unmount")}
         >
           Unmount
         </button>
         <button
           when={device.canEject}
           disabled={busy.value || deviceBusy.value}
-          onClick={() => deviceAction(device, "eject", false)}
+          onClick={() => deviceAction(device, "eject")}
         >
           Eject
         </button>

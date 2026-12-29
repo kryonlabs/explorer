@@ -44,7 +44,6 @@ import {
   askDelete,
   entryPath,
   newTab,
-  openFolderTab,
   renamePreview,
   closeContextMenu,
   closeDialog,
@@ -1233,14 +1232,8 @@ function navigationAction(
   else if (scope === "bookmark" || scope === "place") {
     const path = scope === "place" ? sidebarPlaces[index].path : bookmarks.value[index];
     if (id === "open") enterLocation(path);
-    else if (id === "new") {
-      if (path.charAt(0) === "/") openFolderTab(path);
-      else {
-        const previous = currentTab().id;
-        newTab();
-        if (previous !== currentTab().id) enterLocation(path);
-      }
-    } else if (id === "window") openFolderWindow(path);
+    else if (id === "new") enterLocation(path, "tab");
+    else if (id === "window") openFolderWindow(path);
     else if (id === "hide") togglePlace(index);
     else if (id === "empty") {
       emptyTrash();

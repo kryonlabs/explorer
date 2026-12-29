@@ -1,10 +1,9 @@
 import { placeIcon } from "./places";
-import { resolveTrash } from "./store";
 import { imageDimensions, sidebarImage } from "./artwork";
 import { displayedWidth } from "./geometry";
 import { openHelp } from "./help";
 import { closeWindows } from "./windows";
-import { activePane, middleOpen } from "./navigation";
+import { activePane, middleWindow } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
 import { remoteCommand, newFolderHere, pasteHere } from "./network";
 import { Network } from "./network-view";
@@ -15,7 +14,6 @@ import {
   NETWORK,
   isNetwork,
   mountedParents,
-  visitMounted,
   virtualName,
   RECENT,
   isRecent,
@@ -84,7 +82,6 @@ import {
   moveBookmark,
   navigateTracked,
   newTab,
-  openFolderTab,
   openBookmarkRename,
   openContextMenu,
   openPrompt,
@@ -117,6 +114,7 @@ import {
   cancelDevice,
   deviceMenu,
   deviceAction,
+  openDevice,
   connectServer,
   freeSpace,
   volumes
@@ -1291,10 +1289,7 @@ function placePicture(name: string): Element {
 }
 function releasePlace(button: number, path: string): boolean {
   if (button === 0) enterLocation(path);
-  else if (button === 1) {
-    const target = path === "trash:///" ? resolveTrash() : path;
-    if (target && (target.charAt(0) === "/" || virtualName(target))) middleOpen(target);
-  }
+  else if (button === 1) enterLocation(path, middleWindow.value ? "window" : "tab");
   return true;
 }
 export function SideBar(): Element {
@@ -1437,14 +1432,17 @@ function Volumes(): Element {
             deviceMenu.value = item.id;
             return true;
           }}
-          onClick={() => {
-            deviceMenu.value = 0;
-            if (item.path) navigateTracked(item.path);
-            else if (item.uri) visitMounted(item.uri, item.name);
-            else deviceAction(item, "mount", true);
+          pointerMiddle={true}
+          onPointerDown={() => true}
+          onPointerUp={(event) => {
+            if (event.button === 0) openDevice(item, "current");
+            else if (event.button === 1)
+              openDevice(item, middleWindow.value ? "window" : "tab");
+            return true;
           }}
+          onClick={() => openDevice(item, "current")}
         >
-          <span className="explorer-drive" aria-hidden="true" />
+          {placePicture(item.uri ? "folder-remote" : "drive-removable-media")}
           <span>{item.name}</span>
         </button>
         <button
@@ -1462,7 +1460,7 @@ function Volumes(): Element {
           aria-label={"Eject " + item.name}
           when={item.canEject}
           disabled={busy.value || deviceBusy.value}
-          onClick={() => deviceAction(item, "eject", false)}
+          onClick={() => deviceAction(item, "eject")}
         >
           ⏏
         </button>
@@ -1475,7 +1473,7 @@ function Volumes(): Element {
             className="explorer-place"
             when={item.canMount}
             disabled={deviceBusy.value}
-            onClick={() => deviceAction(item, "mount", false)}
+            onClick={() => deviceAction(item, "mount")}
           >
             Mount
           </button>
@@ -1483,7 +1481,7 @@ function Volumes(): Element {
             className="explorer-place"
             when={item.canUnmount}
             disabled={deviceBusy.value || busy.value}
-            onClick={() => deviceAction(item, "unmount", false)}
+            onClick={() => deviceAction(item, "unmount")}
           >
             Unmount
           </button>
@@ -1491,17 +1489,14 @@ function Volumes(): Element {
             className="explorer-place"
             when={item.canEject}
             disabled={deviceBusy.value || busy.value}
-            onClick={() => deviceAction(item, "eject", false)}
+            onClick={() => deviceAction(item, "eject")}
           >
             Eject
           </button>
           <button
             className="explorer-place"
-            when={item.path !== ""}
-            onClick={() => {
-              deviceMenu.value = 0;
-              openFolderTab(item.path);
-            }}
+            when={!!item.path || !!item.uri || item.canMount}
+            onClick={() => openDevice(item, "tab")}
           >
             Open in New Tab
           </button>

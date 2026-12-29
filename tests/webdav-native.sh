@@ -87,13 +87,17 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     sleep .3
   done
   test -n "$y"
-  xdotool mousemove --window "$win" 57 $((y*10/22+6)) click 1 sleep 1
+  xdotool mousemove --window "$win" 57 $((y*10/22+6)) click 2 sleep 1
   create_here() {
     xdotool key ctrl+shift+n sleep .3 key ctrl+a
     xdotool type "$1"
     xdotool key Return sleep .8
     test -d "$HOME/share/Incoming/$1"
   }
+  create_here Middle
+  xdotool key ctrl+w sleep .6
+  xdotool getwindowname "$win" | grep -i from
+  xdotool mousemove --window "$win" 57 $((y*10/22+6)) click 1 sleep 1
   create_here Reopened
   restart "${ZX_DAV}Incoming/"
   create_here Startup
