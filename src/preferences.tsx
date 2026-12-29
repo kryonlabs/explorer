@@ -63,6 +63,7 @@ type Settings = {
   alwaysTabs: boolean;
   startSplit: boolean;
   preferTabs: boolean;
+  fullTitle: boolean;
   verifyCopies: boolean;
   confirmTrash: boolean;
   recursive: boolean;
@@ -87,6 +88,7 @@ type Settings = {
 export const alwaysTabs = signal(false);
 export const startSplit = signal(false);
 export const preferTabs = signal(false);
+export const fullTitle = signal(false);
 export const preferencesOpen = signal(false);
 export const statusbarVisible = signal(true);
 export const singleClick = signal(false);
@@ -166,6 +168,7 @@ function save(): void {
     alwaysTabs: alwaysTabs.value,
     startSplit: startSplit.value,
     preferTabs: preferTabs.value,
+    fullTitle: fullTitle.value,
     verifyCopies: verifyCopies.value,
     confirmTrash: confirmTrash.value,
     recursive: includeSubfolders.value,
@@ -209,6 +212,7 @@ export function loadPreferences(): void {
     alwaysTabs.value = saved.alwaysTabs === true;
     startSplit.value = saved.startSplit === true;
     preferTabs.value = saved.preferTabs === true;
+    fullTitle.value = saved.fullTitle === true;
     verifyCopies.value = saved.verifyCopies === true;
     confirmTrash.value = saved.confirmTrash === true;
     includeSubfolders.value = saved.recursive !== false;
@@ -506,6 +510,15 @@ export function Preferences(): Element {
           }}
         >
           {confirmTrash.value ? "✓ " : ""}Confirm before moving items to Trash
+        </button>
+        <button
+          aria-pressed={fullTitle.value}
+          onClick={() => {
+            fullTitle.value = !fullTitle.value;
+            save();
+          }}
+        >
+          {fullTitle.value ? "✓ " : ""}Show full local path in the window title
         </button>
         <button
           aria-pressed={beside.value}

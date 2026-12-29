@@ -18,8 +18,10 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
     xdotool key Return sleep .6
     test -d "$root/$1/created"
   }
+  xdotool getwindowname "$win" | grep "two words"
   create "two words"
   xdotool key ctrl+Tab sleep .4
+  xdotool getwindowname "$win" | grep "one"
   create one
   build/explorer --new-tab --select /three/reveal
   sleep .5

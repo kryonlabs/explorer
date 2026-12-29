@@ -6,6 +6,9 @@ import {
 import { deviceBusy } from "./devices";
 import { networkAction } from "./network";
 import {
+  currentTab,
+  isTrash,
+  virtualName,
   busy,
   queued,
   editingLocation,
@@ -15,21 +18,34 @@ import {
   error,
   quitWindow
 } from "./store";
-import { preferencesOpen } from "./preferences";
+import { baseName } from "./model";
+import { preferencesOpen, fullTitle } from "./preferences";
 import { marksOpen } from "./marks";
 import { bulkOpen } from "./bulk";
 import { imagePreview } from "./artwork";
 
+export function explorerTitle(): string {
+  const path = currentTab().cwd;
+  const folder = isTrash()
+    ? "Trash"
+    : virtualName(path) ||
+      (fullTitle.value ? path : path === "/" ? "File System" : baseName(path));
+  return folder + " — Explorer";
+}
 function working(): boolean {
   return (
     busy.value || queued.value.length > 0 || deviceBusy.value || !!networkAction.value
   );
 }
-export function closeWindows(all: boolean): void {
+export function mayCloseWindow(): boolean {
   if (working()) {
     error.value = "Finish or cancel the current operation before closing this window";
-    return;
+    return false;
   }
+  return true;
+}
+export function closeWindows(all: boolean): void {
+  if (!mayCloseWindow()) return;
   if (all) {
     const result = desktopRequest({ op: "closeWindows" });
     if (!result.ok) {

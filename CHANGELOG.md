@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show the active folder or its full local path in the title and protect running transfers when closing a window.
 - Right-click Places to choose sidebar shortcuts, or open a place in another tab or window.
 - Optionally confirm moves to Trash in Preferences.
 - Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.

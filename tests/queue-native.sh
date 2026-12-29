@@ -2,17 +2,17 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 25 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   mkdir "$root/source" "$root/target"
   truncate -s 48M "$root/source/large"
   echo first > "$root/source/next"
   echo waiting > "$root/source/small"
   build/explorer /source /target & pid=$!
-  sleep 1
+  sleep 2
   win=$(xdotool search --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" key Home ctrl+c sleep .3 key ctrl+Tab sleep .3 key ctrl+v
-  sleep .12
+  sleep .25
   locate() {
     import -window "$win" -gravity South -crop 960x45+0+0 png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep "$1" | head -1 | cut -f7
   }
@@ -24,6 +24,10 @@ exec ../../ziran/ziran/tools/private-app timeout 25 sh -ec '
     sleep .2
   }
   click Pause
+  cc tests/close-window.c -lX11 -o "$HOME/close-window"
+  "$HOME/close-window" "$win"
+  sleep .4
+  kill -0 "$pid"
   xdotool key ctrl+Tab sleep .25 key ctrl+2 sleep .2 key Home Down ctrl+c sleep .25 key ctrl+Tab sleep .25 key ctrl+v
   sleep .3
   echo changed > "$root/source/next"
@@ -41,5 +45,6 @@ exec ../../ziran/ziran/tools/private-app timeout 25 sh -ec '
   sleep .7
   test -e "$root/target/large"
   test ! -e "$root/target/small"
-  kill "$pid"
+  "$HOME/close-window" "$win"
+  wait "$pid"
 '
