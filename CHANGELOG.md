@@ -19,7 +19,7 @@
 - Hide backup files and local .hidden entries until Ctrl+H. Customize status bar details, reset an individual folder’s view and open or create the Templates folder from Go.
 - Open server documents in their default apps or choose another application, download copies with Ctrl+Shift+D and record local opens in Recent when enabled.
 - Remember separate local and server subfolder search settings, reveal matches in their folders and measure remote folders in Properties.
-- Suggest applications when you right-click a file. Show creation dates and MIME types and change permissions, group or default application from Properties.
+- Suggest applications when you right-click a file. Show names, locations and link targets for multiple selections, creation dates and MIME types and change permissions, group or default application from Properties.
 - Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), show tree lines and drop files onto watched branches.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand nested folders in Details view with the arrow keys or disclosure buttons.

@@ -389,6 +389,9 @@ s.showProperties([
   { ...file("a.png"), path: "/sub/a.png", mode: 0o640 }
 ]);
 s.tickFilesystem(4);
+assert.deepEqual(s.dialog.value.names, ["/sub", "/sub/a.png"]);
+assert.ok(s.dialog.value.lines.includes("Location: Multiple folders"));
+assert.ok(s.dialog.value.lines.includes("Type: Mixed"));
 assert.ok(s.dialog.value.lines.includes("Size: 12 bytes"));
 assert.ok(s.dialog.value.lines.includes("Files and other items: 3"));
 const inspected = s.dialog.value.propertyItems;
@@ -1555,6 +1558,7 @@ assert.deepEqual(
   sent.filter((r) => r.op === "openRemote").map((r) => r.uri),
   documents.map((item) => item.uri)
 );
+host.filesystem = originalFilesystem;
 s.navigateTracked("/");
 navWindow.requestSplit();
 navWindow.activatePane(1);

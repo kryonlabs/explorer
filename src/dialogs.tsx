@@ -126,6 +126,8 @@ import {
   promptValue,
   reload,
   selectAll,
+  propertyPage,
+  propertyPageSize,
   showProperties
 } from "./store";
 
@@ -563,6 +565,35 @@ function InfoDialog(): Element {
   const body: Element[] = [];
   for (let i = 0; i < lines.length; i++) {
     body.push(<p className="explorer-modal-line">{lines[i]}</p>);
+  }
+  const total = current.propertySelection?.length ?? 0;
+  if (total) {
+    for (const name of current.names)
+      body.push(<p className="explorer-modal-line">{name}</p>);
+    if (total > propertyPageSize)
+      body.push(
+        <div className="explorer-dialog-actions">
+          <button
+            disabled={!current.index}
+            onClick={() => propertyPage(current.index - propertyPageSize)}
+          >
+            Previous
+          </button>
+          <span>
+            {String(current.index + 1) +
+              "–" +
+              (current.index + current.names.length) +
+              " of " +
+              total}
+          </span>
+          <button
+            disabled={current.index + propertyPageSize >= total}
+            onClick={() => propertyPage(current.index + propertyPageSize)}
+          >
+            Next
+          </button>
+        </div>
+      );
   }
   return (
     <Dialog

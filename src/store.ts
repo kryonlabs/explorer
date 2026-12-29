@@ -124,6 +124,7 @@ export type Dialog = {
   merge?: string;
   mergeTarget?: string;
   propertyItems?: Entry[];
+  propertySelection?: Entry[];
   remoteItems?: NetworkLocation[];
   toTrash?: boolean;
   folderTarget?: "tab" | "window";
@@ -1874,6 +1875,29 @@ function tickProperties(): boolean {
   return true;
 }
 
+function linkDestination(entry: Entry, path: string): string {
+  const target = filesystem({ action: "linkTarget", path, expected: entry.revision });
+  return target.ok ? (target.path ?? "") : target.message;
+}
+
+// Bound link reads to the visible page, even for Select All in large folders.
+export const propertyPageSize = 6;
+export function propertyPage(index: number): void {
+  const current = dialog.value;
+  const items = current.propertySelection;
+  if (!items || index < 0 || index >= items.length) return;
+  const names: string[] = [];
+  for (let i = index; i < Math.min(index + propertyPageSize, items.length); i++) {
+    const entry = items[i];
+    const path = entry.path ?? "";
+    const label = current.value === "mixed" ? path : entry.name;
+    names.push(entry.link ? label + " → " + linkDestination(entry, path) : label);
+  }
+  const next = { ...current, index, names };
+  if (measurement && measurement.owner === current) measurement.owner = next;
+  dialog.value = next;
+}
+
 export function showProperties(explicit?: Entry[]): void {
   stopProperties();
   const tab = currentTab();
@@ -1922,12 +1946,27 @@ export function showProperties(explicit?: Entry[]): void {
       }
     }
     if (items.length > 1) {
-      const lines = ["Selected folders: " + selectedCount];
+      const selection = items.map((item) => ({ ...item, path: entryPath(tab, item) }));
+      const location = parentPath(selection[0].path);
+      const mixed = selection.some((item) => parentPath(item.path) !== location);
+      const kind = (item: Entry) => (item.link ? "Symbolic link" : entryType(item));
+      const first = kind(items[0]);
+      const lines = [
+        "Location: " + (mixed ? "Multiple folders" : location),
+        "Type: " + (items.some((item) => kind(item) !== first) ? "Mixed" : first),
+        "Selected folders: " + selectedCount
+      ];
       if (folders.length === 0) {
         lines.push("Files and other items: " + files);
         lines.push("Size: " + bytes + " bytes");
       }
       openInfo(items.length + " selected items", lines);
+      dialog.value = {
+        ...dialog.value,
+        propertySelection: selection,
+        value: mixed ? "mixed" : ""
+      };
+      propertyPage(0);
     } else {
       const entry = items[0];
       const lines = [
@@ -1961,14 +2000,8 @@ export function showProperties(explicit?: Entry[]): void {
       if (entry.modified) lines.push("Modified: " + modifiedLabel(entry.modified));
       if (entry.accessed) lines.push("Accessed: " + modifiedLabel(entry.accessed));
       if (entry.changed) lines.push("Changed: " + modifiedLabel(entry.changed));
-      if (entry.link) {
-        const target = filesystem({
-          action: "linkTarget",
-          path: entryPath(tab, entry),
-          expected: entry.revision
-        });
-        lines.push("Link target: " + (target.ok ? target.path : target.message));
-      }
+      if (entry.link)
+        lines.push("Link target: " + linkDestination(entry, entryPath(tab, entry)));
       if (entry.deleted) lines.push("Deleted: " + modifiedLabel(entry.deleted));
       if (entry.original !== undefined) lines.push("Original path: " + entry.original);
       if (index < 0 && !tab.searching)
@@ -1990,7 +2023,9 @@ export function showProperties(explicit?: Entry[]): void {
   ) {
     dialog.value = {
       ...dialog.value,
-      propertyItems: items.map((item) => ({ ...item, path: entryPath(tab, item) }))
+      propertyItems:
+        dialog.value.propertySelection ??
+        items.map((item) => ({ ...item, path: entryPath(tab, item) }))
     };
   }
   if (folders.length > 0) {
