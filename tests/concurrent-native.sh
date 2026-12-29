@@ -23,7 +23,7 @@ exec ../../ziran/ziran/tools/private-app -s "-screen 0 1280x1024x24" timeout 40 
   }
   choose Preferences
   choose Advanced
-  choose independent
+  choose Parallel
   xdotool key --delay 180 Escape Home ctrl+c ctrl+Tab ctrl+v
   choose Pause
   xdotool key --delay 180 ctrl+Tab End ctrl+c ctrl+Tab ctrl+v sleep .8
