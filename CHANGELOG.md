@@ -22,7 +22,7 @@
 - Suggest applications when you right-click a file. Properties shows size on disk when available, names, locations, link targets and MIME types, with actions for permissions, group, emblems, highlighting, extensions and default apps.
 - Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), set icon sizes and emblems separately, show tree lines and manage folders from sidebar shortcuts.
 - Follow Linux user folder settings for Places, desktop links and document templates.
-- Expand folders with Left and Right in Details. Move focus with Ctrl and extend selections with Shift. Use dedicated Back, Forward, Reload, Search and Menu keys.
+- Expand folders with Left and Right in Details. Keep the same icon column when moving vertically and move focus with Ctrl without changing the selection. Use dedicated Back, Forward, Reload, Search and Menu keys.
 - Drag local and server files to folders, tabs, path buttons, bookmarks and mounted volumes. Hold Shift to move or Ctrl+Shift to link inside a window.
 - Choose when to use intermediate files, verify copies, schedule parallel copies by filesystem, pause and resume local and server copies, queue local and server copies, skip failed server items and review byte counts in Edit → File operations.
 - Reveal server items from desktop applications or --select, open server folders and special locations in separate windows, reopen server bookmarks and preserve server addresses and labels when importing GTK bookmarks.

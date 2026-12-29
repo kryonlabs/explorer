@@ -10,7 +10,7 @@ import {
   mountedHeight,
   compactName,
   compactLayout,
-  compactTarget,
+  fileTarget,
   compactWheel,
   CompactList,
   scheduleHover,
@@ -140,22 +140,19 @@ function navigateRows(
     return true;
   }
   const tab = paneTab(pane);
-  if (tab.viewMode === "compact" && mountedParents[tab.cwd]) {
-    index = compactTarget(pane, key, index, rows.length);
-  } else {
-    if (key === "Home") index = 0;
-    if (key === "End") index = rows.length - 1;
-    if (key === "ArrowRight") index++;
-    if (key === "ArrowLeft") index--;
-    if (key === "ArrowDown") index = index < 0 ? 0 : index + columns;
-    if (key === "ArrowUp") index -= columns;
-    if (key === "PageDown") index += 8 * columns;
-    if (key === "PageUp") index -= 8 * columns;
-    index = Math.min(rows.length - 1, Math.max(0, index));
-  }
+  const mounted = !!mountedParents[tab.cwd];
+  index = fileTarget(
+    pane,
+    key,
+    index,
+    rows.length,
+    columns,
+    mounted ? (details ? mountedHeight(pane) : rowHeight(pane)) : 48,
+    mounted && tab.viewMode === "compact"
+  );
   markLocations(
     rows,
-    event.ctrlKey && (details || !event.shiftKey) && key !== " " ? "focus" : "row",
+    event.ctrlKey && key !== " " ? "focus" : "row",
     index,
     event.ctrlKey || key === " ",
     event.shiftKey

@@ -1,0 +1,49 @@
+#!/bin/sh
+set -eu
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
+export HARMONY_DESKTOP_RECOVERY=0
+exec ../../ziran/ziran/tools/private-app timeout 75 sh -ec '
+  folder="$ZX_NAMESPACE_ROOT/Grid"
+  mkdir "$folder"
+  (cd "$folder" && touch $(seq 101 203))
+  sample() {
+    echo clear | xclip -selection clipboard
+    xdotool key --delay 85 Home "$@" sleep .15 key ctrl+c sleep .25
+    timeout 3 xclip -selection clipboard -t text/uri-list -o > "$HOME/uris"
+    tr -d "\r" < "$HOME/uris" | sed "s|.*/||" | LC_ALL=C sort | paste -sd,
+  }
+  expect() {
+    want="$1"; shift
+    actual=$(sample "$@")
+    echo "$* selected $actual, expected $want"
+    test "$actual" = "$want"
+  }
+  check() {
+    xdotool windowfocus "$win" sleep .9 key ctrl+1 sleep .6
+    second=$(sample Down)
+    columns=$((second-101))
+    echo "$columns icons per row"
+    test "$columns" -ge 3 && test "$columns" -lt 50 || exit 1
+    expect 102 Right Up
+    expect 102 Right Page_Up
+    expect 202 End Left Down
+    expect 202 End Left Page_Down
+    expect "$((second-1))" Down Left
+    expect "$((second+1))" Right Down
+    expect 102 Right ctrl+Right ctrl+shift+Right
+    expect 104,105 Right ctrl+Right ctrl+shift+Right shift+Right
+    xdotool key ctrl+3 sleep .5
+    expect 102 Down ctrl+Down ctrl+shift+Down
+    expect 104,105 Down ctrl+Down ctrl+shift+Down shift+Down
+    expect 103,104 Down ctrl+Down shift+Down
+  }
+  thunar "$folder" &
+  win=$(xdotool search --sync --onlyvisible --class Thunar | head -1)
+  check
+  thunar -q
+  "${EXPLORER_TEST_BINARY:-build/explorer}" /Grid & pid=$!
+  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  check
+  xdotool key ctrl+q
+  wait "$pid"
+'

@@ -138,8 +138,9 @@ Select multiple items and press F2 to open Bulk Rename. Sort by name with A–Z 
 Use View → Configure columns to show ownership IDs, access and change times, hard link counts and other details. In split view, Edit → Copy to other pane and Move to other pane leave the clipboard alone.
 
 Hold Shift and use the arrows, Home, End or Page Up/Down to expand or shrink a
-range. Ctrl+arrows moves focus without changing the selection. Space toggles the
-focused item. Ctrl+Shift adds a range to the existing selection.
+range. Hold Ctrl with an arrow key to move focus without changing the selection,
+even if Shift is held. In Details, the next range starts at the previous anchor.
+In Icons and Compact List, it starts at the new focus. Space toggles the focused item.
 
 Each tab owns a paged directory or search cursor. Turn off Include subfolders
 to search only the current directory. Explorer remembers this choice separately for local folders and mounted servers. You can also change both defaults in Preferences → Advanced. Explorer reads

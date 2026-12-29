@@ -133,7 +133,7 @@ export function compactWheel(
   return scrollTo(id, area.x - list.x + event.deltaY, null);
 }
 
-export function compactTarget(
+function compactTarget(
   pane: number,
   key: string,
   index: number,
@@ -151,6 +151,35 @@ export function compactTarget(
   if (key === "PageUp" && index > start + 1) return start;
   const last = Math.min(count, start + rows) - 1;
   if (key === "PageDown" && index < last - 1) return last;
+  return index;
+}
+
+// An incomplete final icon row has no destination below its empty cells.
+// Page movement, like vertical arrow movement, stays in the original column.
+export function fileTarget(
+  pane: number,
+  key: string,
+  index: number,
+  count: number,
+  columns: number,
+  height: number,
+  compact: boolean
+): number {
+  if (compact) return compactTarget(pane, key, index, count);
+  if (key === "End") return count - 1;
+  if (key === "Home" || index < 0) return 0;
+  if (key === "ArrowLeft") return Math.max(0, index - 1);
+  if (key === "ArrowRight") return Math.min(count - 1, index + 1);
+  let distance = columns;
+  if (key === "PageUp" || key === "PageDown") {
+    const box = bounds("explorer-files-" + pane);
+    distance *= Math.max(1, Math.floor((box ? box.height : height) / height));
+  }
+  const top = index % columns;
+  if (key === "ArrowUp" || key === "PageUp") return Math.max(top, index - distance);
+  const last = index + Math.floor((count - 1 - index) / columns) * columns;
+  if (key === "ArrowDown" || key === "PageDown")
+    return Math.min(last, index + distance);
   return index;
 }
 
@@ -483,13 +512,6 @@ function listKey(pane: number, event: KeyEvent): boolean {
     })
   )
     return true;
-  const columns = fileColumns(pane);
-  const box = bounds("explorer-files-" + pane);
-  const page = Math.max(
-    columns,
-    Math.floor((box === undefined ? 300 : box.height) / rowHeight(pane)) * columns
-  );
-  let delta = 0;
   if (
     event.altKey ||
     (event.ctrlKey && (event.key === "PageUp" || event.key === "PageDown"))
@@ -558,44 +580,31 @@ function listKey(pane: number, event: KeyEvent): boolean {
     (event.key === "ArrowLeft" || event.key === "ArrowRight")
   )
     return false;
-  if (tab.viewMode === "compact") {
-    if (
-      ![
-        "ArrowUp",
-        "ArrowDown",
-        "ArrowLeft",
-        "ArrowRight",
-        "PageUp",
-        "PageDown",
-        "Home",
-        "End"
-      ].includes(event.key)
-    )
-      return false;
-    delta = compactTarget(pane, event.key, tab.focus, tab.entries.length) - tab.focus;
-  } else if (event.key === "ArrowDown") {
-    delta = columns;
-  } else if (event.key === "ArrowUp") {
-    delta = -columns;
-  } else if (event.key === "ArrowLeft") {
-    delta = -1;
-  } else if (event.key === "ArrowRight") {
-    delta = 1;
-  } else if (event.key === "PageDown") {
-    delta = page;
-  } else if (event.key === "PageUp") {
-    delta = -page;
-  } else if (event.key === "Home") {
-    delta = -currentTab().entries.length;
-  } else if (event.key === "End") {
-    delta = currentTab().entries.length;
-  }
-  if (delta !== 0 || tab.viewMode === "compact") {
-    moveFocus(delta, event.shiftKey, event.ctrlKey);
-    revealFocus();
-    return true;
-  }
-  return false;
+  if (
+    ![
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "PageUp",
+      "PageDown",
+      "Home",
+      "End"
+    ].includes(event.key)
+  )
+    return false;
+  const target = fileTarget(
+    pane,
+    event.key,
+    tab.focus,
+    tab.entries.length,
+    fileColumns(pane),
+    rowHeight(pane),
+    tab.viewMode === "compact"
+  );
+  moveFocus(target - tab.focus, event.shiftKey, event.ctrlKey);
+  revealFocus();
+  return true;
 }
 
 function selectEntry(pane: number, index: number, event: ClickEvent): boolean {
