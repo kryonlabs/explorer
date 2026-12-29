@@ -11,7 +11,7 @@ exec ../../ziran/ziran/tools/private-app timeout 26 sh -ec '
   xdotool windowfocus "$win" sleep 1
   click_word() {
     words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep "^5" | cut -f7,8,12)
-    point=$(echo "$words" | grep -iw "$1" | ${3:-tail} -1)
+    point=$(echo "$words" | grep -i "$1" | ${3:-tail} -1)
     if test -z "$point"; then echo "$words"; exit 1; fi
     set -- $point "${2:-6}"
     xdotool mousemove --window "$win" $(($1/2+6)) $(($2/2+$4)) click 1 sleep .4
