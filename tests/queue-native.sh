@@ -2,7 +2,7 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 65 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   mkdir "$root/source" "$root/target"
   truncate -s 48M "$root/source/large"
@@ -45,6 +45,23 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   sleep .7
   test -e "$root/target/large"
   test ! -e "$root/target/small"
+  "$HOME/close-window" "$win"
+  wait "$pid"
+  # A second copy on the same filesystem should finish while the first is paused.
+  db="$XDG_DATA_HOME/ziran/explorer/data.db"
+  sqlite3 "$db" "insert or replace into app_state values(\"main\",\"preferences\",1,0,json_object(\"copyMode\",3))"
+  mkdir "$root/another"
+  build/explorer /source /another & pid=$!
+  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  xdotool windowfocus "$win" sleep 1 key Home ctrl+c sleep .3 key ctrl+Tab sleep .3 key ctrl+v sleep .25
+  eval "$(xdotool getwindowgeometry --shell "$win")"
+  click Pause
+  xdotool key ctrl+Tab sleep .25 key End ctrl+c sleep .25 key ctrl+Tab sleep .25 key ctrl+v sleep .8
+  cmp "$root/source/small" "$root/another/small"
+  test ! -e "$root/another/large"
+  click Resume
+  for i in $(seq 1 70); do test ! -f "$root/another/large" || break; sleep .15; done
+  cmp "$root/source/large" "$root/another/large"
   "$HOME/close-window" "$win"
   wait "$pid"
 '
