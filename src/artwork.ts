@@ -97,7 +97,10 @@ export function requestArtwork(
 function releaseUnused(): void {
   // Large thumbnails are expensive even when the cache contains few items.
   let first = 0;
-  while (first < items.length && items[first].seen >= frame - 1) {
+  while (first < items.length) {
+    const item = items[first];
+    if (item.seen < frame - 1 && (items.length > RETAINED_ICONS || item.size > 128))
+      break;
     first++;
   }
   if (first === items.length) {
@@ -118,7 +121,6 @@ function releaseUnused(): void {
       index[item.key] = item;
     }
   }
-  if (kept.length === items.length) return;
   items = kept;
   cache.value = index;
 }
