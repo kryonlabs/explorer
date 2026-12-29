@@ -54,6 +54,30 @@ import type { Tab, RemoteResults, Dialog } from "./store";
 import { enterLocation } from "./devices";
 
 const serverBytes = signal(0);
+export const serverPaused = signal(false);
+let pauseChanged = false;
+let betweenItems = false;
+export function canPauseServer(): boolean {
+  if (!networkAction.value || !transfers.length) return false;
+  const op = transfers[position - 1].request.op;
+  return (
+    op === "download" ||
+    op === "upload" ||
+    op === "copyRemote" ||
+    op === "moveToLocal" ||
+    op === "moveToServer"
+  );
+}
+export function toggleServerPause(): void {
+  if (!canPauseServer()) return;
+  serverPaused.value = !serverPaused.value;
+  pauseChanged = true;
+}
+function resetPause(): void {
+  serverPaused.value = false;
+  pauseChanged = false;
+  betweenItems = false;
+}
 export const networkAction = signal("");
 export const discovery = signal("");
 type Listing = { locations: NetworkLocation[]; message: string; revision?: number };
@@ -225,6 +249,7 @@ export function serverProgress(): string {
             ? "Moving"
             : "Copying";
   return (
+    (serverPaused.value ? "Paused · " : "") +
     action +
     " " +
     position +
@@ -923,8 +948,11 @@ function searchMounted(tab: Tab, results: RemoteResults): boolean {
 
 export function stopDiscovery(): void {
   if (networkAction.value) {
-    logTransfer("Cancellation requested");
-    desktopNetwork({ op: "cancelNetwork" });
+    if (!betweenItems) {
+      logTransfer("Cancellation requested");
+      desktopNetwork({ op: "cancelNetwork" });
+    } else recordOperation("Cancelled remaining server transfers");
+    resetPause();
     networkAction.value = "";
     transfers = [];
     if (changesServer) networkRevision.value++;
@@ -991,9 +1019,19 @@ function tickListing(otherPath: string): boolean {
     interrupted = undefined;
   }
   if (networkAction.value) {
+    if (betweenItems) {
+      if (serverPaused.value) return false;
+      resetPause();
+      networkAction.value = "";
+      nextTransfer();
+      return true;
+    }
     const state = completedImmediately
       ? undefined
-      : desktopNetwork({ op: "pollNetwork" });
+      : pauseChanged
+        ? desktopNetwork({ op: "pollNetwork", paused: serverPaused.value })
+        : desktopNetwork({ op: "pollNetwork" });
+    pauseChanged = false;
     if (state && state.ok) {
       const bytes = state.transferred || 0;
       const changed = bytes !== serverBytes.value;
@@ -1004,9 +1042,14 @@ function tickListing(otherPath: string): boolean {
       status.value = networkAction.value;
       logTransfer(status.value);
     } else transferFailed(state.message, state.error === "exists");
-    networkAction.value = "";
     if (changesServer) networkRevision.value++;
     if (changesLocal) localFilesChanged();
+    if (serverPaused.value && position < transfers.length) {
+      betweenItems = true;
+      return true;
+    }
+    resetPause();
+    networkAction.value = "";
     if (transfers.length) nextTransfer();
     return true;
   }

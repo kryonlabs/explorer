@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
+export HARMONY_DESKTOP_RECOVERY=0
+exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
+  mkdir "$HOME/share/Documents/Batch"
+  for n in $(seq 1 1500); do echo "$n" > "$HOME/share/Documents/Batch/item$n"; done
+  build/explorer "${ZX_DAV}Documents/" & pid=$!
+  trap "kill $pid" EXIT
+  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  choose() {
+    point=$(import -window "$win" png:- | convert - +repage -resize 160% png:- | tesseract stdin stdout --psm 11 tsv 2>/dev/null | grep -i "$1" | head -1 | cut -f7,8)
+    test -n "$point"
+    set -- $point
+    xdotool mousemove --window "$win" $(($1*5/8+6)) $(($2*5/8+5)) click 1 sleep .3
+  }
+  xdotool windowfocus "$win" sleep 1.5 key Home sleep .3 key ctrl+shift+d sleep .2 key alt+e sleep .3
+  choose operations
+  choose pause
+  count=$(ls "$HOME/Downloads/Batch" | wc -l)
+  test "$count" -lt 1500
+  sleep .6
+  test "$count" -eq "$(ls "$HOME/Downloads/Batch" | wc -l)"
+  choose resume
+  for attempt in $(seq 1 150); do
+    test "$(ls "$HOME/Downloads/Batch" | wc -l)" -ne 1500 || break
+    sleep .1
+  done
+  diff -r "$HOME/share/Documents/Batch" "$HOME/Downloads/Batch"
+  rm -r "$HOME/Downloads/Batch"
+  xdotool key Escape sleep .3 key End sleep .3 key ctrl+shift+d sleep 1
+'

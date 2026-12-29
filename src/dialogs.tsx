@@ -8,6 +8,9 @@ import { enterLocation, deviceChoices, toggleDevice } from "./devices";
 import {
   remoteCommand,
   serverProgress,
+  canPauseServer,
+  serverPaused,
+  toggleServerPause,
   stopDiscovery,
   skipServerFailure,
   renameServerTransfer,
@@ -728,7 +731,12 @@ function OtherDialogs(): Element {
           {serverProgress() ? (
             <div>
               <p className="explorer-modal-line">{serverProgress()}</p>
-              <button onClick={stopDiscovery}>Cancel server operation</button>
+              <div className="explorer-dialog-actions">
+                <button when={canPauseServer()} onClick={toggleServerPause}>
+                  {serverPaused.value ? "Resume" : "Pause"}
+                </button>
+                <button onClick={stopDiscovery}>Cancel server operation</button>
+              </div>
             </div>
           ) : null}
           {secondProgress.value ? (
