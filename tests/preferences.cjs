@@ -605,11 +605,20 @@ assert.equal(reopened.prefs.treeLines.value, true);
 assert.equal(reopened.prefs.treeEmblems.value, false);
 assert.equal(reopened.prefs.placeSize.value, 24);
 assert.equal(reopened.prefs.treeSize.value, 20);
-for (const size of [32, 40, 48, 16]) {
+const largeSizes = [64, 96, 128, 160, 192, 256, 512, 1024];
+for (const size of [32, 40, 48, ...largeSizes, 16]) {
   reopened.button("Places icons · ").onClick();
   assert.equal(reopened.prefs.placeSize.value, size);
   assert.equal(reopened.prefs.treeSize.value, 20);
 }
+for (const size of [24, 32, 40, 48, ...largeSizes]) {
+  reopened.button("Folder tree icons · ").onClick();
+  assert.equal(reopened.prefs.treeSize.value, size);
+  assert.equal(reopened.prefs.placeSize.value, 16);
+}
+assert.equal(boot().prefs.treeSize.value, 1024);
+reopened.button("Folder tree icons · ").onClick();
+assert.equal(reopened.prefs.treeSize.value, 16);
 assert.equal(reopened.prefs.frameThumbnails.value, true);
 assert.equal(
   reopened.list.compactName("x".repeat(31) + "🌿abc"),

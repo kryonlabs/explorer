@@ -177,7 +177,8 @@ export const serverFolderCounts = signal(false);
 export const frameThumbnails = signal(false);
 export const treeEmblems = signal(true);
 export const treeLines = signal(false);
-const sidebarSizes = [16, 20, 24, 32, 40, 48];
+// Keep the two intermediate sizes supported by existing Explorer profiles.
+const sidebarSizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 160, 192, 256, 512, 1024];
 export const placeSize = signal(20);
 export const treeSize = signal(16);
 function nextSidebarSize(size: number): number {

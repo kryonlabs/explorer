@@ -60,6 +60,7 @@ import {
   symbolicSidebar,
   symbolicToolbar,
   placeSize,
+  treeSize,
   alwaysTabs,
   fullTabPaths,
   middleClose,
@@ -1644,6 +1645,11 @@ function refreshPlaces(time: number): boolean {
 function placePicture(name: string): Element {
   return sidebarPicture(name, placeSize.value, symbolicSidebar.value);
 }
+// A large icon can be wider than the entire pane. Let the scrollable sidebar
+// expose the label as well, without changing the user's divider position.
+function sidebarMinimum(size: number): string {
+  return size > 48 ? "min-width:" + (size + 132) + "px" : "";
+}
 function releasePlace(button: number, path: string): boolean {
   if (button === 0) {
     enterLocation(path);
@@ -1673,6 +1679,7 @@ function endBookmarkDrag(): void {
 }
 export function SideBar(): Element {
   const body: Element[] = [];
+  const minimum = sidebarMinimum(placeSize.value);
   for (let i = 0; i < PLACES.length; i++) {
     if (!visiblePlaces.value[i] || !availablePlaces.value[i]) {
       continue;
@@ -1681,6 +1688,7 @@ export function SideBar(): Element {
     body.push(
       <button
         id={"explorer-place-" + i}
+        style={minimum}
         className={
           currentTab().cwd === place.path ? "explorer-place active" : "explorer-place"
         }
@@ -1704,6 +1712,7 @@ export function SideBar(): Element {
   body.push(
     <button
       id="explorer-trash"
+      style={minimum}
       className={isTrash() ? "explorer-place active" : "explorer-place"}
       onContextMenu={(event) => {
         openContextMenu(event.clientX, event.clientY, PLACES.length, "place");
@@ -1727,6 +1736,7 @@ export function SideBar(): Element {
           return true;
         }}
         className={isRecent() ? "explorer-place active" : "explorer-place"}
+        style={minimum}
         pointerMiddle={true}
         onPointerDown={() => true}
         onPointerUp={(event) => releasePlace(event.button, RECENT)}
@@ -1762,6 +1772,7 @@ export function SideBar(): Element {
               : "explorer-place"
           }
           id={"explorer-bookmark-" + i}
+          style={minimum}
           title={mark}
           onContextMenu={(event) => {
             openContextMenu(event.clientX, event.clientY, i, "bookmark");
@@ -1804,7 +1815,11 @@ export function SideBar(): Element {
       id="explorer-sidebar"
       style={viewport().width > 650 ? "width:" + (displayedWidth() - 6) + "px;" : ""}
       onFrame={refreshPlaces}
-      className={treeVisible.value ? "explorer-sidebar expanded" : "explorer-sidebar"}
+      className={
+        treeVisible.value || placeSize.value > 48
+          ? "explorer-sidebar expanded"
+          : "explorer-sidebar"
+      }
       aria-label="Places and folders"
       when={sidebarVisible.value}
     >
@@ -1830,7 +1845,7 @@ export function SideBar(): Element {
         <span className="explorer-disclosure">{treeVisible.value ? "▾" : "▸"}</span>
         <span>Folders</span>
       </button>
-      <div when={treeVisible.value}>
+      <div when={treeVisible.value} style={sidebarMinimum(treeSize.value)}>
         <DirectoryTree />
       </div>
       <Volumes />
@@ -1966,7 +1981,7 @@ function Volumes(): Element {
       );
   }
   return (
-    <div className="explorer-volumes">
+    <div className="explorer-volumes" style={sidebarMinimum(placeSize.value)}>
       <div
         className="explorer-place-header"
         title="Right-click to choose visible devices"
