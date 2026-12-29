@@ -50,18 +50,16 @@ import { renameSelected } from "./bulk";
 import {
   actions,
   actionMenu,
-  actionMatches,
-  actionTarget,
-  actionArgs
+  actionMatches
 } from "./actions";
-import type { Target } from "./actions";
+import { actionSelection, runAction } from "./run-action";
 import { error } from "./store";
 import { baseName, parentPath } from "./model";
 import { focus, viewport } from "ziran";
 import type { Element } from "ziran";
 import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
 import { Popover } from "ziran/ui/popover";
-import { desktopRequest, desktopCapabilities } from "ziran/desktop/desktop";
+import { desktopCapabilities } from "ziran/desktop/desktop";
 import { sidebarPlaces, visiblePlaces, togglePlace } from "./places";
 import { canCopyFiles, canPasteFiles, hasTrash } from "./capabilities";
 import {
@@ -1592,21 +1590,6 @@ function contextItems(index: number): MenuEntry[] {
   ];
 }
 
-function actionSelection(index: number): Target[] {
-  const tab = currentTab();
-  if (isTrash() || !desktopCapabilities().actions) return [];
-  if (index < 0) return [{ name: baseName(tab.cwd), path: tab.cwd, type: "Folder" }];
-  if (!tab.entries[index]) return [];
-  const items: Target[] = [];
-  for (let i = 0; i < tab.entries.length; i++) {
-    if (tab.selected[index] ? tab.selected[i] : i === index) {
-      const entry = tab.entries[i];
-      items.push(actionTarget(entry, entryPath(tab, entry)));
-    }
-  }
-  return items;
-}
-
 export function runShortcut(shortcut: string): boolean {
   if (!shortcut) return false;
   const tab = currentTab();
@@ -1629,21 +1612,7 @@ function contextAction(id: string, index: number): void {
     showExtensions(index < 0 ? "folderActions" : "fileActions");
   else if (id === "pages") showExtensions("propertyPages");
   else if (id.indexOf("custom-") === 0) {
-    const action = actions.value[Number(id.slice(7))];
-    const items = actionSelection(index);
-    if (!action || !actionMatches(action, items)) return;
-    const argv = actionArgs(action.command, items);
-    if (!argv.length) {
-      error.value = "Too many arguments. Select fewer files.";
-      return;
-    }
-    const result = desktopRequest({
-      op: "action",
-      path: currentTab().cwd,
-      argv,
-      startupName: action.startup ? action.name : undefined
-    });
-    if (!result.ok) error.value = result.message;
+    runAction(actions.value[Number(id.slice(7))], index);
   } else if (id === "newFolder") {
     newFolderHere();
   } else if (id === "template") {

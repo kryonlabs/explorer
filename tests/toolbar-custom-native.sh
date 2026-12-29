@@ -1,0 +1,66 @@
+#!/bin/sh
+set -eu
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
+export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+export HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOME="$temp/config" XDG_STATE_HOME="$temp/state" XDG_CACHE_HOME="$temp/cache" XDG_RUNTIME_DIR="$temp/run"
+mkdir -m 700 "$XDG_RUNTIME_DIR"
+../../ziran/ziran/tools/private-display dbus-run-session -- timeout 55 sh -ec '
+  . tests/desktop-waits.inc
+  # Custom actions need the full Linux root.
+  folder="$HOME/Actions"
+  mkdir -p "$folder/Selected" "$folder/Other"
+  export ZX_NAMESPACE_ROOT=/ RECORD="$HOME/record"
+  printf "#!/bin/sh\npwd > \"%s\"\nprintf \"%%s\\\\n\" \"\$@\" >> \"%s\"\n" "$RECORD" "$RECORD" > "$HOME/probe"
+  chmod +x "$HOME/probe"
+  # Select a child first. The button must still act on the current folder.
+  check() {
+    for attempt in $(seq 1 30); do test ! -s "$RECORD" || break; sleep .1; done
+    sleep .1
+    printf "%s\n%s\n" "$folder" "$folder" | cmp - "$RECORD"
+    rm "$RECORD"
+  }
+  mkdir -p "$XDG_CONFIG_HOME/Thunar"
+  echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?><actions><action><icon>utilities-terminal</icon><name>Probe Folder</name><unique-id>5-1</unique-id><command>$HOME/probe %F</command><description>Inspect</description><patterns>*</patterns><directories/></action></actions>" > "$XDG_CONFIG_HOME/Thunar/uca.xml"
+  xfconf-query -c thunar -p /last-toolbar-items --create -t string -s "uca-action-5-1:1,menu:0,back:0,forward:0,open-parent:0,open-home:0,location-bar:1"
+  thunar "$folder" &
+  win=$(timeout 12 xdotool search --sync --onlyvisible --name "Actions - Thunar" | head -1)
+  xdotool windowfocus "$win" windowsize "$win" 960 640 sleep 1 key Home sleep .3
+  if [ -n "${SHOT:-}" ]; then import -window "$win" "$SHOT-thunar.png"; fi
+  xdotool mousemove --window "$win" 20 48 click 1
+  check
+  thunar -q
+  launch() {
+    "${EXPLORER_TEST_BINARY:-build/explorer}" "$folder" & pid=$!
+    trap "kill $pid 2>/dev/null || true" EXIT
+    win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+    xdotool windowfocus "$win" windowsize "$win" 960 640 sleep 1
+  }
+  db="$XDG_DATA_HOME/ziran/explorer/data.db"
+  launch
+  xdotool key ctrl+q; wait "$pid"
+  # An action saved before buttons existed has no identifier.
+  sqlite3 "$db" "insert or replace into app_state values(\"main\",\"actions\",1,0,json_array(json_object(\"name\",\"Probe Folder\",\"command\",\"$HOME/probe %F\",\"patterns\",\"*\",\"types\",\"Folder\",\"range\",\"\",\"icon\",\"utilities-terminal\")))"
+  launch
+  # Show the action at the end of the list.
+  xdotool mousemove --window "$win" 130 48 click 3 sleep .6
+  xdotool mousemove --window "$win" 480 400 click --repeat 40 --delay 25 5 sleep .6
+  point=$(wait_word Probe tail 11)
+  set -- $point
+  xdotool mousemove --window "$win" $(($1/2+6)) $(($2/2+5)) click 1 sleep .4
+  if [ -n "${SHOT:-}" ]; then import -window "$win" "$SHOT-editor.png"; fi
+  point=$(wait_word Save tail 11)
+  set -- $point
+  xdotool mousemove --window "$win" $(($1/2+6)) $(($2/2+5)) click 1 sleep .5
+  sqlite3 "$db" "select each.value from app_state, json_each(app_state.text) each where app_state.key=\"toolbar\" and each.value like \"%action:%\"" | grep -F "\"visible\":true"
+  xdotool key ctrl+q; wait "$pid"
+  launch
+  xdotool key Home sleep .3
+  if [ -n "${SHOT:-}" ]; then import -window "$win" "$SHOT-explorer.png"; fi
+  xdotool mousemove --window "$win" "${BUTTON:-938}" 48 click 1
+  check
+  xdotool key ctrl+q; wait "$pid"
+  trap - EXIT
+  echo "Toolbar actions run on the current folder"
+'

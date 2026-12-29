@@ -37,7 +37,9 @@ import {
 import { previewVisible, togglePreview } from "./preview-pane";
 import { openItemLocation } from "./startup";
 import { showExtensions, sendSelectedFoldersOrLinks } from "./extensions";
-import { toolbar } from "./toolbar";
+import { actionTool, toolbar } from "./toolbar";
+import { actionMatches, folderActions } from "./actions";
+import { actionSelection, runAction } from "./run-action";
 import { clearLocation, locationKey, tickLocation, updateLocation } from "./location";
 import { LocationList } from "./location-list";
 import { renameSelected } from "./bulk";
@@ -180,7 +182,7 @@ import {
   transferToOtherPane,
   treeVisible
 } from "./navigation";
-import { previewSelection } from "./artwork";
+import { previewSelection, sidebarImage } from "./artwork";
 import { canCopyFiles, canPasteFiles, hasTrash, hostLimitations } from "./capabilities";
 import {
   busy,
@@ -1039,7 +1041,34 @@ function toolIcon(id: string): number {
 const homeIcon = toolIcon("home");
 const trashIcon = toolIcon("trash");
 
-function toolbarButton(id: string): Element {
+function actionButton(key: string): Element | null {
+  const action = folderActions().find((item) => item.id === key);
+  if (!action) return null;
+  const size = smallToolbar.value ? 16 : 22;
+  const image = action.icon ? sidebarImage(action.icon, size) : undefined;
+  return (
+    <button
+      className={image !== undefined ? "explorer-tool" : "explorer-tool named"}
+      aria-label={action.name}
+      title={
+        (action.description || action.name) +
+        (action.shortcut ? "  " + action.shortcut : "")
+      }
+      disabled={!actionMatches(action, actionSelection(-1))}
+      onClick={() => runAction(action, -1)}
+    >
+      {image !== undefined ? (
+        <img src={image} width={size} height={size} aria-hidden="true" />
+      ) : (
+        action.name
+      )}
+    </button>
+  );
+}
+
+function toolbarButton(id: string): Element | null {
+  if (id.startsWith(actionTool)) return actionButton(id.slice(actionTool.length));
+
   const tab = currentTab();
   const symbolic = symbolicToolbar.value;
   const size = smallToolbar.value ? 16 : 22;
@@ -1376,7 +1405,10 @@ export function ToolBar(): Element {
   for (let i = 0; i < toolbar.value.length; i++) {
     const tool = toolbar.value[i];
     if (tool.id === "Location") side = after;
-    else if (tool.visible) side.push(toolbarButton(tool.id));
+    else if (tool.visible) {
+      const button = toolbarButton(tool.id);
+      if (button) side.push(button);
+    }
   }
   return (
     <div

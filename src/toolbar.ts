@@ -1,6 +1,7 @@
 import { parseJson, readData, signal, writeData } from "ziran";
 
 export type Tool = { id: string; visible: boolean };
+export const actionTool = "action:";
 const standard = [
   "Back",
   "Forward",
@@ -47,7 +48,12 @@ export function loadToolbar(): void {
       const tool = parsed.value[i] as Tool;
       if (!tool || typeof tool.visible !== "boolean" || seen.indexOf(tool.id) >= 0)
         continue;
-      if (standard.indexOf(tool.id) < 0 && optional.indexOf(tool.id) < 0) continue;
+      if (
+        standard.indexOf(tool.id) < 0 &&
+        optional.indexOf(tool.id) < 0 &&
+        (typeof tool.id !== "string" || !tool.id.startsWith(actionTool))
+      )
+        continue;
       seen.push(tool.id);
       order.push({ id: tool.id, visible: tool.id === "Location" || tool.visible });
     }
@@ -55,6 +61,19 @@ export function loadToolbar(): void {
   for (let i = 0; i < defaults.length; i++)
     if (seen.indexOf(defaults[i].id) < 0) order.push(defaults[i]);
   toolbar.value = order;
+}
+// Drop buttons for removed actions and offer new ones at the end.
+export function withActions(order: Tool[], ids: string[]): Tool[] {
+  const next = order.filter(
+    (tool) =>
+      !tool.id.startsWith(actionTool) ||
+      ids.indexOf(tool.id.slice(actionTool.length)) >= 0
+  );
+  for (let i = 0; i < ids.length; i++) {
+    const id = actionTool + ids[i];
+    if (!next.some((tool) => tool.id === id)) next.push({ id, visible: false });
+  }
+  return next;
 }
 export function saveToolbar(order: Tool[]): void {
   writeData("explorer", "toolbar", JSON.stringify(order));

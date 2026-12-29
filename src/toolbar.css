@@ -69,3 +69,12 @@
   flex-direction: row;
   align-items: center;
 }
+.explorer .explorer-toolbar .explorer-tool.named,
+.explorer .explorer-toolbar.small .explorer-tool.named {
+  width: auto;
+  padding: 0 8px;
+  font-size: 13px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

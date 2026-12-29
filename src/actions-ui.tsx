@@ -8,12 +8,14 @@ import {
   actions,
   actionProblem,
   actionTypes,
+  newActionId,
   saveActions
 } from "./actions";
 import type { Action } from "./actions";
 
 function blank(): Action {
   return {
+    id: newActionId(),
     name: "",
     command: "",
     patterns: "*",

@@ -4,6 +4,8 @@ import { entryType, matchPattern, parentPath } from "./model";
 import type { Entry } from "./model";
 
 export type Action = {
+  // Links a toolbar button to its action after renaming or reordering.
+  id?: string;
   name: string;
   command: string;
   patterns: string;
@@ -164,6 +166,25 @@ export function actionProblem(a: Action): string {
     return "Enter a pattern and select at least one type.";
   return countMatches(a.range, 0) ? "" : "Enter a positive count or range such as 2-5.";
 }
+function identify(list: Action[]): Action[] {
+  const used = list.map((a) => a.id || "");
+  let next = 1;
+  return list.map((a) => {
+    if (a.id) return a;
+    while (used.indexOf("" + next) >= 0) next++;
+    used.push("" + next);
+    return { ...a, id: "" + next };
+  });
+}
+export function newActionId(): string {
+  return "n" + Date.now();
+}
+// Actions that can run on the folder being viewed.
+export function folderActions(): Action[] {
+  return actions.value.filter(
+    (a) => a.types.indexOf("Folder") >= 0 && countMatches(a.range, 1)
+  );
+}
 export function loadActions(): void {
   const saved = parseJson(readData("explorer", "actions", "[]"));
   const list: Action[] = [];
@@ -177,6 +198,7 @@ export function loadActions(): void {
         typeof a.types === "string" &&
         typeof a.patterns === "string" &&
         typeof a.range === "string" &&
+        (a.id === undefined || typeof a.id === "string") &&
         (a.submenu === undefined || typeof a.submenu === "string") &&
         (a.startup === undefined || typeof a.startup === "boolean") &&
         (a.icon === undefined || typeof a.icon === "string") &&
@@ -187,9 +209,10 @@ export function loadActions(): void {
         list.push(a);
     }
   }
-  actions.value = list;
+  actions.value = identify(list);
 }
-export function saveActions(list: Action[]): void {
+export function saveActions(changed: Action[]): void {
+  const list = identify(changed);
   writeData("explorer", "actions", JSON.stringify(list));
   actions.value = list;
 }

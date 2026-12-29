@@ -307,6 +307,8 @@ With the Xfce launcher editor installed, press F2 on a local `.desktop` file and
 
 Edit → Configure Custom Actions creates commands for the context menu. Filter by file type, semicolon-separated patterns and selection count. Enter a desktop theme icon name such as `folder` or `document-open` to display it beside a command. Use a submenu such as `Tools/Images` to group matching commands. Right and Left move into and out of submenus. The optional description appears when you hover over a command. Enable **Startup notification** for graphical applications that support desktop launch feedback. `%f`, `%d` and `%n` insert the first path, parent and filename. `%F`, `%D` and `%N` insert each value as a separate argument. Only commands with a plural substitution are available for multiple selections. `%%` inserts a percent sign. The executable receives the arguments directly, without shell interpretation.
 
+Actions that accept folders also appear at the end of View → Configure toolbar. Their buttons run on the current folder, even when something inside it is selected. A button shows the action’s theme icon, or its name when it has none.
+
 In the Shortcut field press an available function key or combination such as Ctrl+F7, Shift+F8, Alt+J or Ctrl+Shift+K. Press Delete to remove a binding. Shortcuts use the same filters as the context menu. With no selection they act on the current folder.
 
 ## Bulk rename

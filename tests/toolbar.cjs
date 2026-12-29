@@ -51,3 +51,24 @@ for (const id of ["Menu", "New window", "Zoom out", "Normal size", "Zoom in", "V
   t.loadToolbar();
   assert.equal(t.toolbar.value[index].visible, true);
 }
+
+// Custom actions join the saved order and leave with their action.
+{
+  const custom = t.withActions(original, ["7", "9"]);
+  assert.deepEqual(custom.slice(-2), [
+    { id: "action:7", visible: false },
+    { id: "action:9", visible: false }
+  ]);
+  let order = t.changeTool(custom, custom.length - 1, 0);
+  order = t.changeTool(order, order.length - 1, -1);
+  t.saveToolbar(order);
+  t.loadToolbar();
+  assert.deepEqual(t.toolbar.value, order);
+  assert.deepEqual(t.withActions(order, ["7", "9"]), order);
+  const removed = t.withActions(order, ["9"]);
+  assert.equal(removed.length, original.length + 1);
+  assert.deepEqual(removed.at(-1), { id: "action:9", visible: true });
+  data = JSON.stringify([{ id: 4, visible: true }]);
+  t.loadToolbar();
+  assert.deepEqual(t.toolbar.value, original);
+}

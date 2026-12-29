@@ -77,7 +77,7 @@ assert.deepEqual(a.actionArgs("x %N", Array(512).fill(x)), []);
 a.saveActions([action]);
 a.actions.value = [];
 a.loadActions();
-assert.deepEqual(a.actions.value, [action]);
+assert.deepEqual(a.actions.value, [{ ...action, id: "1" }]);
 data = "[null,{},12]";
 a.loadActions();
 assert.deepEqual(a.actions.value, []);
@@ -111,4 +111,22 @@ assert.equal(a.actions.value[0].startup, true);
 assert.match(a.actionProblem({ ...action, startup: true, name: "a".repeat(256) }), /shorter/);
 data = JSON.stringify([{ ...action, startup: "false" }, action]);
 a.loadActions();
-assert.deepEqual(a.actions.value, [action]);
+assert.deepEqual(a.actions.value, [{ ...action, id: "1" }]);
+
+// Toolbar buttons keep their action through reordering, removal and renaming.
+{
+  data = JSON.stringify([
+    action,
+    { ...action, name: "Folder", types: "Folder", range: "" },
+    { ...action, id: "1", name: "Taken" },
+    { ...action, name: "Pair", types: "Folder" }
+  ]);
+  a.loadActions();
+  assert.deepEqual(a.actions.value.map((item) => item.id), ["2", "3", "1", "4"]);
+  assert.deepEqual(a.folderActions().map((item) => item.name), ["Folder"]);
+  const [first, folder, taken] = a.actions.value;
+  a.saveActions([{ ...folder, name: "Renamed" }, taken]);
+  a.loadActions();
+  assert.deepEqual(a.actions.value.map((item) => item.id), ["3", "1"]);
+  assert.notEqual(a.newActionId(), first.id);
+}
