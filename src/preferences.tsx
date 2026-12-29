@@ -153,6 +153,7 @@ type Settings = {
   hover?: number;
   foldersFirst: boolean;
   remember: boolean;
+  defaultView?: ViewMode | "last";
   folders: Folder[];
   defaults: View;
   sidebar: boolean;
@@ -205,6 +206,9 @@ export const singleClick = signal(false);
 export const beside = signal(false);
 export const hoverDelay = signal(0);
 const remember = signal(true);
+const defaultView = signal<ViewMode | "last">("last");
+const viewChoices: (ViewMode | "last")[] = ["last", "icons", "list", "compact"];
+const viewNames = ["Last active view", "Icons", "Details", "Compact"];
 const limit = 128;
 let folders: Folder[] = [];
 let defaults: View;
@@ -343,6 +347,7 @@ function save(): void {
     hover: hoverDelay.value,
     foldersFirst: foldersFirst.value,
     remember: remember.value,
+    defaultView: defaultView.value,
     folders,
     defaults,
     sidebar: sidebarVisible.value,
@@ -458,6 +463,11 @@ export function loadPreferences(): void {
             : 0;
     foldersFirst.value = saved.foldersFirst !== false;
     remember.value = saved.remember !== false;
+    const preferred = saved.defaultView;
+    defaultView.value =
+      preferred === "icons" || preferred === "list" || preferred === "compact"
+        ? preferred
+        : "last";
     sidebarVisible.value = saved.sidebar !== false;
     menubarVisible.value = saved.menubar !== false;
     statusbarVisible.value = saved.statusbar !== false;
@@ -498,6 +508,17 @@ function restore(tab: Tab, boot: boolean): boolean {
   lastTab = tab.id;
   lastPath = tab.cwd;
   let view = defaults;
+  // New tabs inherit the source tab's layout. A fixed default applies when
+  // opening a window or a folder that has no saved settings of its own.
+  const live = !boot && !remember.value;
+  const mode = live ? tab.viewMode : defaultView.value;
+  if (mode !== "last" && mode !== view.viewMode && view.zoomLevels) {
+    view = { ...view, viewMode: mode, zoom: view.zoomLevels[modeIndex(mode)] };
+    if (live) {
+      defaults = view;
+      save();
+    }
+  }
   if (remember.value) {
     for (let i = 0; i < folders.length; i++)
       if (folders[i].path === tab.cwd) {
@@ -871,9 +892,22 @@ export function Preferences(): Element {
             {remember.value ? "✓ " : ""}Remember view settings for each folder
           </button>
           <button
+            onClick={() => {
+              const index = viewChoices.indexOf(defaultView.value);
+              defaultView.value = viewChoices[(index + 1) % viewChoices.length];
+              if (!remember.value) defaults = snapshot(currentTab());
+              save();
+            }}
+          >
+            Default view · {defaultView.value === "last" && remember.value
+              ? "Saved default for new folders"
+              : viewNames[viewChoices.indexOf(defaultView.value)]}
+          </button>
+          <button
             disabled={!remember.value}
             onClick={() => {
               defaults = snapshot(currentTab());
+              defaultView.value = "last";
               save();
             }}
           >

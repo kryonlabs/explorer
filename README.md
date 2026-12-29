@@ -133,6 +133,8 @@ Choose Edit → Keyboard shortcuts to filter by command or key and assign shortc
 | Zoom in, zoom out or restore normal size | Ctrl++, Ctrl+−, Ctrl+0 |
 | Change view, toggle sidebar, focus menus, open Help | Ctrl+1/2/3, F9, F10, F1 |
 
+In Preferences, **Default view** opens new windows in Icons, Details or Compact, or in the last active view. New tabs keep the layout of the tab you opened them from. When Explorer remembers settings for each folder, the default applies to folders without saved settings.
+
 Compact List fills each column from top to bottom in local and mounted folders.
 Use Up and Down to follow names in order, Left and Right to cross columns and
 Page Up or Page Down to move within a column. The wheel scrolls horizontally.

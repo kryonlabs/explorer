@@ -986,3 +986,71 @@ for (const pathbar of [false, true]) {
   reopened.prefs.tickPreferences();
   assert.equal(boot().store.locationBar.value, mode);
 }
+
+// A fixed startup view must not override live tabs or borrow another view's zoom.
+{
+  data.preferences = JSON.stringify({ remember: false, defaultView: "invalid" });
+  const app = boot();
+  const choose = "Default view · ";
+  app.store.setViewMode("list");
+  app.store.changeZoom(-2);
+  app.prefs.tickPreferences();
+  app.store.setViewMode("icons");
+  app.store.changeZoom(1);
+  app.prefs.tickPreferences();
+  app.button(choose).onClick();
+  app.button(choose).onClick();
+  assert.equal(JSON.parse(data.preferences).defaultView, "list");
+  assert.equal(app.store.currentTab().viewMode, "icons");
+  const next = boot();
+  const s = next.store;
+  const check = (view, zoom) => {
+    next.prefs.tickPreferences();
+    assert.equal(s.currentTab().viewMode, view);
+    assert.equal(s.currentTab().zoom, zoom);
+  };
+  check("list", 4);
+  s.setViewMode("icons");
+  check("icons", 7);
+  s.newTab("/middle");
+  check("icons", 7);
+  s.setViewMode("compact");
+  check("compact", 6);
+  s.switchTab(-1);
+  check("icons", 7);
+  s.navigateTracked("/middle");
+  check("icons", 7);
+  s.switchTab(1);
+  check("compact", 6);
+  assert.equal(boot().store.currentTab().viewMode, "list");
+  next.button(choose).onClick();
+  assert.equal(boot().store.currentTab().viewMode, "compact");
+  next.button(choose).onClick();
+  s.switchTab(-1);
+  check("icons", 7);
+  assert.equal(boot().store.currentTab().viewMode, "icons");
+  s.switchTab(1);
+  check("compact", 6);
+  assert.equal(boot().store.currentTab().viewMode, "compact");
+}
+{
+  data.preferences = JSON.stringify({ remember: true, defaultView: "list" });
+  const app = boot();
+  const s = app.store;
+  s.setViewMode("compact");
+  app.prefs.tickPreferences();
+  s.navigateTracked("/middle");
+  app.prefs.tickPreferences();
+  assert.equal(s.currentTab().viewMode, "list");
+  s.goBack();
+  app.prefs.tickPreferences();
+  assert.equal(s.currentTab().viewMode, "compact");
+  assert.equal(boot().store.currentTab().viewMode, "compact");
+  app.prefs.clearFolderSettings();
+  assert.equal(s.currentTab().viewMode, "list");
+  s.setViewMode("icons");
+  app.button("Use this view for new folders").onClick();
+  s.navigateTracked("/middle");
+  app.prefs.tickPreferences();
+  assert.equal(s.currentTab().viewMode, "icons");
+}
