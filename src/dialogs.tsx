@@ -14,7 +14,7 @@ import {
   submitRemotePrompt
 } from "./network";
 import type { SortMode } from "./model";
-import { setSortMode } from "./store";
+import { mountedParents, setSortMode } from "./store";
 import { openMarks } from "./marks";
 import { isRecent, includeSubfolders, matchAccents, matchCase } from "./store";
 import { ExtensionDialog, showExtensions } from "./extensions";
@@ -662,7 +662,6 @@ function OtherDialogs(): Element {
       "accessed",
       "changed"
     ];
-    if (isTrash()) fields.push("deleted");
     const labels = [
       "Name",
       "Size",
@@ -670,12 +669,26 @@ function OtherDialogs(): Element {
       "Modified",
       "Created",
       "Accessed",
-      "Changed",
-      "Deleted"
+      "Changed"
     ];
+    fields.push("extension");
+    labels.push("Extension");
+    if (tab.searching || isRecent()) {
+      fields.push("location");
+      labels.push("Location");
+    }
+    if (isTrash()) {
+      fields.push("deleted", "original");
+      labels.push("Deleted", "Original location");
+    }
+    if (!mountedParents[tab.cwd]) {
+      fields.push("permissions", "owner", "group", "links");
+      labels.push("Permissions", "Owner", "Group", "Hard links");
+    }
     return (
       <Dialog
         id="explorer-sort"
+        scrollable
         open={() => true}
         label={() => "Sort by"}
         width={() => 400}

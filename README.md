@@ -179,7 +179,7 @@ Go → Browse Network opens `network:///`. Explorer discovers network locations 
 
 Go → Connect to Server opens the location bar. Enter an address such as `sftp://host/` or `smb://host/share` without a password. GIO uses the desktop authentication prompt. Cancel a pending connection from the status bar.
 
-Ctrl+F searches mounted servers by name using the same patterns and case settings as local search. Right-click a result and choose Open Item Location to select it in its folder. Stop search keeps partial results. Escape returns to the folder. Alt+Enter shows the selected locations or a size total excluding folder contents.
+Properties and date sorting use timestamps supplied by the server. Ctrl+F searches mounted servers by name using the same patterns and case settings as local search. Right-click a result and choose Open Item Location to select it in its folder. Stop search keeps partial results. Escape returns to the folder. Alt+Enter shows the selected locations or a size total excluding folder contents.
 
 Use Ctrl+C or Ctrl+X and Ctrl+V between server folders, or choose Edit → Copy to other pane. Cut and paste or Move to other pane also works between local storage and a server. Explorer compares the contents of each transferred file before removing its original. Cancelling a folder move can leave items in both locations. Moves between server folders require native server support. Delete asks for confirmation and permanently removes selected server items, including folder contents. These operations cannot be undone.
 

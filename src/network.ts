@@ -34,6 +34,7 @@ import {
   searchMatches,
   matchPattern,
   sortedEntries,
+  modifiedLabel,
   foldersFirst,
   caseSensitive
 } from "./model";
@@ -84,8 +85,13 @@ export function networkRows(
     if (!tab.showHidden && item.name.charAt(0) === ".") continue;
     entries.push({
       name: item.name,
+      path: item.uri.endsWith("/") ? item.uri.slice(0, -1) : item.uri,
       kind: item.file ? "file" : "dir",
       size: item.size || 0,
+      modified: item.modified,
+      created: item.created,
+      accessed: item.accessed,
+      changed: item.changed,
       id: "" + i
     });
   }
@@ -318,6 +324,10 @@ export function remoteCommand(pane: number, command: string): boolean {
       ];
       if (item.size !== undefined && item.file)
         lines.push("Size: " + item.size + " bytes");
+      if (item.modified) lines.push("Modified: " + modifiedLabel(item.modified));
+      if (item.created) lines.push("Created: " + modifiedLabel(item.created));
+      if (item.accessed) lines.push("Accessed: " + modifiedLabel(item.accessed));
+      if (item.changed) lines.push("Changed: " + modifiedLabel(item.changed));
       openInfo(item.name, lines);
     } else {
       let files = 0;

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sort by extension, location or file attributes in any view and show available server dates in Properties.
 - Remember the last window size unless disabled in Preferences.
 - Show image thumbnails in all views and choose a maximum file size in Preferences.
 - Move files and folders between local storage and mounted servers with Cut and Paste or Move to other pane.

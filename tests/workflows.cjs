@@ -783,6 +783,21 @@ host.focus = (id) => {
 };
 network.tickNetwork();
 network.tickNetwork();
+for (const sortMode of ["modified", "accessed", "created", "changed"]) {
+  const locations = [
+    { name: "A", uri: remote + "A", file: true, [sortMode]: 20 },
+    { name: "B", uri: remote + "B", file: true, [sortMode]: 10 }
+  ];
+  const tab = { ...s.currentTab(), sortMode, sortReverse: false };
+  assert.equal(network.networkRows(0, tab, { locations })[0].name, "B");
+}
+const byLocation = network.networkRows(0, { ...s.currentTab(), sortMode: "location", sortReverse: false }, {
+  locations: [
+    { name: "A", uri: remote + "Z/A/", browse: true },
+    { name: "B", uri: remote + "A/B/", browse: true }
+  ]
+});
+assert.equal(byLocation[0].name, "B");
 const siblings = network.networkRows(
   0,
   s.currentTab(),
