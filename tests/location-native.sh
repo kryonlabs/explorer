@@ -2,13 +2,14 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 55 sh -ec '
+  . tests/window-text.inc
   root="$ZX_NAMESPACE_ROOT"
   mkdir "$root/alpha" "$root/alpine" "$root/two-words" "$root/space #100%"
   build/explorer & pid=$!
   sleep 1
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win"
+  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  xdotool windowfocus --sync "$win"
   location() {
     xdotool key ctrl+l
     sleep .2
@@ -17,14 +18,13 @@ exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
     sleep .3
   }
   marker() {
-    sleep .3
+    wait_folder "${2##*/}"
     xdotool key ctrl+shift+n
     sleep .2
     xdotool key ctrl+a
     xdotool type "$1"
     xdotool key Return
-    sleep .4
-    test -d "$root/$2/$1"
+    wait_created "$root/$2/$1"
   }
   location /tw
   xdotool key Tab

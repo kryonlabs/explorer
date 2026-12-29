@@ -14,3 +14,22 @@ wait_word() {
   printf 'Could not locate %s. Visible words on the last frame were\n%s\n' "$1" "$words" >&2
   return 1
 }
+
+wait_folder() {
+  for attempt in $(seq 1 40); do
+    title=$(xdotool getwindowname "$win")
+    if [ "$title" = "$1 — Explorer" ]; then return 0; fi
+    sleep .1
+  done
+  printf 'Expected folder %s, saw %s\n' "$1" "$title" >&2
+  return 1
+}
+
+wait_created() {
+  for attempt in $(seq 1 40); do
+    if [ -d "$1" ]; then return 0; fi
+    sleep .1
+  done
+  printf 'Folder was not created at %s\n' "$1" >&2
+  return 1
+}

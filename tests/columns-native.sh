@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
-export HARMONY_DESKTOP_RECOVERY=0
+export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1
 exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
+  . tests/window-text.inc
   root="$ZX_NAMESPACE_ROOT"
   mkdir "$root/docs"
   touch "$root/docs/example.txt"
@@ -12,38 +13,40 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
     xdotool windowfocus "$win" sleep .4 key ctrl+2 sleep .5
   }
-  size() {
-    import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i Size | head -1 | cut -f7,8
+  wait_size() {
+    for n in 1 2 3 4 5 6; do
+      point=$(wait_word Size)
+      size_x=${point%%[[:space:]]*}
+      if test $((size_x/2)) "$1" "$2"; then return 0; fi
+      sleep .2
+    done
+    echo "Expected Size position $1 $2, saw $((size_x/2))" >&2
+    return 1
   }
   launch
-  set -- $(size)
+  point=$(wait_word Size)
+  set -- $point
   echo "Size at $*"
   x=499; y=$(($2/2+6))
-  xdotool mousemove --window "$win" "$x" "$y" mousedown 1 sleep .2 mousemove --window "$win" $((x-65)) "$y" sleep .3 mouseup 1 sleep .5
-  set -- $(size)
-  echo "Resized at $*"
-  test $(($1/2)) -lt $((x+30))
+  xdotool mousemove --window "$win" "$x" "$y" sleep .2 mousedown 1 sleep .35 mousemove --window "$win" $((x-65)) "$y" sleep .3 mouseup 1 sleep .5
+  wait_size -lt $((x+30))
+  echo "Resized at $point"
   kill "$pid"; wait "$pid" || true
   launch
-  set -- $(size)
-  test $(($1/2)) -lt $((x+30))
-  before=$(($1/2))
+  wait_size -lt $((x+30))
+  before=$((size_x/2))
   xdotool mousemove --window "$win" 285 "$y" click 3 sleep .4
-  locate() {
-    import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i "$1" | head -1 | cut -f7,8
-  }
   press() {
-    set -- $(locate "$1")
+    point=$(wait_word "$1")
+    set -- $point
     xdotool mousemove --window "$win" $(($1/2+8)) $(($2/2+6)) click 1 sleep .5
   }
   press Automatically
   press Done
-  set -- $(size)
-  echo "Automatic size at $*"
-  test $(($1/2)) -gt $((before+35))
+  wait_size -gt $((before+35))
+  echo "Automatic size at $point"
   kill "$pid"; wait "$pid" || true
   launch
-  set -- $(size)
-  test $(($1/2)) -gt $((before+35))
+  wait_size -gt $((before+35))
   kill "$pid"
 '
