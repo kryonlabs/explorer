@@ -386,6 +386,11 @@
   font-size: var(--mui-font-13);
 }
 
+#explorer-info .explorer-modal-line {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+
 .explorer-property-row {
   display: flex;
   flex-direction: row;

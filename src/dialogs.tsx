@@ -695,7 +695,7 @@ function InfoDialog(): Element {
       <h2 className="explorer-modal-title">
         {current.kind === "info" ? current.title : ""}
       </h2>
-      {body}
+      <DialogBody>{body}</DialogBody>
       <div className="explorer-dialog-actions" when={items.length > 0}>
         <button
           disabled={editing}

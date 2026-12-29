@@ -29,5 +29,9 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
   test "$(stat -c %a "$root/folder/child")" = 640
   xdotool key ctrl+z sleep .8
   test "$(stat -c %a "$root/folder/child")" = 600
+  # Long metadata must scroll independently of the action buttons.
+  xdotool windowsize "$win" 800 480 sleep .5 key Home sleep .25
+  inspect 644
+  test "$(stat -c %a "$root/folder/child")" = 644
   kill "$pid"
 '
