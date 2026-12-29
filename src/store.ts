@@ -1192,7 +1192,11 @@ export function clearSelection(): void {
   commit(next, listingMessage(next), "");
 }
 
-export function selectPattern(pattern: string, accents = false, sensitive = false): void {
+export function selectPattern(
+  pattern: string,
+  accents = false,
+  sensitive = false
+): void {
   const tab = currentTab();
   const selected: boolean[] = [];
   for (let i = 0; i < tab.selected.length; i++) {
@@ -1670,13 +1674,14 @@ function changeGroup(current: Dialog, value: string): void {
   closeDialog();
   startOperation(tasks, "Change group");
 }
-export function editPermissions(explicit?: Entry[]): void {
+export function editPermissions(explicit?: Entry[], remote?: NetworkLocation[]): void {
   const items = explicit || targets();
   if (!items.length || isTrash() || busy.value) {
     error.value = "Select files or folders outside Trash when transfers finish";
     return;
   }
   const next = makeDialog("permissions");
+  next.remoteItems = remote;
   next.foldersOnly = true;
   next.filesOnly = true;
   const modes: number[] = [];
@@ -1712,7 +1717,7 @@ export function editPermissions(explicit?: Entry[]): void {
   varyingBits = any ^ commonBits;
   resetPermissionChanges();
   recursivePermissions.value =
-    next.foldersOnly && includePermissionContents.value && !varyingBits;
+    !remote && next.foldersOnly && includePermissionContents.value && !varyingBits;
   // Require an explicit file mode before applying a saved recursive default.
   childMode.value = recursivePermissions.value ? "" : "644";
   promptValue.value = initial;
@@ -1837,10 +1842,21 @@ export function permissionPreview(): string {
   );
 }
 
-function applyPermissions(current: Dialog, value: string): void {
+type PermissionChange = {
+  action: "chmod";
+  path: string;
+  expected: string;
+  mode: number;
+  fileMode?: number;
+};
+export function permissionChanges(
+  current: Dialog,
+  value: string
+): PermissionChange[] | undefined {
   const mode = permissionMode(value);
   const patch = !value && mixedPermissions();
-  const recursive = !patch && current.foldersOnly && recursivePermissions.value;
+  const recursive =
+    !current.remoteItems && !patch && current.foldersOnly && recursivePermissions.value;
   const files = permissionMode(childMode.value);
   const modes = permissionAction.value || patch ? current.modes : undefined;
   if ((!modes && mode < 0) || (recursive && files < 0)) {
@@ -1851,7 +1867,7 @@ function applyPermissions(current: Dialog, value: string): void {
     error.value = "Wait for the active operation to finish";
     return;
   }
-  const tasks: FileTask[] = [];
+  const tasks: PermissionChange[] = [];
   for (let i = 0; i < current.names.length; i++) {
     const target = modes
       ? patch
@@ -1859,7 +1875,7 @@ function applyPermissions(current: Dialog, value: string): void {
         : adjustedMode(modes[i])
       : mode;
     if (modes && target === modes[i]) continue;
-    const task: FileTask = {
+    const task: PermissionChange = {
       action: "chmod",
       path: current.names[i],
       expected: current.lines[i],
@@ -1868,8 +1884,7 @@ function applyPermissions(current: Dialog, value: string): void {
     if (recursive) task.fileMode = files;
     tasks.push(task);
   }
-  closeDialog();
-  startOperation(tasks, "Change permissions");
+  return tasks;
 }
 
 type Measurement = {
@@ -1924,7 +1939,9 @@ function tickProperties(): boolean {
   if (scan.head < scan.folders.length) return true;
   const lines = scan.owner.lines.map((line) => line);
   lines.push("Files and other items: " + scan.files);
-  lines.push((scan.skipped > 0 ? "Partial size: " : "Size: ") + propertySize(scan.bytes));
+  lines.push(
+    (scan.skipped > 0 ? "Partial size: " : "Size: ") + propertySize(scan.bytes)
+  );
   if (scan.skipped > 0) lines.push("Folders skipped or incomplete: " + scan.skipped);
   measurement = undefined;
   dialog.value = { ...scan.owner, lines };
@@ -2228,13 +2245,7 @@ export function canSortBy(mode: SortMode): boolean {
   const tab = currentTab();
   if (mode === "location") return tab.searching || isRecent();
   if (mode === "deleted" || mode === "original") return isTrash();
-  if (
-    mode === "owner" ||
-    mode === "group" ||
-    mode === "permissions" ||
-    mode === "links"
-  )
-    return !mountedParents[tab.cwd];
+  if (mode === "links") return !mountedParents[tab.cwd];
   return true;
 }
 export function sortCommand(id: string): void {
@@ -4032,7 +4043,11 @@ export function commitPrompt(value: string): void {
     return;
   }
   if (current.kind === "permissions") {
-    applyPermissions(current, value);
+    if (current.remoteItems) return;
+    const tasks = permissionChanges(current, value);
+    if (!tasks) return;
+    closeDialog();
+    startOperation(tasks, "Change permissions");
     return;
   }
   if (current.kind === "rename") {

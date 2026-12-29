@@ -810,7 +810,7 @@ export function detailColumns(pane: number, mounted = false) {
   // Keep filenames readable beside the selection and rename controls.
   const narrow = width > 0 && width < 510;
   const reduced = fields.filter(({ id }) =>
-    narrow ? id === 0 || id === 1 : [5, 8, 9, 10, 13, 14].indexOf(id) < 0
+    narrow ? id === 0 || id === 1 : [8, 13, 14].indexOf(id) < 0
   );
   let total = 0;
   for (const field of reduced) total += field.width;

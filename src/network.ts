@@ -23,6 +23,8 @@ import {
   openInfo,
   showSelectionProperties,
   editPropertyName,
+  editPermissions,
+  permissionChanges,
   addApplicationDetails,
   runSearch,
   addFolderBookmarks,
@@ -59,6 +61,7 @@ import {
   parentPath,
   formatSize,
   propertySize,
+  permissions,
   searchMatches,
   matchSelectionPattern,
   sortedEntries,
@@ -317,6 +320,29 @@ export function submitServerRenames(
 export function submitRemotePrompt(pane: number): boolean {
   const current = dialog.value;
   const tab = currentTab();
+  if (current.kind === "permissions" && current.remoteItems) {
+    if (discovery.value || networkAction.value || serverQueue.value.length) {
+      dialog.value = { ...current, note: "Finish the current network operation first" };
+      return true;
+    }
+    const tasks = permissionChanges(current, promptValue.value);
+    if (tasks) {
+      closeDialog();
+      if (tasks.length)
+        startTransfers(
+          tasks.map((task) => ({
+            request: {
+              op: "chmodRemote",
+              uri: task.path,
+              expected: task.expected,
+              mode: task.mode
+            },
+            success: "Changed permissions for " + task.path
+          }))
+        );
+    }
+    return true;
+  }
   if (current.kind === "pattern" && mountedParents[tab.cwd]) {
     const matches = networkRows(pane, tab, networkListing(tab.cwd)).filter((item) =>
       matchSelectionPattern(
@@ -385,17 +411,19 @@ export function serverProgress(): string {
   if (!networkAction.value || !transfers.length) return "";
   const request = transfers[position - 1].request;
   const action =
-    request.op === "renameRemote"
-      ? "Renaming"
-      : request.op === "openRemote"
-        ? "Opening"
-        : request.op === "deleteRemote"
-          ? "Deleting"
-          : request.op === "trashRemote"
-            ? "Moving to Trash"
-            : request.op.startsWith("move")
-              ? "Moving"
-              : "Copying";
+    request.op === "chmodRemote"
+      ? "Changing permissions"
+      : request.op === "renameRemote"
+        ? "Renaming"
+        : request.op === "openRemote"
+          ? "Opening"
+          : request.op === "deleteRemote"
+            ? "Deleting"
+            : request.op === "trashRemote"
+              ? "Moving to Trash"
+              : request.op.startsWith("move")
+                ? "Moving"
+                : "Copying";
   return (
     (serverPaused.value ? "Paused · " : "") +
     action +
@@ -954,10 +982,34 @@ export function chooseRemoteApplication(
   } else if (choice.ok) openServerItems(items, false, choice.handler.id);
   else if (choice.error !== "cancelled") error.value = choice.message;
 }
+export function canEditServerPermissions(items: NetworkLocation[]): boolean {
+  return (
+    items.length > 0 &&
+    !items.some(
+      (item) => !item.canChmod || item.link || item.mode === undefined || !item.revision
+    )
+  );
+}
+export function editServerPermissions(items: NetworkLocation[]): void {
+  if (!canEditServerPermissions(items)) {
+    error.value = "Select server files or folders with editable Unix permissions";
+    return;
+  }
+  if (measurement?.reading) stopDiscovery();
+  measurement = undefined;
+  editPermissions(
+    items.map((item) => ({ ...serverEntry(item), path: item.uri })),
+    items
+  );
+}
 export function remoteCommand(pane: number, command: string): boolean {
   const tab = currentTab();
   if (!mountedParents[tab.cwd]) return false;
   const rows = networkRows(pane, tab, networkListing(tab.cwd));
+  if (command === "permissions") {
+    editServerPermissions(selectedLocations(tab, rows));
+    return true;
+  }
   if (command === "preview") {
     const items = selectedLocations(tab, rows);
     if (items.length !== 1 || !items[0].file)
@@ -1075,6 +1127,9 @@ export function remoteCommand(pane: number, command: string): boolean {
         if (item.size !== undefined) lines.push("Size: " + propertySize(item.size));
         addApplicationDetails(lines, { uri: item.uri });
       }
+      if (item.mode !== undefined) lines.push("Permissions: " + permissions(item.mode));
+      if (item.uid !== undefined && item.gid !== undefined)
+        lines.push("Owner ID: " + item.uid + " · Group ID: " + item.gid);
       if (item.modified) lines.push("Modified: " + modifiedLabel(item.modified));
       if (item.created) lines.push("Created: " + modifiedLabel(item.created));
       if (item.accessed) lines.push("Accessed: " + modifiedLabel(item.accessed));

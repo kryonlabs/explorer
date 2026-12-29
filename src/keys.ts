@@ -307,7 +307,7 @@ function handleCtrlShift(event: KeyEvent, key: string): boolean {
     return true;
   }
   if (key === "e") {
-    editPermissions();
+    if (!remoteCommand(activePane.value, "permissions")) editPermissions();
     return true;
   }
   if (key === "n") {

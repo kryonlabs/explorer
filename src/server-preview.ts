@@ -34,6 +34,9 @@ export function serverEntry(item: NetworkLocation): Entry {
   return {
     name: item.name,
     revision: item.revision,
+    mode: item.mode,
+    uid: item.uid,
+    gid: item.gid,
     kind: item.link ? "other" : item.file ? "file" : "dir",
     link: item.link,
     size: item.size || 0,

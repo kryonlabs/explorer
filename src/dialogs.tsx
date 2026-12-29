@@ -8,6 +8,8 @@ import { shortcutLabel } from "./shortcuts";
 import { enterLocation, deviceChoices, toggleDevice } from "./devices";
 import {
   remoteCommand,
+  canEditServerPermissions,
+  editServerPermissions,
   serverProgress,
   serverQueue,
   queuedServerLabel,
@@ -287,7 +289,10 @@ function PermissionControls(): Element {
       </button>
       <button
         when={
-          !!dialog.value.foldersOnly && !permissionAction.value && !mixedPermissions()
+          !!dialog.value.foldersOnly &&
+          !dialog.value.remoteItems &&
+          !permissionAction.value &&
+          !mixedPermissions()
         }
         aria-pressed={recursivePermissions.value}
         onClick={() => {
@@ -299,6 +304,7 @@ function PermissionControls(): Element {
       <div
         when={
           !!dialog.value.foldersOnly &&
+          !dialog.value.remoteItems &&
           recursivePermissions.value &&
           !mixedPermissions()
         }
@@ -321,7 +327,9 @@ function caseEnabled(): boolean {
   return dialog.value.kind === "pattern" ? !!dialog.value.patternCase : matchCase.value;
 }
 function accentsEnabled(): boolean {
-  return dialog.value.kind === "pattern" ? !!dialog.value.patternAccents : matchAccents.value;
+  return dialog.value.kind === "pattern"
+    ? !!dialog.value.patternAccents
+    : matchAccents.value;
 }
 
 function PromptDialog(): Element {
@@ -432,6 +440,9 @@ function PromptDialog(): Element {
           </div>
         ) : null}
         <p className="explorer-modal-note" when={dialog.value.kind === "permissions"}>
+          {dialog.value.remoteItems
+            ? "Changes apply to the selected items only and cannot be undone. "
+            : ""}
           {mixedPermissions()
             ? "Toggle a permission to grant or remove it for everyone selected. Enter a three-digit mode to set all permissions."
             : permissionAction.value === "correct"
@@ -708,11 +719,16 @@ function InfoDialog(): Element {
       </div>
       <div className="explorer-dialog-actions">
         <button
-          when={items.length > 0 && items[0].mode !== undefined}
+          when={
+            remote
+              ? canEditServerPermissions(remote)
+              : items.length > 0 && items[0].mode !== undefined
+          }
           disabled={busy.value || editing}
           onClick={() => {
             closeDialog();
-            editPermissions(items);
+            if (remote) editServerPermissions(remote);
+            else editPermissions(items);
           }}
         >
           Permissions…
@@ -1423,6 +1439,11 @@ function remoteItems(): MenuEntry[] {
     menu.push({ id: "copy", label: "Copy", disabled: !canCopyFiles() });
     menu.push({ id: "duplicate", label: "Duplicate" });
     menu.push({ id: "download", label: shortcutLabel("Download", "Ctrl+Shift+D") });
+    if (canEditServerPermissions(items))
+      menu.push({
+        id: "permissions",
+        label: shortcutLabel("Change permissions…", "Ctrl+Shift+E")
+      });
     const canTrash = !items.some((item) => !item.canTrash);
     if (canTrash) menu.push({ id: "trash", label: "Move to Trash…" });
     if (!canTrash || showDelete.value)
@@ -1694,7 +1715,11 @@ function navigationItems(scope: string, index: number): MenuEntry[] {
     const server = serverAddress(path) && desktopCapabilities().network;
     if (local || server) {
       items.push({ id: "folder", label: "New folder…", disabled: local && busy.value });
-      items.push({ id: "into", label: "Paste into folder", disabled: !canPasteFiles() });
+      items.push({
+        id: "into",
+        label: "Paste into folder",
+        disabled: !canPasteFiles()
+      });
       if (local) {
         if (desktopCapabilities().terminal)
           items.push({ id: "terminal", label: "Open Terminal here" });
