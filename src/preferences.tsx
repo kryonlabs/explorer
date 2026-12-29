@@ -137,6 +137,8 @@ type Settings = {
   launcherNames: boolean;
   frameThumbnails: boolean;
   treeLines: boolean;
+  placeSize?: number;
+  treeSize?: number;
   confirmTrash: boolean;
   recursive: boolean;
   recursiveServer: boolean;
@@ -168,6 +170,12 @@ export const folderCounts = signal(false);
 export const serverFolderCounts = signal(false);
 export const frameThumbnails = signal(false);
 export const treeLines = signal(false);
+const sidebarSizes = [16, 20, 24, 32, 40, 48];
+export const placeSize = signal(20);
+export const treeSize = signal(16);
+function nextSidebarSize(size: number): number {
+  return sidebarSizes[(sidebarSizes.indexOf(size) + 1) % sidebarSizes.length];
+}
 export const stackPanes = signal(false);
 export const fullTabPaths = signal(false);
 export const middleClose = signal(true);
@@ -311,6 +319,8 @@ function save(): void {
     launcherNames: launcherNames.value,
     frameThumbnails: frameThumbnails.value,
     treeLines: treeLines.value,
+    placeSize: placeSize.value,
+    treeSize: treeSize.value,
     confirmTrash: confirmTrash.value,
     recursive: includeSubfolders.value,
     recursiveServer: includeServerSubfolders.value,
@@ -399,6 +409,10 @@ export function loadPreferences(): void {
     const chars = saved.compactChars;
     compactChars.value = chars === 12 || chars === 32 || chars === 48 ? chars : 20;
     treeLines.value = saved.treeLines === true;
+    if (typeof saved.placeSize === "number" && sidebarSizes.indexOf(saved.placeSize) >= 0)
+      placeSize.value = saved.placeSize;
+    if (typeof saved.treeSize === "number" && sidebarSizes.indexOf(saved.treeSize) >= 0)
+      treeSize.value = saved.treeSize;
     changeWindowIcon.value = saved.changeWindowIcon !== false;
     smallToolbar.value = saved.smallToolbar === true;
     showDelete.value = saved.showDelete !== false;
@@ -915,6 +929,22 @@ export function Preferences(): Element {
           >
             {launcherNames.value ? "✓ " : ""}Show application names for desktop
             launchers
+          </button>
+          <button
+            onClick={() => {
+              placeSize.value = nextSidebarSize(placeSize.value);
+              save();
+            }}
+          >
+            Places icons · {placeSize.value} px
+          </button>
+          <button
+            onClick={() => {
+              treeSize.value = nextSidebarSize(treeSize.value);
+              save();
+            }}
+          >
+            Folder tree icons · {treeSize.value} px
           </button>
           <button
             aria-pressed={treeLines.value}

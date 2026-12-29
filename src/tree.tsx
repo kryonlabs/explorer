@@ -1,4 +1,6 @@
-import { treeLines } from "./preferences";
+import { treeLines, treeSize } from "./preferences";
+import { sidebarPicture } from "./sidebar-icon";
+import { placeIcon } from "./places";
 import { bounds, focus, signal } from "ziran";
 import type { Element } from "ziran";
 import {
@@ -125,6 +127,8 @@ export function DirectoryTree(): Element {
   for (let i = 0; i < branches.value.length; i++) {
     const index = i;
     const branch = branches.value[i];
+    const name =
+      branch.path === "/" ? "drive-harddisk" : placeIcon(branch.path) || "folder";
     const lines: Element[] = [];
     if (treeLines.value) {
       for (let level = 1; level < branch.depth; level++)
@@ -220,7 +224,8 @@ export function DirectoryTree(): Element {
             return false;
           }}
         >
-          {branch.path === "/" ? "File System" : baseName(branch.path)}
+          {sidebarPicture(name, treeSize.value)}
+          <span>{branch.path === "/" ? "File System" : baseName(branch.path)}</span>
         </button>
         <span className="explorer-tree-error" role="status" when={branch.error !== ""}>
           {branch.error}

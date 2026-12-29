@@ -1,7 +1,8 @@
 import { typeaheadHint } from "./typeahead";
 import { scrollTo } from "ziran/scroll/index";
 import { placeIcon } from "./places";
-import { imageDimensions, sidebarImage } from "./artwork";
+import { imageDimensions } from "./artwork";
+import { sidebarPicture } from "./sidebar-icon";
 import { displayedWidth } from "./geometry";
 import { openHelp } from "./help";
 import { closeWindows } from "./windows";
@@ -54,6 +55,7 @@ import {
   toggleHighlights,
   toggleExpandable,
   smallToolbar,
+  placeSize,
   alwaysTabs,
   fullTabPaths,
   middleClose,
@@ -1460,16 +1462,7 @@ function refreshPlaces(time: number): boolean {
 }
 
 function placePicture(name: string): Element {
-  const image = sidebarImage(name);
-  if (image !== undefined)
-    return <img src={image} width={20} height={20} aria-hidden="true" />;
-  if (name === "user-home")
-    return <Icon id={() => homeIcon} size={20} label={() => "Home"} />;
-  if (name === "user-trash")
-    return <Icon id={() => trashIcon} size={20} label={() => "Trash"} />;
-  if (name === "drive-harddisk" || name === "computer")
-    return <span className="explorer-drive" aria-hidden="true" />;
-  return <span className="explorer-folder-small" aria-hidden="true" />;
+  return sidebarPicture(name, placeSize.value);
 }
 function releasePlace(button: number, path: string): boolean {
   if (button === 0) {
