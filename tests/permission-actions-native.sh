@@ -16,7 +16,7 @@ exec ../../ziran/ziran/tools/private-app timeout 28 sh -ec '
   xdotool windowfocus "$win" sleep .8
   adjust() {
     xdotool key ctrl+a ctrl+shift+e sleep .4
-    xdotool key --delay 60 Tab space
+    xdotool key --delay 60 Tab Tab Tab Tab Tab Tab Tab Tab Tab Tab space
     xdotool sleep .3 key Tab Tab Return sleep .9
   }
   check() {
