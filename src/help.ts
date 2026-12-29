@@ -1,5 +1,5 @@
 import { hostLimitations } from "./capabilities";
-import { commands, displayBinding, shortcut } from "./shortcuts";
+import { shortcutCommands, displayBinding, shortcut } from "./shortcuts";
 import { openInfo } from "./store";
 
 export function openHelp(): void {
@@ -19,7 +19,7 @@ export function openHelp(): void {
     "Keyboard shortcuts",
     "Change bindings in Edit → Keyboard shortcuts. Press Escape to dismiss a dialog or menu."
   ]);
-  for (const command of commands) {
+  for (const command of shortcutCommands()) {
     const key = shortcut(command[0]);
     lines.push(command[1] + "   " + (displayBinding(key) || "Unassigned"));
   }

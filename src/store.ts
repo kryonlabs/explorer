@@ -6,6 +6,7 @@ import {
   saveGuestDefault,
   pollGuestApps
 } from "./guest-apps";
+import { forgetBookmarkShortcut } from "./bindings";
 import { planRenames } from "./rename-plan";
 import { directCopy, copyMode, allowParallelCopy, mountedDevices } from "./copy-policy";
 import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./expanded";
@@ -3977,6 +3978,7 @@ export function removeBookmark(index: number): void {
   if (index < 0 || index >= bookmarks.value.length) {
     return;
   }
+  forgetBookmarkShortcut(bookmarks.value[index]);
   const marks: string[] = [];
   for (let i = 0; i < bookmarks.value.length; i++) {
     if (i !== index) {

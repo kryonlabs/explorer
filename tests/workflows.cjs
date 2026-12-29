@@ -875,9 +875,10 @@ assert.equal(modelSearch.matchSelectionPattern("?.txt", "🌸.txt", false, false
 assert.equal(modelSearch.matchSelectionPattern("[ab].txt", "a.txt", false, false), false);
 assert.equal(modelSearch.matchSelectionPattern("[ab].txt", "[AB].txt", false, false), true);
 const shortcuts = load("./shortcuts");
+const bindings = load("./bindings");
 for (const [id, name] of shortcuts.commands) {
   if (id.startsWith("menu.")) {
-    assert.equal(shortcuts.assigned({}, id), "");
+    assert.equal(bindings.assigned({}, id), "");
     continue;
   }
   assert(shortcuts.allowed(id), id);
@@ -931,6 +932,30 @@ host.readData = () => JSON.stringify({ "Ctrl+Shift+W": "Ctrl+K" });
 shortcuts.loadShortcuts();
 assert.equal(shortcuts.resolveShortcut("Ctrl+K"), "Ctrl+Q");
 assert.equal(shortcuts.resolveShortcut("Ctrl+Shift+W"), "");
+const savedBookmarkKeys = host.writeData;
+let persistedKeys;
+host.writeData = (_, key, text) => {
+  if (key === "shortcuts") persistedKeys = JSON.parse(text);
+};
+const project = "/drafts.v1";
+const share = "dav://example.test/Design%20notes/";
+s.addFolderBookmarks([project, share]);
+const folderKey = bindings.bookmarkCommand(project);
+const shareKey = bindings.bookmarkCommand(share);
+host.readData = () => JSON.stringify({ [folderKey]: "F7", [shareKey]: "F8" });
+shortcuts.loadShortcuts();
+s.renameBookmark(s.bookmarks.value.indexOf(project), "Notes");
+s.moveBookmark(s.bookmarks.value.indexOf(share), -1);
+assert.equal(shortcuts.resolveShortcut("F7"), folderKey);
+assert.equal(shortcuts.activeOwner("F7"), "Bookmark · Notes (/drafts.v1)");
+assert.equal(shortcuts.resolveShortcut("F8"), shareKey);
+assert.equal(shortcuts.withoutConflicts(shortcuts.draftBindings(), [{shortcut: "F8"}])[shareKey], "");
+s.removeBookmark(s.bookmarks.value.indexOf(project));
+assert.equal(persistedKeys[folderKey], undefined);
+assert.equal(persistedKeys[shareKey], "F8");
+assert.equal(shortcuts.activeOwner("F7"), "");
+s.removeBookmark(s.bookmarks.value.indexOf(share));
+host.writeData = savedBookmarkKeys;
 host.readData = savedKeys;
 
 assert.deepEqual(shortcuts.withoutConflicts({}, [{ shortcut: "Ctrl+Shift+A" }]), {
@@ -1785,7 +1810,7 @@ assert.equal(s.currentTab().cwd, "/");
 host.filesystem = () => ({ ok: true, trash: true });
 host.fileCapabilities = () => ({ read: true, write: true });
 host.writeData = () => {};
-shortcuts.saveBindings({ F2: "F7", F3: "" });
+bindings.saveBindings({ F2: "F7", F3: "" });
 load("./help").openHelp();
 assert.ok(s.dialog.value.lines.includes("Rename   F7"));
 assert.ok(s.dialog.value.lines.includes("Split view   Unassigned"));

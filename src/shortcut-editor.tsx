@@ -5,15 +5,14 @@ import { actions } from "./actions";
 import {
   withoutConflicts,
   allowed,
-  assigned,
   chord,
-  commands,
+  shortcutCommands,
   draftBindings,
   displayBinding,
-  saveBindings,
   shortcutOwner
 } from "./shortcuts";
-import type { Bindings } from "./shortcuts";
+import { assigned, saveBindings } from "./bindings";
+import type { Bindings } from "./bindings";
 export const editingShortcuts = signal(false);
 const draft = signal<Bindings>({});
 const message = signal("");
@@ -50,6 +49,7 @@ function assign(id: string, event: KeyEvent): boolean {
 }
 export function ShortcutEditor(props: { close: () => void }): Element {
   const rows: Element[] = [];
+  const commands = shortcutCommands();
   const query = filter.value.trim().toLowerCase();
   for (let i = 0; i < commands.length; i++) {
     const id = commands[i][0];

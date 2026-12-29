@@ -46,7 +46,7 @@
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
 - Start a path with / or ~, complete it in the location bar and add menu, window, view and zoom buttons to the toolbar.
 - Optionally mount newly connected removable drives, unmount and eject devices, connect to servers and see free disk space.
-- Filter shortcuts, assign keys to File and View actions, navigation, tabs, help, sorting and status fields, and group custom actions in submenus with theme icons, startup notification, descriptions and single or multiple selection filters.
+- Filter shortcuts, assign keys to bookmarks, File and View actions, navigation, tabs, help, sorting and status fields, and group custom actions in submenus with theme icons, startup notification, descriptions and single or multiple selection filters.
 - Undo additions to merged copies, merge one or all folders during moves, compare file dates and sizes, replace with undo, skip conflicts or keep numbered copies in batches.
 - Choose a hover delay for local and mounted folders, text beside icons and use View to toggle highlighting, expandable folders and per-view zoom up to 1,024 px in Icons.
 - Inspect file and folder sizes in decimal or binary units alongside exact bytes. Recursive totals flag incomplete scans and count selected descendants once.

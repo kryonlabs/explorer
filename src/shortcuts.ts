@@ -1,10 +1,12 @@
-import { sortOptions, statusOptions } from "./store";
-import { signal, parseJson, readData, writeData } from "ziran";
+import { bookmarkLabel, bookmarks, sortOptions, statusOptions } from "./store";
+import { parseJson, readData } from "ziran";
+import { assigned, bindings, bookmarkCommand } from "./bindings";
+import type { Bindings } from "./bindings";
 import type { KeyEvent } from "ziran";
 
 // Default bindings are stable command identifiers. Aliases such as Backspace
 // and Ctrl+Insert remain available independently of the primary binding.
-export const commands = [
+export const commands: string[][] = [
   ["F2", "Rename"],
   ["Ctrl+Shift+N", "New folder"],
   ["Ctrl+T", "New tab"],
@@ -116,10 +118,15 @@ for (const field of sortOptions)
   commands.push(["menu.sort." + field.mode, "Sort by " + field.label]);
 for (let i = 0; i < statusOptions.length; i++)
   commands.push(["menu.status." + i, "Status bar · " + statusOptions[i]]);
-export type Bindings = Record<string, string>;
-const bindings = signal<Bindings>({});
-export function assigned(map: Bindings, id: string): string {
-  return typeof map[id] === "string" ? map[id] : id.startsWith("menu.") ? "" : id;
+
+export function shortcutCommands(): string[][] {
+  const result: string[][] = [...commands];
+  for (const path of bookmarks.value) {
+    const label = bookmarkLabel(path, false);
+    const name = label === path ? path : label + " (" + path + ")";
+    result.push([bookmarkCommand(path), "Bookmark · " + name]);
+  }
+  return result;
 }
 export function shortcut(id: string): string {
   return assigned(bindings.value, id);
@@ -134,7 +141,7 @@ export function shortcutLabel(label: string, id: string): string {
 }
 export function shortcutOwner(map: Bindings, value: string): string {
   if (value)
-    for (const command of commands)
+    for (const command of shortcutCommands())
       if (assigned(map, command[0]) === value) return command[1];
   return "";
 }
@@ -175,7 +182,7 @@ export function withoutConflicts(
   const next = { ...map };
   for (const action of actions) {
     if (!action.shortcut) continue;
-    for (const command of commands) {
+    for (const command of shortcutCommands()) {
       if (assigned(next, command[0]) === action.shortcut) next[command[0]] = "";
     }
   }
@@ -187,7 +194,7 @@ export function loadShortcuts(actions: { shortcut?: string }[] = []): void {
   if (!result.ok || !result.value || typeof result.value !== "object") return;
   const saved = result.value as Bindings;
   const next: Bindings = {};
-  for (const command of commands) {
+  for (const command of shortcutCommands()) {
     const id = command[0];
     const value = saved[id];
     if (typeof value === "string" && allowed(value)) next[id] = value;
@@ -203,7 +210,7 @@ export function loadShortcuts(actions: { shortcut?: string }[] = []): void {
     next["Ctrl+Shift+W"] = "";
   }
   const seen: string[] = [];
-  for (const command of commands) {
+  for (const command of shortcutCommands()) {
     const value = assigned(next, command[0]);
     if (value && seen.indexOf(value) >= 0) return;
     seen.push(value);
@@ -213,14 +220,6 @@ export function loadShortcuts(actions: { shortcut?: string }[] = []): void {
 export function draftBindings(): Bindings {
   return { ...bindings.value };
 }
-export function saveBindings(next: Bindings): void {
-  writeData(
-    "explorer",
-    "shortcuts",
-    JSON.stringify({ ...next, "Ctrl+Q": assigned(next, "Ctrl+Q") })
-  );
-  bindings.value = next;
-}
 export function resolveShortcut(value: string): string {
   if (!value) return "";
   let removed = false;
@@ -228,6 +227,10 @@ export function resolveShortcut(value: string): string {
     const id = command[0];
     if (shortcut(id) === value) return id;
     if (value === id) removed = true;
+  }
+  for (const path of bookmarks.value) {
+    const id = bookmarkCommand(path);
+    if (bindings.value[id] === value) return id;
   }
   return removed ? "" : value;
 }

@@ -544,7 +544,7 @@ function bookmarkItems(): MenuItem[] {
   const index = bookmarkIndexAtCurrent();
   const items: MenuItem[] = [];
   for (let i = 0; i < marks.length; i++) {
-    items.push({ id: "bm" + i, label: bookmarkLabel(marks[i], false) });
+    items.push({ id: "bm" + marks[i], label: bookmarkLabel(marks[i], false) });
   }
   items.push(sep());
   items.push({ id: "add", label: shortcutLabel("Add bookmark", "Ctrl+D") });
@@ -757,10 +757,8 @@ function bookmarkAction(id: string): void {
   }
   const marks = bookmarks.value;
   if (id.length > 2 && id.slice(0, 2) === "bm") {
-    const index = parseDigits(id.slice(2));
-    if (index >= 0 && index < marks.length) {
-      enterLocation(marks[index]);
-    }
+    const path = id.slice(2);
+    if (marks.indexOf(path) >= 0) enterLocation(path);
     return;
   }
   const index = bookmarkIndexAtCurrent();
@@ -773,18 +771,6 @@ function bookmarkAction(id: string): void {
   } else if (id === "downMark") {
     moveBookmark(index, 1);
   }
-}
-
-function parseDigits(text: string): number {
-  let value = 0;
-  for (let i = 0; i < text.length; i++) {
-    const code = text.charCodeAt(i);
-    if (code < 48 || code > 57) {
-      return -1;
-    }
-    value = value * 10 + (code - 48);
-  }
-  return value;
 }
 
 function bookmarkIndexAtCurrent(): number {
@@ -839,7 +825,7 @@ function menuItems(index: number): MenuItem[] {
 export function runMenuShortcut(command: string): boolean {
   const parts = command.split(".");
   const index = Number(parts[1]);
-  const id = parts[2];
+  const id = parts.slice(2).join(".");
   if (parts[1] === "sort") {
     sortCommand(id);
     return true;
