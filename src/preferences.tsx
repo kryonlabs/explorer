@@ -56,6 +56,8 @@ type Settings = {
   emblems: boolean;
   highlights: boolean;
   reopen: boolean;
+  alwaysTabs: boolean;
+  startSplit: boolean;
   recursive: boolean;
   matchAccents?: boolean;
   matchCase?: boolean;
@@ -74,6 +76,8 @@ type Settings = {
   pathbar: boolean;
   tree: boolean;
 };
+export const alwaysTabs = signal(false);
+export const startSplit = signal(false);
 export const preferencesOpen = signal(false);
 export const statusbarVisible = signal(true);
 export const singleClick = signal(false);
@@ -149,6 +153,8 @@ function save(): void {
     emblems: showEmblems.value,
     highlights: showHighlights.value,
     reopen: reopen.value,
+    alwaysTabs: alwaysTabs.value,
+    startSplit: startSplit.value,
     recursive: includeSubfolders.value,
     matchCase: matchCase.value,
     matchAccents: matchAccents.value,
@@ -186,6 +192,8 @@ export function loadPreferences(): void {
     showEmblems.value = saved.emblems !== false;
     showHighlights.value = saved.highlights !== false;
     reopen.value = saved.reopen === true;
+    alwaysTabs.value = saved.alwaysTabs === true;
+    startSplit.value = saved.startSplit === true;
     includeSubfolders.value = saved.recursive !== false;
     matchCase.value = saved.matchCase === true;
     matchAccents.value = saved.matchAccents === true;
@@ -409,6 +417,24 @@ export function Preferences(): Element {
           }}
         >
           {reopen.value ? "✓ " : ""}Reopen folder tabs and split panes
+        </button>
+        <button
+          aria-pressed={alwaysTabs.value}
+          onClick={() => {
+            alwaysTabs.value = !alwaysTabs.value;
+            save();
+          }}
+        >
+          {alwaysTabs.value ? "✓ " : ""}Always show the tab bar
+        </button>
+        <button
+          aria-pressed={startSplit.value}
+          onClick={() => {
+            startSplit.value = !startSplit.value;
+            save();
+          }}
+        >
+          {startSplit.value ? "✓ " : ""}Open new windows in split view
         </button>
         <button aria-pressed={foldersFirst.value} onClick={toggleFoldersFirst}>
           {foldersFirst.value ? "✓ " : ""}Sort folders before files

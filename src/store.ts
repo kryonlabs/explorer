@@ -2187,17 +2187,20 @@ export function isTrash(): boolean {
   return isTrashPath(currentTab().cwd);
 }
 
-export function showTrash(): void {
+export function resolveTrash(): string {
   const trash = filesystem({ action: "trashPath" });
   if (!trash.ok) {
     error.value = trash.message;
-    return;
+    return "";
   }
-  if (trash.path === undefined) {
-    return;
-  }
+  if (!trash.path) return "";
   trashFolder = trash.path;
-  navigateTracked(trashFolder);
+  return trashFolder;
+}
+
+export function showTrash(): void {
+  const path = resolveTrash();
+  if (path) navigateTracked(path);
 }
 
 function selectedTasks(action: "trash" | "restore" | "delete" | "purge"): FileTask[] {

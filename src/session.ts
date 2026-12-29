@@ -1,4 +1,5 @@
 import { parseJson, readData, signal, writeData } from "ziran";
+import { desktopCapabilities } from "ziran/desktop/desktop";
 import { env } from "ziran/process/command";
 import {
   activatePane,
@@ -9,7 +10,18 @@ import {
   splitRatio,
   toggleSplit
 } from "./navigation";
-import { error, navigate, newTab, selectTab, tabs, isTrashPath } from "./store";
+import {
+  error,
+  navigate,
+  newTab,
+  selectTab,
+  tabs,
+  isTrashPath,
+  resolveTrash,
+  COMPUTER,
+  NETWORK,
+  RECENT
+} from "./store";
 
 type SavedPane = { paths: string[]; active: number };
 type Session = { root: string; panes: SavedPane[]; active: number; ratio: number };
@@ -27,8 +39,16 @@ export function saveSession(time: number): void {
     const list = paneTabs(i);
     let current = 0;
     for (let j = 0; j < list.length; j++) {
-      const path = list[j].cwd;
-      if (path.charAt(0) !== "/" || isTrashPath(path)) continue;
+      const cwd = list[j].cwd;
+      const path = isTrashPath(cwd) ? "trash:///" : cwd;
+      if (
+        path.charAt(0) !== "/" &&
+        path !== "trash:///" &&
+        path !== COMPUTER &&
+        path !== NETWORK &&
+        path !== RECENT
+      )
+        continue;
       if (j <= paneActive(i)) current = paths.length;
       paths.push(path);
     }
@@ -59,8 +79,23 @@ function openPane(pane: SavedPane): boolean {
   let count = 0;
   let selected = 0;
   for (let i = 0; i < pane.paths.length; i++) {
-    const path = pane.paths[i];
-    if (typeof path !== "string" || path.charAt(0) !== "/") continue;
+    let path = pane.paths[i];
+    if (typeof path !== "string") continue;
+    if (path === "trash:///") {
+      path = resolveTrash();
+      if (!path) {
+        error.value = "";
+        continue;
+      }
+    } else if (path.charAt(0) !== "/") {
+      const caps = desktopCapabilities();
+      if (!(
+        (path === NETWORK && caps.network) ||
+        (path === COMPUTER && caps.devices) ||
+        (path === RECENT && caps.recent)
+      ))
+        continue;
+    }
     if (count === 0) navigate(path, false);
     else newTab(path);
     if (error.value) {

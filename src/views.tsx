@@ -26,6 +26,7 @@ import { LocationList } from "./location-list";
 import { openBulkRenamer } from "./bulk";
 import { targets } from "./store";
 import {
+  alwaysTabs,
   openShortcuts,
   hasFolderSettings,
   clearFolderSettings,
@@ -1180,7 +1181,7 @@ export function TabStrip(props: { pane: number }): Element {
   return (
     <div
       className="explorer-tabstrip"
-      when={list.length > 1 || split.value}
+      when={alwaysTabs.value || list.length > 1 || split.value}
       role="tablist"
       aria-label={"Pane " + (props.pane + 1) + " tabs"}
     >

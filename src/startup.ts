@@ -6,8 +6,8 @@ import { filesystem } from "ziran/namespace/filesystem";
 import { toLower, baseName, fileEntry, parentPath } from "./model";
 import type { Entry } from "./model";
 import { desktopCapabilities, pollFileManager } from "ziran/desktop/desktop";
-import { focusFiles } from "./navigation";
-import { preferencesOpen } from "./preferences";
+import { focusFiles, toggleSplit } from "./navigation";
+import { preferencesOpen, startSplit } from "./preferences";
 import { marksOpen } from "./marks";
 import { imagePreview } from "./artwork";
 import { bulkOpen, openBulkRenamer } from "./bulk";
@@ -107,6 +107,7 @@ export function startExplorer(): void {
   const args = argv();
   if (args.length <= 1 && restoreSession()) return;
   openArguments(args, "");
+  if (startSplit.value) toggleSplit();
 }
 
 let lastRequest = -100;

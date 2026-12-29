@@ -24,7 +24,11 @@ const host = {
     data[key] = value;
   },
   parseJson: (text) => ({ ok: true, value: JSON.parse(text) }),
-  filesystem: ({ path }) => ({ ok: true, entries: tree[path] }),
+  desktopCapabilities: () => ({ devices: true, network: true }),
+  filesystem: ({ path, action }) =>
+    action === "trashPath"
+      ? { ok: true, path: "/middle" }
+      : { ok: true, entries: tree[path] },
   openDirectory: (path) => ({
     path,
     entries: tree[path],
@@ -181,6 +185,28 @@ data.session = JSON.stringify({ ...JSON.parse(data.session), root: "/other" });
 assert.equal(boot().session.restoreSession(), false);
 window2.button(option).onClick();
 assert.equal(data.session, "{}");
+const places = boot();
+places.button(option).onClick();
+places.store.newTab(places.store.COMPUTER);
+places.store.newTab(places.store.NETWORK);
+places.store.newTab(places.store.resolveTrash());
+places.session.saveSession(600);
+assert.deepEqual(JSON.parse(data.session).panes[0].paths, [
+  "/",
+  "computer:///",
+  "network:///",
+  "trash:///"
+]);
+const restored = boot();
+assert.equal(restored.session.restoreSession(), true);
+assert.equal(restored.store.isTrash(), true);
+assert.equal(restored.store.tabs.value.length, 4);
+restored.button(option).onClick();
+for (const label of ["Always show the tab bar", "Open new windows in split view"]) {
+  assert.equal(restored.button(label)["aria-pressed"], false);
+  restored.button(label).onClick();
+  assert.equal(boot().button(label)["aria-pressed"], true);
+}
 const display = boot();
 const sample = [{ name: "a" }, { name: "Z" }];
 assert.equal(display.model.formatSize(1024), "1.0 kB");
