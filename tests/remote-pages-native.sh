@@ -3,7 +3,7 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
-  for n in $(seq 1 520); do echo x > "$HOME/share/Documents/$n.bin"; done
+  for n in alpha bravo charlie delta echo foxtrot golf $(seq -f "sample%03g" 1 513); do echo x > "$HOME/share/Documents/$n.bin"; done
   build/explorer "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
@@ -11,6 +11,14 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   check_count() {
     xdotool key ctrl+a sleep .4 key alt+Return sleep .6
     import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null | grep -Ei "Files: *$1|$1 selected items"
+    if test "$1" = 521; then
+      words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | cut -f7,8,12)
+      echo "$words" | grep -i Location
+      echo "$words" | grep -iF alpha.bin
+      set -- $(echo "$words" | grep -iw Next | tail -1)
+      xdotool mousemove --window "$win" $(($1/2+6)) $(($2/2+5)) click 1 sleep .5
+      import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null | grep -iF golf.bin
+    fi
     xdotool key Escape sleep .4
   }
   check_count 521

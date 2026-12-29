@@ -19,6 +19,7 @@ import {
   currentTab,
   openContextMenu,
   openInfo,
+  showSelectionProperties,
   runSearch,
   addFolderBookmarks,
   openFolderBatch,
@@ -780,7 +781,14 @@ function measureRemote(items: NetworkLocation[]): void {
     reading: false
   };
   for (const item of items) countRemote(job, item);
+  if (items.length > 1) {
+    const selection = items.map((item) => ({ ...serverEntry(item), path: item.uri }));
+    showSelectionProperties(selection, ["Selected folders: " + job.folders.length], items);
+    job.owner = dialog.value;
+    job.details = job.owner.lines;
+  }
   if (job.folders.length) measurement = job;
+  else publishMeasurement(job);
 }
 function tickMeasurement(job: Measurement): boolean {
   const folder = job.folders[job.head];
@@ -794,6 +802,10 @@ function tickMeasurement(job: Measurement): boolean {
   else if (reply.locations?.length) {
     for (const item of reply.locations) countRemote(job, item);
   } else if (job.reading) return false;
+  publishMeasurement(job);
+  return true;
+}
+function publishMeasurement(job: Measurement): void {
   const done = job.head >= job.folders.length;
   const lines = job.details.map((line) => line);
   lines.push("Files: " + job.files);
@@ -805,7 +817,6 @@ function tickMeasurement(job: Measurement): boolean {
   job.owner = { ...job.owner, lines };
   dialog.value = job.owner;
   if (done) measurement = undefined;
-  return true;
 }
 export function remoteMenu(pane: number, x: number, y: number, index: number): void {
   const tab = currentTab();
@@ -926,6 +937,9 @@ export function remoteCommand(pane: number, command: string): boolean {
     return true;
   }
   if (command === "properties") {
+    // A new request can replace the dialog before the next network tick.
+    if (measurement?.reading) stopDiscovery();
+    measurement = undefined;
     const items = selectedLocations(tab, rows);
     if (!items.length) {
       openInfo("Folder properties", [
@@ -952,28 +966,7 @@ export function remoteCommand(pane: number, command: string): boolean {
       if (item.changed) lines.push("Changed: " + modifiedLabel(item.changed));
       openInfo(item.name, lines);
       if (item.browse) measureRemote(items);
-    } else {
-      let files = 0;
-      let bytes = 0;
-      for (const item of items)
-        if (item.file) {
-          files++;
-          bytes += item.size || 0;
-        }
-      const links = items.filter((item) => item.link).length;
-      const folders = items.length - files - links;
-      if (folders) {
-        openInfo(items.length + " selected items", ["Selected folders: " + folders]);
-        measureRemote(items);
-        return true;
-      }
-      openInfo(items.length + " selected items", [
-        "Folders: " + folders,
-        ...(links ? ["Symbolic links: " + links] : []),
-        "Files: " + files,
-        "Size: " + bytes + " bytes"
-      ]);
-    }
+    } else measureRemote(items);
     return true;
   }
   if (command === "selectAll" || command === "invert" || command === "unselect") {
@@ -1435,6 +1428,12 @@ function tickListing(otherPath: string): boolean {
     return true;
   }
   if (measurement) {
+    // Paging changes the dialog object but keeps the same selection snapshot.
+    if (
+      measurement.owner.propertySelection &&
+      measurement.owner.propertySelection === dialog.value.propertySelection
+    )
+      measurement.owner = dialog.value;
     if (dialog.value !== measurement.owner) {
       if (measurement.reading) stopDiscovery();
       measurement = undefined;

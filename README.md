@@ -102,10 +102,6 @@ Select multiple items and press F2 to open Bulk Rename. Sort by name with A–Z 
 
 Use View → Configure columns to show ownership IDs, access and change times, hard link counts and other details. In split view, Edit → Copy to other pane and Move to other pane leave the clipboard alone.
 
-Type the beginning of a name to select a file or folder locally or on a mounted server. Press the same initial
-again to cycle through matches. A pause of more than 900 ms starts a new prefix.
-Switching tabs or panes also starts a new prefix.
-
 Hold Shift and use the arrows, Home, End or Page Up/Down to expand or shrink a
 range. Ctrl+arrows moves focus without changing the selection. Space toggles the
 focused item. Ctrl+Shift adds a range to the existing selection.
@@ -122,7 +118,7 @@ Right-click a single document to see its default application and up to three oth
 
 Open Properties with Alt+Enter to change permissions, group or the default application. With nothing selected, Properties describes the current folder. Ctrl+Shift+E changes permissions for selected files or folders. Enter an octal mode or toggle individual permissions. When modes differ, a dash means the permission varies. Click it to grant the permission to all selected items, again to remove it, or a third time to preserve each original setting. Enter a common mode to enable recursive changes. For files, toggle execution while preserving individual read and write permissions. Correct folder permissions restores owner read and entry access and lets group members and others enter only when they can read. With only folders selected, opt into recursion and set a separate file mode. This includes hidden files, skips links and supports undo. Preferences → Advanced can preselect recursion for folders. In that case, enter an enclosed file mode for each operation or clear the option in the dialog. Removing read access can prevent undo on some hosts.
 
-Properties measures folders recursively, including hidden contents. It skips linked directories and marks incomplete totals. Close the dialog to stop measuring. For multiple selections, page through names and link targets. Items from different folders show their full paths. Selecting a folder and its children counts their contents once.
+Properties measures folders recursively, including hidden contents. It skips linked directories and marks incomplete totals. Close the dialog to stop measuring. For multiple selections in local and mounted folders, page through names and link targets. Server sizes are marked partial if any file size is unavailable. Items from different folders show their full paths. Selecting a folder and its children counts their contents once.
 
 Copy and move jobs transfer binary data in chunks. Choose Keep both to edit a conflicting name, Skip to omit that item, or Cancel to abandon the whole batch before it starts. A collision during transfer leaves the
 existing destination in place. Cancelling stops the remaining work and

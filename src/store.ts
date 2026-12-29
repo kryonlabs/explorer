@@ -1891,11 +1891,44 @@ export function propertyPage(index: number): void {
     const entry = items[i];
     const path = entry.path ?? "";
     const label = current.value === "mixed" ? path : entry.name;
-    names.push(entry.link ? label + " → " + linkDestination(entry, path) : label);
+    const target = !entry.link
+      ? ""
+      : current.remoteItems
+        ? current.remoteItems[i].linkTarget
+        : linkDestination(entry, path);
+    names.push(target ? label + " → " + target : label);
   }
   const next = { ...current, index, names };
   if (measurement && measurement.owner === current) measurement.owner = next;
   dialog.value = next;
+}
+
+export function showSelectionProperties(
+  selection: Entry[],
+  details: string[],
+  remoteItems?: NetworkLocation[]
+): void {
+  // A directory URI can end with a slash. Strip it only to compare parents.
+  const parent = (item: Entry) => {
+    const path = item.path ?? "";
+    return parentPath(remoteItems && path.endsWith("/") ? path.slice(0, -1) : path);
+  };
+  const location = parent(selection[0]);
+  const mixed = selection.some((item) => parent(item) !== location);
+  const kind = (item: Entry) => (item.link ? "Symbolic link" : entryType(item));
+  const first = kind(selection[0]);
+  const next = makeDialog("info");
+  next.title = selection.length + " selected items";
+  next.lines = [
+    "Location: " + (mixed ? "Multiple folders" : location + (remoteItems ? "/" : "")),
+    "Type: " + (selection.some((item) => kind(item) !== first) ? "Mixed" : first),
+    ...details
+  ];
+  next.propertySelection = selection;
+  next.remoteItems = remoteItems;
+  next.value = mixed ? "mixed" : "";
+  dialog.value = next;
+  propertyPage(0);
 }
 
 export function showProperties(explicit?: Entry[]): void {
@@ -1947,26 +1980,12 @@ export function showProperties(explicit?: Entry[]): void {
     }
     if (items.length > 1) {
       const selection = items.map((item) => ({ ...item, path: entryPath(tab, item) }));
-      const location = parentPath(selection[0].path);
-      const mixed = selection.some((item) => parentPath(item.path) !== location);
-      const kind = (item: Entry) => (item.link ? "Symbolic link" : entryType(item));
-      const first = kind(items[0]);
-      const lines = [
-        "Location: " + (mixed ? "Multiple folders" : location),
-        "Type: " + (items.some((item) => kind(item) !== first) ? "Mixed" : first),
-        "Selected folders: " + selectedCount
-      ];
+      const lines = ["Selected folders: " + selectedCount];
       if (folders.length === 0) {
         lines.push("Files and other items: " + files);
         lines.push("Size: " + bytes + " bytes");
       }
-      openInfo(items.length + " selected items", lines);
-      dialog.value = {
-        ...dialog.value,
-        propertySelection: selection,
-        value: mixed ? "mixed" : ""
-      };
-      propertyPage(0);
+      showSelectionProperties(selection, lines);
     } else {
       const entry = items[0];
       const lines = [
