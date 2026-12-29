@@ -115,6 +115,9 @@ import {
   active,
   tabs,
   bookmarks,
+  hiddenBookmarks,
+  bookmarkLabel,
+  toggleBookmark,
   moveBookmark,
   removeBookmark,
   openBookmarkRename,
@@ -1200,6 +1203,13 @@ function navigationItems(scope: string, index: number): MenuEntry[] {
       { id: "others", label: "Close other tabs", disabled: tabs.value.length < 2 },
       { id: "close", label: "Close tab" }
     ];
+  if (scope === "bookmarks")
+    return bookmarks.value.map((path) => ({
+      id: path,
+      label:
+        (hiddenBookmarks.value.indexOf(path) < 0 ? "✓ " : "") +
+        bookmarkLabel(path, true)
+    }));
   if (scope === "bookmark")
     return [
       { id: "open", label: "Open" },
@@ -1216,6 +1226,7 @@ function navigationItems(scope: string, index: number): MenuEntry[] {
         label: "Move down",
         disabled: index === bookmarks.value.length - 1
       },
+      { id: "hide", label: "Hide from sidebar" },
       { id: "remove", label: "Remove bookmark" }
     ];
   const paths = scope === "back" ? currentTab().back : currentTab().forward;
@@ -1232,12 +1243,14 @@ function navigationAction(
 ): void {
   if (scope === "status") toggleStatusField(Number(id));
   else if (scope === "devices") toggleDevice(id);
+  else if (scope === "bookmarks") toggleBookmark(id);
   else if (scope === "places") togglePlace(Number(id));
   else if (scope === "bookmark" || scope === "place") {
     const path = scope === "place" ? sidebarPlaces[index].path : bookmarks.value[index];
     if (id === "open") enterLocation(path);
     else if (id === "new") enterLocation(path, "tab");
     else if (id === "window") openFolderWindow(path);
+    else if (id === "hide" && scope === "bookmark") toggleBookmark(path);
     else if (id === "hide") togglePlace(index);
     else if (id === "empty") {
       emptyTrash();

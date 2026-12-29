@@ -708,9 +708,16 @@ host.filesystem = ({ action, path }) => {
 s.importBookmarks();
 s.importBookmarks();
 assert.deepEqual(writtenMarks, {
+  hidden: [],
   items: ["dav://files/Team%20space/", "/b"],
   labels: { "dav://files/Team%20space/": "Shared folder", "/b": "Local folder" }
 });
+
+s.toggleBookmark("/b");
+s.moveBookmark(1, -1);
+assert.deepEqual(writtenMarks.hidden, ["/b"]);
+s.removeBookmark(0);
+assert.deepEqual(writtenMarks.hidden, []);
 
 // A mounted search must never pass server URIs to local directory functions.
 host.desktopCapabilities = () => ({ network: true });

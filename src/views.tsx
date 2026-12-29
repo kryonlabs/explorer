@@ -59,6 +59,7 @@ import {
   canImportBookmarks,
   importBookmarks,
   bookmarks,
+  hiddenBookmarks,
   bookmarkLabel,
   canReopen,
   chooseTemplate,
@@ -1363,9 +1364,21 @@ export function SideBar(): Element {
     );
   const marks = bookmarks.value;
   if (marks.length > 0) {
-    body.push(<div className="explorer-place-header">Bookmarks</div>);
+    body.push(
+      <div
+        className="explorer-place-header"
+        title="Right-click to choose visible bookmarks"
+        onContextMenu={(event) => {
+          openContextMenu(event.clientX, event.clientY, -1, "bookmarks");
+          return true;
+        }}
+      >
+        Bookmarks
+      </div>
+    );
     for (let i = 0; i < marks.length; i++) {
       const mark = marks[i];
+      if (hiddenBookmarks.value.indexOf(mark) >= 0) continue;
       body.push(
         <button
           className="explorer-place"

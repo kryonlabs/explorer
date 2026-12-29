@@ -152,6 +152,7 @@ export type ContextScope =
   | "tabs"
   | "back"
   | "forward"
+  | "bookmarks"
   | "bookmark";
 export type ContextMenu = MenuState | null;
 type MenuState = {
@@ -263,6 +264,7 @@ export function editLocation(): void {
 export const menuIndex = signal(0);
 export const context = signal<ContextMenu>(null);
 const bookmarkLabels = signal<Record<string, string>>({});
+export const hiddenBookmarks = signal<string[]>([]);
 export const bookmarks = signal<string[]>(loadBookmarks());
 
 export function currentTab(): Tab {
@@ -287,7 +289,11 @@ function loadBookmarks(): string[] {
   if (!parsed.ok || parsed.value === null || typeof parsed.value !== "object") {
     return out;
   }
-  const saved = parsed.value as { items?: string[]; labels?: Record<string, string> };
+  const saved = parsed.value as {
+    items?: string[];
+    labels?: Record<string, string>;
+    hidden?: string[];
+  };
   const labels: Record<string, string> = {};
   const names = saved.labels;
   const values = Array.isArray(parsed.value) ? parsed.value : saved.items;
@@ -306,6 +312,9 @@ function loadBookmarks(): string[] {
       }
     }
   }
+  const hidden = saved.hidden;
+  if (Array.isArray(hidden))
+    hiddenBookmarks.value = out.filter((path) => hidden.indexOf(path) >= 0);
   bookmarkLabels.value = labels;
   return out;
 }
@@ -323,6 +332,15 @@ export function bookmarkLabel(path: string, compact: boolean): string {
   return path.charAt(0) === "/" ? name : decodeURIComponent(name);
 }
 
+export function toggleBookmark(path: string): void {
+  if (bookmarks.value.indexOf(path) < 0) return;
+  const hidden = hiddenBookmarks.value;
+  hiddenBookmarks.value =
+    hidden.indexOf(path) < 0
+      ? [...hidden, path]
+      : hidden.filter((item) => item !== path);
+  saveBookmarks();
+}
 function saveBookmarks(): void {
   const labels: Record<string, string> = {};
   for (let i = 0; i < bookmarks.value.length; i++) {
@@ -333,7 +351,11 @@ function saveBookmarks(): void {
     }
   }
   bookmarkLabels.value = labels;
-  const items = { items: bookmarks.value, labels: labels };
+  const hidden = hiddenBookmarks.value.filter(
+    (path) => bookmarks.value.indexOf(path) >= 0
+  );
+  hiddenBookmarks.value = hidden;
+  const items = { items: bookmarks.value, labels: labels, hidden };
   writeData("explorer", "bookmarks", JSON.stringify(items));
 }
 

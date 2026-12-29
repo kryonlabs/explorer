@@ -11,7 +11,7 @@
 - Show image thumbnails in all views and choose a frame and maximum file size in Preferences.
 - Move files and folders between local storage and mounted servers with Cut and Paste or Move to other pane.
 - Show the active folder or its full local path in the title and protect running transfers when closing a window.
-- Resize the sidebar, hide devices or shortcuts and middle-click Places, server bookmarks or devices to open a tab or window.
+- Resize the sidebar, hide devices, bookmarks or shortcuts and middle-click Places, server bookmarks or devices to open a tab or window.
 - Drop items onto Trash with confirmation and optionally confirm keyboard moves too.
 - Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.
 - Confirm before closing a pane or window with several tabs and reopen closed tabs with Ctrl+Shift+T. Set the undo history size.
