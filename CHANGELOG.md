@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Remember the last window size unless disabled in Preferences.
 - Show image thumbnails in all views and choose a maximum file size in Preferences.
 - Move files and folders between local storage and mounted servers with Cut and Paste or Move to other pane.
 - Show the active folder or its full local path in the title and protect running transfers when closing a window.

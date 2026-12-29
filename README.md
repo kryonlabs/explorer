@@ -159,7 +159,7 @@ File → Create from template copies a regular file from `~/Templates` to a new 
 
 Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Plain text matches anywhere in a name. Right-click a result to open its containing folder.
 
-Edit → Preferences controls saved folder views. Explorer keeps up to 128 folder settings and the last 20 closed tabs for reopening during this session.
+Edit → Preferences controls saved folder views. Turn off Remember window size to start each window at 960 × 640. Explorer keeps up to 128 folder settings and the last 20 closed tabs for reopening during this session.
 Enable Reopen folder tabs and split panes to restore local folders, Trash, Recent, Computer and Network in the same namespace on startup. The session omits selections, search terms and server addresses. Explicit launch paths take precedence. New windows can start in split view unless a saved layout is restored. You can also keep the tab bar visible with a single tab. Disabling this setting clears the saved session.
 Preferences also lets you change the date order, switch between decimal and binary sizes, sort names by case and hide thumbnails, emblems or highlighting without deleting file marks. All three views support image thumbnails. Limit source files to 1, 4, 16 or 32 MiB in Preferences.
 Close all windows applies to the same Linux executable, display and filesystem root. Other windows with transfers or unfinished edits stay open.

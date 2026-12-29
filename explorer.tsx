@@ -1,9 +1,15 @@
+import { initialWindow } from "./src/geometry";
 import { explorerTitle, mayCloseWindow } from "./src/windows";
 import { App } from "./src/app";
 import "./explorer.css";
 
 export default (
-  <window title={explorerTitle()} onCloseRequest={mayCloseWindow} w={960} h={640}>
+  <window
+    title={explorerTitle()}
+    onCloseRequest={mayCloseWindow}
+    w={initialWindow.width}
+    h={initialWindow.height}
+  >
     {App()}
   </window>
 );

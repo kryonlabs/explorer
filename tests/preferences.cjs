@@ -435,3 +435,21 @@ assert.deepEqual(
   ["/a.txt", "/middle/a.txt"]
 );
 assert.equal(picker.pickingFiles(), false);
+
+// Debounce intermediate sizes and discard stored geometry when disabled.
+{
+  const app = boot();
+  const geometry = app.load("./geometry");
+  host.viewport = () => ({ width: 840, height: 600 });
+  geometry.trackSize(100);
+  geometry.trackSize(250);
+  assert.equal(data["window-size"], undefined);
+  geometry.trackSize(500);
+  assert.equal(boot().load("./geometry").initialWindow.width, 840);
+  app.button("Remember window size").onClick();
+  const disabled = boot().load("./geometry");
+  assert.equal(disabled.rememberSize.value, false);
+  assert.equal(disabled.initialWindow.width, 960);
+  data["window-size"] = '{"width":-1,"height":500}';
+  assert.equal(boot().load("./geometry").initialWindow.height, 640);
+}

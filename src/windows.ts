@@ -1,3 +1,4 @@
+import { trackSize } from "./geometry";
 import {
   desktopCapabilities,
   desktopRequest,
@@ -42,6 +43,7 @@ export function mayCloseWindow(): boolean {
     error.value = "Finish or cancel the current operation before closing this window";
     return false;
   }
+  trackSize(0, true);
   return true;
 }
 export function closeWindows(all: boolean): void {
@@ -60,6 +62,7 @@ let last = -100;
 export function tickWindows(time: number): boolean {
   if (time - last < 100) return false;
   last = time;
+  trackSize(time);
   if (enabled === undefined) enabled = desktopCapabilities().windowGroup;
   if (!enabled) return false;
   const event = pollWindows({ op: "pollWindows" });

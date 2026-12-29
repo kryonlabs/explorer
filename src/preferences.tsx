@@ -1,3 +1,4 @@
+import { rememberSize, toggleSize } from "./geometry";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import { visiblePlaces } from "./places";
 import { loadShortcuts } from "./shortcuts";
@@ -447,6 +448,9 @@ export function Preferences(): Element {
           }}
         >
           {reopen.value ? "✓ " : ""}Reopen folder tabs and split panes
+        </button>
+        <button aria-pressed={rememberSize.value} onClick={toggleSize}>
+          {rememberSize.value ? "✓ " : ""}Remember window size
         </button>
         <button
           aria-pressed={alwaysTabs.value}
