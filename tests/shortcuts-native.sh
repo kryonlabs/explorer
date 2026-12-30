@@ -6,7 +6,7 @@ exec ../../ziran/ziran/tools/private-app timeout 42 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   touch "$root/example.txt"
   launch() {
-    build/explorer / & pid=$!
+    "${EXPLORER_TEST_BINARY:-build/explorer}" / & pid=$!
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
     xdotool windowfocus "$win" sleep 1
   }
