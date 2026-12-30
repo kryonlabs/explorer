@@ -1,3 +1,4 @@
+import { completionRequest, serverMatches, matchNames, browseMatches } from "../src/completion.c";
 import { restoreSize, resizeWindow, restoredSidebar, sidebarLimit } from "../src/window-size.c";
 import { extension, entryType, isTextEntry } from "../src/file-type.c";
 import { networkIcon, serverEntry } from "../src/network-entry.c";
@@ -18,6 +19,10 @@ export function main(): void {
   const input = parseJson(argv()[1]).value as any;
   const a = input.args;
   switch (input.op) {
+    case "completionRequest": print(JSON.stringify(completionRequest(a[0], a[1], a[2], a[3]))); return;
+    case "serverMatches": print(JSON.stringify(serverMatches(a[0], a[1]))); return;
+    case "matchNames": print(JSON.stringify(matchNames(a[0], a[1], a[2]))); return;
+    case "browseMatches": print(JSON.stringify(browseMatches(a[0], a[1], a[2], a[3], a[4]))); return;
     case "restoreSize": print(JSON.stringify(restoreSize(a[0], a[1]))); return;
     case "resizeWindow": print(JSON.stringify(resizeWindow(a[0], a[1], a[2], a[3]))); return;
     case "restoredSidebar": print(JSON.stringify(restoredSidebar(a[0]))); return;

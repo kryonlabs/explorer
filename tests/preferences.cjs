@@ -93,6 +93,7 @@ function boot() {
     "./file-type.c": require("./band-loader.js"),
     "./network-entry.c": require("./band-loader.js"),
     "./detail-header.c": {},
+    "./completion.c": require("./band-loader.js"),
     "./column-model.c": require("./band-loader.js"),
     "./file-row.c": { fileRow: (_, width, props) => ({ props }) },
     "./file-view.c": {
@@ -932,6 +933,10 @@ assert.deepEqual(address.suggestions.value, ["file://localhost/space%20%23100%25
 address.updateLocation("file:///a");
 address.locationKey({ key: "Tab" });
 assert.equal(addressApp.store.locationText.value, "file:///a");
+assert.equal(address.highlighted.value, 0);
+address.locationKey({ key: "Tab", shiftKey: true });
+assert.equal(address.highlighted.value, 1);
+address.locationKey({ key: "ArrowDown" });
 assert.equal(address.highlighted.value, 0);
 address.updateLocation("file://other/space");
 assert.deepEqual(address.suggestions.value, []);

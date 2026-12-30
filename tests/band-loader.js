@@ -1,6 +1,10 @@
 const run = require("./compiled-fixture.js")("band");
 const call = (input) => run(JSON.stringify(input));
 module.exports = {
+  completionRequest: (...args) => call({ op: "completionRequest", args }),
+  serverMatches: (...args) => call({ op: "serverMatches", args }),
+  matchNames: (...args) => call({ op: "matchNames", args }),
+  browseMatches: (...args) => call({ op: "browseMatches", args }),
   restoreSize: (...args) => call({ op: "restoreSize", args }),
   resizeWindow: (...args) => call({ op: "resizeWindow", args }),
   restoredSidebar: (...args) => call({ op: "restoredSidebar", args }),

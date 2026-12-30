@@ -160,3 +160,7 @@ export function userFolders(text: string, home: string): Record<string, string> 
   }
   return folders;
 }
+
+export function encodeSegment(value: string): string {
+  return encodeURIComponent(value);
+}

@@ -20,8 +20,9 @@ import {
 import { focusFiles } from "./navigation";
 import { enterLocation } from "./devices";
 import { networkListing, openLocation } from "./network";
-import { localFilePath, serverAddress } from "./locations";
-import { hiddenNames, isHidden, lastOf } from "./model";
+import { completionRequest, serverMatches, matchNames, browseMatches } from "./completion.c";
+type CompletionRequest = ReturnType<typeof completionRequest>;
+import { hiddenNames, isHidden } from "./model";
 
 export const suggestions = signal<string[]>([]);
 export const highlighted = signal(-1);
@@ -30,78 +31,15 @@ let directory: Directory | undefined;
 let folder = "";
 let includeHidden = false;
 let names: string[] = [];
-let prefix = "";
-let fragment = "";
-let fileAddress = false;
 let pending = "";
-
-function remote(text: string): boolean {
-  const scheme = text.indexOf("://");
-  return (
-    text.slice(0, 5).toLowerCase() === "file:" ||
-    (scheme > 0 && text.indexOf("/") > scheme)
-  );
+function request(text: string): CompletionRequest {
+  const tab = currentTab();
+  return completionRequest(text, tab.cwd, mountedParents, tab.showHidden);
 }
-function relativeOnServer(text: string): boolean {
-  return (
-    !!mountedParents[currentTab().cwd] &&
-    !!text &&
-    !remote(text) &&
-    !text.startsWith("/") &&
-    text !== "~" &&
-    !text.startsWith("~/")
-  );
-}
-function serverPath(text: string): string {
-  const cwd = currentTab().cwd;
-  if (!mountedParents[cwd]) return "";
-  if (remote(text)) return serverAddress(text) ? text : "";
-  if (!relativeOnServer(text)) return "";
-  let parent = cwd;
-  let path = "";
-  for (const part of text.split("/")) {
-    if (!part || part === ".") continue;
-    if (part === "..") {
-      if (path) path = path.slice(0, lastOf(path, "/"));
-      else {
-        parent = mountedParents[parent];
-        if (!parent || !serverAddress(parent)) return "";
-      }
-    } else path += "/" + encodeURIComponent(part);
-  }
-  return (
-    (parent.endsWith("/") ? parent.slice(0, -1) : parent) +
-    path +
-    (!path || text.endsWith("/") ? "/" : "")
-  );
-}
-function serverParent(path: string): string {
-  const parent = path.slice(0, lastOf(path, "/") + 1);
-  if (mountedParents[parent]) return parent;
-  const short = parent.slice(0, -1);
-  return mountedParents[short] ? short : "";
-}
-// Completion only consults a snapshot. Typing an address must never connect to a server.
-function serverSuggestions(text: string): void {
-  const uri = serverPath(text);
-  if (!uri) return;
-  const parent = serverParent(uri);
-  if (!parent) return;
-  const listing = networkListing(parent);
-  if (!listing || listing.message) return;
-  const matches: string[] = [];
-  const hidden = currentTab().showHidden || uri.charAt(lastOf(uri, "/") + 1) === ".";
-  for (const item of listing.locations) {
-    if (!item.uri.startsWith(uri) || (!hidden && isHidden(item.name, !!item.file)))
-      continue;
-    matches.push(item.uri);
-  }
-  suggestions.value = matches;
-}
-function openServerPath(text: string): void {
-  const uri = serverPath(text);
+function openServerPath(text: string, query: CompletionRequest): void {
+  const uri = query.uri;
   if (uri) {
-    const parent = serverParent(uri.endsWith("/") ? uri.slice(0, -1) : uri);
+    const parent = query.openParent;
     const listing = parent ? networkListing(parent) : undefined;
     if (listing && !listing.message) {
       for (const item of listing.locations) {
@@ -115,7 +53,7 @@ function openServerPath(text: string): void {
     }
     if (mountedParents[uri]) navigateTracked(uri);
     else enterLocation(uri);
-  } else if (relativeOnServer(text))
+  } else if (query.relative)
     error.value = "This path is outside the mounted folder";
   else enterLocation(text);
 }
@@ -133,37 +71,11 @@ function replaceText(text: string): void {
   focus("explorer-address", text.length);
 }
 function browse(key: string): void {
-  const list = suggestions.value;
-  if (!list.length) return;
-  const index = highlighted.value;
-  if (key === "ArrowUp") highlighted.value = index <= 0 ? list.length - 1 : index - 1;
-  else if (key === "ArrowDown") highlighted.value = (index + 1) % list.length;
-  else if (index >= 0 || list.length === 1) {
-    replaceText(list[index < 0 ? 0 : index]);
-    clearLocation();
-  } else {
-    let shared = list[0];
-    for (let i = 1; i < list.length; i++) {
-      let n = 0;
-      while (n < shared.length && shared.charAt(n) === list[i].charAt(n)) n++;
-      shared = shared.slice(0, n);
-    }
-    if (
-      relativeOnServer(locationText.value) &&
-      !shared.startsWith(locationText.value)
-    ) {
-      highlighted.value = 0;
-      return;
-    }
-    // A common prefix can end inside a percent-encoded UTF-8 character.
-    while (
-      shared.length > locationText.value.length &&
-      (fileAddress ? !localFilePath(shared) : remote(shared) && !serverAddress(shared))
-    )
-      shared = shared.slice(0, -1);
-    if (shared.length > locationText.value.length) replaceText(shared);
-    else highlighted.value = 0;
-  }
+  const text = locationText.value;
+  const result = browseMatches(key, suggestions.value, highlighted.value, text, request(text));
+  if (result.index !== undefined) highlighted.value = result.index;
+  if (result.text !== undefined) replaceText(result.text);
+  if (result.clear) clearLocation();
 }
 export function tickLocation(time: number): boolean {
   if (!directory) return false;
@@ -187,44 +99,22 @@ export function tickLocation(time: number): boolean {
   return true;
 }
 function filterNames(): void {
-  const list: string[] = [];
-  for (let i = 0; i < names.length; i++) {
-    const name = names[i];
-    if (!name.startsWith(fragment)) continue;
-    if (!fileAddress) list.push(prefix + name);
-    else {
-      const suffix = name.slice(fragment.length);
-      const directory = suffix.endsWith("/");
-      list.push(
-        locationText.value +
-          (directory
-            ? encodeURIComponent(suffix.slice(0, -1)) + "/"
-            : encodeURIComponent(suffix))
-      );
-    }
-  }
-  suggestions.value = list;
+  const text = locationText.value;
+  suggestions.value = matchNames(names, request(text), text);
 }
 export function updateLocation(text: string): void {
   locationText.value = text;
-  if (relativeOnServer(text) || (remote(text) && !localFilePath(text))) {
+  const query = request(text);
+  if (query.network || !text) {
     clearLocation();
-    fileAddress = false;
-    if (mountedParents[currentTab().cwd]) serverSuggestions(text);
+    // Typing only consults cached listings and never starts a connection.
+    const listing = query.parent ? networkListing(query.parent) : undefined;
+    if (listing && !listing.message)
+      suggestions.value = serverMatches(query, listing.locations);
     return;
   }
-  const local = remote(text) ? localFilePath(text) : text;
-  if (!local) {
-    clearLocation();
-    return;
-  }
-  fileAddress = local !== text;
-  const cut = lastOf(local, "/") + 1;
-  prefix = local.slice(0, cut);
-  fragment = local.slice(cut);
-  const tab = currentTab();
-  const path = resolvePath(tab.cwd, prefix);
-  const hidden = tab.showHidden || fragment.charAt(0) === ".";
+  const path = resolvePath(currentTab().cwd, query.prefix);
+  const hidden = query.hidden;
   if (folder === path && includeHidden === hidden) {
     highlighted.value = -1;
     pending = "";
@@ -240,7 +130,8 @@ export function acceptLocation(text: string): void {
   clearLocation();
   editingLocation.value = false;
   if (text) {
-    if (relativeOnServer(text) || remote(text)) openServerPath(text);
+    const query = request(text);
+    if (query.relative || query.remote) openServerPath(text, query);
     else openPath(resolvePath(currentTab().cwd, text));
   }
   focusFiles();
@@ -260,7 +151,8 @@ export function locationKey(event: KeyEvent): boolean {
     return true;
   }
   if (key !== "Tab" && key !== "ArrowDown" && key !== "ArrowUp") return false;
-  if (relativeOnServer(text) || (remote(text) && !localFilePath(text))) {
+  const query = request(text);
+  if (query.network) {
     if (!suggestions.value.length) updateLocation(text);
     if (!suggestions.value.length) return false;
     browse(key === "Tab" && event.shiftKey ? "ArrowUp" : key);
@@ -268,7 +160,7 @@ export function locationKey(event: KeyEvent): boolean {
   }
   if (
     key === "Tab" &&
-    !remote(text) &&
+    !query.remote &&
     (text === "~" ||
       text === "." ||
       text === ".." ||
