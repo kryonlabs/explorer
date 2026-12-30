@@ -1,3 +1,5 @@
+import { prefixKey, prefixExpired, listClick } from "../src/list-input.c";
+import { searchKey } from "../src/model";
 import { localSelection, remoteSelection } from "../src/selection.c";
 import { argv } from "ziran/process/command";
 import { parseJson, print } from "ziran";
@@ -10,6 +12,18 @@ import {
 export function main(): void {
   const input = parseJson(argv()[1]).value as any;
   const a = input.args;
+  if (input.op === "click") {
+    print(JSON.stringify(listClick(a[0], a[1], a[2], a[3])));
+    return;
+  }
+  if (input.op === "expired") {
+    print(JSON.stringify(prefixExpired(a[0], a[1], a[2], a[3])));
+    return;
+  }
+  if (input.op === "prefix") {
+    print(JSON.stringify(prefixKey(a[0], a[1], a[2], a[3], a[4], a[5], searchKey)));
+    return;
+  }
   if (input.op === "local") {
     print(JSON.stringify(localSelection(a[0], a[1], a[2], a[3], a[4])));
     return;

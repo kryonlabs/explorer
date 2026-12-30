@@ -95,6 +95,7 @@ function load(name) {
   );
   return exports;
 }
+modules["./list-input.c"] = require("./band-loader.js");
 modules["./click"] = load("click.ts");
 modules["./rubber-band.c"] = require("./band-loader.js");
 host.searchKey = load("model.ts").searchKey;

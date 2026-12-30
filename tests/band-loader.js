@@ -23,6 +23,13 @@ function call(input) {
   );
 }
 module.exports = {
+  listClick: (...args) => call({ op: "click", args }),
+  prefixExpired(state, { id, cwd, searchQuery }, blocked, now) {
+    return call({ op: "expired", args: [state, { id, cwd, searchQuery }, blocked, now] });
+  },
+  prefixKey(state, { id, cwd, searchQuery }, event, rows, focus, now) {
+    return call({ op: "prefix", args: [state, { id, cwd, searchQuery }, event, rows, focus, now] });
+  },
   localSelection({ selected, focus, anchor, viewMode }, ...args) {
     return call({ op: "local", args: [{ selected, focus, anchor, viewMode }, ...args] });
   },

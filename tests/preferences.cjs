@@ -62,6 +62,7 @@ function boot() {
     },
     // The off-row click is clamped to the edge of the list on release.
     "./rubber-band.c": require("./band-loader.js"),
+    "./list-input.c": require("./band-loader.js"),
     "./selection.c": require("./band-loader.js"),
     "./file-view.c": {
       file_column_width: () => 136,

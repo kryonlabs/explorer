@@ -1,6 +1,7 @@
-let lastClick = { tab: "", path: "", pane: -1, at: -1000 };
+import { listClick } from "./list-input.c";
+let lastClick: ReturnType<typeof listClick>["next"] = null;
 export function resetClick(): void {
-  lastClick.at = -1000;
+  lastClick = null;
 }
 export function repeatedClick(
   tab: string,
@@ -8,15 +9,7 @@ export function repeatedClick(
   path: string,
   event: { ctrlKey: boolean; shiftKey: boolean; altKey: boolean }
 ): boolean {
-  const now = Date.now();
-  const plain = !event.ctrlKey && !event.shiftKey && !event.altKey;
-  const repeat =
-    plain &&
-    lastClick.tab === tab &&
-    lastClick.pane === pane &&
-    lastClick.path === path &&
-    now >= lastClick.at &&
-    now - lastClick.at < 500;
-  lastClick = { tab, path, pane, at: plain && !repeat ? now : -1000 };
-  return repeat;
+  const result = listClick(lastClick, { tab, pane, path }, event, Date.now());
+  lastClick = result.next;
+  return result.repeat;
 }

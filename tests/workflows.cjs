@@ -54,7 +54,7 @@ const host = {
 };
 const modules = {};
 function load(name) {
-  if (name === "./selection.c") return require("./band-loader.js");
+  if (name === "./selection.c" || name === "./list-input.c") return require("./band-loader.js");
   if (["./bindings.c", "./shortcuts.c", "./menu-navigation.c"].includes(name))
     return require("./shortcut-loader.js");
   if (name.startsWith("ziran")) return host;
