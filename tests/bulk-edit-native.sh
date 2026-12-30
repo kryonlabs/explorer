@@ -23,7 +23,7 @@ exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
     set -- $point "${2:-6}"
     xdotool mousemove --window "$win" $(($1/2+8)) $(($2/2+$4)) click 1 sleep .4
   }
-  press Exclude
+  press "Ex[ce]lude"
   press Replace
   press "Regular.*"
   press Ignore
