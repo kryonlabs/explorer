@@ -58,6 +58,7 @@ let inputTime = 10000;
 const modules = { "./guest-apps": { restricted: false, guestApps: false, pollGuestApps: () => "" } };
 function load(name) {
   if (name === "./store-core.c") return modules[name] ||= require("./store-loader.js")(host);
+  if (name === "./copy-policy.c") return modules[name] ||= require("./controller-loader.js")("copy-policy");
   if (name === "./model.c") return require("./model-loader.js")(host);
   if (name === "./tab-path.c") return require("./band-loader.js");
   if (name === "./rename.c" || name === "./rename-plan.c")

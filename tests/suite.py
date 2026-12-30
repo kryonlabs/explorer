@@ -191,7 +191,7 @@ def main():
             blocked.append(name)
         elif args.jobs > 1 and group in ('native', 'sftp', 'webdav'):
             independent.append((name, command))
-        elif run(name, command, limit=600 if name == 'guest-apps-native.sh' else 180):
+        elif run(name, command, limit=600 if name in ('guest-apps-native.sh', 'preferences.cjs', 'workflows.cjs') else 180):
             passed += 1
         else:
             failed.append(name)

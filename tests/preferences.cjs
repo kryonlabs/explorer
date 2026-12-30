@@ -118,6 +118,7 @@ function boot() {
     if (["./bindings.c", "./shortcuts.c", "./menu-navigation.c"].includes(name))
       return require("./shortcut-loader.js");
     if (name === "./store-core.c") return modules[name] ||= require("./store-loader.js")(host);
+    if (name === "./copy-policy.c") return modules[name] ||= require("./controller-loader.js")("copy-policy");
     if (name.endsWith(".css")) return {};
     if (name.startsWith("ziran")) return host;
     if (modules[name]) return modules[name];
