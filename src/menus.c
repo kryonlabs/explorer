@@ -297,7 +297,7 @@ static void fileAction(Value id) {
   else if (eq(id, "parent")) {
     Value entries = zx_call(store("targets"));
     if (zx_length(entries) == 1)
-      zx_call(zx_import("./startup", "openItemLocation"),
+      zx_call(zx_import("./startup.c", "openItemLocation"),
               zx_call(store("entryPath"), zx_call(store("currentTab")),
                       zx_get(entries, 0)));
   } else if (eq(id, "sendDesktop") || eq(id, "sendShortcuts"))

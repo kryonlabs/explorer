@@ -2127,7 +2127,7 @@ const layout = [["/", "/sub", "/sub", "/Templates", "/"], 3, 2, 1, 32];
 windowEvents.restoreLocalTabs(...layout);
 assert.equal(navWindow.split.value, false);
 host.argv = () => assert.fail("An embedded layout must take precedence over argv");
-assert.equal(load("./startup").startExplorer(), true);
+assert.equal(require("./startup-loader.js")(load, host).startExplorer(), true);
 assert.equal(windowEvents.tickWindows(160), true);
 assert.equal(windowEvents.tickWindows(161), false);
 assert.deepEqual(layouts, [layout]);

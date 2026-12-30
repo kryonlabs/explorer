@@ -26,7 +26,7 @@ static int boot(void) {
   zx_call(pref("loadPreferences"));
   zx_call(geom("loadFrame"));
   zx_call(zx_import("./preview-pane", "loadPreview"));
-  if (!zxv_truth(zx_call(zx_import("./startup", "startExplorer")))) {
+  if (!zxv_truth(zx_call(zx_import("./startup.c", "startExplorer")))) {
     closing = 1;
     return 0;
   }
@@ -48,7 +48,7 @@ static Value frame(double time) {
       zx_call(nav("focusFiles"));
   }
   Value windows = zx_import("./windows", "tickWindows");
-  Value manager = zx_import("./startup", "tickManager");
+  Value manager = zx_import("./startup.c", "tickManager");
   if (zxv_truth(zx_call(zx_import("./resident", "sleeping"))))
     return zx_bool(zxv_truth(zx_call(windows, time)) ||
                    zxv_truth(zx_call(manager, time)));
@@ -60,7 +60,7 @@ static Value frame(double time) {
   changed |= zxv_truth(zx_call(zx_import("./bulk-picker", "tickPicker"), time));
   changed |= zxv_truth(zx_call(pref("tickPreferences")));
   changed |= zxv_truth(zx_call(store("tickFilesystem"), time));
-  changed |= zxv_truth(zx_call(zx_import("./startup", "tickStartup")));
+  changed |= zxv_truth(zx_call(zx_import("./startup.c", "tickStartup")));
   changed |= zxv_truth(zx_call(manager, time));
   zx_call(zx_import("./extensions.c", "tickExtensions"), time);
   Value other =

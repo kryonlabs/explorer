@@ -323,7 +323,7 @@ static Value contextAction(Value id, Value index) {
   } else if (eq(id, "parent")) {
     Value tab = zx_call(store("currentTab"));
     if (zx_truth(zx_get(zx_get(tab, "entries"), index)))
-      zx_call(zx_import("./startup", "openItemLocation"),
+      zx_call(zx_import("./startup.c", "openItemLocation"),
               zx_call(store("entryPath"), tab,
                       zx_get(zx_get(tab, "entries"), index)));
   } else if ((eq(id, "into") || eq(id, "tab"))) {

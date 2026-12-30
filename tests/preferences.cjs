@@ -975,11 +975,12 @@ assert.equal(mountedStore.currentTab().cwd, baseAddress);
 // offer the first page as a partial batch or lose the order of the arguments.
 {
   const app = boot();
-  const startup = app.load("./startup");
+  const startup = require("./startup-loader.js")(app.load, host);
   const bulk = app.load("./bulk");
   const folder = "dav://example.test/share/";
   host.argv = () => ["explorer", "-B", folder + "last.txt", folder + "first.txt"];
-  tree["/mounted"] = [{ name: "first.txt", kind: "file", id: "a" }];
+  const file = { kind: "file", size: 1, mode: 420, modified: 0, link: false, revision: "1" };
+  tree["/mounted"] = [{ ...file, name: "first.txt", id: "a" }];
   app.load("./devices").enterLocation = (path, destination, request) => {
     assert.equal(path, folder);
     assert.equal(destination, "current");
@@ -991,7 +992,7 @@ assert.equal(mountedStore.currentTab().cwd, baseAddress);
   directory.loading = true;
   assert.equal(startup.tickStartup(), false);
   assert.equal(bulk.bulkOpen.value, false);
-  directory.entries.push({ name: "last.txt", kind: "file", id: "b" });
+  directory.entries.push({ ...file, name: "last.txt", id: "b" });
   directory.loading = false;
   assert.equal(startup.tickStartup(), true);
   assert.equal(bulk.bulkOpen.value, true);
