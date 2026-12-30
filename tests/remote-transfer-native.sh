@@ -19,7 +19,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     set -- $point
     xdotool mousemove --window "$win" $(($1/2+5)) $(($2/2+6)) click 1 sleep 1
   }
-  xdotool windowfocus "$win" sleep 1 key alt+e sleep .5
+  xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1 key alt+e sleep .5
   click_word Preferences
   click_word Advanced
   click_word servers

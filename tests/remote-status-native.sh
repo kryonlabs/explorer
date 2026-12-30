@@ -11,7 +11,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   trap "kill $pid 2>/dev/null || true" EXIT
   win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
   test -n "$win"
-  xdotool windowfocus "$win" sleep 1
+  xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1
   check_status "3 files.*1 hidden.*18 bytes"
   xdotool key End sleep .35
   check_status "file name.txt.*Text document.*11 bytes"
