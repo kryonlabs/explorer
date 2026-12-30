@@ -51,7 +51,8 @@ exec ../../ziran/ziran/tools/private-app timeout 75 sh -ec '
   xdotool mousemove --window "$win" 180 $((bravo+5)) click 1 sleep .4
   wait_folder Bravo
   close
-  sqlite3 "$db" "update app_state set text=json_set(text,\"\$.placeSize\",1024) where key=\"preferences\""
+  # Keep Desktop first when a single icon exceeds the viewport.
+  sqlite3 "$db" "update app_state set text=json_set(text,\"\$.placeSize\",1024,\"\$.hiddenDevices\",json_array(\"computer:///\")) where key=\"preferences\""
   launch
   # Scroll to the right edge of a row wider than the pane, then use its name.
   xdotool mousemove --window "$win" 190 305 keydown Shift_L click --repeat 25 --delay 45 5 keyup Shift_L sleep .6

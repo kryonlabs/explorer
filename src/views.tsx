@@ -1883,6 +1883,7 @@ export function SideBar(): Element {
       </div>
       <button
         when={deviceVisible(COMPUTER)}
+        style={minimum}
         className={
           currentTab().cwd === COMPUTER ? "explorer-place active" : "explorer-place"
         }
