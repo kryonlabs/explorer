@@ -2,7 +2,7 @@ import type { NetworkLocation } from "ziran/desktop/desktop";
 import type { Tab } from "./store";
 import type { Entry } from "./model";
 import type { Listing, ServerSpace, Transfer, ConflictChoice } from "./network";
-export function bindNetwork(provider: object, state: object): void;
+export function bindNetwork(provider: object): void;
 export function canPauseServer(): boolean;
 export function toggleServerPause(): void;
 export function networkRows(

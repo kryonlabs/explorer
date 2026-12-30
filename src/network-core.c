@@ -22,10 +22,30 @@
 #define host(key) get(provider, key)
 #define state(key) get(controller, key)
 #define save(key, value) set(controller, key, value)
+#define read(key) get(host(key), "value")
+#define write(key, value) set(host(key), "value", value)
+#define enabled(key) truth(read(key))
+#define activeTransfer()                                                       \
+  at(state("transfers"), num(numberOf(state("position")) - 1))
+#define pageSize num(512)
+#define missingRevision                                                        \
+  str("Refresh the server folder and select the items again.")
+
+// One controller per application. Keep shared signals on the provider and
+// retain private queues and listing snapshots across ticks here.
 static Value provider, controller;
-void bindNetwork(Value bindings, Value initial) {
+void bindNetwork(Value bindings) {
   provider = bindings;
-  controller = initial;
+  controller = zx_object();
+  save("recentFolders", zx_array());
+  save("sorted", zx_array());
+  save("visited", str(""));
+  save("revision", num(-1));
+  save("pages", zx_array());
+  save("transfers", zx_array());
+  save("position", num(0));
+  save("inverse", zx_array());
+  save("replayDirection", str(""));
 }
 static Value optional(Value owner, Value key) {
   return truth(owner) ? at(owner, key) : missing;
