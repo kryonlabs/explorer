@@ -7,9 +7,7 @@ const js = ts.transpileModule(
     fileName: "marks.tsx",
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      jsx: ts.JsxEmit.React,
-      jsxFactory: "node"
+      target: ts.ScriptTarget.ES2022
     }
   }
 ).outputText;
@@ -17,14 +15,14 @@ const file = { name: "report", id: "4:72", path: "/a/report" };
 const folder = { name: "report", path: "/b/report", kind: "dir" };
 const tab = { entries: [file, folder], selected: [true, false] };
 let data = "[]";
-function boot(root, rootId = "1:10") {
+function boot(root, rootId = "1:10", calls = []) {
   const host = {
     signal: (value) => ({ value }),
     env: () => root,
-    filesystem: ({ path }) => ({
-      ok: true,
-      entry: path === folder.path ? folder : { id: rootId }
-    }),
+    filesystem: ({ path }) => {
+      calls.push(path);
+      return { ok: true, entry: path === folder.path ? folder : { id: rootId } };
+    },
     readData: () => data,
     writeData: (ns, key, value) => {
       assert.equal(ns, "explorer");
@@ -38,10 +36,9 @@ function boot(root, rootId = "1:10") {
     focusFiles() {}
   };
   const marks = {};
-  new Function("require", "exports", "node", js)(
-    () => host,
-    marks,
-    (type, props, ...children) => ({ type, props, children: children.flat() })
+  new Function("require", "exports", js)(
+    (name) => (name === "./marks.c" ? require("./marks-loader.js") : host),
+    marks
   );
   return marks;
 }
@@ -108,3 +105,42 @@ click("Important");
 click("Apply");
 assert.equal(read(folder).emblems, 8);
 assert.equal(read(file).emblems, 0);
+
+// Re-read at Apply so an unrelated edit from another window survives. Hard
+// links sharing one identity should only produce one persisted row.
+marks.openMarks([file, { ...file, path: "/link" }]);
+click("Loved");
+const other = { ...JSON.parse(data)[0], emblems: 9 };
+data = JSON.stringify([
+  other,
+  null,
+  12,
+  { ...other, emblems: 1.5 },
+  { ...other, background: "#123456;display:none" },
+  { ...other, emblems: 16 }
+]);
+click("Apply");
+assert.equal(JSON.parse(data).length, 2);
+assert.equal(read(folder).emblems, 9);
+assert.equal(read(file).emblems, 4);
+assert.equal(marks.emblemText(15, true), ", Favorite, Done, Loved, Important");
+assert.equal(marks.emblemText(15, false), "★✓♥!");
+assert.equal(
+  marks.markStyle("#ff1122", "#112233"),
+  "color:#ff1122;background:#112233;"
+);
+
+// A new shortcut list is scanned four slots at a time, ignoring remote URIs.
+const paths = ["/one", "network:///", "/two", "/three", folder.path];
+const calls = [];
+const tracked = boot("/one", "1:10", calls);
+calls.length = 0;
+assert.equal(tracked.refreshBadges(10, [], paths), false);
+assert.deepEqual(calls, ["/one", "/two", "/three"]);
+assert.equal(tracked.refreshBadges(11, [], paths), true);
+assert.equal(tracked.shortcutBadge(folder.path), "★!");
+calls.length = 0;
+tracked.refreshBadges(5009, [], paths);
+assert.deepEqual(calls, []);
+tracked.refreshBadges(5010, [], paths);
+assert.deepEqual(calls, ["/one", "/two", "/three"]);

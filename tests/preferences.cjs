@@ -70,6 +70,7 @@ function factory(name) {
 function boot() {
   const modules = {
     "./window-size.c": require("./band-loader.js"),
+    "./marks.c": require("./marks-loader.js"),
     "./bulk.c": require("./bulk-loader.js")(),
     "./preferences.c": require("./preferences-loader.js")(),
     "./toolbar-editor": { toolbarEditing: host.signal(false) },
