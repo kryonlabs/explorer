@@ -116,3 +116,38 @@ int file_column_width(int available, int size, Value beside) {
   }
   return available > 0 && available < width ? available : width;
 }
+
+/* Compact mode fills each column from top to bottom. Keep the focused column
+ * mounted outside the viewport so keyboard navigation can scroll it into view. */
+static void append_column(Value columns, Value render, int col, int rows,
+                          int count, double width) {
+  Value cells = zx_array();
+  int start = col * rows;
+  for (int i = start; i < count && i < start + rows; ++i)
+    zx_set(cells, i - start, zx_call(render, i));
+  Value style = zx_join("position:absolute;top:0;left:", zx_text(col * width),
+                        "px;width:", zx_text(width), "px;");
+  Value props = zx_props("key", zx_join("column-", zx_text(col)), "style", style);
+  zx_set(columns, zx_length(columns), zx_element("div", props, cells));
+}
+
+Value compact_list(Value props, Value layout, double height) {
+  int rows = field(layout, "rows"), count = field(props, "count");
+  int first = field(layout, "first"), end = field(layout, "end");
+  int index = field(props, "focused");
+  int focus = index < 0 ? -1 : index / rows;
+  int total = (count + rows - 1) / rows;
+  double width = field(layout, "width");
+  Value columns = zx_array(), render = zx_get(props, "render");
+  if (focus >= 0 && focus < first - 1 && focus < total)
+    append_column(columns, render, focus, rows, count, width);
+  for (int col = first > 0 ? first - 1 : 0; col < total && col <= end; ++col)
+    append_column(columns, render, col, rows, count, width);
+  if (focus > end && focus < total)
+    append_column(columns, render, focus, rows, count, width);
+  Value style = zx_join("position:relative;flex-shrink:0;width:",
+                        zx_text(total * width), "px;height:",
+                        zx_text((rows < count ? rows : count) * height), "px;");
+  return zx_element("div", zx_props("id", zx_get(props, "id"), "style", style),
+                    columns);
+}

@@ -34,3 +34,13 @@ export function file_column_width(
   size: number,
   beside: boolean
 ): number;
+export function compact_list(
+  props: {
+    id: string;
+    count: number;
+    focused: number;
+    render: (index: number) => Element;
+  },
+  layout: { rows: number; width: number; first: number; end: number },
+  height: number
+): Element;

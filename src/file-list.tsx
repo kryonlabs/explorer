@@ -67,6 +67,7 @@ import { artwork, requestArtwork } from "./artwork";
 import { beginDrag, endDrag, moveDrag } from "./drag";
 
 import {
+  compact_list,
   file_art,
   file_label,
   file_hit,
@@ -167,44 +168,7 @@ export function CompactList(props: {
   focused: number;
   render: (index: number) => Element;
 }): Element {
-  const { rows, width, first, end } = compactLayout.value[props.pane];
-  const count = Math.ceil(props.count / rows);
-  const focusColumn = Math.floor(props.focused / rows);
-  const columns: Element[] = [];
-  function column(col: number): void {
-    const cells: Element[] = [];
-    for (let i = col * rows; i < Math.min(props.count, (col + 1) * rows); i++)
-      cells.push(props.render(i));
-    columns.push(
-      <div
-        key={"column-" + col}
-        style={
-          "position:absolute;top:0;left:" + col * width + "px;width:" + width + "px;"
-        }
-      >
-        {cells}
-      </div>
-    );
-  }
-  if (focusColumn >= 0 && focusColumn < first - 1 && focusColumn < count)
-    column(focusColumn);
-  for (let col = Math.max(0, first - 1); col < Math.min(count, end + 1); col++)
-    column(col);
-  if (focusColumn > end && focusColumn < count) column(focusColumn);
-  return (
-    <div
-      id={props.id}
-      style={
-        "position:relative;flex-shrink:0;width:" +
-        count * width +
-        "px;height:" +
-        Math.min(rows, props.count) * rowHeight(props.pane) +
-        "px;"
-      }
-    >
-      {columns}
-    </div>
-  );
+  return compact_list(props, compactLayout.value[props.pane], rowHeight(props.pane));
 }
 
 export function iconColumnWidth(pane: number): number {
