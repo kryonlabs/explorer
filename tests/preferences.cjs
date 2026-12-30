@@ -116,6 +116,7 @@ function boot() {
     if (name.endsWith(".css")) return {};
     if (name.startsWith("ziran")) return host;
     if (modules[name]) return modules[name];
+    if (name === "./tree.c") return modules[name] = require("./tree-loader.js")(load, tree);
     if (name === "./location.c") return modules[name] = require("./location-loader.js")(load, tree);
     const exports = (modules[name] = {});
     factory(name)(
@@ -983,7 +984,7 @@ assert.equal(mountedStore.currentTab().cwd, baseAddress);
     { key: '["/",""]i:dir-1', foreground: "", background: "", emblems: 5 }
   ]);
   const app = boot();
-  const folders = app.load("./tree");
+  const folders = app.load("./tree.c");
   app.nav.treeVisible.value = true;
   app.store.sidebarVisible.value = true;
   tree["/"] = [{ name: "renamed", kind: "directory", id: "dir-1" }];
@@ -998,8 +999,31 @@ assert.equal(mountedStore.currentTab().cwd, baseAddress);
   app.button("Show emblems in the folder tree").onClick();
   assert.equal(branch().props["aria-label"], "renamed, Favorite, Loved");
   assert.equal(branch().children[1].children[0], "★♥");
-  folders.branches.value[1].id = "dir-2";
+  tree["/"][0].id = "dir-2";
+  assert.equal(folders.tickTree(1100), true);
   assert.equal(branch().props["aria-label"], "renamed");
+  app.prefs.treeEmblems.value = false;
+  app.prefs.symbolicSidebar.value = true;
+  assert.equal(branch().children[0].symbolic, true);
+  folders.boxes["explorer-tree-/renamed"] = { x: 20, y: 40, width: 100, height: 24 };
+  assert.equal(folders.treeTarget(21, 40), "/renamed");
+  assert.equal(folders.treeTarget(21, 64), "");
+  branch().props.onKeyDown({ key: "F10", shiftKey: true });
+  assert.deepEqual(folders.effects, [["menu", 44, 64, "/renamed"]]);
+  branch().props.onPointerDown({ button: 1 });
+  assert.deepEqual(folders.effects, [["middle", "/renamed"]]);
+  tree["/renamed"] = [{ name: "child", kind: "directory" }];
+  branch().props.onKeyDown({ key: "ArrowRight" });
+  assert.equal(branch().props["aria-expanded"], true);
+  branch().props.onKeyDown({ key: "ArrowRight" });
+  assert.deepEqual(folders.effects, [["focus", "explorer-tree-/renamed/child"]]);
+  branch().props.onKeyDown({ key: "ArrowLeft" });
+  assert.deepEqual(folders.effects, [["close", "/renamed"]]);
+  app.nav.treeVisible.value = false;
+  assert.equal(folders.tickTree(1200), true);
+  assert.deepEqual(folders.effects, [["close", "/"]]);
+  assert.equal(folders.treeTarget(21, 40), "");
+  delete tree["/renamed"];
 }
 
 // A desktop mount may expose a namespace path instead of a GIO URI. Do not

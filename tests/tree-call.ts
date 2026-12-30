@@ -1,0 +1,34 @@
+import { argv } from "ziran/process/command";
+import { parseJson, print } from "ziran";
+import { baseName, parentPath, joinPath, isHidden } from "../src/model";
+import { emblemText } from "../src/marks.c";
+import { fixture } from "./tree-fixture.c";
+
+export function main(): void {
+  const input = parseJson(argv()[1]).value as any;
+  const effects: unknown[] = [];
+  const output = fixture({
+    ...input.signals, boxes: input.boxes,
+    baseName, parentPath, joinPath, isHidden, emblemText,
+    directoryEntries: (dir: any) => dir.entries,
+    currentTab: () => input.tab,
+    openDirectory: (path: string) => input.directories[path],
+    closeDirectory: (dir: any) => effects.push(["close", dir.path]),
+    tickDirectory: (dir: any) => {
+      const next = input.directories[dir.path];
+      if (!next || JSON.stringify(next.entries) === JSON.stringify(dir.entries)) return false;
+      dir.entries = next.entries;
+      dir.loading = false;
+      return true;
+    },
+    hiddenNames: (path: string) => input.hidden[path],
+    treeMark: (path: string) => input.marks[path],
+    placeIcon: (path: string) => input.icons[path],
+    sidebarPicture: (name: string, size: number, symbolic: boolean) => ({ name, size, symbolic }),
+    middleOpen: (path: string) => effects.push(["middle", path]),
+    navigateTracked: (path: string) => effects.push(["navigate", path]),
+    openTreeMenu: (x: number, y: number, path: string) => effects.push(["menu", x, y, path]),
+    focus: (id: string) => effects.push(["focus", id])
+  }, input);
+  print(JSON.stringify({ output, effects }));
+}
