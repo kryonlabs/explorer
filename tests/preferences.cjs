@@ -66,6 +66,7 @@ function boot() {
     "./list-layout.c": require("./band-loader.js"),
     "./list-input.c": require("./band-loader.js"),
     "./selection.c": require("./band-loader.js"),
+    "./network-entry.c": require("./band-loader.js"),
     "./detail-header.c": {},
     "./column-model.c": require("./band-loader.js"),
     "./file-view.c": {

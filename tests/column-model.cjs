@@ -34,3 +34,15 @@ assert.equal(field(13), "2");
 for (const id of [3, 8, 11, 12, 14, 15]) assert.equal(field(id), "");
 for (const id of [1, 4, 6]) assert.equal(field(id, { ...file, kind: "dir" }), "");
 console.log("File metadata and missing fields passed");
+const { networkIcon, serverEntry } = require("./band-loader.js");
+const directory = { name: "Documents", browse: true };
+assert.equal(networkIcon(directory, true), "folder");
+assert.equal(networkIcon(directory, false), "network-server");
+assert.equal(networkIcon({ name: "link", link: true }, true), "emblem-symbolic-link");
+for (const [name, icon] of [["a.PDF", "application-pdf"], ["b.mp4", "video-x-generic"], ["c.txt", "text-x-generic"], ["d.png", "image-x-generic"]])
+  assert.equal(networkIcon({ name, file: true }, true), icon);
+const metadata = { name: "file", uid: 0, gid: 7, size: 0, modified: 42, revision: "r1" };
+assert.deepEqual(serverEntry({ ...metadata, file: true }), { ...metadata, kind: "file" });
+assert.equal(serverEntry(directory).kind, "dir");
+assert.equal(serverEntry({ ...directory, link: true }).kind, "other");
+console.log("Mounted file metadata and discovery versus folder icons passed");

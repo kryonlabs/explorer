@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Show command-line help and build information, open separate windows with -w and wait for desktop requests with --daemon.
-- Use desktop field colors and focus the filename in file views. Group Computer under Places and network connections under Network. Use desktop icons for toolbar actions, locations, bookmarks and mounted files. Keep tab and window shortcuts active while editing a path. Choose symbolic icons separately for the sidebar and toolbar, shrink toolbar icons, switch layouts from the toolbar and hide permanent deletion in file menus.
+- Use desktop field colors and focus the filename in file views. Group Computer under Places and network connections under Network. Use desktop icons for toolbar actions, locations, bookmarks and mounted files. Show folder icons inside mounted servers. Keep tab and window shortcuts active while editing a path. Choose symbolic icons separately for the sidebar and toolbar, shrink toolbar icons, switch layouts from the toolbar and hide permanent deletion in file menus.
 - Choose relative dates, ISO timestamps or a custom format and optionally show local and mounted folder item counts in Details.
 - Open server folder links in tabs and windows, create and copy links, create documents from local templates and duplicate files, resolve conflicts inside folder copies and moves individually or in batches and browse large mounted folders and search results in icon, compact or detailed views.
 - Sort names by number, with fewer leading zeros first for equal names. Sort by extension, location or file attributes and customize Details columns in local and mounted folders. Resize columns manually or automatically as you scroll.

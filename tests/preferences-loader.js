@@ -1,21 +1,6 @@
 // Each in-memory Explorer owns its own signals and folder snapshots. Only
 // serializable state crosses into ZX. Replay provider calls on the live store.
-const { execFileSync } = require("node:child_process");
-const { mkdtempSync, rmSync } = require("node:fs");
-const { tmpdir } = require("node:os");
-const { join } = require("node:path");
-const ziran = join(__dirname, "../../../ziran/ziran/ziran");
-const dir = mkdtempSync(join(tmpdir(), "explorer-preferences-"));
-process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
-const image = join(dir, "preferences.zx");
-execFileSync(ziran, [
-  "build",
-  join(__dirname, "preferences-call.ts"),
-  "--target",
-  "zx",
-  "-o",
-  image
-]);
+const run = require("./compiled-fixture.js")("preferences");
 
 module.exports = function preferences() {
   let host, methods, history;
@@ -82,11 +67,7 @@ module.exports = function preferences() {
       if (Array.isArray(saved?.hiddenDevices))
         input.devices = host.savedDeviceKeys(saved.hiddenDevices);
     }
-    const out = JSON.parse(
-      execFileSync(ziran, ["run", image, "--", JSON.stringify(input)], {
-        encoding: "utf8"
-      })
-    );
+    const out = run(JSON.stringify(input));
     history = out.history;
     update(host.settings, out.host.settings);
     update(host, out.host);

@@ -1,3 +1,4 @@
+import { networkIcon } from "./network-entry.c";
 import { detailText } from "./column-model.c";
 import { listKeyAction } from "./list-input.c";
 import { file_art, file_label, file_hit } from "./file-view.c";
@@ -485,7 +486,7 @@ function NetworkRow(props: {
         }
       />
     ) : desktopCapabilities().icons ? (
-      themePicture(networkIcon(item), size)
+      themePicture(networkIcon(item, mounted), size)
     ) : null;
   const details: Element[] = [];
   if (mounted && !props.grid) {
@@ -756,17 +757,4 @@ function resultLabel(pane: number, item: NetworkLocation): string {
     parent = results.parents[parent];
   }
   return name;
-}
-
-function networkIcon(item: NetworkLocation): string {
-  if (item.browse) return "network-server";
-  if (!item.file) return item.link ? "emblem-symbolic-link" : "folder";
-  const type = entryType(serverEntry(item));
-  if (type === "Image") return "image-x-generic";
-  if (type === "Audio") return "audio-x-generic";
-  if (type === "Video") return "video-x-generic";
-  if (type === "Archive") return "package-x-generic";
-  if (type === "PDF document") return "application-pdf";
-  if (type === "Text document") return "text-x-generic";
-  return "application-octet-stream";
 }

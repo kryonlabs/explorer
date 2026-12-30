@@ -1,3 +1,4 @@
+import { networkIcon, serverEntry } from "../src/network-entry.c";
 import { columnDefaults, columnLayout, decodeColumns, detailText, dragColumns, editColumn } from "../src/column-model.c";
 import { listMetrics, compactMetrics, compactWheelTarget } from "../src/list-layout.c";
 import { prefixKey, prefixExpired, listClick, listKeyAction } from "../src/list-input.c";
@@ -15,6 +16,8 @@ export function main(): void {
   const input = parseJson(argv()[1]).value as any;
   const a = input.args;
   switch (input.op) {
+    case "networkIcon": print(JSON.stringify(networkIcon(a[0], a[1]))); return;
+    case "serverEntry": print(JSON.stringify(serverEntry(a[0]))); return;
     case "detailText": print(JSON.stringify(detailText(a[0], a[1], a[2], a[3]))); return;
     case "columnDefaults": print(JSON.stringify(columnDefaults())); return;
     case "decodeColumns": print(JSON.stringify(decodeColumns(a[0]))); return;

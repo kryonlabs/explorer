@@ -3,8 +3,13 @@ import type { ImageHandle } from "ziran";
 import { desktopNetwork, desktopRequest } from "ziran/desktop/desktop";
 import type { NetworkLocation } from "ziran/desktop/desktop";
 import { entryType, isTextEntry, showThumbnail } from "./model";
+import { serverEntry as mountedEntry } from "./network-entry.c";
 import type { Entry } from "./model";
 import { networkRevision } from "./store";
+
+export function serverEntry(item: NetworkLocation): Entry {
+  return mountedEntry(item);
+}
 
 type Preview = {
   uri: string;
@@ -29,23 +34,6 @@ export function cancelPreview(): void {
   if (image !== undefined) desktopRequest({ op: "release", image });
   if (selected) mountedPreview.value = { uri: "" };
   selected = undefined;
-}
-export function serverEntry(item: NetworkLocation): Entry {
-  return {
-    name: item.name,
-    revision: item.revision,
-    mode: item.mode,
-    uid: item.uid,
-    gid: item.gid,
-    kind: item.link ? "other" : item.file ? "file" : "dir",
-    link: item.link,
-    size: item.size || 0,
-    allocatedSize: item.allocatedSize,
-    accessed: item.accessed,
-    created: item.created,
-    changed: item.changed,
-    modified: item.modified
-  };
 }
 function imageSize(width?: number, height?: number): string {
   return width && height ? width + " × " + height + " px" : "";
