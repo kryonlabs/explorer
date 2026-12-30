@@ -9,7 +9,14 @@ exec ../../ziran/ziran/tools/private-app timeout 100 sh -ec '
   sample() {
     echo clear | xclip -selection clipboard
     xdotool key --delay 85 Home "$@" sleep .15 key ctrl+c sleep .25
-    timeout 3 xclip -selection clipboard -t text/uri-list -o > "$HOME/uris"
+    # The clipboard owner changes asynchronously after Ctrl+C. Wait for the
+    # URI target, never retry the input or accept the previous sentinel.
+    for attempt in $(seq 1 20); do
+      if timeout 1 xclip -selection clipboard -t text/uri-list -o > "$HOME/uris" 2>/dev/null &&
+         grep -q "^file:" "$HOME/uris"; then break; fi
+      sleep .1
+    done
+    grep -q "^file:" "$HOME/uris" || return 1
     tr -d "\r" < "$HOME/uris" | sed "s|.*/||" | LC_ALL=C sort | paste -sd,
   }
   expect() {
@@ -48,11 +55,12 @@ exec ../../ziran/ziran/tools/private-app timeout 100 sh -ec '
     expect 104,105 Down ctrl+Down ctrl+shift+Down shift+Down
     expect 103,104 Down ctrl+Down shift+Down
   }
-  thunar "$folder" &
+  thunar "$folder" & reference_pid=$!
   win=$(xdotool search --sync --onlyvisible --class Thunar | head -1)
   grid_widths > "$HOME/thunar-grid"
   check
   thunar -q
+  wait "$reference_pid"
   "${EXPLORER_TEST_BINARY:-build/explorer}" /Grid & pid=$!
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   grid_widths > "$HOME/explorer-grid"
