@@ -23,6 +23,7 @@ function call(input) {
   );
 }
 module.exports = {
+  detailText: (...args) => call({ op: "detailText", args }),
   columnDefaults: (...args) => call({ op: "columnDefaults", args }),
   decodeColumns: (...args) => call({ op: "decodeColumns", args }),
   columnLayout: (...args) => call({ op: "columnLayout", args }),

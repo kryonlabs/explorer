@@ -94,6 +94,7 @@ function load(name) {
   );
   return exports;
 }
+modules["./column-model.c"] = require("./band-loader.js");
 modules["./list-layout.c"] = require("./band-loader.js");
 modules["./list-input.c"] = require("./band-loader.js");
 modules["./click"] = load("click.ts");

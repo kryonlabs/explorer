@@ -1,4 +1,4 @@
-import { columnDefaults, columnLayout, decodeColumns, dragColumns, editColumn } from "../src/column-model.c";
+import { columnDefaults, columnLayout, decodeColumns, detailText, dragColumns, editColumn } from "../src/column-model.c";
 import { listMetrics, compactMetrics, compactWheelTarget } from "../src/list-layout.c";
 import { prefixKey, prefixExpired, listClick, listKeyAction } from "../src/list-input.c";
 import { searchKey } from "../src/model";
@@ -15,6 +15,7 @@ export function main(): void {
   const input = parseJson(argv()[1]).value as any;
   const a = input.args;
   switch (input.op) {
+    case "detailText": print(JSON.stringify(detailText(a[0], a[1], a[2], a[3]))); return;
     case "columnDefaults": print(JSON.stringify(columnDefaults())); return;
     case "decodeColumns": print(JSON.stringify(decodeColumns(a[0]))); return;
     case "columnLayout": print(JSON.stringify(columnLayout(a[0], a[1], a[2]))); return;

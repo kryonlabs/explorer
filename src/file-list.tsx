@@ -1,3 +1,4 @@
+import { detailText } from "./column-model.c";
 import { DetailHeader, detailFields } from "./detail-header.c";
 import { listKeyAction } from "./list-input.c";
 import { typeahead, resetPrefix } from "./typeahead";
@@ -13,12 +14,7 @@ import {
   showEmblems,
   showHighlights,
   entryType,
-  modifiedLabel,
-  dateFormat,
-  extension,
-  formatSize,
-  parentPath,
-  permissions
+  dateFormat
 } from "./model";
 import type { Entry } from "./model";
 import {
@@ -646,30 +642,6 @@ export function tickFileList(pane: number): boolean {
 export function compactName(name: string): string {
   const end = offset(name, 0, compactChars.value, false);
   return end < name.length ? name.slice(0, end) + "…" : name;
-}
-export function detailText(
-  entry: Entry,
-  id: number,
-  path: string,
-  type: string
-): string {
-  let text = "";
-  if (id === 1 && entry.kind !== "dir") text = formatSize(entry.size);
-  if (id === 2) text = type;
-  if (id === 3) text = modifiedLabel(entry.modified);
-  if (id === 4 && entry.kind !== "dir") text = extension(entry.name).slice(1);
-  if (id === 5) text = permissions(entry.mode);
-  if (id === 6 && entry.kind !== "dir") text = "" + entry.size;
-  if (id === 7) text = parentPath(path);
-  if (id === 8 && entry.original !== undefined) text = entry.original;
-  if (id === 9 && entry.uid !== undefined) text = entry.owner || "" + entry.uid;
-  if (id === 10 && entry.gid !== undefined) text = entry.group || "" + entry.gid;
-  if (id === 11) text = modifiedLabel(entry.accessed);
-  if (id === 12) text = modifiedLabel(entry.changed);
-  if (id === 15) text = modifiedLabel(entry.created);
-  if (id === 14) text = modifiedLabel(entry.deleted);
-  if (id === 13 && entry.links !== undefined) text = "" + entry.links;
-  return text;
 }
 function EntryCell(props: { pane: number; index: number }): Element {
   const tab = paneTab(props.pane);

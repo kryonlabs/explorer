@@ -106,3 +106,59 @@ Value columnLayout(Value rows, Value measured, double available) {
   }
   return result;
 }
+
+/* File metadata is shared by local and mounted Details rows. A zero UID,
+ * zero byte count or epoch timestamp is a real value, not a missing field. */
+static Value optionalText(Value value) {
+  return zxv_equal(value, zxv_undefined()) ? zx("") : zx_text(value);
+}
+
+static Value account(Value name, Value id) {
+  if (zxv_equal(id, zxv_undefined()))
+    return zx("");
+  return zx_truth(name) ? name : zx_text(id);
+}
+
+Value detailText(Value entry, int id, Value path, Value type) {
+  int folder = zx_equal(zx_get(entry, "kind"), "dir");
+  if (id == 1 || id == 6) {
+    Value size = zx_get(entry, "size");
+    if (folder || zxv_equal(size, zxv_undefined()))
+      return zx("");
+    return id == 1 ? zx_call(zx_import("./model", "formatSize"), size)
+                   : zx_text(size);
+  }
+  if (id == 2)
+    return type;
+  if (id == 4 && !folder) {
+    Value ext =
+        zx_call(zx_import("./model", "extension"), zx_get(entry, "name"));
+    return zx_method(ext, "slice", 1);
+  }
+  if (id == 5)
+    return zx_call(zx_import("./model", "permissions"), zx_get(entry, "mode"));
+  if (id == 7)
+    return zx_call(zx_import("./model", "parentPath"), path);
+  if (id == 8)
+    return optionalText(zx_get(entry, "original"));
+  if (id == 9)
+    return account(zx_get(entry, "owner"), zx_get(entry, "uid"));
+  if (id == 10)
+    return account(zx_get(entry, "group"), zx_get(entry, "gid"));
+  if (id == 13)
+    return optionalText(zx_get(entry, "links"));
+  Value seconds = zxv_undefined();
+  if (id == 3)
+    seconds = zx_get(entry, "modified");
+  if (id == 11)
+    seconds = zx_get(entry, "accessed");
+  if (id == 12)
+    seconds = zx_get(entry, "changed");
+  if (id == 14)
+    seconds = zx_get(entry, "deleted");
+  if (id == 15)
+    seconds = zx_get(entry, "created");
+  if (zxv_equal(seconds, zxv_undefined()))
+    return zx("");
+  return zx_call(zx_import("./model", "modifiedLabel"), seconds);
+}

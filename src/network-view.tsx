@@ -1,3 +1,4 @@
+import { detailText } from "./column-model.c";
 import { listKeyAction } from "./list-input.c";
 import { file_art, file_label, file_hit } from "./file-view.c";
 import { themePicture } from "./sidebar-icon";
@@ -20,7 +21,6 @@ import {
   cancelHover,
   detailHeader,
   detailColumns,
-  detailText,
   fileColumns,
   iconColumnWidth,
   FileGlyph,
