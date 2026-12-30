@@ -1,13 +1,10 @@
-import { applicationMenu, openApplicationMenu } from "./application-menu";
 import { typeaheadHint } from "./typeahead";
-import { scrollTo } from "ziran/scroll/index";
 import { placeIcon } from "./places";
 import { imageDimensions } from "./artwork";
-import { sidebarPicture, themePicture } from "./sidebar-icon";
+import { sidebarPicture } from "./sidebar-icon";
 import { displayedWidth } from "./geometry";
 import { activePane, middleWindow } from "./navigation";
-import { shortcutLabel } from "./shortcuts";
-import { mountedListingMessage, newFolderHere, serverSpace } from "./network";
+import { mountedListingMessage, serverSpace } from "./network";
 import { Network } from "./network-view";
 import { refreshBadges, shortcutBadge } from "./marks";
 import { Computer } from "./computer";
@@ -15,76 +12,44 @@ import {
   COMPUTER,
   NETWORK,
   isNetwork,
-  breadcrumbPaths,
   mountedParents,
   virtualName,
   RECENT,
   isRecent,
   inspectFolder,
-  sidebarFolderAction,
+  sidebarFolderAction
 } from "./store";
-import { actionTool, toolbar } from "./toolbar";
-import { actionMatches, folderActions } from "./actions";
-import { actionSelection, runAction } from "./run-action";
 import {
-  clearLocation,
-  locationKey,
-  tickLocation,
-  updateLocation,
-} from "./location";
-import { LocationList } from "./location-list";
-import { changeZoom, ZOOM_LEVELS } from "./store";
-import {
-  smallToolbar,
   symbolicSidebar,
-  symbolicToolbar,
   placeSize,
   treeSize,
   alwaysTabs,
   fullTabPaths,
   middleClose,
-  openToolbar,
-  statusbarVisible,
+  statusbarVisible
 } from "./preferences";
 import { bounds, signal, viewport } from "ziran";
 import { filesystem } from "ziran/namespace/filesystem";
 import type { Element } from "ziran";
-import { Menu } from "ziran/mui/menu";
-import { Icon } from "ziran/icons/icon";
-import { iconNamed } from "ziran/icons/catalog";
 import {
   active,
   statusFields,
   bookmarks,
   hiddenBookmarks,
   bookmarkLabel,
-  canOpenWindow,
   currentTab,
-  editLocation,
-  editingLocation,
-  locationText,
-  goBack,
-  goForward,
-  goHome,
   homeDirectory,
-  goUp,
-  menuIndex,
   moveBookmark,
   navigateTracked,
   newTab,
   openContextMenu,
-  openPrompt,
-  reload,
   error,
   selectTab,
   moveTab,
-  setViewMode,
   sidebarVisible,
   status,
   tabs,
-  toggleHidden,
-  transferSelection,
-  locationBar,
+  transferSelection
 } from "./store";
 import { PLACES, visiblePlaces } from "./places";
 import { baseName } from "./model";
@@ -104,12 +69,11 @@ import {
   openDevice,
   connectServer,
   freeSpace,
-  volumes,
+  volumes
 } from "./devices";
 import { FileList } from "./file-list";
 import { DirectoryTree } from "./tree";
 import {
-  focusFiles,
   activatePane,
   closeTabAt,
   moveTabToOtherPane,
@@ -118,16 +82,11 @@ import {
   paneTabs,
   paneTab,
   split,
-  requestSplit,
-  treeVisible,
+  treeVisible
 } from "./navigation";
-import { locationIcon, sidebarImage } from "./artwork";
 import { hasTrash } from "./capabilities";
 import {
   busy,
-  undoLabel,
-  redoLabel,
-  serverHistoryPending,
   cancelOperation,
   paused,
   progress,
@@ -135,493 +94,22 @@ import {
   secondProgress,
   queued,
   showOperations,
-  undo,
-  redo,
   restoreSelected,
   showTrash,
   emptyTrash,
   isTrash,
-  isTrashPath,
-  openTerminalHere,
+  isTrashPath
 } from "./store";
 
-// Chrome and file views: menubar, toolbar with location, places sidebar,
-// tab strip, the three entry views and the status bar.
-
+import { releasePlace } from "./toolbar-view.c";
+export { ToolBar } from "./toolbar-view.c";
 export {
   menuItems,
   runMenuShortcut,
   openMenu,
   aboutExplorer,
-  MenuBar,
+  MenuBar
 } from "./menus.c";
-import { viewSwitcherMenu } from "./menus.c";
-
-function toolIcon(id: string): number {
-  const found = iconNamed(id);
-  return found === undefined ? 0 : found.id;
-}
-
-const homeIcon = toolIcon("home");
-const trashIcon = toolIcon("trash");
-
-function actionButton(key: string): Element | null {
-  const action = folderActions().find((item) => item.id === key);
-  if (!action) return null;
-  const size = smallToolbar.value ? 16 : 22;
-  const image = action.icon ? sidebarImage(action.icon, size) : undefined;
-  return (
-    <button
-      className={image !== undefined ? "explorer-tool" : "explorer-tool named"}
-      aria-label={action.name}
-      title={
-        (action.description || action.name) +
-        (action.shortcut ? "  " + action.shortcut : "")
-      }
-      disabled={!actionMatches(action, actionSelection(-1))}
-      onClick={() => runAction(action, -1)}
-    >
-      {image !== undefined ? (
-        <img src={image} width={size} height={size} aria-hidden="true" />
-      ) : (
-        action.name
-      )}
-    </button>
-  );
-}
-
-function toolbarButton(id: string): Element | null {
-  if (id.startsWith(actionTool))
-    return actionButton(id.slice(actionTool.length));
-
-  const tab = currentTab();
-  const themed = desktopCapabilities().icons;
-  const symbolic = symbolicToolbar.value;
-  const size = smallToolbar.value ? 16 : 22;
-  const symbol = (name: string) => themePicture(name, size, symbolic);
-  if (id === "Back")
-    return (
-      <button
-        className="explorer-tool"
-        disabled={tab.back.length === 0}
-        aria-label="Back"
-        onContextMenu={(event) => {
-          openContextMenu(event.clientX, event.clientY, -1, "back");
-          return true;
-        }}
-        title={shortcutLabel("Back", "Alt+ArrowLeft")}
-        onClick={() => goBack()}
-      >
-        {themed ? symbol("go-previous") : "‹"}
-      </button>
-    );
-  if (id === "Forward")
-    return (
-      <button
-        className="explorer-tool"
-        disabled={tab.forward.length === 0}
-        aria-label="Forward"
-        onContextMenu={(event) => {
-          openContextMenu(event.clientX, event.clientY, -1, "forward");
-          return true;
-        }}
-        title={shortcutLabel("Forward", "Alt+ArrowRight")}
-        onClick={() => goForward()}
-      >
-        {themed ? symbol("go-next") : "›"}
-      </button>
-    );
-  if (id === "Up")
-    return (
-      <button
-        className="explorer-tool up"
-        disabled={tab.cwd === "/"}
-        aria-label="Up"
-        title={shortcutLabel("Parent folder", "Alt+ArrowUp")}
-        onClick={() => goUp()}
-      >
-        {themed ? symbol("go-up") : "↑"}
-      </button>
-    );
-  if (id === "Home")
-    return (
-      <button
-        className="explorer-tool home"
-        aria-label="Home"
-        title={shortcutLabel("Home", "Alt+Home")}
-        onClick={() => goHome()}
-      >
-        {themed ? (
-          symbol("go-home")
-        ) : (
-          <Icon
-            id={() => homeIcon}
-            size={smallToolbar.value ? 18 : 24}
-            label={() => "Home"}
-          />
-        )}
-      </button>
-    );
-  if (id === "Reload")
-    return (
-      <button
-        className="explorer-tool extra"
-        aria-label="Reload"
-        title={shortcutLabel("Reload", "F5")}
-        onClick={() => reload()}
-      >
-        {themed ? symbol("view-refresh") : "↻"}
-      </button>
-    );
-  if (id === "Search")
-    return (
-      <button
-        className="explorer-tool search"
-        aria-label="Search"
-        title={shortcutLabel("Search", "Ctrl+F")}
-        onClick={() => openPrompt("search", "")}
-      >
-        {themed ? (
-          symbol("system-search")
-        ) : (
-          <span className="explorer-search-symbol">⌕</span>
-        )}
-      </button>
-    );
-  if (id === "Icons")
-    return (
-      <button
-        className={
-          tab.viewMode === "icons"
-            ? "explorer-tool mode active"
-            : "explorer-tool mode"
-        }
-        aria-label="Icons"
-        title={shortcutLabel("Icons", "Ctrl+1")}
-        onClick={() => setViewMode("icons")}
-      >
-        {themed ? symbol("view-grid") : "⊞"}
-      </button>
-    );
-  if (id === "Detailed list")
-    return (
-      <button
-        className={
-          tab.viewMode === "list"
-            ? "explorer-tool mode active"
-            : "explorer-tool mode"
-        }
-        aria-label="Detailed list"
-        title={shortcutLabel("Detailed list", "Ctrl+2")}
-        onClick={() => setViewMode("list")}
-      >
-        {themed ? symbol("view-list") : "☰"}
-      </button>
-    );
-  if (id === "Compact")
-    return (
-      <button
-        className={
-          tab.viewMode === "compact"
-            ? "explorer-tool mode active"
-            : "explorer-tool mode"
-        }
-        aria-label={id}
-        title={shortcutLabel(id, "Ctrl+3")}
-        onClick={() => setViewMode("compact")}
-      >
-        {themed ? symbol("view-list-bullet") : "▤"}
-      </button>
-    );
-  if (id === "New tab")
-    return (
-      <button
-        className="explorer-tool extra"
-        aria-label={id}
-        title={shortcutLabel(id, "Ctrl+T")}
-        onClick={() => newTab()}
-      >
-        {themed ? symbol("tab-new") : "+"}
-      </button>
-    );
-  if (id === "New folder")
-    return (
-      <button
-        className="explorer-tool extra"
-        aria-label={id}
-        title={shortcutLabel(id, "Ctrl+Shift+N")}
-        disabled={isTrash()}
-        onClick={() => newFolderHere()}
-      >
-        {themed ? symbol("folder-new") : "⊕"}
-      </button>
-    );
-  if (id === "Split view")
-    return (
-      <button
-        className="explorer-tool extra"
-        aria-label={id}
-        title={shortcutLabel(id, "F3")}
-        aria-pressed={split.value}
-        onClick={requestSplit}
-      >
-        {themed ? symbol("view-dual") : "◫"}
-      </button>
-    );
-  if (id === "Hidden files")
-    return (
-      <button
-        className="explorer-tool extra"
-        aria-label={id}
-        title={shortcutLabel(id, "Ctrl+H")}
-        aria-pressed={tab.showHidden}
-        disabled={tab.searching}
-        onClick={toggleHidden}
-      >
-        {themed ? symbol("view-reveal") : "◉"}
-      </button>
-    );
-  if (id === "Terminal")
-    return (
-      <button
-        className="explorer-tool extra"
-        aria-label={id}
-        title={shortcutLabel(id, "F4")}
-        disabled={!desktopCapabilities().terminal}
-        onClick={() => openTerminalHere(-1)}
-      >
-        {themed ? symbol("utilities-terminal") : ">_"}
-      </button>
-    );
-  if (id === "Undo")
-    return (
-      <button
-        className="explorer-tool extra"
-        aria-label={undoLabel.value || id}
-        title={shortcutLabel(undoLabel.value || id, "Ctrl+Z")}
-        disabled={!undoLabel.value || busy.value || serverHistoryPending.value}
-        onClick={undo}
-      >
-        {themed ? symbol("edit-undo") : "↶"}
-      </button>
-    );
-  if (id === "Redo")
-    return (
-      <button
-        className="explorer-tool extra"
-        aria-label={redoLabel.value || id}
-        title={shortcutLabel(redoLabel.value || id, "Ctrl+Shift+Z")}
-        disabled={!redoLabel.value || busy.value || serverHistoryPending.value}
-        onClick={redo}
-      >
-        {themed ? symbol("edit-redo") : "↷"}
-      </button>
-    );
-  if (id === "New window")
-    return (
-      <button
-        className="explorer-tool extra"
-        aria-label={id}
-        title={shortcutLabel(id, "Ctrl+N")}
-        disabled={!canOpenWindow(tab.cwd)}
-        onClick={() => newWindow(false)}
-      >
-        {themed ? symbol("window-new") : "▣"}
-      </button>
-    );
-  if (id === "View switcher")
-    return viewSwitcherMenu(
-      themed
-        ? themePicture(
-            tab.viewMode === "icons"
-              ? "view-grid"
-              : tab.viewMode === "list"
-                ? "view-list"
-                : "view-list-bullet",
-            size - 4,
-            symbolic,
-          )
-        : tab.viewMode === "icons"
-          ? "⊞"
-          : tab.viewMode === "list"
-            ? "☰"
-            : "▤",
-    );
-  if (id === "Menu")
-    return (
-      <button
-        className="explorer-tool"
-        aria-label={id}
-        aria-haspopup="menu"
-        aria-expanded={menuIndex.value === applicationMenu}
-        id="explorer-menu-button"
-        title={shortcutLabel("Menu", "menu.application")}
-        onClick={openApplicationMenu}
-      >
-        {themed ? symbol("open-menu") : "≡"}
-      </button>
-    );
-  if (id === "Zoom in" || id === "Zoom out" || id === "Normal size") {
-    const direction = id === "Zoom in" ? 1 : id === "Zoom out" ? -1 : 0;
-    return (
-      <button
-        className="explorer-tool extra"
-        aria-label={id}
-        title={shortcutLabel(
-          id,
-          direction === 1 ? "Ctrl+=" : direction === -1 ? "Ctrl+-" : "Ctrl+0",
-        )}
-        disabled={
-          (direction === 1 && tab.zoom === ZOOM_LEVELS.length - 1) ||
-          (direction === -1 && tab.zoom === 0)
-        }
-        onClick={() => changeZoom(direction)}
-      >
-        {themed
-          ? symbol(
-              direction === 1
-                ? "zoom-in"
-                : direction === -1
-                  ? "zoom-out"
-                  : "zoom-original",
-            )
-          : direction === 1
-            ? "+"
-            : direction === -1
-              ? "−"
-              : "↺"}
-      </button>
-    );
-  }
-  return (
-    <button
-      className="explorer-tool extra"
-      aria-label="Trash"
-      title={shortcutLabel("Trash", "menu.4.trash")}
-      disabled={!hasTrash()}
-      onClick={showTrash}
-    >
-      {themed ? (
-        symbol("user-trash")
-      ) : (
-        <Icon
-          id={() => trashIcon}
-          size={smallToolbar.value ? 16 : 22}
-          label={() => "Trash"}
-        />
-      )}
-    </button>
-  );
-}
-
-export function ToolBar(): Element {
-  const tab = currentTab();
-  const before: Element[] = [];
-  const after: Element[] = [];
-  let side = before;
-  for (let i = 0; i < toolbar.value.length; i++) {
-    const tool = toolbar.value[i];
-    if (tool.id === "Location") side = after;
-    else if (tool.visible) {
-      const button = toolbarButton(tool.id);
-      if (button) side.push(button);
-    }
-  }
-  return (
-    <div
-      className={
-        smallToolbar.value ? "explorer-toolbar small" : "explorer-toolbar"
-      }
-      role="toolbar"
-      aria-label="Navigation"
-      when={locationBar.value !== "hidden" || editingLocation.value}
-      onFrame={tickNavigation}
-      onContextMenu={() => {
-        openToolbar();
-        return true;
-      }}
-    >
-      {before}
-      <div
-        id="explorer-crumbs"
-        className="explorer-location"
-        when={locationBar.value === "buttons" && !editingLocation.value}
-      >
-        {crumbs(tab.cwd)}
-      </div>
-      <button
-        className="explorer-location-flat"
-        when={locationBar.value === "entry" && !editingLocation.value}
-        title={shortcutLabel("Edit location", "Ctrl+L")}
-        onClick={editLocation}
-      >
-        {desktopCapabilities().icons ? (
-          themePicture(locationIcon(), 16)
-        ) : (
-          <span className="explorer-folder-small" aria-hidden="true" />
-        )}
-        <span className="explorer-address-text">{tab.cwd}</span>
-      </button>
-      <input
-        id="explorer-address"
-        aria-label="Location"
-        className="explorer-address"
-        when={editingLocation.value}
-        value={locationText.value}
-        onInput={updateLocation}
-        onBlur={() => {
-          clearLocation();
-          editingLocation.value = false;
-        }}
-        onKeyDown={locationKey}
-      />
-      <LocationList />
-      {after}
-    </div>
-  );
-}
-
-// Reveal the current folder after navigation or resizing. Leave manual scrolling alone.
-let shownPath = "";
-let shownWidth = 0;
-function tickNavigation(time: number): boolean {
-  const changed = tickLocation(time);
-  const bar =
-    locationBar.value === "buttons" && !editingLocation.value
-      ? bounds("explorer-crumbs")
-      : undefined;
-  if (!bar || bar.width <= 0) {
-    shownPath = "";
-    return changed;
-  }
-  const cwd = currentTab().cwd;
-  if (shownPath === cwd && shownWidth === bar.width) return changed;
-  shownPath = cwd;
-  shownWidth = bar.width;
-  return scrollTo("explorer-crumbs", 10000000, null) || changed;
-}
-function crumbs(cwd: string): Element[] {
-  const parts: Element[] = [];
-  const paths = breadcrumbPaths(cwd);
-  if (!paths.length) return [<span>{virtualName(cwd)}</span>];
-  for (let i = 0; i < paths.length; i++) {
-    const target = paths[i];
-    parts.push(
-      <button
-        className="explorer-crumb"
-        id={"explorer-crumb-" + i}
-        title={target}
-        pointerMiddle={true}
-        onPointerDown={() => true}
-        onPointerUp={(event) => releasePlace(event.button, target)}
-        onClick={() => navigateTracked(target)}
-      >
-        {virtualName(target) || (target === "/" ? "/" : baseName(target))}
-      </button>,
-    );
-  }
-  return parts;
-}
 
 let pressedTab = "";
 const tabDestination = signal("");
@@ -804,13 +292,6 @@ function placePicture(name: string): Element {
 // expose the label as well, without changing the user's divider position.
 function sidebarMinimum(size: number): string {
   return size > 48 ? "min-width:" + (size + 132) + "px" : "";
-}
-function releasePlace(button: number, path: string): boolean {
-  if (button === 0) {
-    enterLocation(path);
-    focusFiles();
-  } else if (button === 1) enterLocation(path, middleWindow.value ? "window" : "tab");
-  return true;
 }
 function deviceFolder(path: string, action: "folder" | "properties"): void {
   deviceMenu.value = 0;
