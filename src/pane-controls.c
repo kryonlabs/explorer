@@ -186,7 +186,7 @@ Value TrashActions(Value props) {
 Value FileView(Value props) {
   Value cwd = zx_get(zx_call(nav("paneTab"), zx_get(props, "pane")), "cwd");
   if (zx_truth(zx_call(store("isNetwork"), cwd)))
-    return zx_call(zx_import("./network-view", "Network"), props);
+    return zx_call(zx_import("./network-view.c", "Network"), props);
   if (zxv_equal(cwd, store("COMPUTER")))
     return zx_call(zx_import("./computer.c", "Computer"), props);
   return zx_call(zx_import("./file-list", "FileList"), props);
