@@ -57,8 +57,9 @@ static int valid(Value view) {
 }
 // Keep cursors, history and selections out of the saved profile.
 static Value snapshot(Value tab) {
-  Value levels = zx_list(6, 6, 6), saved = zx_get(tab, "zoomLevels"),
-        mode = zx_get(tab, "viewMode"), zoom = zx_get(tab, "zoom");
+  Value levels = zx_method(host("zoomDefaults"), "slice", 0),
+        saved = zx_get(tab, "zoomLevels"), mode = zx_get(tab, "viewMode"),
+        zoom = zx_get(tab, "zoom");
   if (zxv_is_array(saved) && zx_length(saved) == 3)
     for (int i = 0; i < 3; i++)
       if (validZoom(zx_get(saved, i)))
@@ -82,6 +83,7 @@ Value encodePreferences(void) {
     Value key = zx_get(keys, i);
     zx_set(saved, key, get(key));
   }
+  zx_set(saved, "zoomVersion", 2);
   zx_set(saved, "folders", state("folders"));
   zx_set(saved, "defaults", state("defaults"));
   zx_set(saved, "hiddenDevices",
@@ -260,8 +262,33 @@ static void visibility(Value saved, Value key, int places) {
   }
   put(key, next);
 }
+// The original 18-step scale used different pixel sizes for each mode.
+// Convert a saved index once, keeping the old normal setting normal.
+static Value oldLevel(Value level, int mode) {
+  if (!inRange(level, 18))
+    return zxv_undefined();
+  if (eq(level, 6))
+    return zx_get(host("zoomDefaults"), mode);
+  Value map =
+      mode == 0
+          ? zx_list(0, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 7, 8, 9, 10, 11)
+          : zx_list(0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6);
+  return zx_get(map, level);
+}
+static void upgradeZoom(Value saved, Value view) {
+  if (!zxv_equal(zx_get(saved, "zoomVersion"), zxv_undefined()) ||
+      zxv_value_type(view) != ZXV_OBJECT)
+    return;
+  Value levels = zx_get(view, "zoomLevels");
+  if (zxv_is_array(levels) && zx_length(levels) == 3)
+    for (int i = 0; i < 3; i++)
+      zx_set(levels, i, oldLevel(zx_get(levels, i), i));
+  zx_set(view, "zoom",
+         oldLevel(zx_get(view, "zoom"), modeIndex(zx_get(view, "viewMode"))));
+}
 static void decode(Value saved) {
   Value defaults = zx_get(saved, "defaults");
+  upgradeZoom(saved, defaults);
   if (valid(defaults))
     remember("defaults", snapshot(defaults));
   flags(saved,
@@ -329,6 +356,7 @@ static void decode(Value saved) {
     if (zxv_value_type(item) != ZXV_OBJECT)
       continue;
     Value path = zx_get(item, "path"), view = zx_get(item, "view");
+    upgradeZoom(saved, view);
     if (zxv_is_string(path) && zx_truth(zx_method(path, "startsWith", "/")) &&
         valid(view))
       push(state("folders"), zx_props("path", path, "view", snapshot(view)));

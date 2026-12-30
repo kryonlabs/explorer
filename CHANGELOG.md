@@ -2,12 +2,11 @@
 
 ## Unreleased
 
-- Count visible folder links as folders and exclude hidden rows from status bar totals.
 - Show command-line help and build information, open separate windows with -w and wait for desktop requests with --daemon.
 - Use desktop field colors and focus the filename in file views. Group Computer under Places and network connections under Network. Show File System and drives in all three Computer views with actions for the selected device. Use desktop icons for toolbar actions, locations, bookmarks and mounted files. Show folder icons inside mounted servers. Keep tab and window shortcuts active while editing a path and identify the selected address suggestion for accessibility. Choose symbolic icons separately for the sidebar and toolbar, shrink toolbar icons, switch layouts from the toolbar and hide permanent deletion in file menus.
 - Choose relative dates, ISO timestamps or a custom format and optionally show local and mounted folder item counts in Details.
 - Open server folder links in tabs and windows, create and copy links, create documents from local templates and duplicate files, resolve conflicts inside folder copies and moves individually or in batches and browse large mounted folders and search results in icon, compact or detailed views.
-- Match Thunar’s default toolbar, 64 px icons and column spacing. Show folder shortcuts with their target icon and link emblem. Sort names by number, with fewer leading zeros first for equal names. Sort by extension, location or file attributes and customize Details columns in local and mounted folders. Resize columns manually or automatically as you scroll. Keep mounted columns visible and shorten dates in narrow windows.
+- Match Thunar’s toolbar, launcher icon, grid spacing and twelve zoom steps. Show folder shortcuts with their target icon and link emblem. Sort names by number, with fewer leading zeros first for equal names. Sort by extension, location or file attributes and customize Details columns in local and mounted folders. Resize columns manually or automatically as you scroll. Keep mounted columns visible and shorten dates in narrow windows.
 - Open new profiles at 640 × 480 with three icon columns. Remember size and maximization separately for file browsing and `-B` windows. Optionally use Explorer’s title bar on X11.
 - Choose thumbnail frames, a size limit and whether to fetch visible thumbnails from mounted servers.
 - See the action and item count for Undo and Redo, undo server moves that merge or replace, and confirm download removal.
@@ -17,7 +16,7 @@
 - Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.
 - Confirm before closing a pane or window with several tabs and reopen closed tabs with Ctrl+Shift+T. Set the history size and undo local and supported server changes in one history.
 - Open local paths in an existing window with `--new-tab` or Preferences, and close idle windows with Ctrl+Shift+W or `--quit`.
-- Show folder and selection totals in the status bar for local and mounted folders. Ctrl+H reveals backup files and .hidden entries. Reset a folder’s view and open or create Templates from Go.
+- Show totals for visible and selected items in local and mounted folders, counting folder links as folders. Ctrl+H reveals backup files and .hidden entries. Reset a folder’s view and open or create Templates from Go.
 - Open server documents in their default apps or choose another application, download copies with Ctrl+Shift+D and record local opens in Recent when enabled.
 - Remember separate local and server subfolder search settings, reveal matches in their folders and measure remote folders in Properties. View Unix owner and group IDs and change permissions recursively on supported servers.
 - Suggest applications when you right-click a file. Properties shows size on disk when available, volume capacity and rounded usage percentages, names, locations, link targets and MIME types, with actions for permissions, group, emblems, highlighting, extensions and default apps.

@@ -6,24 +6,42 @@
 Value listMetrics(Value mode, double available, int size, Value beside) {
   int icons = zx_equal(mode, "icons");
   int horizontal = zx_truth(beside);
-  double width = fmax(104, size + (horizontal ? 160 : 80));
-  // Thunar wraps the standard 64 px icon label at 128 px. The remaining
-  // eight pixels belong to the column gap, independent of the artwork.
-  if (icons && !horizontal && size == 64)
-    width = 136;
+  // ExoIconView uses the label wrap width plus spacing. A large picture
+  // spans whole columns, excluding the last inter-column gap.
+  double width = size + 160;
+  int inset = 0;
+  if (icons && !horizontal) {
+    int wrap = size <= 16   ? 48
+               : size <= 24 ? 64
+               : size <= 32 ? 72
+               : size <= 48 ? 112
+                            : 128;
+    int span = (size + wrap - 1) / wrap;
+    width = span * (wrap + 6) + 2;
+    inset = size <= 64    ? 0
+            : size <= 96  ? 2
+            : size <= 128 ? 7
+            : size <= 160 ? 9
+            : size <= 192 ? 12
+            : size <= 256 ? 15
+            : size <= 512 ? 17
+                          : 37;
+  }
   if (available > 0)
     width = fmin(width, available);
   /* Leave the trailing gutter free of cells. The default grid advances by
    * 136 px, with four columns at 723 px including the Places pane. */
-  double usable = horizontal ? available : fmax(0, available - 8);
+  double usable = horizontal ? available : fmax(0, available - 8 - 2 * inset);
   int columns = icons ? fmax(1, floor(usable / width)) : 1;
   int icon = size;
   if (icons && available > 0) {
-    int room = floor(available / columns) - (horizontal ? 160 : 48);
+    int room = floor(width) - (horizontal ? 160 : 8);
     icon = fmin(size, fmax(16, room));
   }
-  int height =
-      icons && !horizontal ? icon + (size == 64 ? 33 : 41) : fmax(22, icon + 8);
+  // The 24 px Details artwork has two pixels of padding per side.
+  int height = icons && !horizontal     ? icon + 33
+               : zx_equal(mode, "list") ? fmax(22, icon + 4)
+                                        : fmax(24, icon + 8);
   return zx_props("width", width, "columns", columns, "icon", icon, "height",
                   height, "mounted", fmax(48, size + 16));
 }

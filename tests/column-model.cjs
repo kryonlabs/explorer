@@ -42,6 +42,10 @@ assert.equal(networkIcon(directory, false), "network-server");
 assert.equal(networkIcon({ name: "link", link: true }, true), "emblem-symbolic-link");
 for (const [name, icon] of [["a.PDF", "application-pdf"], ["b.mp4", "video-x-generic"], ["c.txt", "text-x-generic"], ["d.png", "image-x-generic"]])
   assert.equal(networkIcon({ name, file: true }, true), icon);
+const shortcut = { name: "Manual", file: true, link: true, linkTarget: "../docs/Guide.pdf" };
+assert.equal(networkIcon(shortcut, true), "application-pdf");
+assert.equal(serverEntry(shortcut).kind, "other");
+assert.equal(networkIcon({ name: "note.txt", file: true, link: true }, true), "text-x-generic");
 const metadata = { name: "file", uid: 0, gid: 7, size: 0, modified: 42, revision: "r1" };
 assert.deepEqual(serverEntry({ ...metadata, file: true }), { ...metadata, kind: "file" });
 assert.equal(serverEntry(directory).kind, "dir");

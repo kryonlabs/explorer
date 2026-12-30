@@ -360,6 +360,7 @@ assert.equal(
     s.setViewMode(view);
     s.changeZoom(0);
     const initial = s.iconSize(s.currentTab());
+    assert.equal(initial, { icons: 64, list: 24, compact: 16 }[view]);
     s.changeZoom(1);
     assert(s.iconSize(s.currentTab()) > initial);
     s.changeZoom(0);
@@ -645,9 +646,9 @@ for (const [mode, step] of [
 }
 const zoomBoot = boot();
 for (const [mode, expected] of [
-  ["list", 5],
-  ["compact", 7],
-  ["icons", 8]
+  ["list", 0],
+  ["compact", 1],
+  ["icons", 6]
 ]) {
   zoomBoot.store.setViewMode(mode);
   assert.equal(zoomBoot.store.currentTab().zoom, expected);
@@ -656,9 +657,9 @@ for (const [mode, expected] of [
 for (const mode of ["list", "compact", "icons"]) {
   zoomBoot.store.setViewMode(mode);
   zoomBoot.store.changeZoom(100);
-  assert.equal(zoomBoot.store.iconSize(zoomBoot.store.currentTab()), mode === "icons" ? 1024 : 128);
+  assert.equal(zoomBoot.store.iconSize(zoomBoot.store.currentTab()), 1024);
   zoomBoot.store.changeZoom(-100);
-  assert.equal(zoomBoot.store.iconSize(zoomBoot.store.currentTab()), mode === "icons" ? 16 : 12);
+  assert.equal(zoomBoot.store.iconSize(zoomBoot.store.currentTab()), 16);
 }
 const counts = reopened.load("./folder-counts");
 const folder = { kind: "dir", name: "count", revision: "a" };
@@ -1045,28 +1046,28 @@ for (const pathbar of [false, true]) {
     assert.equal(s.currentTab().viewMode, view);
     assert.equal(s.currentTab().zoom, zoom);
   };
-  check("list", 4);
+  check("list", 0);
   s.setViewMode("icons");
-  check("icons", 7);
+  check("icons", 5);
   s.newTab("/middle");
-  check("icons", 7);
+  check("icons", 5);
   s.setViewMode("compact");
-  check("compact", 6);
+  check("compact", 0);
   s.switchTab(-1);
-  check("icons", 7);
+  check("icons", 5);
   s.navigateTracked("/middle");
-  check("icons", 7);
+  check("icons", 5);
   s.switchTab(1);
-  check("compact", 6);
+  check("compact", 0);
   assert.equal(boot().store.currentTab().viewMode, "list");
   next.button(choose).onClick();
   assert.equal(boot().store.currentTab().viewMode, "compact");
   next.button(choose).onClick();
   s.switchTab(-1);
-  check("icons", 7);
+  check("icons", 5);
   assert.equal(boot().store.currentTab().viewMode, "icons");
   s.switchTab(1);
-  check("compact", 6);
+  check("compact", 0);
   assert.equal(boot().store.currentTab().viewMode, "compact");
 }
 {
@@ -1111,4 +1112,24 @@ for (const pathbar of [false, true]) {
     assert.equal(s.currentTab().entries, tab.entries);
     assert.equal(s.currentTab().selected, tab.selected);
   }
+}
+
+// Old defaults and folder-specific settings migrate independently, once.
+{
+  const view = { viewMode: "icons", sortMode: "name", sortReverse: false,
+    showHidden: false, zoom: 17, zoomLevels: [17, 6, 6] };
+  data.preferences = JSON.stringify({ remember: true, defaults: view,
+    folders: [{ path: "/middle", view: { ...view, viewMode: "list", zoom: 11 } }] });
+  const app = boot();
+  assert.deepEqual(app.store.currentTab().zoomLevels, [11, 1, 0]);
+  app.store.navigateTracked("/middle");
+  app.prefs.tickPreferences();
+  assert.deepEqual(app.store.currentTab().zoomLevels, [11, 3, 0]);
+  app.store.changeZoom(1);
+  app.prefs.tickPreferences();
+  assert.equal(JSON.parse(data.preferences).zoomVersion, 2);
+  const restart = boot();
+  restart.store.navigateTracked("/middle");
+  restart.prefs.tickPreferences();
+  assert.deepEqual(restart.store.currentTab().zoomLevels, [11, 4, 0]);
 }

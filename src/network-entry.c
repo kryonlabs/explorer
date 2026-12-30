@@ -28,8 +28,14 @@ Value networkIcon(Value item, Value mounted) {
     return zx("emblem-symbolic-link");
   if (!zx_truth(zx_get(item, "file")))
     return zx("folder");
-  Value type =
-      zx_call(zx_import("./file-type.c", "entryType"), serverEntry(item));
+  // Classify the target only for drawing. File operations still see a link.
+  Value entry = serverEntry(item);
+  if (zx_truth(zx_get(item, "link"))) {
+    zx_set(entry, "kind", "file");
+    if (zx_truth(zx_get(item, "linkTarget")))
+      zx_set(entry, "name", zx_get(item, "linkTarget"));
+  }
+  Value type = zx_call(zx_import("./file-type.c", "entryType"), entry);
   if (zx_equal(type, "Image"))
     return zx("image-x-generic");
   if (zx_equal(type, "Audio"))

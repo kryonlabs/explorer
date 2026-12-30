@@ -12,19 +12,19 @@ assert.equal(bandScrollTarget(viewport, content, { clientX: 20, clientY: 27 }, f
 
 function gesture(viewMode, index, steps) {
   const icons = viewMode === "icons", compact = viewMode === "compact";
-  const area = { x: 100, y: 100, width: icons ? 404 : 396, height: compact ? 100 : 300 };
+  const area = { x: 100, y: 100, width: icons ? 416 : 396, height: compact ? 100 : 300 };
   const entries = Array.from("abcde", (name) => ({ name }));
   const cells = entries.map((_, i) => {
     const col = compact ? Math.floor(i / 3) : icons ? i % 3 : 0;
     const row = compact ? i % 3 : icons ? Math.floor(i / 3) : i;
-    return { x: 100 + col * (compact ? 204 : 132) + (icons ? 34 : 10),
-      y: 72 + row * (icons ? 93 : 28) + (icons ? 8 : 4),
-      width: icons ? 52 : 50, height: icons ? 72 : 20 };
+    return { x: 100 + col * (compact ? 204 : 136) + (icons ? 34 : 10),
+      y: 72 + row * (icons ? 97 : 28) + (icons ? 8 : 4),
+      width: icons ? 64 : 50, height: icons ? 84 : 20 };
   });
   const tab = { id: "one", cwd: "/", viewMode, zoom: 0, focus: 1, anchor: 1,
     entries, selected: [true, true, false, false, false] };
   const out = dispatch({ tab, area, list: { ...area, y: 72 }, cells, index,
-    chars: 20, icon: icons ? 52 : 20, time: 0, last: null,
+    chars: 20, icon: icons ? 64 : compact ? 20 : 24, time: 0, last: null,
     steps: [{ action: "tick" }, ...steps] });
   assert.deepEqual(out.effects[0], ["resetPrefix"]);
   return out;
@@ -90,13 +90,22 @@ assert.equal(compactEvents({ action: "name", event: prefix + "abc" }).results[0]
 // Three icon columns and the trailing gutter fit exactly. Losing a pixel drops the last column,
 // keeping the remaining cells at their zoom width instead of stretching them.
 const { listMetrics, compactMetrics } = require("./band-loader.js");
-assert.deepEqual(listMetrics("icons", 404, 52, false), {
-  width: 132, columns: 3, icon: 52, height: 93, mounted: 68
+assert.deepEqual(listMetrics("icons", 416, 64, false), {
+  width: 136, columns: 3, icon: 64, height: 97, mounted: 80
 });
-assert.equal(listMetrics("icons", 403, 52, false).columns, 2);
-assert.equal(listMetrics("icons", 403, 52, false).width, 132);
-assert.equal(listMetrics("icons", 80, 1024, false).icon, 32);
-assert.equal(listMetrics("icons", 640, 52, true).columns, 3);
+assert.equal(listMetrics("icons", 415, 64, false).columns, 2);
+assert.equal(listMetrics("icons", 415, 64, false).width, 136);
+assert.equal(listMetrics("icons", 80, 1024, false).icon, 72);
+assert.equal(listMetrics("icons", 640, 48, true).columns, 3);
+// Column and row advances measured with Thunar 4.20.2 on a private display.
+for (const [size, width] of [[16,56], [24,72], [32,80], [48,120], [64,136],
+  [96,136], [128,136], [160,270], [192,270], [256,270], [512,538], [1024,1074]]) {
+  const m = listMetrics("icons", 2400, size, false);
+  assert.equal(m.width, width);
+  assert.equal(m.icon, size);
+  assert.equal(m.height, size + 33);
+}
+assert.equal(listMetrics("list", 396, 24, false).height, 28);
 const compact = listMetrics("compact", 396, 20, false);
 assert.deepEqual(compactMetrics({ x: 100, width: 396, height: 100 }, { x: -110 }, 20, compact), {
   rows: 3, width: 204, first: 1, end: 3

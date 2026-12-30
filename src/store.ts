@@ -214,9 +214,9 @@ type MenuState = {
 };
 
 export const ZOOM_LEVELS = [
-  16, 22, 28, 34, 40, 48, 64, 72, 80, 88, 96, 112, 128, 160, 192, 256, 512, 1024
+  16, 24, 32, 48, 64, 96, 128, 160, 192, 256, 512, 1024
 ];
-const DEFAULT_ZOOM = 6;
+export const DEFAULT_ZOOM = [4, 1, 0];
 const HISTORY_LIMIT = 64;
 export const includeSubfolders = signal(true);
 export const includeServerSubfolders = signal(true);
@@ -268,8 +268,8 @@ function makeTab(cwd: string): Tab {
     sortMode: "name",
     sortReverse: false,
     viewMode: "icons",
-    zoom: DEFAULT_ZOOM,
-    zoomLevels: [DEFAULT_ZOOM, DEFAULT_ZOOM, DEFAULT_ZOOM],
+    zoom: DEFAULT_ZOOM[0],
+    zoomLevels: DEFAULT_ZOOM.slice(0),
     searching: false,
     recursive: true,
     searchQuery: ""
@@ -2193,11 +2193,7 @@ export function showProperties(explicit?: Entry[]): void {
 
 export const expandable = signal(true);
 export function iconSize(tab: Tab): number {
-  return tab.viewMode === "icons"
-    ? ZOOM_LEVELS[tab.zoom]
-    : [12, 13, 14, 15, 16, 18, 20, 24, 28, 32, 40, 48, 56, 64, 72, 80, 96, 128][
-        tab.zoom
-      ];
+  return ZOOM_LEVELS[tab.zoom];
 }
 export function canExpand(tab: Tab, entry: Entry): boolean {
   return (
@@ -2308,7 +2304,7 @@ export function toggleHidden(): void {
 
 export function changeZoom(direction: number): void {
   const tab = currentTab();
-  let level = direction === 0 ? DEFAULT_ZOOM : tab.zoom + direction;
+  let level = direction === 0 ? DEFAULT_ZOOM[modeIndex(tab.viewMode)] : tab.zoom + direction;
   if (level < 0) {
     level = 0;
   }
