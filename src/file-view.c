@@ -126,16 +126,6 @@ int file_target(Value key, int index, int count, int columns, int page, int rows
   return index;
 }
 
-/* A column has a fixed allocation at each zoom level. Leftover width is
- * background, including in a single column pane. */
-int file_column_width(int available, int size, Value beside) {
-  int width = size + (zx_truth(beside) ? 160 : 80);
-  if (width < 104) {
-    width = 104;
-  }
-  return available > 0 && available < width ? available : width;
-}
-
 /* Compact mode fills each column from top to bottom. Keep the focused column
  * mounted outside the viewport so keyboard navigation can scroll it into view. */
 static void append_column(Value columns, Value render, int col, int rows,

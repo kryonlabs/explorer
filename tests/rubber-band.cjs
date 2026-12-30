@@ -5,11 +5,10 @@ const ts = require("../../../ziran/ziran/node_modules/typescript");
 const signal = (value) => ({ value });
 const tabs = signal([]);
 const currentTab = () => tabs.value[0];
-const area = { x: 100, y: 100, width: 360, height: 300 };
+const area = { x: 100, y: 100, width: 396, height: 300 };
 let drags = 0;
 const host = {
   signal,
-  file_column_width: () => 120,
   file_art: () => null,
   file_label: () => null,
   // Physical renderer allocations in the scrolled fixture, in window coordinates.
@@ -19,7 +18,7 @@ const host = {
     const compact = mode === "compact";
     const col = compact ? Math.floor(index / 3) : icons ? index % 3 : 0;
     const row = compact ? index % 3 : icons ? Math.floor(index / 3) : index;
-    const left = 100 + col * (compact ? 204 : 120) + (icons ? 34 : 10);
+    const left = 100 + col * (compact ? 204 : 132) + (icons ? 34 : 10);
     const top = 72 + row * (icons ? 93 : 28) + (icons ? 8 : 4);
     return (
       x < left + (icons ? 52 : 50) &&
@@ -95,6 +94,7 @@ function load(name) {
   );
   return exports;
 }
+modules["./list-layout.c"] = require("./band-loader.js");
 modules["./list-input.c"] = require("./band-loader.js");
 modules["./click"] = load("click.ts");
 modules["./rubber-band.c"] = require("./band-loader.js");
@@ -191,8 +191,8 @@ box.onPointerCancel();
 check([0, 1]);
 area.height = 300;
 box = reset("icons");
-box.onPointerDown(event(420, 300, false, true));
-box.onPointerMove(event(420, 120, false, true));
+box.onPointerDown(event(430, 300, false, true));
+box.onPointerMove(event(430, 120, false, true));
 check([0, 1, 2]);
 box.onPointerMove(event(240, 120, true));
 check([0, 2, 4]);
@@ -220,4 +220,19 @@ assert.equal(drags, 0);
 row.onPointerDown(event(140, 115));
 row.onPointerMove(event(240, 140));
 assert.equal(drags, 1);
-console.log("Rubber-band selection passed");
+
+// Three icon columns fit exactly. Losing a pixel drops the last column,
+// keeping the remaining cells at their zoom width instead of stretching them.
+const { listMetrics, compactMetrics } = modules["./list-layout.c"];
+assert.deepEqual(listMetrics("icons", 396, 52, false), {
+  width: 132, columns: 3, icon: 52, height: 93, mounted: 68
+});
+assert.equal(listMetrics("icons", 395, 52, false).columns, 2);
+assert.equal(listMetrics("icons", 395, 52, false).width, 132);
+assert.equal(listMetrics("icons", 80, 1024, false).icon, 32);
+assert.equal(listMetrics("icons", 640, 52, true).columns, 3);
+const compact = listMetrics("compact", 396, 20, false);
+assert.deepEqual(compactMetrics({ x: 100, width: 396, height: 100 }, { x: -110 }, 20, compact), {
+  rows: 3, width: 204, first: 1, end: 3
+});
+console.log("File layout and rubber-band selection passed");

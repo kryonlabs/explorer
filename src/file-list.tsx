@@ -72,9 +72,9 @@ import {
   file_label,
   file_hit,
   file_band_hit,
-  file_target,
-  file_column_width
+  file_target
 } from "./file-view.c";
+import { listMetrics, compactMetrics } from "./list-layout.c";
 import { bandEndpoint, bandRowsMatch, bandScrollTarget, bandSelection } from "./rubber-band.c";
 type Point = { x: number; y: number };
 import type { Tab } from "./store";
@@ -102,11 +102,7 @@ function measureCompact(pane: number): boolean {
   const area = server || bounds("explorer-files-" + pane);
   if (!area || !area.height || !area.width) return false;
   const list = bounds((server ? "explorer-network-" : "explorer-list-") + pane);
-  const width = Math.min(area.width, compactChars.value * 8 + displayedIcon(pane) + 24);
-  const rows = Math.max(1, Math.floor((area.height - 16) / rowHeight(pane)));
-  const offset = list ? Math.max(0, area.x - list.x) : 0;
-  const first = Math.floor(offset / width);
-  const end = Math.ceil((offset + area.width) / width);
+  const { rows, width, first, end } = compactMetrics(area, list, compactChars.value, metrics(pane));
   const old = compactLayout.value[pane];
   if (
     old.rows === rows &&
@@ -172,37 +168,24 @@ export function CompactList(props: {
   return compact_list(props, compactLayout.value[props.pane], rowHeight(props.pane));
 }
 
+function metrics(pane: number) {
+  const tab = paneTab(pane);
+  return listMetrics(tab.viewMode, paneWidths.value[pane], iconSize(tab), beside.value);
+}
 export function iconColumnWidth(pane: number): number {
-  return file_column_width(
-    paneWidths.value[pane],
-    iconSize(paneTab(pane)),
-    beside.value
-  );
+  return metrics(pane).width;
 }
-
 export function fileColumns(pane: number): number {
-  if (paneTab(pane).viewMode !== "icons") return 1;
-  return Math.max(1, Math.floor(paneWidths.value[pane] / iconColumnWidth(pane)));
+  return metrics(pane).columns;
 }
-
 export function mountedHeight(pane: number): number {
-  return Math.max(48, iconSize(paneTab(pane)) + 16);
+  return metrics(pane).mounted;
 }
 export function displayedIcon(pane: number): number {
-  const tab = paneTab(pane);
-  const size = iconSize(tab);
-  const width = paneWidths.value[pane];
-  if (!width || tab.viewMode !== "icons") return size;
-  return Math.min(
-    size,
-    Math.max(16, Math.floor(width / fileColumns(pane)) - (beside.value ? 160 : 48))
-  );
+  return metrics(pane).icon;
 }
 export function rowHeight(pane: number): number {
-  const tab = paneTab(pane);
-  return tab.viewMode === "icons" && !beside.value
-    ? displayedIcon(pane) + 41
-    : Math.max(22, displayedIcon(pane) + 8);
+  return metrics(pane).height;
 }
 
 function rowId(pane: number, index: number): string {

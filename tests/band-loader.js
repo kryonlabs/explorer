@@ -23,6 +23,8 @@ function call(input) {
   );
 }
 module.exports = {
+  listMetrics: (...args) => call({ op: "metrics", args }),
+  compactMetrics: (...args) => call({ op: "compact", args }),
   listClick: (...args) => call({ op: "click", args }),
   prefixExpired(state, { id, cwd, searchQuery }, blocked, now) {
     return call({ op: "expired", args: [state, { id, cwd, searchQuery }, blocked, now] });

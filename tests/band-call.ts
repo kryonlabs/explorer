@@ -1,3 +1,4 @@
+import { listMetrics, compactMetrics } from "../src/list-layout.c";
 import { prefixKey, prefixExpired, listClick } from "../src/list-input.c";
 import { searchKey } from "../src/model";
 import { localSelection, remoteSelection } from "../src/selection.c";
@@ -12,6 +13,14 @@ import {
 export function main(): void {
   const input = parseJson(argv()[1]).value as any;
   const a = input.args;
+  if (input.op === "metrics") {
+    print(JSON.stringify(listMetrics(a[0], a[1], a[2], a[3])));
+    return;
+  }
+  if (input.op === "compact") {
+    print(JSON.stringify(compactMetrics(a[0], a[1], a[2], a[3])));
+    return;
+  }
   if (input.op === "click") {
     print(JSON.stringify(listClick(a[0], a[1], a[2], a[3])));
     return;

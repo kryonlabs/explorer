@@ -38,11 +38,6 @@ export function file_target(
   page: number,
   rows: number
 ): number;
-export function file_column_width(
-  available: number,
-  size: number,
-  beside: boolean
-): number;
 export function compact_list(
   props: {
     id: string;
