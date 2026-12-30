@@ -25,7 +25,7 @@ export HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOME="$temp/config" XD
   explorer() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" "$1" & pid=$!
     trap "kill $pid 2>/dev/null || true" EXIT
-    win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(find_window Explorer)
     wait_folder "${1##*/}"
     xdotool windowfocus "$win" windowsize "$win" 960 640 sleep .8
   }
