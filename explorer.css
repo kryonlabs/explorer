@@ -788,26 +788,37 @@
   color: var(--mui-primary-contrast);
 }
 
-.explorer .explorer-rows:focus-visible {
+.explorer .explorer-rows:focus-visible,
+.explorer .explorer-row:focus-visible,
+.explorer .explorer-server-cell:focus-visible {
   outline: none;
 }
 .explorer .explorer-row.focused {
   background: transparent;
+  outline: none;
 }
 .explorer .explorer-row.selected .explorer-art,
 .explorer .explorer-row.selected .explorer-name {
   background: var(--mui-selected);
-  color: var(--mui-primary-contrast);
+  color: var(--mui-on-selected);
   border-radius: 3px;
 }
 .explorer .explorer-row.focused .explorer-name {
-  text-decoration: underline;
+  outline: 1px solid var(--mui-primary-main);
+  outline-offset: 1px;
 }
-.explorer .explorer-header {
-  background: var(--mui-surface);
+.explorer .explorer-sidebar,
+.explorer .explorer-header,
+.explorer .explorer-rows,
+.explorer .explorer-fileview,
+.explorer .explorer-storage {
+  background: var(--mui-field);
+  color: var(--mui-field-text);
 }
 .explorer .explorer-header button {
   text-align: left;
+  justify-content: flex-start;
+  font-weight: 700;
 }
 
 .explorer-status-path {

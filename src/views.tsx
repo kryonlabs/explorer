@@ -1748,7 +1748,7 @@ export function SideBar(): Element {
         onPointerUp={(event) => releasePlace(event.button, place.path)}
         onClick={() => navigateTracked(place.path)}
       >
-        {placePicture(placeIcon(place.path))}
+        {placePicture(i === 0 ? "user-home" : placeIcon(place.path))}
         <span>
           {shortcutBadge(place.path)}
           {place.name}
@@ -1756,6 +1756,24 @@ export function SideBar(): Element {
       </button>
     );
   }
+  if (desktopCapabilities().recent && visiblePlaces.value[PLACES.length + 1])
+    body.push(
+      <button
+        onContextMenu={(event) => {
+          openContextMenu(event.clientX, event.clientY, PLACES.length + 1, "place");
+          return true;
+        }}
+        className={isRecent() ? "explorer-place active" : "explorer-place"}
+        style={minimum}
+        pointerMiddle={true}
+        onPointerDown={() => true}
+        onPointerUp={(event) => releasePlace(event.button, RECENT)}
+        onClick={() => navigateTracked(RECENT)}
+      >
+        {placePicture("document-open-recent")}
+        <span>Recent</span>
+      </button>
+    );
   body.push(
     <button
       id="explorer-trash"
@@ -1775,24 +1793,6 @@ export function SideBar(): Element {
       <span>Trash</span>
     </button>
   );
-  if (desktopCapabilities().recent && visiblePlaces.value[PLACES.length + 1])
-    body.push(
-      <button
-        onContextMenu={(event) => {
-          openContextMenu(event.clientX, event.clientY, PLACES.length + 1, "place");
-          return true;
-        }}
-        className={isRecent() ? "explorer-place active" : "explorer-place"}
-        style={minimum}
-        pointerMiddle={true}
-        onPointerDown={() => true}
-        onPointerUp={(event) => releasePlace(event.button, RECENT)}
-        onClick={() => navigateTracked(RECENT)}
-      >
-        {placePicture("document-open-recent")}
-        <span>Recent</span>
-      </button>
-    );
   const marks = bookmarks.value;
   if (marks.length > 0) {
     body.push(
@@ -1881,6 +1881,19 @@ export function SideBar(): Element {
       >
         Places
       </div>
+      <button
+        when={deviceVisible(COMPUTER)}
+        className={
+          currentTab().cwd === COMPUTER ? "explorer-place active" : "explorer-place"
+        }
+        pointerMiddle={true}
+        onPointerDown={() => true}
+        onPointerUp={(event) => releasePlace(event.button, COMPUTER)}
+        onClick={() => navigateTracked(COMPUTER)}
+      >
+        {placePicture("computer")}
+        <span>Computer</span>
+      </button>
       {body}
       <button
         className="explorer-place"
@@ -2079,20 +2092,16 @@ function Volumes(): Element {
         {placePicture("drive-harddisk")}
         <span>File System</span>
       </button>
-      <button
-        when={deviceVisible(COMPUTER)}
-        className={
-          currentTab().cwd === COMPUTER ? "explorer-place active" : "explorer-place"
-        }
-        pointerMiddle={true}
-        onPointerDown={() => true}
-        onPointerUp={(event) => releasePlace(event.button, COMPUTER)}
-        onClick={() => navigateTracked(COMPUTER)}
-      >
-        {placePicture("computer")}
-        <span>Computer</span>
-      </button>
       {items}
+      <div
+        className="explorer-place-header"
+        when={
+          (desktopCapabilities().network && deviceVisible(NETWORK)) ||
+          desktopCapabilities().devices
+        }
+      >
+        Network
+      </div>
       <button
         when={desktopCapabilities().network && deviceVisible(NETWORK)}
         className={
