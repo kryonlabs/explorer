@@ -75,6 +75,8 @@ const host = {
 host.file_band_hit = host.file_hit;
 const modules = {};
 function load(name) {
+  if (name === "./rename.c" || name === "./rename-plan.c")
+    return require("./rename-loader.js");
   const source = fs.readFileSync(`${__dirname}/../src/${name}`, "utf8");
   const code = ts.transpileModule(source, {
     fileName: name,

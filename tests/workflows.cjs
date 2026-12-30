@@ -54,6 +54,8 @@ const host = {
 };
 const modules = {};
 function load(name) {
+  if (name === "./rename.c" || name === "./rename-plan.c")
+    return require("./rename-loader.js");
   if (["./selection.c", "./list-input.c", "./network-entry.c", "./file-type.c"].includes(name)) return require("./band-loader.js");
   if (["./bindings.c", "./shortcuts.c", "./menu-navigation.c"].includes(name))
     return require("./shortcut-loader.js");

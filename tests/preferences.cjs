@@ -104,6 +104,8 @@ function boot() {
   // Running a ZX fixture in a subprocess must not count as time between clicks.
   let clickTime = 0;
   function load(name) {
+    if (name === "./rename.c" || name === "./rename-plan.c")
+      return require("./rename-loader.js");
     if (["./bindings.c", "./shortcuts.c", "./menu-navigation.c"].includes(name))
       return require("./shortcut-loader.js");
     if (name.endsWith(".css")) return {};

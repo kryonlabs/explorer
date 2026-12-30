@@ -12,6 +12,8 @@ const host = {
   parseJson: (text) => ({ ok: true, value: JSON.parse(text) })
 };
 function load(name) {
+  if (name === "./rename.c" || name === "./rename-plan.c")
+    return require("./rename-loader.js");
   if (name === "./file-type.c") return require("./band-loader.js");
   if (name === "./shortcuts.c" || name === "./bindings.c") return require("./shortcut-loader.js");
   if (name.startsWith("ziran")) return host;
