@@ -129,7 +129,7 @@ function boot() {
   }
   const store = load("./store");
   const prefs = load("./preferences");
-  const list = load("./file-list");
+  const list = require("./file-list-loader.js").preferences(load, host.bounds());
   prefs.loadPreferences();
   store.reload();
   function button(label) {
@@ -150,18 +150,7 @@ function boot() {
     }
     assert.fail(`Missing preference ${label}`);
   }
-  function click(index, options = {}) {
-    const rows = list.FileList({ pane: 0 }).children.at(-1);
-    const cell = rows.children
-      .find((child) => typeof child?.props?.render === "function")
-      .props.render(index).children[0];
-    const row = cell.type(cell.props).props;
-    const event = { button: 0, clientX: 5, clientY: 5, detail: 1, ...options };
-    row.onPointerDown(event);
-    if (options.cancel) row.onPointerCancel();
-    row.onPointerUp(event);
-    row.onClick(event);
-  }
+  const click = list.click;
   return {
     store,
     load,
@@ -370,21 +359,10 @@ assert.equal(
     s.changeZoom(0);
     assert.equal(s.iconSize(s.currentTab()), initial);
   }
-  const rows = app.list.FileList({ pane: 0 }).children.at(-1);
-  const cell = rows.children
-    .find((child) => child?.type === app.list.CompactList)
-    .props.render(2);
-  const row = cell.type(cell.props).props;
-  const clock = Date.now;
-  let time = 100;
-  Date.now = () => time;
-  row.onPointerEnter({ pointerType: "mouse" });
-  app.list.tickFileList(0);
+  app.list.hover(2, 0);
   assert.equal(s.currentTab().selected[2], false);
-  time += 300;
-  app.list.tickFileList(0);
+  app.list.hover(2, 300);
   assert.equal(s.currentTab().selected[2], true);
-  Date.now = clock;
 }
 const columns = boot().columns;
 const divider = columns.Divider({ pane: 0, id: 0, rightId: 1, percent: 42, inset: 20 }).props;

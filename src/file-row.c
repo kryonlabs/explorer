@@ -1,3 +1,4 @@
+#include "file-row.h"
 #include "menu-ui.h"
 #include <math.h>
 #define model(name) zx_import("./model", name)
@@ -158,9 +159,7 @@ Value fileRow(Value props, double width, Value attrs, Value layout,
   Value badges = zx_call(marks("emblemText"), emblems, zx_bool(0)),
         type = describe(entry);
   Value thumbnail = zx_call(model("showThumbnail"), entry),
-        rev = zx_get(entry, "revision");
-  if (zxv_equal(rev, zxv_undefined()))
-    rev = zx_text(zx_get(entry, "modified"));
+        rev = artworkRevision(entry);
   Value image = zx_call(zx_import("./artwork", "artwork"), path, rev,
                         zx_call(store("iconSize"), tab), thumbnail);
   Value name = zx_get(entry, "name"),
@@ -188,12 +187,9 @@ Value fileRow(Value props, double width, Value attrs, Value layout,
   push(children, caption(pane, index, text, style));
   Value contents = cells(props, entry, path, rev, text, type, children,
                          zx_null(), width, list);
-  Value selected = zx_get(zx_get(tab, "selected"), index),
-        id = zx_get(entry, "id");
-  zx_set(attrs, "id",
-         zx_join("explorer-entry-", zx_text(pane), "-", zx_text(index)));
-  zx_set(attrs, "key",
-         zx_join(zxv_equal(id, zxv_undefined()) ? zx("") : id, path));
+  Value selected = zx_get(zx_get(tab, "selected"), index);
+  zx_set(attrs, "id", rowId(pane, index));
+  zx_set(attrs, "key", entryKey(entry, path));
   zx_set(
       attrs, "className",
       zx_join("explorer-row",
