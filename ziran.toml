@@ -1,6 +1,6 @@
 [app]
 id = "explorer"
-source = "explorer.tsx"
+source = "explorer.c"
 api = 1
 sequence = 1
 ui = true
@@ -10,6 +10,7 @@ ui = true
 "ziran/clipboard" = "d6347b90e3caf48d9d8769cbb9e126c4e6b6c58e"
 "ziran/color" = "feefa1a39f1b20cbce4cf2668e7f13362c5e4c34"
 "ziran/desktop" = "9b7265b448f651b04e0079b83e35bb0654484f0c"
+"ziran/gtk3" = "68646db9d9090f70fe963717ed931f223326d78f"
 "ziran/host" = "503d8c0dae1ee8cb69874f8bcd951997ff1f28f5"
 "ziran/i18n" = "cf2a20b77a633bafd9c7f477d7247197b5eeb567"
 "ziran/icons" = "30a147f13e24cac3cb2dc1e0e3ec5e260bc76acf"
@@ -35,6 +36,7 @@ ui = true
 "ziran/color" = "../../ziran/ziran/modules/color"
 "ziran/desktop" = "../../ziran/ziran/modules/desktop"
 "ziran/files" = "../../ziran/ziran/modules/files"
+"ziran/gtk3" = "../../ziran/ziran/modules/gtk3"
 "ziran/host" = "../../ziran/ziran/modules/host"
 "ziran/i18n" = "../../ziran/ziran/modules/i18n"
 "ziran/icons" = "../../ziran/ziran/modules/icons"

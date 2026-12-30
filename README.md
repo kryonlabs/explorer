@@ -1,6 +1,6 @@
 # Explorer
 
-Explorer is a Kryon file manager written in TSX and CSS. Its `.zx` image
+Explorer is a Kryon file manager written in portable C99, TSX and CSS. Its `.zx` image
 runs on Linux and in the browser. The file model and transfer jobs use the
 portable `ziran/namespace` package. The runner supplies filesystem access,
 desktop handlers, artwork and native clipboard services.
@@ -15,8 +15,8 @@ installed interfaces before building.
 ```sh
 (cd ../../kryon/explorer && ../../ziran/ziran/ziran install)
 PATH="$PWD/node_modules/.bin:$PATH" python3 tools/check-installed-types.py ../../kryon/explorer/tsconfig.json
-./ziran check ../../kryon/explorer/explorer.tsx
-./ziran build ../../kryon/explorer/explorer.tsx --target zx -o ../../kryon/explorer/build/explorer.zx
+./ziran check ../../kryon/explorer/explorer.c
+./ziran build ../../kryon/explorer/explorer.c --target zx -o ../../kryon/explorer/build/explorer.zx
 ZX_NAMESPACE_ROOT="$HOME" ./ziran run ../../kryon/explorer/build/explorer.zx -- --location /Downloads
 ```
 
@@ -48,7 +48,7 @@ the layout before the first frame to apply it after preferences load and
 skip normal launch arguments and global session restoration.
 
 ```sh
-./ziran build ../../kryon/explorer/explorer.tsx --target native -o ../../kryon/explorer/build/explorer
+./ziran build ../../kryon/explorer/explorer.c --target native -o ../../kryon/explorer/build/explorer
 ZX_NAMESPACE_ROOT="$HOME" ../../kryon/explorer/build/explorer
 ```
 
@@ -71,7 +71,7 @@ Build the web runner from the same image. Run these commands from the Projects r
 
 ```sh
 ziran/ziran/ziran build kryon/explorer/build/explorer.zx --target web \
-  --sdk-from kryon/explorer/explorer.tsx -o kryon/explorer/build/explorer-web
+  --sdk-from kryon/explorer/explorer.c -o kryon/explorer/build/explorer-web
 cmp kryon/explorer/build/explorer.zx kryon/explorer/build/explorer-web-web.zx
 ```
 
@@ -180,7 +180,7 @@ Replace moves the previous version to Trash and supports undo. Permanent removal
 
 ## Code map
 
-`explorer.tsx` declares the window. `src/app.tsx` composes the screen,
+`explorer.c` declares the window. `src/app.c` composes the screen,
 `src/views.tsx` and `src/file-list.tsx` render it, and `explorer.css` handles
 layout and appearance. `src/store.ts` coordinates file jobs and tab state.
 `src/navigation.ts` manages split panes and window requests.

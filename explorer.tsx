@@ -1,18 +1,3 @@
-import { windowIcon } from "./src/artwork";
-import { initialWindow } from "./src/geometry";
-import { explorerTitle, mayCloseWindow } from "./src/windows";
-import { App } from "./src/app";
-import "./explorer.css";
-
-export default (
-  <window
-    title={explorerTitle()}
-    windowIcon={windowIcon()}
-    onCloseRequest={mayCloseWindow}
-    maximized={initialWindow.maximized === true}
-    w={initialWindow.width}
-    h={initialWindow.height}
-  >
-    {App()}
-  </window>
-);
+// Taiji imports the window as a value.
+import { zx_view } from "./explorer.c";
+export default zx_view();
