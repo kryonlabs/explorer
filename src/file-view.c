@@ -35,6 +35,18 @@ static double field(Value box, const char *name) {
 int file_hit(int pane, int index, double x, double y, double width, double height) {
   Value art = zxv_bounds(cell_id(zx("file-art-"), pane, index));
   Value label = zxv_bounds(cell_id(zx("file-label-"), pane, index));
+  if (width == 1 && height == 1) {
+    /* The event dispatcher already picked a row. Query its two renderer
+     * allocations in window coordinates, so padding remains background. */
+    if (!zx_truth(art) || !zx_truth(label)) {
+      return 0;
+    }
+    Value view = zx_call(zx_import("ziran/gtk3/view.c", "gtk_icon_view_new"));
+    zx_call(zx_import("ziran/gtk3/view.c", "gtk3_append_row"), view,
+            zx_list(art, label));
+    return zx_truth(zx_call(
+        zx_import("ziran/gtk3/view.c", "gtk_icon_view_get_item_at_pos"), view, x, y));
+  }
   Value intersects = zx_import("ziran/gtk3/view.c", "gtk3_cell_intersects");
   return zx_truth(zx_call(intersects, x, y, width, height, field(art, "x"),
                           field(art, "y"), field(art, "width"), field(art, "height"),
