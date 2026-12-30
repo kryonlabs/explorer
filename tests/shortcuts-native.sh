@@ -26,7 +26,8 @@ exec ../../ziran/ziran/tools/private-app timeout 42 sh -ec '
   click_word Keyboard
   click_word folder 270
   xdotool key F7 sleep .4
-  click_word Filter
+  # Back through Rename to the filter without OCR of its faint placeholder.
+  xdotool key shift+Tab sleep .2 key shift+Tab sleep .3
   xdotool type "New file"
   xdotool sleep .4 key Tab sleep .3 key F8 sleep .4
   xdotool key shift+Tab sleep .3
