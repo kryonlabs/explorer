@@ -15,7 +15,7 @@ exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
   press() {
     for attempt in 1 2 3; do
       text=$(words)
-      point=$(echo "$text" | grep -i "$1$" | ${3:-head} -1)
+      point=$(echo "$text" | grep -Ei "${1}[.]?$" | ${3:-head} -1)
       if test -n "$point"; then break; fi
       sleep .3
     done
