@@ -1,135 +1,252 @@
+#include "file-row.h"
 #include "view-controls.h"
+#define files(name) zx_import("./file-list", name)
+#define view(name) zx_import("./file-view.c", name)
+#define pane(ctx) zx_get(ctx, "pane")
+#define rows(ctx) zx_get(ctx, "rows")
+#define item(ctx, i) zx_get(zx_get(rows(ctx), i), "device")
+#define identity(ctx, i) zx_get(zx_get(rows(ctx), i), "uri")
 
-// Keep the originating pane with each action, including after changing focus.
-static void clicked(Value widget, Value action) {
-  Value kind = zx_get(action, "kind"), item = zx_get(action, "item");
-  if (eq(kind, "eject") || eq(kind, "unmount")) {
-    zx_call(device("deviceAction"), item, kind);
-    return;
+// Use the URI-keyed selection model for virtual locations. Drives never enter
+// the directory's entries or file selection, even for mounted local paths.
+static Value drives(void) {
+  Value root = zx_props("path", "/", "name", "File System");
+  Value result = zx_list(zx_props("uri", "/", "device", root)),
+        paths = zx_list("/");
+  for (int pass = 0; pass < 2; pass++) {
+    Value list = pass ? read(device("volumes")) : read(device("devices"));
+    for (int i = 0; i < zx_length(list); i++) {
+      Value d = zx_get(list, i), path = zx_get(d, "path");
+      if (zx_truth(path)) {
+        if (zx_number(zx_method(paths, "indexOf", path)) >= 0)
+          continue;
+        push(paths, path);
+      }
+      Value key = pass ? path : zx_join("device:", zx_text(zx_get(d, "id")));
+      push(result, zx_props("uri", key, "device", d));
+    }
   }
-  zx_call(nav("activatePane"), zx_get(action, "pane"));
-  if (eq(kind, "trash"))
-    zx_call(store("showTrash"));
-  else if (eq(kind, "open"))
-    zx_call(device("openDevice"), item, "current");
-  else
-    zx_call(store("navigateTracked"), item);
+  return result;
 }
-static Value press(Value event) { return zx_bool(1); }
-static Value release(Value action, Value event) {
-  int button = number(event, "button");
-  if (button == 0)
-    zx_call(gtk("gtk_button_clicked"), zx_get(action, "widget"));
-  else if (button == 1) {
-    zx_call(nav("activatePane"), zx_get(action, "pane"));
-    zx_call(device("openDevice"), zx_get(action, "item"),
-            enabled(nav("middleWindow")) ? "window" : "tab");
+static void selectDrive(Value ctx, Value mode, int i, int ctrl, int shift) {
+  zx_call(nav("activatePane"), pane(ctx));
+  zx_call(network("markLocations"), rows(ctx), mode, i, zx_bool(ctrl),
+          zx_bool(shift));
+  if (i >= 0)
+    zxv_focus(rowId(number(ctx, "pane"), i));
+  else
+    zx_call(nav("focusFiles"));
+}
+static void openDrive(Value ctx, int i, Value destination) {
+  Value d = item(ctx, i);
+  if (!field(d, "path") && !field(d, "uri") &&
+      (!field(d, "canMount") || enabled(device("deviceBusy"))))
+    return;
+  zx_call(nav("activatePane"), pane(ctx));
+  zx_call(device("openDevice"), d, destination);
+  zx_call(nav("focusFiles"));
+}
+static Value keyDown(Value ctx, Value e) {
+  Value key = zx_get(e, "key"),
+        action = zx_call(zx_import("./list-input.c", "listKeyAction"), e,
+                         zx_get(ctx, "mode"));
+  int ctrl = field(e, "ctrlKey"), shift = field(e, "shiftKey"),
+      i = number(ctx, "focus");
+  if (ctrl && (eq(key, "a") || eq(key, "A")) && !field(e, "altKey"))
+    selectDrive(ctx, zx(shift ? "none" : "all"), -1, 0, 0);
+  else if (eq(key, "Escape") && !flag("busy"))
+    selectDrive(ctx, zx("none"), -1, 0, 0);
+  else if (eq(action, "pass"))
+    return zx_bool(0);
+  else if (eq(action, "open")) {
+    if (i >= 0)
+      openDrive(ctx, i, zx(ctrl ? "tab" : "current"));
+  } else if (eq(action, "menu") || eq(action, "space"))
+    selectDrive(ctx, zx("row"), i < 0 ? 0 : i, eq(action, "space"), shift);
+  else if (eq(action, "move")) {
+    int target = zx_number(
+        zx_call(files("fileTarget"), pane(ctx), key, i, zx_length(rows(ctx)),
+                zx_get(ctx, "columns"), zx_get(ctx, "height"),
+                zx_bool(eq(zx_get(ctx, "mode"), "compact"))));
+    selectDrive(ctx, zx(ctrl ? "focus" : "row"), target, ctrl, shift);
   }
   return zx_bool(1);
 }
-static Value control(Value pane, Value label, Value kind, Value item,
-                     int disabled) {
-  Value widget = zx_call(gtk("gtk_button_new_with_label"), label);
-  Value action = zx_props("pane", pane, "kind", kind, "item", item);
-  zx_call(gtk("gtk_widget_set_sensitive"), widget, zx_bool(!disabled));
-  zx_call(gtk("g_signal_connect"), widget, "clicked", zxv_callback(clicked),
-          action);
-  zx_call(gtk("gtk_widget_show"), widget);
-  Value node = zx_call(gtk("gtk3_render_widget"), widget),
-        props = zx_get(node, "props");
-  // The surrounding storage row owns the button's flex allocation and theme.
-  zx_set(props, "style", "");
-  if (eq(kind, "open") || eq(kind, "disk"))
-    zx_set(props, "className", "explorer-storage-name");
-  if (eq(kind, "disk"))
-    zx_set(props, "title", item);
-  if (eq(kind, "open") && !disabled) {
-    zx_set(props, "pointerMiddle", zx_bool(1));
-    zx_set(props, "onPointerDown", zxv_callback(press));
-    zx_set(props, "onPointerUp",
-           zx_bind(release,
-                   zx_props("pane", pane, "item", item, "widget", widget)));
+static Value press(Value e) { return zx_bool(1); }
+static Value clear(Value ctx, Value e) {
+  zx_call(zx_import("./click", "resetClick"));
+  selectDrive(ctx, zx("none"), -1, 0, 0);
+  return zx_bool(1);
+}
+static Value release(Value pos, Value e) {
+  Value ctx = zx_get(pos, "ctx");
+  int i = number(pos, "index"), button = number(e, "button");
+  if (!zx_truth(zx_call(view("file_hit"), pane(ctx), i, zx_get(e, "clientX"),
+                        zx_get(e, "clientY"), 1, 1)))
+    return clear(ctx, e);
+  if (button == 1)
+    openDrive(ctx, i, zx(enabled(nav("middleWindow")) ? "window" : "tab"));
+  else if (button == 0) {
+    int ctrl = field(e, "ctrlKey"), shift = field(e, "shiftKey");
+    int repeat = zx_truth(
+        zx_call(zx_import("./click", "repeatedClick"), zx_get(ctx, "tab"),
+                pane(ctx), zx_join("computer:///", identity(ctx, i)), e));
+    selectDrive(ctx, zx("row"), i, ctrl, shift);
+    if (repeat || (enabled(pref("singleClick")) && !ctrl && !shift &&
+                   !field(e, "altKey")))
+      openDrive(ctx, i, zx("current"));
   }
-  return node;
+  return zx_bool(1);
 }
-static Value row(Value children) {
-  return zx_element("div", zx_props("className", "explorer-storage-row"),
-                    children);
+static Value options(Value pos, Value e) {
+  selectDrive(zx_get(pos, "ctx"), zx("row"), number(pos, "index"), 0, 0);
+  return zx_bool(1);
 }
-static Value text(Value value) {
-  return zx_element("span", zx_object(), zx_list(value));
+static Value capacity(Value d) {
+  Value volumes = read(device("volumes"));
+  for (int i = 0; i < zx_length(volumes); i++) {
+    Value v = zx_get(volumes, i);
+    if (!zxv_equal(zx_get(d, "path"), zx_get(v, "path")) ||
+        !(number(v, "size") > 0))
+      continue;
+    Value format = zx_import("./model", "formatSize");
+    double freeBytes = number(v, "free"), total = number(v, "size");
+    return zx_join(zx_call(format, total - freeBytes), " used | ",
+                   zx_call(format, freeBytes), " free");
+  }
+  return zx("");
 }
-static Value deviceRow(Value pane, Value d) {
-  int pending = enabled(device("deviceBusy"));
-  int disabled = !field(d, "path") && !field(d, "uri") &&
-                 (!field(d, "canMount") || pending);
-  Value location = field(d, "path")
-                       ? zx_get(d, "path")
+static Value detail(Value label, Value width) {
+  return zx_element(
+      "span", zx_props("className", "explorer-drive-detail", "style", width),
+      zx_list(label));
+}
+static Value cell(Value ctx, double index) {
+  int i = index, p = number(ctx, "pane"), size = number(ctx, "size");
+  Value d = item(ctx, i), name = zx_get(d, "name"), mode = zx_get(ctx, "mode"),
+        key = identity(ctx, i);
+  int icons = eq(mode, "icons"), list = eq(mode, "list"),
+      marked = field(zx_get(ctx, "selected"), key);
+  Value icon = field(d, "uri")        ? zx("folder-remote")
+               : field(d, "canEject") ? zx("drive-removable-media")
+                                      : zx("drive-harddisk");
+  Value picture = zx_call(zx_import("./sidebar-icon.c", "themePicture"), icon,
+                          size, zx_bool(0));
+  Value art = zx_call(view("file_art"), p, i, size, size, picture, ""),
+        label = zx_call(view("file_label"), p, i, name, "");
+  Value children = zx_list(zx_element(
+      "div", zx_props("className", "explorer-cell-name"), zx_list(art, label)));
+  Value location = field(d, "path") ? zx_get(d, "path")
+                   : field(d, "uri")
+                       ? zx_get(d, "uri")
                        : zx(field(d, "mounted") ? "Mounted" : "Not mounted");
-  Value cells =
-      zx_list(control(pane, zx_get(d, "name"), zx("open"), d, disabled),
-              text(location));
-  int busy = flag("busy") || pending;
-  if (field(d, "canUnmount"))
-    push(cells, control(pane, zx("Unmount"), zx("unmount"), d, busy));
-  if (field(d, "canEject"))
-    push(cells,
-         control(pane, zx_call(device("ejectLabel"), d), zx("eject"), d, busy));
-  return row(cells);
+  if (list) {
+    push(children, detail(capacity(d), zx("width:35%")));
+    push(children,
+         detail(i == 0 ? zx("System Drive")
+                : field(d, "mounted") || field(d, "path") || field(d, "uri")
+                    ? zx("Volume")
+                    : zx("Not mounted"),
+                zx("width:14%")));
+    push(children, detail(zx("Unknown"), zx("width:13%")));
+  }
+  Value style = zx_join("height:", zx_text(zx_get(ctx, "height")), "px;");
+  if (icons)
+    style = zx_join(style, "width:", zx_text(zx_get(ctx, "width")), "px;");
+  Value cls = zx_join("explorer-row",
+                      list                                ? " drive-list"
+                      : icons && !enabled(pref("beside")) ? " icon"
+                                                          : " compact",
+                      marked ? " selected" : "",
+                      number(ctx, "focus") == i ? " focused" : "");
+  Value pos = zx_props("ctx", ctx, "index", i);
+  Value attrs =
+      zx_props("id", rowId(p, i), "key", key, "className", cls, "style", style,
+               "role", "option", "aria-selected", zx_bool(marked), "aria-label",
+               name, "title", location, "tabIndex", -1, "pointerMiddle",
+               zx_bool(1), "onPointerDown", zxv_callback(press), "onPointerUp",
+               zx_bind(release, pos), "onContextMenu", zx_bind(options, pos));
+  return zx_element("div", attrs, children);
 }
-static Value capacity(Value volume) {
-  if (!(number(volume, "size") > 0))
-    return zx("");
-  Value format = zx_import("./model", "formatSize");
-  return zx_join(zx_call(format, zx_get(volume, "free")), " free of ",
-                 zx_call(format, zx_get(volume, "size")));
+static Value listing(Value ctx) {
+  Value id = zx_join("explorer-list-", zx_text(pane(ctx)));
+  int count = zx_length(rows(ctx)), columns = number(ctx, "columns");
+  if (eq(zx_get(ctx, "mode"), "compact"))
+    return zx_call(files("CompactList"),
+                   zx_props("id", id, "pane", pane(ctx), "count", count,
+                            "focused", zx_get(ctx, "focus"), "render",
+                            zx_bind(cell, ctx)));
+  Value lines = zx_array();
+  for (int i = 0; i < count;) {
+    Value cells = zx_array();
+    for (int j = 0; j < columns && i < count; j++, i++)
+      push(cells, cell(ctx, i));
+    push(lines,
+         zx_element("div", zx_props("className", "explorer-grid-row"), cells));
+  }
+  return zx_element("div", zx_props("id", id), lines);
+}
+static Value wheel(Value p, Value e) {
+  return zx_call(files("compactWheel"), p, zx_bool(0), e);
+}
+static void runAction(Value args) {
+  zx_call(nav("activatePane"), pane(args));
+  zx_call(device("deviceAction"), zx_get(args, "device"),
+          zx_get(args, "action"));
+}
+static Value actionButton(Value ctx, Value d, Value action, Value label) {
+  Value args = zx_props("pane", pane(ctx), "device", d, "action", action);
+  return zx_element(
+      "button",
+      zx_props("onClick", zx_bind(runAction, args), "disabled",
+               zx_bool(flag("busy") || enabled(device("deviceBusy")))),
+      zx_list(label));
 }
 Value Computer(Value props) {
-  Value pane = zx_get(props, "pane"), rows = zx_array(), paths = zx_list("/");
-  Value links = zx_list(
-      control(pane, zx("Home"), zx("visit"), store("homeDirectory"), 0));
-  if (available("hasTrash"))
-    push(links, control(pane, zx("Trash"), zx("trash"), zx_null(), 0));
-  Value nodes =
-      zx_list(zx_element("h2", zx_object(), zx_list("Computer")), row(links),
-              zx_element("h3", zx_object(), zx_list("File systems")));
-  Value devices = read(device("devices")), volumes = read(device("volumes"));
-  for (int i = 0; i < zx_length(devices); i++) {
-    Value d = zx_get(devices, i);
-    if (field(d, "path"))
-      push(paths, zx_get(d, "path"));
-    push(rows, deviceRow(pane, d));
+  Value p = pane(props), tab = zx_call(nav("paneTab"), p),
+        mode = zx_get(tab, "viewMode"), selection = zx_get(tab, "remote"),
+        list = drives();
+  Value selected =
+      zx_truth(selection) ? zx_get(selection, "selected") : zx_object();
+  int focus = -1;
+  if (zx_truth(selection))
+    for (int i = 0; i < zx_length(list); i++)
+      if (zxv_equal(zx_get(selection, "focus"), zx_get(zx_get(list, i), "uri")))
+        focus = i;
+  Value ctx = zx_props("pane", p, "tab", zx_get(tab, "id"), "rows", list,
+                       "selected", selected, "focus", focus, "mode", mode,
+                       "height", zx_call(files("rowHeight"), p), "columns",
+                       zx_call(files("fileColumns"), p), "size",
+                       zx_call(files("displayedIcon"), p), "width",
+                       zx_call(files("iconColumnWidth"), p));
+  Value attrs = zx_props(
+      "id", zx_join("explorer-files-", zx_text(p)), "className",
+      "explorer-rows explorer-drives", "tabIndex", 0, "role", "listbox",
+      "aria-label", "Computer", "aria-multiselectable", "true", "onKeyDown",
+      zx_bind(keyDown, ctx), "onWheel", zx_bind(wheel, p), "onPointerDown",
+      zxv_callback(press), "onPointerUp", zx_bind(clear, ctx));
+  Value body = zx_array();
+  if (eq(mode, "list"))
+    push(body, zx_element(
+                   "div", zx_props("className", "explorer-header drive-header"),
+                   zx_list(detail(zx("Name"), zx("width:38%")),
+                           detail(zx("Size"), zx("width:35%")),
+                           detail(zx("Type"), zx("width:14%")),
+                           detail(zx("Date Modified"), zx("width:13%")))));
+  push(body, zx_element("div", attrs, zx_list(listing(ctx))));
+  if (focus >= 0 && field(selected, identity(ctx, focus))) {
+    Value d = item(ctx, focus), buttons = zx_array();
+    if (field(d, "canMount"))
+      push(buttons, actionButton(ctx, d, zx("mount"), zx("Mount")));
+    if (field(d, "canUnmount"))
+      push(buttons, actionButton(ctx, d, zx("unmount"), zx("Unmount")));
+    if (field(d, "canEject"))
+      push(buttons,
+           actionButton(ctx, d, zx("eject"), zx_call(device("ejectLabel"), d)));
+    if (zx_length(buttons))
+      push(body,
+           zx_element("div", zx_props("className", "explorer-trash-actions"),
+                      buttons));
   }
-  int mounted = zx_length(paths);
-  for (int i = 0; i < zx_length(volumes); i++) {
-    Value path = zx_get(zx_get(volumes, i), "path");
-    if (zx_number(zx_method(paths, "indexOf", path)) < 0)
-      push(paths, path);
-  }
-  for (int i = 0; i < zx_length(paths); i++) {
-    if (i > 0 && i < mounted)
-      continue;
-    Value path = zx_get(paths, i), name = i ? path : zx("File System"),
-          details = zx("");
-    for (int j = 0; j < zx_length(volumes); j++) {
-      Value v = zx_get(volumes, j);
-      if (!zxv_equal(zx_get(v, "path"), path))
-        continue;
-      if (i)
-        name = zx_get(v, "name");
-      if (number(v, "size") > 0)
-        details = capacity(v);
-    }
-    push(nodes,
-         row(zx_list(control(pane, name, zx("disk"), path, 0), text(details))));
-  }
-  if (zx_length(rows))
-    push(nodes, zx_element("h3", zx_object(), zx_list("Devices")));
-  for (int i = 0; i < zx_length(rows); i++)
-    push(nodes, zx_get(rows, i));
-  return zx_element("div",
-                    zx_props("className", "explorer-storage", "id",
-                             zx_join("explorer-files-", zx_text(pane)),
-                             "tabIndex", 0, "aria-label", "Computer"),
-                    nodes);
+  return zx_element("div", zx_props("className", "explorer-fileview"), body);
 }

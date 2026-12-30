@@ -1,28 +1,105 @@
 #!/bin/sh
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
-export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
-  "${EXPLORER_TEST_BINARY:-build/explorer}" computer:/// & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win"
-  check() {
-    for attempt in 1 2 3 4 5 6; do
-      sleep .3
-      if import -window "$win" -gravity NorthWest -crop 680x390+185+68 png:- | convert - -resize 180% png:- | tesseract stdin stdout --psm 6 | tee /dev/stderr | grep -iq "File systems"; then return; fi
+export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1
+exec ../../ziran/ziran/tools/private-app timeout 90 sh -ec '
+  capture() {
+    sleep 1
+    for attempt in $(seq 1 30); do
+      import -window "$win" "$HOME/$app-$1.png"
+      if test "$1" != icons; then break; fi
+      # Desktop artwork arrives after the first frame.
+      colors=$(convert "$HOME/$app-$1.png" -crop 64x64+207+76 +repage -format %k info:)
+      if test "$colors" -gt 10; then break; fi
+      sleep .25
     done
+    if test -n "${SHOT:-}"; then cp "$HOME/$app-$1.png" "$SHOT-$app-$1.png"; fi
+  }
+  expect_folder() {
+    for attempt in $(seq 1 25); do
+      title=$(xdotool getwindowname "$win")
+      case "$title" in "$1 "*) return 0;; esac
+      sleep .1
+    done
+    echo "Expected $1 in $app, saw $title" >&2
     exit 1
   }
+  check() {
+    xdotool windowsize "$win" 960 640 windowfocus "$win" mousemove --window "$win" 800 500 sleep .8
+    capture icons
+    xdotool mousemove --window "$win" 239 108 click 1 mousemove --window "$win" 800 500
+    expect_folder Computer
+    capture selected
+    if test "$app" = actual; then
+      xdotool key --delay 100 Delete shift+Delete F2 sleep .3
+      expect_folder Computer
+      capture protected
+    fi
+    xdotool key ctrl+2
+    capture details
+    xdotool key ctrl+3
+    capture compact
+    if test "$app" = reference; then return; fi
+    xdotool key ctrl+1 sleep .4 key Home sleep .3 key Return sleep .5
+    expect_folder "File System"
+    xdotool key alt+Left sleep .6
+    expect_folder Computer
+    xdotool mousemove --window "$win" 239 108 click --repeat 2 --delay 120 1 sleep .5
+    expect_folder "File System"
+  }
+  app=reference
+  thunar computer:/// & ref=$!
+  win=$(xdotool search --sync --onlyvisible --class Thunar | head -1)
   check
-  . tests/desktop-waits.inc
-  point=$(wait_word Home tail 11)
-  set -- $point
-  test "$1" -gt 360
-  xdotool mousemove --window "$win" $(($1/2+6)) $(($2/2+5)) click 1 sleep .5 key ctrl+shift+n sleep .3 key ctrl+a
-  xdotool type local
-  xdotool key Return sleep .5
-  test -d "$ZX_NAMESPACE_ROOT/local"
-  xdotool key alt+Left sleep .5
+  kill "$ref"
+  wait "$ref" || test "$?" = 143
+  app=actual
+  "${EXPLORER_TEST_BINARY:-build/explorer}" computer:/// & pid=$!
+  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   check
-  kill "$pid"
+  xdotool key ctrl+q
+  wait "$pid"
+  python3 - "$HOME" <<"PY"
+from pathlib import Path
+from PIL import Image, ImageChops, ImageStat
+import sys
+
+root = Path(sys.argv[1])
+def shot(app, mode):
+    return Image.open(root / f"{app}-{mode}.png").convert("RGB")
+
+def ink(image, box):
+    tile = image.crop(box)
+    bounds = ImageChops.difference(tile, Image.new("RGB", tile.size, tile.getpixel((0, 0)))).getbbox()
+    assert bounds, (image, box)
+    return tile.crop(bounds), bounds
+
+# Measure the drive itself and its caption separately from the surrounding UI.
+for box in [(188, 74, 290, 140), (188, 141, 290, 170)]:
+    ref, expected = ink(shot("reference", "icons"), box)
+    actual, observed = ink(shot("actual", "icons"), box)
+    print("Computer", box, expected, observed, flush=True)
+    assert max(abs(a-b) for a, b in zip(expected, observed)) <= 4
+    if box[1] == 74:
+        assert actual.size == ref.size
+        assert max(ImageStat.Stat(ImageChops.difference(ref, actual)).mean) < 3
+
+# Compare the selected area in each mode, allowing for font and theme differences.
+def selection(image):
+    area = image.crop((171, 70, 951, 190))
+    red, _, blue = area.split()
+    bounds = ImageChops.subtract(blue, red).point(lambda n: 255 if n > 70 else 0).getbbox()
+    assert bounds, "No selection"
+    return bounds
+
+for mode in ("selected", "details", "compact"):
+    expected = selection(shot("reference", mode))
+    observed = selection(shot("actual", mode))
+    print(mode, expected, observed, flush=True)
+    for axis in (0, 1):
+        assert abs(expected[axis] - observed[axis]) <= 6
+        extent = expected[axis+2] - expected[axis]
+        assert abs(extent - (observed[axis+2] - observed[axis])) <= 10
+assert selection(shot("actual", "protected")) == selection(shot("actual", "selected"))
+PY
 '

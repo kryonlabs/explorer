@@ -65,3 +65,38 @@
   min-width: 0;
   box-sizing: border-box;
 }
+
+.explorer-drive-detail {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.explorer .drive-header {
+  padding: 4px 6px;
+  font-weight: 600;
+  color: var(--mui-text-secondary);
+}
+.explorer .explorer-drives .drive-list {
+  padding: 0 6px;
+  border-radius: 0;
+}
+.explorer .drive-list .explorer-cell-name {
+  width: 38%;
+}
+.explorer .explorer-drives .drive-list.selected,
+.explorer .explorer-drives .explorer-row.selected .explorer-cell-name {
+  background: var(--mui-selected);
+  color: var(--mui-on-selected);
+}
+.explorer .explorer-drives .explorer-row.icon .explorer-cell-name {
+  padding: 4px 0;
+  border-radius: 10px;
+}
+.explorer .explorer-drives .explorer-row.compact .explorer-cell-name {
+  width: auto;
+  border-radius: 3px;
+}
+.explorer .explorer-drives .explorer-row.selected .explorer-name {
+  outline: none;
+}
