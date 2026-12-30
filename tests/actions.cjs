@@ -12,6 +12,7 @@ const host = {
   parseJson: (text) => ({ ok: true, value: JSON.parse(text) })
 };
 function load(name) {
+  if (name === "./file-type.c") return require("./band-loader.js");
   if (name === "./shortcuts.c" || name === "./bindings.c") return require("./shortcut-loader.js");
   if (name.startsWith("ziran")) return host;
   const source = fs.readFileSync(`${__dirname}/../src/${name}.ts`, "utf8");
