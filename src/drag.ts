@@ -15,7 +15,7 @@ import { filesystem } from "ziran/namespace/filesystem";
 import { joinPath } from "./model";
 import { serverAddress } from "./locations";
 import { treeTarget } from "./tree.c";
-import { offerDrop } from "./extensions";
+import { offerDrop } from "./extensions.c";
 import { bounds } from "ziran";
 import type { PointerEvent } from "ziran";
 import {

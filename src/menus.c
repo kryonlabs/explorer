@@ -301,7 +301,7 @@ static void fileAction(Value id) {
               zx_call(store("entryPath"), zx_call(store("currentTab")),
                       zx_get(entries, 0)));
   } else if (eq(id, "sendDesktop") || eq(id, "sendShortcuts"))
-    zx_call(zx_import("./extensions", "sendSelectedFoldersOrLinks"),
+    zx_call(zx_import("./extensions.c", "sendSelectedFoldersOrLinks"),
             zx_bool(eq(id, "sendDesktop")));
   else if (eq(id, "openTab"))
     zx_call(store("openSelectedFolders"), zx_bool(0));
@@ -350,9 +350,9 @@ static void fileAction(Value id) {
   } else if (eq(id, "rename") || eq(id, "bulk")) {
     zx_call(zx_import("./bulk", "renameSelected"), zx_bool(eq(id, "bulk")));
   } else if (eq(id, "sendTo")) {
-    zx_call(zx_import("./extensions", "showExtensions"), "sendTo");
+    zx_call(zx_import("./extensions.c", "showExtensions"), "sendTo");
   } else if (eq(id, "renamers")) {
-    zx_call(zx_import("./extensions", "showExtensions"), "renamers");
+    zx_call(zx_import("./extensions.c", "showExtensions"), "renamers");
   } else if (eq(id, "marks")) {
     zx_call(zx_import("./marks", "openMarks"));
   } else if (eq(id, "preview")) {
@@ -386,7 +386,7 @@ static void editAction(Value id) {
   } else if (eq(id, "pattern")) {
     zx_call(store("openPrompt"), "pattern", "");
   } else if (eq(id, "extensionSettings")) {
-    zx_call(zx_import("./extensions", "showExtensions"), "extensionSettings");
+    zx_call(zx_import("./extensions.c", "showExtensions"), "extensionSettings");
   } else if (eq(id, "actions")) {
     zx_call(pref("openActions"));
   } else if (eq(id, "operations")) {

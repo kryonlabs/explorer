@@ -295,12 +295,12 @@ static Value contextAction(Value id, Value index) {
   else if (eq(id, "run"))
     zx_call(store("askRun"), index);
   else if (eq(id, "sendTo"))
-    zx_call(zx_import("./extensions", "showExtensions"), zx("sendTo"));
+    zx_call(zx_import("./extensions.c", "showExtensions"), zx("sendTo"));
   else if (eq(id, "extensions"))
-    zx_call(zx_import("./extensions", "showExtensions"),
+    zx_call(zx_import("./extensions.c", "showExtensions"),
             ((zx_number(index) < 0) ? zx("folderActions") : zx("fileActions")));
   else if (eq(id, "pages"))
-    zx_call(zx_import("./extensions", "showExtensions"), zx("propertyPages"));
+    zx_call(zx_import("./extensions.c", "showExtensions"), zx("propertyPages"));
   else if ((zxv_equal(zx_method(id, "indexOf", zx("custom-")), zx(0)))) {
     zx_call(zx_import("./run-action.c", "runAction"),
             zx_get(read(zx_import("./actions", "actions")),

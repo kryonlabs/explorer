@@ -104,7 +104,7 @@ function boot() {
       file_hit: (_, index, x, y) => x >= 0 && x < 100 && y >= 0 && y < 30
     },
     "./shortcut-editor.c": {},
-    "./extensions": {}
+    "./extensions.c": {}
   };
   // Running a ZX fixture in a subprocess must not count as time between clicks.
   let clickTime = 0;

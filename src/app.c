@@ -62,13 +62,13 @@ static Value frame(double time) {
   changed |= zxv_truth(zx_call(store("tickFilesystem"), time));
   changed |= zxv_truth(zx_call(zx_import("./startup", "tickStartup")));
   changed |= zxv_truth(zx_call(manager, time));
-  zx_call(zx_import("./extensions", "tickExtensions"), time);
+  zx_call(zx_import("./extensions.c", "tickExtensions"), time);
   Value other =
       split() ? zx_get(zx_call(nav("paneTab"), 1 - active()), "cwd") : zx("");
   changed |= zxv_truth(
       zx_call(zx_import("./network", "tickNetwork"), other,
               read(zx_import("./preview-pane", "previewVisible")), active(),
-              zx_call(zx_import("./network-view", "visibleServerItems"))));
+              zx_call(zx_import("./network-view.c", "visibleServerItems"))));
   Value before = zx_call(store("currentTab"));
   if (zxv_truth(zx_call(zx_import("./devices", "tickDevices"), time))) {
     changed = 1;
