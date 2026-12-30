@@ -8,7 +8,6 @@ export function bookmarkCommand(path: string): string;
 export function copyBindings(map: Bindings, omit: string): Bindings;
 export function persistedBindings(map: Bindings): Bindings;
 export function commandList(
-  defaults: Rows,
   sort: { mode: string; label: string }[],
   status: string[]
 ): Rows;

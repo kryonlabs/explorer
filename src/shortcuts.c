@@ -52,8 +52,148 @@ Value persistedBindings(Value map) {
   zx_set(next, "Ctrl+Q", assigned(map, zx("Ctrl+Q")));
   return next;
 }
-Value commandList(Value defaults, Value sort, Value status) {
-  Value rows = zx_method(defaults, "slice", 0);
+// Stable command identifiers also serve as defaults. Menu commands without
+// a physical accelerator start unassigned. Keep alternate keys independent.
+Value commandList(Value sort, Value status) {
+  Value rows = zx_array();
+  zx_method(rows, "push", zx_list("F2", "Rename"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+N", "New folder"));
+  zx_method(rows, "push", zx_list("Ctrl+T", "New tab"));
+  zx_method(rows, "push", zx_list("Ctrl+N", "New window"));
+  zx_method(rows, "push", zx_list("Ctrl+W", "Close tab"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+T", "Reopen closed tab"));
+  zx_method(rows, "push", zx_list("Ctrl+Q", "Close window"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+W", "Close all windows"));
+  zx_method(rows, "push", zx_list("Ctrl+X", "Cut"));
+  zx_method(rows, "push", zx_list("Ctrl+C", "Copy"));
+  zx_method(rows, "push", zx_list("Ctrl+V", "Paste"));
+  zx_method(rows, "push", zx_list("Ctrl+Z", "Undo"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+Z", "Redo"));
+  zx_method(rows, "push", zx_list("Ctrl+A", "Select all"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+A", "Unselect all"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+I", "Invert selection"));
+  zx_method(rows, "push", zx_list("Ctrl+S", "Select by pattern"));
+  zx_method(rows, "push", zx_list("Ctrl+F", "Search"));
+  zx_method(rows, "push", zx_list("Ctrl+L", "Edit location"));
+  zx_method(rows, "push", zx_list("Ctrl+D", "Add bookmark"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+D", "Download from server"));
+  zx_method(rows, "push", zx_list("Ctrl+O", "Open"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+O", "Open in new window"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+P", "Open in new tab"));
+  zx_method(rows, "push", zx_list("Ctrl+P", "Preview"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+E", "Change permissions"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+G", "Change group"));
+  zx_method(rows, "push", zx_list("Ctrl+1", "Icons"));
+  zx_method(rows, "push", zx_list("Ctrl+2", "Detailed list"));
+  zx_method(rows, "push", zx_list("Ctrl+3", "Compact list"));
+  zx_method(rows, "push", zx_list("Ctrl+H", "Show hidden files"));
+  zx_method(rows, "push", zx_list("Ctrl+B", "Places"));
+  zx_method(rows, "push", zx_list("Ctrl+E", "Folder tree"));
+  zx_method(rows, "push", zx_list("Ctrl+M", "Menu bar"));
+  zx_method(rows, "push", zx_list("F3", "Split view"));
+  zx_method(rows, "push", zx_list("F4", "Open Terminal here"));
+  zx_method(rows, "push", zx_list("F5", "Reload"));
+  zx_method(rows, "push", zx_list("F6", "Other pane"));
+  zx_method(rows, "push", zx_list("F9", "Toggle sidebar"));
+  zx_method(rows, "push", zx_list("F12", "Preview pane"));
+  zx_method(rows, "push", zx_list("Ctrl+=", "Zoom in"));
+  zx_method(rows, "push", zx_list("Ctrl+-", "Zoom out"));
+  zx_method(rows, "push", zx_list("Ctrl+0", "Normal size"));
+  zx_method(rows, "push", zx_list("Alt+ArrowLeft", "Back"));
+  zx_method(rows, "push", zx_list("Alt+ArrowRight", "Forward"));
+  zx_method(rows, "push", zx_list("Alt+ArrowUp", "Open parent"));
+  zx_method(rows, "push", zx_list("Alt+Home", "Home"));
+  zx_method(rows, "push", zx_list("Alt+Enter", "Properties"));
+  zx_method(rows, "push", zx_list("Ctrl+Tab", "Next tab"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+Tab", "Previous tab"));
+  zx_method(rows, "push", zx_list("Ctrl+PageDown", "Next tab · alternate"));
+  zx_method(rows, "push", zx_list("Ctrl+PageUp", "Previous tab · alternate"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+PageDown", "Move tab right"));
+  zx_method(rows, "push", zx_list("Ctrl+Shift+PageUp", "Move tab left"));
+  zx_method(rows, "push", zx_list("menu.2.cut", "Cut · alternate"));
+  zx_method(rows, "push", zx_list("Ctrl+Insert", "Copy · alternate"));
+  zx_method(rows, "push", zx_list("Shift+Insert", "Paste · alternate"));
+  zx_method(rows, "push", zx_list("Ctrl+R", "Reload · alternate"));
+  zx_method(rows, "push", zx_list("Alt+D", "Edit location · alternate"));
+  zx_method(rows, "push", zx_list("Backspace", "Back · alternate"));
+  zx_method(rows, "push", zx_list("BrowserBack", "Back · dedicated key"));
+  zx_method(rows, "push", zx_list("BrowserForward", "Forward · dedicated key"));
+  zx_method(rows, "push", zx_list("BrowserSearch", "Search · dedicated key"));
+  zx_method(rows, "push", zx_list("BrowserRefresh", "Reload · dedicated key"));
+  zx_method(rows, "push", zx_list("menu.application", "Open application menu"));
+  zx_method(rows, "push", zx_list("F10", "Open File menu"));
+  zx_method(rows, "push", zx_list("Alt+F", "Open File menu · alternate"));
+  zx_method(rows, "push", zx_list("Alt+E", "Open Edit menu"));
+  zx_method(rows, "push", zx_list("Alt+V", "Open View menu"));
+  zx_method(rows, "push", zx_list("Alt+G", "Open Go menu"));
+  zx_method(rows, "push", zx_list("Alt+B", "Open Bookmarks menu"));
+  zx_method(rows, "push", zx_list("Alt+H", "Open Help menu"));
+  zx_method(rows, "push",
+            zx_list("menu.3.highlights", "Show file highlighting"));
+  zx_method(rows, "push",
+            zx_list("menu.3.expandable", "Expandable folders in Details"));
+  zx_method(rows, "push", zx_list("F1", "Help contents"));
+  zx_method(rows, "push", zx_list("Delete", "Move to Trash or delete"));
+  zx_method(rows, "push", zx_list("menu.1.moveToTrash", "Move to Trash"));
+  zx_method(rows, "push", zx_list("menu.1.removeRecent", "Remove from Recent"));
+  zx_method(rows, "push", zx_list("Shift+Delete", "Delete permanently"));
+  zx_method(rows, "push", zx_list("menu.1.detach", "Detach tab"));
+  zx_method(rows, "push", zx_list("menu.1.parent", "Open Item Location"));
+  zx_method(rows, "push", zx_list("menu.1.run", "Run as program"));
+  zx_method(rows, "push",
+            zx_list("menu.1.sendDesktop", "Create links on Desktop"));
+  zx_method(rows, "push",
+            zx_list("menu.1.sendShortcuts", "Add folders to Shortcuts"));
+  zx_method(rows, "push", zx_list("menu.1.newFile", "New file"));
+  zx_method(rows, "push", zx_list("menu.1.template", "Create from template"));
+  zx_method(rows, "push", zx_list("menu.1.closeOthers", "Close other tabs"));
+  zx_method(rows, "push", zx_list("menu.1.bulk", "Bulk Rename"));
+  zx_method(rows, "push", zx_list("menu.1.restore", "Restore from Trash"));
+  zx_method(rows, "push", zx_list("menu.1.restoreShow", "Restore and Show"));
+  zx_method(rows, "push", zx_list("menu.1.restoreTo", "Restore to Folder"));
+  zx_method(rows, "push", zx_list("menu.1.emptyTrash", "Empty Trash"));
+  zx_method(rows, "push",
+            zx_list("menu.1.defaultApp", "Set default application"));
+  zx_method(rows, "push", zx_list("menu.1.openWith", "Open with"));
+  zx_method(rows, "push", zx_list("menu.1.marks", "Emblems and highlighting"));
+  zx_method(rows, "push", zx_list("menu.1.sendTo", "Send To"));
+  zx_method(rows, "push", zx_list("menu.1.renamers", "Rename with extension"));
+  zx_method(rows, "push", zx_list("menu.2.copyPane", "Copy to other pane"));
+  zx_method(rows, "push", zx_list("menu.2.moveFiles", "Move to other pane"));
+  zx_method(rows, "push", zx_list("menu.2.duplicate", "Duplicate"));
+  zx_method(rows, "push", zx_list("menu.2.makeLink", "Make link"));
+  zx_method(rows, "push",
+            zx_list("menu.2.actions", "Configure Custom Actions"));
+  zx_method(rows, "push",
+            zx_list("menu.2.extensionSettings", "Extension settings"));
+  zx_method(rows, "push", zx_list("menu.2.shortcuts", "Keyboard shortcuts"));
+  zx_method(rows, "push", zx_list("menu.2.preferences", "Preferences"));
+  zx_method(rows, "push", zx_list("menu.2.operations", "File operations"));
+  zx_method(rows, "push", zx_list("menu.3.sort", "Sort by"));
+  zx_method(rows, "push", zx_list("menu.3.clearView", "Reset folder view"));
+  zx_method(rows, "push", zx_list("menu.3.columns", "Configure columns"));
+  zx_method(rows, "push", zx_list("menu.3.toolbar", "Configure toolbar"));
+  zx_method(rows, "push", zx_list("menu.3.movePane", "Move tab to other pane"));
+  zx_method(rows, "push", zx_list("menu.3.statusbar", "Status bar"));
+  zx_method(rows, "push", zx_list("menu.3.pathbar", "Pathbar buttons"));
+  zx_method(rows, "push", zx_list("menu.3.entry", "Location entry"));
+  zx_method(rows, "push", zx_list("menu.4.desktop", "Desktop"));
+  zx_method(rows, "push", zx_list("menu.4.templates", "Templates"));
+  zx_method(rows, "push", zx_list("menu.4.trash", "Open Trash"));
+  zx_method(rows, "push", zx_list("menu.4.recent", "Recent"));
+  zx_method(rows, "push", zx_list("menu.4.network", "Browse Network"));
+  zx_method(rows, "push", zx_list("menu.4.computer", "Computer"));
+  zx_method(rows, "push", zx_list("menu.4.fileSystem", "File System"));
+  zx_method(rows, "push", zx_list("menu.4.connect", "Connect to Server"));
+  zx_method(rows, "push", zx_list("menu.5.renameMark", "Rename bookmark"));
+  zx_method(rows, "push", zx_list("menu.5.removeMark", "Remove bookmark"));
+  zx_method(rows, "push", zx_list("menu.5.upMark", "Move bookmark up"));
+  zx_method(rows, "push", zx_list("menu.5.downMark", "Move bookmark down"));
+  zx_method(rows, "push", zx_list("menu.5.import", "Import GTK bookmarks"));
+  zx_method(rows, "push", zx_list("menu.6.about", "About Explorer"));
+  zx_method(rows, "push", zx_list("menu.sort.ascending", "Sort ascending"));
+  zx_method(rows, "push", zx_list("menu.sort.descending", "Sort descending"));
+  zx_method(rows, "push", zx_list("menu.sort.reverse", "Reverse sort order"));
   for (int i = 0; i < length(sort); i++) {
     Value field = zx_get(sort, i);
     zx_method(rows, "push",

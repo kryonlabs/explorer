@@ -54,7 +54,7 @@ const host = {
 };
 const modules = {};
 function load(name) {
-  if (name === "./shortcuts.c") return require("./shortcut-loader.js");
+  if (name === "./shortcuts.c" || name === "./menu-navigation.c") return require("./shortcut-loader.js");
   if (name.startsWith("ziran")) return host;
   if (modules[name]) return modules[name];
   const source = fs.readFileSync(`${__dirname}/../src/${name}.ts`, "utf8");
@@ -74,6 +74,8 @@ assert.equal(menuTarget("ArrowDown", menu, 3), 1);
 assert.equal(menuTarget("ArrowDown", menu, 1), 3);
 assert.equal(menuTarget("Home", [{ disabled: true }], -1), -1);
 assert.equal(menuTarget("End", [], -1), -1);
+assert.equal(menuTarget("ArrowUp", [{}, {}], -1), 1);
+assert.equal(menuAccess("a", [{ kind: "separator", accessKey: "A" }]), -1);
 assert.equal(menuTarget("Escape", menu, 1), -1);
 const letters = [{ accessKey: "a", disabled: true }, {}, { accessKey: "B" }];
 assert.equal(menuAccess("a", letters), -1);

@@ -82,7 +82,7 @@ function boot() {
     "./extensions": {}
   };
   function load(name) {
-    if (name === "./shortcuts.c") return require("./shortcut-loader.js");
+    if (name === "./shortcuts.c" || name === "./menu-navigation.c") return require("./shortcut-loader.js");
     if (name.endsWith(".css")) return {};
     if (name.startsWith("ziran")) return host;
     if (modules[name]) return modules[name];
