@@ -1,3 +1,4 @@
+import { localSelection, remoteSelection } from "../src/selection.c";
 import { argv } from "ziran/process/command";
 import { parseJson, print } from "ziran";
 import {
@@ -9,6 +10,14 @@ import {
 export function main(): void {
   const input = parseJson(argv()[1]).value as any;
   const a = input.args;
+  if (input.op === "local") {
+    print(JSON.stringify(localSelection(a[0], a[1], a[2], a[3], a[4])));
+    return;
+  }
+  if (input.op === "remote") {
+    print(JSON.stringify(remoteSelection(a[0], a[1], a[2], a[3], a[4], a[5], a[6])));
+    return;
+  }
   if (input.op === "endpoint") {
     print(JSON.stringify(bandEndpoint(a[0], a[1], a[2], a[3], a[4])));
     return;

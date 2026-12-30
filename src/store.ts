@@ -1,3 +1,4 @@
+import { localSelection } from "./selection.c";
 import {
   guestApps,
   restricted,
@@ -1243,25 +1244,20 @@ function selectionTab(
 export function selectRemote(remote: RemoteSelection): void {
   commit({ ...currentTab(), remote, returnFolder: undefined }, "", "");
 }
+function updateSelection(mode: string, index = -1, ctrl = false, shift = false): void {
+  const tab = currentTab();
+  const result = localSelection(tab, mode, index, ctrl, shift);
+  const next = selectionTab(tab, result.selected, result.focus, result.anchor);
+  commit(next, listingMessage(next), "");
+}
 export function selectAll(): void {
-  const tab = currentTab();
-  const selected = tab.selected.map(() => true);
-  const next = selectionTab(tab, selected, tab.focus, tab.anchor);
-  commit(next, listingMessage(next), "");
+  updateSelection("all");
 }
-
 export function invertSelection(): void {
-  const tab = currentTab();
-  const selected = tab.selected.map((value) => !value);
-  const next = selectionTab(tab, selected, tab.focus, tab.anchor);
-  commit(next, listingMessage(next), "");
+  updateSelection("invert");
 }
-
 export function clearSelection(): void {
-  const tab = currentTab();
-  const selected = tab.selected.map(() => false);
-  const next = selectionTab(tab, selected, tab.focus, -1);
-  commit(next, listingMessage(next), "");
+  updateSelection("none");
 }
 
 export function selectPattern(
@@ -1292,22 +1288,7 @@ export function clickRow(index: number, ctrl: boolean, shift: boolean): void {
   if (index < 0 || index >= tab.entries.length) {
     return;
   }
-  // The anchor stays put while Shift moves either edge of the range. After
-  // Escape or first focus, begin at the item that already has keyboard focus.
-  const anchor = shift ? (tab.anchor >= 0 ? tab.anchor : tab.focus) : index;
-  const from = Math.min(anchor, index);
-  const to = Math.max(anchor, index);
-  const selected: boolean[] = [];
-  for (let i = 0; i < tab.entries.length; i++) {
-    const inRange = i >= from && i <= to;
-    if (ctrl && !shift) {
-      selected.push(i === index ? !tab.selected[i] : tab.selected[i]);
-    } else {
-      selected.push(inRange || (ctrl && tab.selected[i]));
-    }
-  }
-  const next = selectionTab(tab, selected, index, anchor);
-  commit(next, listingMessage(next), "");
+  updateSelection("row", index, ctrl, shift);
 }
 
 export function moveFocus(delta: number, extend: boolean, ctrl: boolean): void {
@@ -1316,15 +1297,7 @@ export function moveFocus(delta: number, extend: boolean, ctrl: boolean): void {
     return;
   }
   const target = Math.max(0, Math.min(tab.entries.length - 1, tab.focus + delta));
-  // Ctrl moves only the cursor, even with Shift. Details retains the old
-  // range anchor while both grids start the next range at the new cursor.
-  const details = tab.viewMode === "list";
-  if (ctrl) {
-    const next = selectionTab(tab, tab.selected, target, details ? tab.anchor : target);
-    commit(next, listingMessage(next), "");
-    return;
-  }
-  clickRow(target, ctrl, extend);
+  updateSelection(ctrl ? "focus" : "row", target, ctrl, extend);
 }
 
 export function spaceToggle(): void {

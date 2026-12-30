@@ -61,18 +61,8 @@ function boot() {
       requestArtwork() {}
     },
     // The off-row click is clamped to the edge of the list on release.
-    "./rubber-band.c": {
-      bandSelection(grid, start, end, initial, ctrl, shift) {
-        const hits = initial.map((_, i) => grid.hit(i,
-          Math.min(start.x, end.x), Math.min(start.y, end.y),
-          Math.abs(start.x - end.x) + 1, Math.abs(start.y - end.y) + 1));
-        const data = JSON.stringify({ grid, start, end, initial, ctrl, shift, hits });
-        return JSON.parse(require("node:child_process").execFileSync(
-          `${__dirname}/../../../ziran/ziran/ziran`,
-          ["run", `${__dirname}/band-call.ts`, "--", data], { encoding: "utf8" }
-        ));
-      }
-    },
+    "./rubber-band.c": require("./band-loader.js"),
+    "./selection.c": require("./band-loader.js"),
     "./file-view.c": {
       file_column_width: () => 136,
       file_art: () => null,

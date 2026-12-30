@@ -1,3 +1,4 @@
+import { remoteSelection } from "./selection.c";
 import { planRenames } from "./rename-plan";
 import { renameSelection } from "./rename";
 import { directCopy } from "./copy-policy";
@@ -1214,29 +1215,10 @@ export function markLocations(
   ctrl = false,
   shift = false
 ): void {
-  const before = currentTab().remote;
-  const focus = index >= 0 ? rows[index].uri : before?.focus || "";
-  const keepAnchor = mode === "focus" ? currentTab().viewMode === "list" : shift;
-  let anchor = keepAnchor && before ? before.anchor : focus;
-  let start = rows.findIndex((item) => item.uri === anchor);
-  if (start < 0) {
-    start = index;
-    anchor = focus;
-  }
-  const selected: Record<string, boolean> = {};
-  for (let i = 0; i < rows.length; i++) {
-    const uri = rows[i].uri;
-    const was = !!before && before.selected[uri] === true;
-    const range = i >= Math.min(index, start) && i <= Math.max(index, start);
-    const mark =
-      mode === "all" ||
-      (mode === "invert" && !was) ||
-      (mode === "focus" && was) ||
-      (mode === "row" &&
-        (ctrl && !shift ? (index === i ? !was : was) : range || (ctrl && was)));
-    if (mark) selected[uri] = true;
-  }
-  selectRemote({ selected, focus, anchor });
+  const tab = currentTab();
+  selectRemote(
+    remoteSelection(rows, tab.remote, tab.viewMode === "list", mode, index, ctrl, shift)
+  );
 }
 type Measurement = {
   owner: Dialog;

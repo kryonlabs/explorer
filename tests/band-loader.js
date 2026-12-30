@@ -23,6 +23,12 @@ function call(input) {
   );
 }
 module.exports = {
+  localSelection({ selected, focus, anchor, viewMode }, ...args) {
+    return call({ op: "local", args: [{ selected, focus, anchor, viewMode }, ...args] });
+  },
+  remoteSelection(rows, ...args) {
+    return call({ op: "remote", args: [rows.map(({ uri }) => ({ uri })), ...args] });
+  },
   bandEndpoint: (...args) => call({ op: "endpoint", args }),
   bandScrollTarget: (...args) => call({ op: "scroll", args }),
   bandRowsMatch: (...args) => call({ op: "match", args }),
