@@ -22,7 +22,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   trap "kill $pid 2>/dev/null || true" EXIT
   win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 1
-  wait_text "[0-9] ?[KMGT]i?B free" "-gravity south -crop 100%x34+0+0" status
+  wait_text "[0-9] ?[KMGT]i?B free" "-gravity south -crop x34+0+0" status
   xdotool key Home sleep .4 key alt+Return sleep .8
   wait_text "Capacity: ?[0-9]" "" properties
   wait_text "Usage: ?[0-9]" "" properties
