@@ -7,9 +7,9 @@ exec ../../ziran/ziran/tools/private-app timeout 18 sh -ec '
   mkdir -p "$root/folder/inner"
   echo original > "$root/nested"
   echo child > "$root/folder/inner/nested"
-  build/explorer --location /docs & pid=$!
-  sleep 1
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
+  "${EXPLORER_TEST_BINARY:-build/explorer}" --location /docs & pid=$!
+  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  sleep .7
   xdotool windowfocus "$win" key ctrl+2 sleep .4 mousemove --window "$win" 188 115 click 1 sleep .4 key --delay 160 Home Down Right Down F2
   sleep .4
   xdotool key ctrl+a

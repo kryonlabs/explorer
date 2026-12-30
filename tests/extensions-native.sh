@@ -8,9 +8,9 @@ export HOME="$work" XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XD
 mkdir -p "$HOME/files"
 convert -size 4x4 xc:green "$HOME/files/a b.png"
 ../../ziran/ziran/tools/private-display timeout 20 sh -ec '
-  build/explorer --location "$HOME/files" & pid=$!
-  sleep 1
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
+  "${EXPLORER_TEST_BINARY:-build/explorer}" --location "$HOME/files" & pid=$!
+  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  sleep .7
   xdotool windowfocus "$win"
   xdotool key Home shift+F10
   sleep .4
