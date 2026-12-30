@@ -1,3 +1,4 @@
+import { listKeyAction } from "./list-input.c";
 import { file_art, file_label, file_hit } from "./file-view.c";
 import { themePicture } from "./sidebar-icon";
 import { typeahead, resetPrefix } from "./typeahead";
@@ -94,9 +95,11 @@ function navigateRows(
     })
   )
     return true;
-  if (event.altKey) return false;
-  if (key === "ContextMenu" || (!event.ctrlKey && event.shiftKey && key === "F10")) {
-    const tab = paneTab(pane);
+  const tab = paneTab(pane);
+  const action = listKeyAction(event, tab.viewMode);
+  if (action === "pass" || action === "tree") return false;
+  if (action === "consume") return true;
+  if (action === "menu") {
     if (!mountedParents[tab.cwd]) return false;
     if (index >= 0 && !tab.remote?.selected[rows[index].uri])
       markLocations(rows, "row", index);
@@ -105,28 +108,7 @@ function navigateRows(
     remoteMenu(pane, row ? row.x + 24 : 24, row ? row.y + 24 : 24, index);
     return true;
   }
-  if (event.ctrlKey && (key === "PageUp" || key === "PageDown")) return false;
-  const horizontal = key === "ArrowLeft" || key === "ArrowRight";
-  const details = paneTab(pane).viewMode === "list";
-  if (horizontal && details) return false;
-  if (details && key === " " && event.shiftKey) return true;
-  if (
-    [
-      "ArrowLeft",
-      "ArrowRight",
-      "ArrowUp",
-      "ArrowDown",
-      "Home",
-      "End",
-      "PageUp",
-      "PageDown",
-      " ",
-      "Enter"
-    ].indexOf(key) < 0
-  )
-    return false;
-  if (key === "Enter") {
-    const tab = paneTab(pane);
+  if (action === "open") {
     const selected =
       index < 0
         ? selectedLocations(tab, rows).length > 0
@@ -142,7 +124,7 @@ function navigateRows(
     if (paneTab(pane).id !== tab.id || paneTab(pane).cwd !== tab.cwd) focusFiles();
     return true;
   }
-  const tab = paneTab(pane);
+  const details = tab.viewMode === "list";
   const mounted = !!mountedParents[tab.cwd];
   index = fileTarget(
     pane,

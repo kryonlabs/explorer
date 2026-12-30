@@ -1,3 +1,4 @@
+import { listKeyAction } from "./list-input.c";
 import { typeahead, resetPrefix } from "./typeahead";
 import { clearCounts, tickCounts, folderLabel } from "./folder-counts";
 import { offset } from "./rename";
@@ -431,18 +432,12 @@ function listKey(pane: number, event: KeyEvent): boolean {
     })
   )
     return true;
-  if (
-    event.altKey ||
-    (event.ctrlKey && (event.key === "PageUp" || event.key === "PageDown"))
-  ) {
-    return false;
-  }
   const tab = currentTab();
+  const action = listKeyAction(event, tab.viewMode);
+  if (action === "pass") return false;
+  if (action === "consume") return true;
   const entry = tab.entries[tab.focus];
-  if (
-    event.key === "ContextMenu" ||
-    (!event.ctrlKey && event.shiftKey && event.key === "F10")
-  ) {
+  if (action === "menu") {
     const row = bounds(rowId(pane, tab.focus));
     if (entry !== undefined && !tab.selected[tab.focus])
       clickRow(tab.focus, false, false);
@@ -454,7 +449,7 @@ function listKey(pane: number, event: KeyEvent): boolean {
     return true;
   }
   if (
-    event.key === "Enter" &&
+    action === "open" &&
     event.ctrlKey &&
     entry !== undefined &&
     entry.kind === "dir"
@@ -464,17 +459,17 @@ function listKey(pane: number, event: KeyEvent): boolean {
     focusFiles();
     return true;
   }
-  if (event.key === "Enter") {
+  if (action === "open") {
     openEntry(currentTab().focus);
     return true;
   }
-  if (event.key === " ") {
-    if (event.shiftKey && tab.viewMode === "list") return true;
+  if (action === "space") {
     if (event.shiftKey) clickRow(tab.focus, event.ctrlKey, true);
     else spaceToggle();
     return true;
   }
-  if (entry && tab.viewMode === "list" && !event.ctrlKey && !event.shiftKey) {
+  if (action === "tree") {
+    if (!entry) return false;
     if (event.key === "ArrowRight" && canExpand(tab, entry)) {
       if (!entry.expanded) toggleExpanded(tab.focus);
       else if ((tab.entries[tab.focus + 1]?.depth ?? 0) > (entry.depth ?? 0)) {
@@ -496,25 +491,8 @@ function listKey(pane: number, event: KeyEvent): boolean {
         return true;
       }
     }
+    return false;
   }
-  if (
-    tab.viewMode === "list" &&
-    (event.key === "ArrowLeft" || event.key === "ArrowRight")
-  )
-    return false;
-  if (
-    ![
-      "ArrowUp",
-      "ArrowDown",
-      "ArrowLeft",
-      "ArrowRight",
-      "PageUp",
-      "PageDown",
-      "Home",
-      "End"
-    ].includes(event.key)
-  )
-    return false;
   const target = fileTarget(
     pane,
     event.key,

@@ -12,3 +12,5 @@ export function prefixKey(
   state: Prefix | null, tab: Location, event: KeyEvent, rows: Row[], focused: number,
   now: number, searchKey: (value: string, accents: boolean, sensitive: boolean) => string
 ): { state: Prefix | null; consumed: boolean; index?: number };
+export function listKeyAction(event: KeyEvent, mode: string):
+  "pass" | "menu" | "open" | "consume" | "space" | "tree" | "move";

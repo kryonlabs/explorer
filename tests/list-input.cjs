@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { compactWheelTarget, listClick, prefixExpired, prefixKey } = require("./band-loader.js");
+const { listKeyAction, compactWheelTarget, listClick, prefixExpired, prefixKey } = require("./band-loader.js");
 const item = { tab: "a", path: "/folder", pane: 0 };
 const first = listClick(null, item, {}, 1000);
 assert.equal(first.repeat, false);
@@ -26,6 +26,17 @@ for (const change of [{ id: "b" }, { cwd: "/other" }, { searchQuery: "x" }])
   assert.equal(prefixExpired(result.state, { ...tab, ...change }, false, 1001), true);
 const replacement = [{ ...rows[0], uri: "sftp://test/other/Été" }];
 assert.equal(prefixKey(result.state, tab, { key: "Enter" }, replacement, 0, 1001).consumed, true);
+for (const mode of ["list", "icons", "compact"]) {
+  const action = (key, flags = {}) => listKeyAction({ key, ...flags }, mode);
+  assert.equal(action("PageDown", { ctrlKey: true }), "pass");
+  assert.equal(action("ArrowUp", { altKey: true }), "pass");
+  assert.equal(action("ArrowDown", { shiftKey: true }), "move");
+  assert.equal(action("F10", { shiftKey: true }), "menu");
+  assert.equal(action("F10", { shiftKey: true, ctrlKey: true }), "pass");
+  assert.equal(action("ArrowLeft"), mode === "list" ? "tree" : "move");
+  assert.equal(action(" ", { shiftKey: true }), mode === "list" ? "consume" : "space");
+  assert.equal(action("Enter", { ctrlKey: true }), "open");
+}
 const wheel = (deltaY, options = {}, x = 50, width = 600) =>
   compactWheelTarget({ x: 100, width: 250 }, { x, width }, { deltaX: 0, deltaY, ...options });
 assert.equal(wheel(32), 82);

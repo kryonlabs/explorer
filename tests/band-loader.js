@@ -26,6 +26,7 @@ module.exports = {
   compactWheelTarget: (...args) => call({ op: "wheel", args }),
   listMetrics: (...args) => call({ op: "metrics", args }),
   compactMetrics: (...args) => call({ op: "compact", args }),
+  listKeyAction: (...args) => call({ op: "keyAction", args }),
   listClick: (...args) => call({ op: "click", args }),
   prefixExpired(state, { id, cwd, searchQuery }, blocked, now) {
     return call({ op: "expired", args: [state, { id, cwd, searchQuery }, blocked, now] });

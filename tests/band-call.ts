@@ -1,5 +1,5 @@
 import { listMetrics, compactMetrics, compactWheelTarget } from "../src/list-layout.c";
-import { prefixKey, prefixExpired, listClick } from "../src/list-input.c";
+import { prefixKey, prefixExpired, listClick, listKeyAction } from "../src/list-input.c";
 import { searchKey } from "../src/model";
 import { localSelection, remoteSelection } from "../src/selection.c";
 import { argv } from "ziran/process/command";
@@ -13,6 +13,10 @@ import {
 export function main(): void {
   const input = parseJson(argv()[1]).value as any;
   const a = input.args;
+  if (input.op === "keyAction") {
+    print(JSON.stringify(listKeyAction(a[0], a[1])));
+    return;
+  }
   if (input.op === "wheel") {
     print(JSON.stringify(compactWheelTarget(a[0], a[1], a[2])));
     return;

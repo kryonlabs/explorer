@@ -88,3 +88,24 @@ Value prefixKey(Value state, Value tab, Value event, Value rows, int focused,
   zx_set(next, "hint", zx_join("No match · ", query));
   return result(next, 1, -1);
 }
+
+/* Local and mounted rows share the same key map. Details reserves horizontal
+ * arrows for its expandable tree. Ctrl+Page belongs to the tab strip. */
+Value listKeyAction(Value event, Value mode) {
+  Value key = zx_get(event, "key");
+  int ctrl = flag(event, "ctrlKey"), shift = flag(event, "shiftKey");
+  int page = zx_equal(key, "PageUp") || zx_equal(key, "PageDown");
+  int details = zx_equal(mode, "list");
+  if (flag(event, "altKey") || (ctrl && page)) return zx("pass");
+  if (zx_equal(key, "ContextMenu") || (!ctrl && shift && zx_equal(key, "F10")))
+    return zx("menu");
+  if (zx_equal(key, "Enter")) return zx("open");
+  if (zx_equal(key, " ")) return details && shift ? zx("consume") : zx("space");
+  if (zx_equal(key, "ArrowLeft") || zx_equal(key, "ArrowRight")) {
+    if (details) return ctrl || shift ? zx("pass") : zx("tree");
+    return zx("move");
+  }
+  if (page || zx_equal(key, "Home") || zx_equal(key, "End") ||
+      zx_equal(key, "ArrowUp") || zx_equal(key, "ArrowDown")) return zx("move");
+  return zx("pass");
+}
