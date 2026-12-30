@@ -560,7 +560,8 @@ Value tickFileList(int p) {
   for (int i = first; i < end; i++) {
     Value entry = zx_get(entries, i);
     zx_call(get("./artwork", "requestArtwork"),
-            zx_call(store("entryPath"), t, entry), artworkRevision(entry), size,
+            artworkPath(entry, zx_call(store("entryPath"), t, entry)),
+            artworkRevision(entry), size,
             zx_call(get("./model", "showThumbnail"), entry));
   }
   Value local = pref("folderCounts"), remote = pref("serverFolderCounts");

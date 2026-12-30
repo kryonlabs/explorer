@@ -21,11 +21,13 @@ Value networkIcon(Value item, Value mounted) {
   /* GIO marks both discovered servers and mounted directories as browsable. */
   if (!zx_truth(mounted) && zx_truth(zx_get(item, "browse")))
     return zx("network-server");
-  if (zx_truth(zx_get(item, "link")))
+  if (zx_truth(zx_get(item, "link")) && !zx_truth(zx_get(item, "browse")) &&
+      !zx_truth(zx_get(item, "file")))
     return zx("emblem-symbolic-link");
   if (!zx_truth(zx_get(item, "file")))
     return zx("folder");
-  Value type = zx_call(zx_import("./file-type.c", "entryType"), serverEntry(item));
+  Value type =
+      zx_call(zx_import("./file-type.c", "entryType"), serverEntry(item));
   if (zx_equal(type, "Image"))
     return zx("image-x-generic");
   if (zx_equal(type, "Audio"))

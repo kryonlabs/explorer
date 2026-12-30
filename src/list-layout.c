@@ -7,6 +7,10 @@ Value listMetrics(Value mode, double available, int size, Value beside) {
   int icons = zx_equal(mode, "icons");
   int horizontal = zx_truth(beside);
   double width = fmax(104, size + (horizontal ? 160 : 80));
+  // Thunar wraps the standard 64 px icon label at 128 px. The remaining
+  // eight pixels belong to the column gap, independent of the artwork.
+  if (icons && !horizontal && size == 64)
+    width = 136;
   if (available > 0)
     width = fmin(width, available);
   /* Leave the trailing gutter free of cells. The default grid advances by
@@ -18,7 +22,8 @@ Value listMetrics(Value mode, double available, int size, Value beside) {
     int room = floor(available / columns) - (horizontal ? 160 : 48);
     icon = fmin(size, fmax(16, room));
   }
-  int height = icons && !horizontal ? icon + 41 : fmax(22, icon + 8);
+  int height =
+      icons && !horizontal ? icon + (size == 64 ? 33 : 41) : fmax(22, icon + 8);
   return zx_props("width", width, "columns", columns, "icon", icon, "height",
                   height, "mounted", fmax(48, size + 16));
 }
@@ -50,8 +55,9 @@ double compactWheelTarget(Value area, Value list, Value event) {
   if (page <= 0 || extent <= page)
     return -1;
   double offset = zx_number(zx_get(area, "x")) - zx_number(zx_get(list, "x"));
-  Value adjustment = zx_call(zx_import("ziran/gtk3/view.c", "gtk_adjustment_new"),
-                             offset + delta, 0, extent, 1, page, page);
+  Value adjustment =
+      zx_call(zx_import("ziran/gtk3/view.c", "gtk_adjustment_new"),
+              offset + delta, 0, extent, 1, page, page);
   double target = zx_number(zx_call(
       zx_import("ziran/gtk3/view.c", "gtk_adjustment_get_value"), adjustment));
   return target == offset ? -1 : target;

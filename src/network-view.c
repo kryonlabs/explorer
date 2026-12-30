@@ -380,7 +380,7 @@ static Value resultLabel(Value tab, Value item) {
       parent = zx_get(parents, parent);
     }
   }
-  return has(item, "link") ? zx_join(name, " ↗") : name;
+  return name;
 }
 static Value pictureFor(Value item, int mounted, int size) {
   if (mounted && has(item, "file")) {
@@ -413,6 +413,9 @@ static Value renderItem(Value view, double index) {
                        "mounted", zx_bool(mounted), "marked", zx_bool(marked));
   Value label = resultLabel(tab, item),
         picture = pictureFor(item, mounted, size), contents = zx_array();
+  if (has(item, "link") && (has(item, "browse") || has(item, "file")) &&
+      zx_truth(picture) && enabled(zx_import("./model", "showEmblems")))
+    picture = zx_call(zx_import("./file-row.c", "linkPicture"), picture, size);
   if (details)
     contents = zx_call(zx_import("./file-row.c", "mountedCells"), ctx, label,
                        picture, size, zx_call(files("paneWidth"), pane));

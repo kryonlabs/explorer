@@ -50,6 +50,10 @@ export type Entry = {
   changed?: number;
   links?: number;
   link?: boolean;
+  // Presentation only. All destructive operations still receive the link.
+  targetPath?: string;
+  targetFolder?: boolean;
+  targetRevision?: string;
   deleted?: number;
   original?: string;
   path?: string;
@@ -148,6 +152,16 @@ export function directoryEntries(
     const item = directory.entries[i];
     if (names && isHidden(item.name, item.kind === "file", names)) continue;
     const entry = fileEntry(item);
+    if (item.link && !trash) {
+      const result = filesystem({
+        action: "linkTarget", path: joinPath(directory.path, item.name), expected: item.revision
+      });
+      if (result.ok && result.path && result.entry) {
+        entry.targetPath = result.path;
+        entry.targetFolder = result.entry.kind === "directory";
+        entry.targetRevision = result.entry.revision;
+      }
+    }
     if (trash) {
       const path = joinPath(directory.path, item.name);
       const info = filesystem({ action: "trashInfo", path: path, expected: item.id });
@@ -509,8 +523,9 @@ export function sortedEntries(
   }));
   const groupFolders = foldersFirst.value;
   rows.sort((a, b) => {
-    if (groupFolders && (a.entry.kind === "dir") !== (b.entry.kind === "dir"))
-      return a.entry.kind === "dir" ? -1 : 1;
+    const folderA = a.entry.kind === "dir" || !!a.entry.targetFolder;
+    const folderB = b.entry.kind === "dir" || !!b.entry.targetFolder;
+    if (groupFolders && folderA !== folderB) return folderA ? -1 : 1;
     const direction = reverse ? -1 : 1;
     if (a.amount !== b.amount) return (a.amount < b.amount ? -1 : 1) * direction;
     if (a.type !== b.type) return (a.type < b.type ? -1 : 1) * direction;

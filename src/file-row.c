@@ -62,6 +62,25 @@ static Value imageNode(Value image, int size, int thumbnail, Value entry) {
       zx_array());
 }
 
+// Thunar draws the theme's link emblem over the target, leaving the label
+// unchanged. Keep the outer allocation fixed for click and rubber-band hits.
+Value linkPicture(Value picture, int size) {
+  int side = fmin(size / 2, 32);
+  Value emblem = zx_call(zx_import("./sidebar-icon.c", "themePicture"),
+                         "emblem-symbolic-link", side, zx_bool(0));
+  Value overlay =
+      zx_element("span",
+                 zx_props("className", "explorer-link-emblem", "style",
+                          zx_join("width:", zx_text(side),
+                                  "px;height:", zx_text(side), "px;")),
+                 zx_list(emblem));
+  return zx_element("span",
+                    zx_props("className", "explorer-link-picture", "style",
+                             zx_join("width:", zx_text(size),
+                                     "px;height:", zx_text(size), "px;")),
+                    zx_list(picture, overlay));
+}
+
 static Value detail(Value entry, Value item, Value path, Value rev, int pane,
                     int id, Value type) {
   if (zx_truth(item)) {
@@ -160,8 +179,9 @@ Value fileRow(Value props, double width, Value attrs, Value layout,
         type = describe(entry);
   Value thumbnail = zx_call(model("showThumbnail"), entry),
         rev = artworkRevision(entry);
-  Value image = zx_call(zx_import("./artwork", "artwork"), path, rev,
-                        zx_call(store("iconSize"), tab), thumbnail);
+  Value image =
+      zx_call(zx_import("./artwork", "artwork"), artworkPath(entry, path), rev,
+              zx_call(store("iconSize"), tab), thumbnail);
   Value name = zx_get(entry, "name"),
         label = zx_truth(image) && has(image, "launcherName") &&
                         option("launcherNames")
@@ -171,8 +191,7 @@ Value fileRow(Value props, double width, Value attrs, Value layout,
   int list = eq(mode, "list"), icons = eq(mode, "icons"),
       link = has(entry, "link");
   Value text = eq(mode, "compact") ? zx_call(compactName, label) : label;
-  if (link)
-    text = zx_join(text, " ↗");
+
   int size = zx_number(zx_get(layout, "icon"));
   Value style = zx_truth(read(model("showHighlights")))
                     ? zx_call(marks("markStyle"), zx_get(mark, "foreground"),
@@ -181,9 +200,10 @@ Value fileRow(Value props, double width, Value attrs, Value layout,
   Value children = zx_array();
   if (list)
     push(children, expander(props, tab, entry));
-  push(children,
-       art(pane, index, size,
-           imageNode(image, size, zx_truth(thumbnail), entry), badges));
+  Value picture = imageNode(image, size, zx_truth(thumbnail), entry);
+  if (link && zx_truth(read(model("showEmblems"))))
+    picture = linkPicture(picture, size);
+  push(children, art(pane, index, size, picture, badges));
   push(children, caption(pane, index, text, style));
   Value contents = cells(props, entry, path, rev, text, type, children,
                          zx_null(), width, list);

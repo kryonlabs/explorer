@@ -611,7 +611,7 @@
 
 .explorer-row.icon {
   margin: 0;
-  padding: 8px 6px;
+  padding: 4px 6px;
   justify-content: center;
 }
 
@@ -623,7 +623,7 @@
   flex-direction: column;
   width: 100%;
   text-align: center;
-  gap: 6px;
+  gap: 2px;
 }
 
 .explorer-row.compact .explorer-cell-name {
@@ -661,6 +661,11 @@
   justify-content: center;
   flex-shrink: 0;
 }
+
+.explorer-row.icon .explorer-art { position: relative; top: -1px; }
+.explorer-row.icon .explorer-link-emblem { right: -25%; bottom: -1px; }
+.explorer-link-picture { position: relative; display: flex; }
+.explorer-link-emblem { position: absolute; bottom: 0; right: 0; pointer-events: none; }
 
 .explorer-art img {
   object-fit: contain;

@@ -37,6 +37,7 @@ console.log("File metadata and missing fields passed");
 const { networkIcon, serverEntry } = require("./band-loader.js");
 const directory = { name: "Documents", browse: true };
 assert.equal(networkIcon(directory, true), "folder");
+assert.equal(networkIcon({ ...directory, link: true }, true), "folder");
 assert.equal(networkIcon(directory, false), "network-server");
 assert.equal(networkIcon({ name: "link", link: true }, true), "emblem-symbolic-link");
 for (const [name, icon] of [["a.PDF", "application-pdf"], ["b.mp4", "video-x-generic"], ["c.txt", "text-x-generic"], ["d.png", "image-x-generic"]])

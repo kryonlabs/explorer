@@ -1,6 +1,7 @@
 import type { ClickEvent, Element, PointerEvent } from "ziran";
 import type { NetworkLocation } from "ziran/desktop/desktop";
 type Position = { pane: number; index: number };
+export function linkPicture(picture: Element, size: number): Element;
 export function FileGlyph(props: { folder: boolean }): Element;
 export function mountedCells(props: Position & { item: NetworkLocation }, label: string, picture: Element | null, size: number, width: number): Element[];
 export function fileRow(props: Position, width: number, events: {
