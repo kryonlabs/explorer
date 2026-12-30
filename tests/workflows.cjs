@@ -57,6 +57,7 @@ const host = {
 let inputTime = 10000;
 const modules = { "./guest-apps": { restricted: false, guestApps: false, pollGuestApps: () => "" } };
 function load(name) {
+  if (name === "./model.c") return require("./model-loader.js")(host);
   if (name === "./tab-path.c") return require("./band-loader.js");
   if (name === "./rename.c" || name === "./rename-plan.c")
     return require("./rename-loader.js");
@@ -120,7 +121,7 @@ assert.equal(typing.expirePrefix(), true);
 s.closeTab();
 tree["/"].push(file(".one"), file(".two"), file("backup~"));
 s.reload();
-assert.match(s.status.value, /1 folder.*5 files.*3 hidden.*20 bytes/);
+assert.match(s.status.value, /1 folder.*2 files.*3 hidden.*8 bytes/);
 s.selectAll();
 assert.match(s.status.value, /3 selected.*1 folder.*2 files.*8 bytes/);
 tree["/"].splice(3);
@@ -972,6 +973,22 @@ XDG_PICTURES_DIR="relative"
   }
 );
 const modelSearch = load("./model");
+const regularFs = host.filesystem;
+const link = { ...file("shortcut", "other"), link: true };
+host.filesystem = (r) => {
+  assert.deepEqual(r, { action: "linkTarget", path: "/shortcut", expected: link.revision });
+  return { ok: true, path: "/sub", entry: file("sub", "directory") };
+};
+const shown = modelSearch.directoryEntries({ path: "/", entries: [file("a"), link] }, false, "name");
+host.filesystem = regularFs;
+assert.equal(shown[0].kind, "other");
+assert.equal(shown[0].revision, link.revision);
+assert.equal(shown[0].targetFolder, true);
+assert.equal(shown[0].targetRevision, "rev-sub");
+for (const selected of [[], [true, true]]) {
+  const summary = s.listingMessage({ cwd: "/", entries: shown, selected });
+  assert.match(summary, /1 folder.*1 file.*4 bytes/);
+}
 const orderedNames = [
   "file", "file.txt", "file0", "file00", "file1", "file01", "file1.txt", "file01.txt",
   "file001a", "file1b", "file2", "file10", "file99999999999999999999",

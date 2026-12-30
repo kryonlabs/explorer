@@ -653,8 +653,7 @@ export function refreshTab(tab: Tab): Tab {
     return beginSearch(tab, "");
   }
   const directory = openDirectory(tab.cwd, {
-    // The folder totals include hidden children. Only directoryEntries exposes
-    // rows to the view and selection, applying the current visibility rules.
+    // Keep hidden children in the cursor for the separate hidden count.
     hidden: true,
     sort:
       tab.sortMode === "type" || tab.sortMode === "modified" || tab.sortMode === "size"
@@ -841,17 +840,12 @@ export function listingMessage(tab: Tab): string {
   for (let i = 0; i < tab.selected.length; i++) {
     if (!tab.selected[i]) continue;
     single = tab.entries[i];
-    countItem(totals, single.kind === "dir", single.kind === "file", single.size);
+    countEntry(totals, single);
   }
   if (single) return describeItems(totals, true, scope, 0, single);
   const directory = tab.directory;
-  if (!search && directory && !directory.loading) {
-    for (const item of directory.entries)
-      countItem(totals, item.kind === "directory", item.kind === "file", item.size);
-  } else {
-    for (const item of tab.entries)
-      countItem(totals, item.kind === "dir", item.kind === "file", item.size);
-  }
+  // Expanded descendants belong to a different folder unless selected.
+  for (const item of tab.entries) if (!item.depth) countEntry(totals, item);
   const hidden =
     !search && !tab.showHidden && directory && !isTrashPath(tab.cwd)
       ? tab.hiddenRows || 0
@@ -868,6 +862,10 @@ export type ListingTotals = {
 };
 export function listingTotals(): ListingTotals {
   return { count: 0, folders: 0, files: 0, bytes: 0, unknown: false };
+}
+function countEntry(totals: ListingTotals, entry: Entry): void {
+  const folder = entry.kind === "dir" || !!entry.targetFolder;
+  countItem(totals, folder, !folder && entry.kind === "file", entry.size);
 }
 export function countItem(
   totals: ListingTotals,
@@ -3825,7 +3823,7 @@ function tickSearch(tab: Tab): Tab {
         isHidden(name, result.entry.kind === "file", hiddenNames(parentPath(path)))
       )
         continue;
-      const entry = fileEntry(result.entry);
+      const entry = fileEntry(result.entry, path);
       entry.path = path;
       entry.name = name;
       entries.push(entry);
@@ -3864,7 +3862,7 @@ function tickSearch(tab: Tab): Tab {
     if (tab.recursive && item.kind === "directory" && !item.link)
       search.pending.push(path);
     if (searchMatches(search.query, item.name, search.accents, search.sensitive)) {
-      const entry = fileEntry(item);
+      const entry = fileEntry(item, path);
       entry.path = path;
       results.push(entry);
       selected.push(false);

@@ -13,7 +13,7 @@ exec ../../ziran/ziran/tools/private-app timeout 65 sh -ec '
   compare() {
     test -n "$win"
     xdotool windowfocus "$win" sleep 1.2
-    check_status "1 folder.*2 files.*9 bytes"
+    check_status "$1"
     xdotool key End sleep .35
     check_status "sample.txt.*6 bytes"
     xdotool key ctrl+a sleep .35
@@ -23,13 +23,13 @@ exec ../../ziran/ziran/tools/private-app timeout 65 sh -ec '
   }
   thunar "$root/Reports" &
   win=$(timeout 15 xdotool search --sync --onlyvisible --name "Reports - Thunar" | head -1)
-  compare
+  compare "1 folder.*2 files.*9 bytes"
   thunar -q
   "${EXPLORER_TEST_BINARY:-build/explorer}" /Reports & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
   win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
   wait_folder Reports
-  compare
+  compare "1 folder.*1 file.*6 bytes"
   xdotool key ctrl+h sleep .4 key ctrl+shift+a sleep .4
-  check_status "2 files.*1 hidden.*9 bytes"
+  check_status "1 file.*1 hidden.*6 bytes"
 '

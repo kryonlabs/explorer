@@ -7,6 +7,8 @@ Value serverEntry(Value item) {
                                                 : zx("dir");
   Value entry = zx_props("kind", kind, "link", link, "size",
                          zx_truth(size) ? size : zx(0));
+  if (zx_truth(link) && zx_truth(zx_get(item, "browse")))
+    zx_set(entry, "targetFolder", zx_bool(1));
   Value fields =
       zx_list("name", "revision", "mode", "uid", "gid", "allocatedSize",
               "accessed", "created", "changed", "modified");

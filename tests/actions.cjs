@@ -13,6 +13,7 @@ const host = {
 };
 const runAction = require("./compiled-fixture.js")("action");
 function load(name) {
+  if (name === "./model.c") return require("./model-loader.js")(host);
   if (name === "./action-command.c") return new Proxy({}, {
     get: (_, method) => (...args) => runAction(method, JSON.stringify(args))
   });

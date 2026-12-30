@@ -1180,10 +1180,10 @@ export function mountedListingMessage(pane: number): string {
   if (!summary || summary.rows !== rows || summary.selection !== tab.remote) {
     const selected = selectedLocations(tab, rows);
     const totals = listingTotals();
-    for (const item of selected.length ? selected : listing.locations)
+    for (const item of selected.length ? selected : rows)
       countItem(
         totals,
-        !item.link && item.browse,
+        item.browse,
         !item.link && !!item.file,
         item.size
       );
