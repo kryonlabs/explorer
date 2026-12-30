@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
   head -c 3145733 /dev/urandom > "$root/source/data"
   build/explorer /source /destination & pid=$!
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep 1 key alt+e
+  xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1 key alt+e
   choose() {
     for attempt in 1 2 3; do
       sleep .4
