@@ -12,17 +12,16 @@ Value fixture(Value provider, Value op, Value args, Value saved) {
   else
     put(parked, emptyPane());
   Value a = zx_get(args, 0);
-  int i = zx_number(a);
   if (zx_equal(op, "toggleSplit"))
     toggleSplit();
   else if (zx_equal(op, "activatePane"))
-    activatePane(i);
+    activatePane(zx_number(a));
   else if (zx_equal(op, "requestSplit"))
     requestSplit();
   else if (zx_equal(op, "confirmClosePane"))
     confirmClosePane();
   else if (zx_equal(op, "closeTabAt"))
-    closeTabAt(i, num(args, 1));
+    closeTabAt(zx_number(a), num(args, 1));
   else if (zx_equal(op, "closePaneTab"))
     closePaneTab();
   else if (zx_equal(op, "moveTabToOtherPane"))
@@ -50,10 +49,10 @@ Value fixture(Value provider, Value op, Value args, Value saved) {
   else if (zx_equal(op, "focusFiles"))
     focusFiles();
   else if (zx_equal(op, "paneTabs"))
-    return paneTabs(i);
+    return paneTabs(zx_number(a));
   else if (zx_equal(op, "paneTab"))
-    return paneTab(i);
+    return paneTab(zx_number(a));
   else if (zx_equal(op, "paneActive"))
-    return zx(paneActive(i));
+    return zx(paneActive(zx_number(a)));
   return zxv_undefined();
 }

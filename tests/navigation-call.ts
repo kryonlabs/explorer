@@ -13,6 +13,9 @@ export function main(): void {
     const answer = input.answers[index++];
     if (!answer) {
       if (!pending) pending = JSON.stringify({ name, args, state });
+      if (name === "launchFolderWindow") return { ok: false, message: "" };
+      if (name === "networkRows") return [];
+      if (name === "resolvePath") return args[1];
       return undefined;
     }
     for (const key of input.keys) state[key].value = answer.state[key].value;
