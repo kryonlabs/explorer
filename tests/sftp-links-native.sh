@@ -1,5 +1,7 @@
 #!/bin/sh
 set -eu
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
+export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1
 sdk=../../ziran/ziran
 exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec '
   . tests/desktop-waits.inc
@@ -17,7 +19,7 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   xdotool windowfocus "$win" sleep 1.6
   edit() {
     xdotool key alt+e sleep .5
-    point=$(wait_word "$1")
+    point=$(wait_word "$1" head 11)
     set -- $point
     xdotool mousemove --window "$win" $(($1/2+5)) $(($2/2+6)) click 1 sleep 1.3
   }

@@ -25,7 +25,7 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   sleep .7
   test ! -L "$root/two/file.txt"
   trash_drop() {
-    xdotool mousemove --window "$win" 244 150 mousedown 1 sleep .12 mousemove --window "$win" 275 150 sleep .2 mousemove --window "$win" 55 173 sleep .3 mouseup 1 sleep .5
+    xdotool mousemove --window "$win" 244 150 mousedown 1 sleep .12 mousemove --window "$win" 275 150 sleep .2 mousemove --window "$win" 55 164 sleep .3 mouseup 1 sleep .5
   }
   trash_drop
   xdotool key Escape sleep .4
@@ -36,8 +36,8 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   xdotool key ctrl+z sleep .8
   test "$(cat "$root/one/file.txt")" = data
   drag 290 91 two
-  drag 50 234 three
-  drag 50 146 .
+  drag 50 218 three
+  drag 50 138 .
   xdotool mousemove --window "$win" 244 150 mousedown 1 sleep .12 mousemove --window "$win" 275 150 sleep .2 mousemove --window "$win" 290 91 sleep .2 keydown Shift_L sleep .1 mouseup 1 keyup Shift_L
   sleep .5
   xdotool key ctrl+a

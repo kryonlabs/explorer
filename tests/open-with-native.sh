@@ -26,8 +26,9 @@ END
   build/explorer "$HOME/docs" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep 1 key Home shift+F10 sleep .5
-  words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null)
+  # Fit the full menu and move the focus border off the default app for OCR.
+  xdotool windowfocus "$win" windowsize "$win" 960 900 sleep 1 key Home shift+F10 sleep .3 key Down sleep .3
+  words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 11 tsv 2>/dev/null)
   echo "$words" | grep -i Viewer
   point=$(echo "$words" | grep -i Editor | head -1 | cut -f7,8)
   set -- $point

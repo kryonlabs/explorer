@@ -24,5 +24,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool mouseup 1 sleep .3
   inspect | grep -i "2 selected"
   xdotool mousemove --window "$win" 495 408 click 3 sleep .4
-  inspect | tee /dev/stderr | grep -i "Create from template"
+  # Read the popup apart from the file labels behind it.
+  import -window "$win" png:- | convert - +repage -gravity SouthEast -crop 250x170+0+0 +repage -resize 200% png:- |
+    tesseract stdin stdout --psm 6 2>/dev/null | grep -i "Create from template"
 '
