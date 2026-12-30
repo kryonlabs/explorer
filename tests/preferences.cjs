@@ -120,6 +120,7 @@ function boot() {
     if (name.endsWith(".css")) return {};
     if (name.startsWith("ziran")) return host;
     if (modules[name]) return modules[name];
+    if (name === "./devices.c") return modules[name] = require("./devices-loader.js")(load, host);
     if (name === "./windows.c") return modules[name] = require("./windows-loader.js")(load, host);
     if (name === "./navigation.c") return modules[name] = require("./navigation-loader.js")(load, host);
     if (name === "./drag.c") return modules[name] = require("./drag-loader.js").controller(load, host);

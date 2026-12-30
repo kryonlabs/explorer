@@ -66,6 +66,7 @@ function load(name) {
     return require("./shortcut-loader.js");
   if (name.startsWith("ziran")) return host;
   if (modules[name]) return modules[name];
+  if (name === "./devices.c") return modules[name] = require("./devices-loader.js")(load, host);
   if (name === "./windows.c") return modules[name] = require("./windows-loader.js")(load, host);
   if (name === "./navigation.c") return modules[name] = require("./navigation-loader.js")(load, host);
   if (name === "./server-preview.c") return modules[name] = require("./server-preview-loader.js")(load, host);
