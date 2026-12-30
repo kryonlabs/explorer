@@ -1,0 +1,17 @@
+const assert = require("node:assert/strict");
+const run = require("./compiled-fixture.js")("navigation");
+const left = { id: "left", cwd: "/left" };
+const right = { id: "right", cwd: "/right" };
+const parked = { tabs: [right], active: 0, status: "right status", error: "right error" };
+const signals = { tabs: [left], active: 0, status: "left status", error: "", split: true, activePane: 0, parked };
+const state = Object.fromEntries(Object.entries(signals).map(([key, value]) => [key, { value }]));
+const input = { state, keys: Object.keys(state), answers: [], op: "activatePane", args: [1] };
+const next = run(JSON.stringify(input)).state;
+assert.deepEqual(next.tabs.value, [right]);
+assert.equal(next.error.value, "right error");
+assert.equal(next.parked.value.status, "left status");
+assert.deepEqual(run(JSON.stringify({ ...input, state: next, args: [0] })).state, state);
+const stale = { ...state, dialog: { value: { kind: "closePane", names: ["replaced"] } } };
+const check = { ...input, state: stale, op: "confirmClosePane" };
+assert.equal(run(JSON.stringify(check)).name, "closeDialog");
+assert.deepEqual(run(JSON.stringify({ ...check, answers: [{ state }] })).state.parked.value, parked);

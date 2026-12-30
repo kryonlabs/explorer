@@ -119,6 +119,8 @@ function boot() {
     if (name.endsWith(".css")) return {};
     if (name.startsWith("ziran")) return host;
     if (modules[name]) return modules[name];
+    if (name === "./navigation.c") return modules[name] = require("./navigation-loader.js")(load, host);
+    if (name === "./drag.c") return modules[name] = require("./drag-loader.js").controller(load, host);
     if (name === "./tree.c") return modules[name] = require("./tree-loader.js")(load, tree);
     if (name === "./location.c") return modules[name] = require("./location-loader.js")(load, tree);
     const exports = (modules[name] = {});
