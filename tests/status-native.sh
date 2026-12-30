@@ -14,7 +14,7 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
     height=$(xdotool getwindowgeometry --shell "$win" | sed -n "s/^HEIGHT=//p")
   }
   read_status() {
-    import -window "$win" png:- | convert - -gravity South -crop 100%x30+0+0 +repage -resize 250% png:- | tesseract stdin stdout --psm 7 2>/dev/null
+    import -window "$win" png:- | convert - -gravity South -crop x30+0+0 +repage -resize 250% png:- | tesseract stdin stdout --psm 7 2>/dev/null
   }
   wait_status() {
     for attempt in 1 2 3 4 5 6; do
