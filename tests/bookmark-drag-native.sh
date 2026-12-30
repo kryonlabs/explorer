@@ -25,7 +25,7 @@ exec ../../ziran/ziran/tools/private-app timeout 38 sh -ec '
   launch
   words=$(sidebar)
   xdotool key ctrl+a sleep .35
-  drag 228 119 "$(row Places)"
+  drag 244 119 "$(row Places)"
   words=$(sidebar)
   drag 55 "$(row Apple)" "$(row Cedar)"
   xdotool getwindowname "$win" | grep Source
