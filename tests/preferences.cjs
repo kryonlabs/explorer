@@ -78,6 +78,7 @@ function boot() {
     "./actions-ui": { managing: host.signal(false) },
     "./toolbar": { loadToolbar() {} },
     "./actions": { actions: host.signal([]), loadActions() {} },
+    "./sidebar-icon.c": { sidebarPicture: () => null, themePicture: () => null },
     "./artwork": {
       changeWindowIcon: host.signal(true),
       imagePreview: host.signal(false),
@@ -115,6 +116,7 @@ function boot() {
     if (name.endsWith(".css")) return {};
     if (name.startsWith("ziran")) return host;
     if (modules[name]) return modules[name];
+    if (name === "./location.c") return modules[name] = require("./location-loader.js")(load, tree);
     const exports = (modules[name] = {});
     factory(name)(
       load,
@@ -924,7 +926,7 @@ pickerView().children[1].children[1].props.onClick();
 assert.deepEqual(added.map((e) => e.path), ["/pic2.jpg", "/pic3.jpg"]);
 
 const addressApp = boot();
-const address = addressApp.load("./location");
+const address = addressApp.load("./location.c");
 addressApp.store.editingLocation.value = true;
 tree["/"] = [{ name: "space #100%", kind: "directory" }, { name: "aá", kind: "file" }, { name: "aé", kind: "file" }];
 address.updateLocation("file://localhost/space%20");
@@ -945,7 +947,7 @@ address.updateLocation("file:///space%2F");
 assert.deepEqual(address.suggestions.value, []);
 
 const mountedAddress = boot();
-const serverInput = mountedAddress.load("./location");
+const serverInput = mountedAddress.load("./location.c");
 const mountedStore = mountedAddress.store;
 const baseAddress = "dav://example.test/share/";
 const projectAddress = baseAddress + "Project%20notes/";
