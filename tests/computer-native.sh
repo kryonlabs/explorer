@@ -3,7 +3,7 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
-  build/explorer computer:/// & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" computer:/// & pid=$!
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win"
   check() {
@@ -14,7 +14,11 @@ exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
     exit 1
   }
   check
-  xdotool key alt+Home sleep .5 key ctrl+shift+n sleep .3 key ctrl+a
+  . tests/desktop-waits.inc
+  point=$(wait_word Home tail 11)
+  set -- $point
+  test "$1" -gt 360
+  xdotool mousemove --window "$win" $(($1/2+6)) $(($2/2+5)) click 1 sleep .5 key ctrl+shift+n sleep .3 key ctrl+a
   xdotool type local
   xdotool key Return sleep .5
   test -d "$ZX_NAMESPACE_ROOT/local"

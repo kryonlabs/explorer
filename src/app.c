@@ -361,6 +361,7 @@ Value App(void) {
   zx_load("ziran/mui/selection.css");
   zx_load("ziran/mui/surfaces.css");
   zx_load("ziran/mui/navigation.css");
+  zx_load("./places.css");
   appearance = zx_call(zx_import("ziran/mui/system", "systemTheme"));
   Value warning = zxv_undefined();
   if (zxv_truth(zx_call(zx_import("./capabilities", "runsAsRoot"))))
