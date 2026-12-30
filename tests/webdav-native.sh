@@ -1,13 +1,14 @@
 #!/bin/sh
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
-export HARMONY_DESKTOP_RECOVERY=0
+export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1
 exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/modules/desktop/tests/webdav.py sh -ec '
+  . tests/desktop-waits.inc
   touch "$HOME/share/.hidden.txt"
   mkdir "$HOME/from"
   echo first > "$HOME/from/first.txt"
   echo second > "$HOME/from/second.txt"
-  build/explorer "$HOME/from" & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" "$HOME/from" & pid=$!
   cleanup() { kill "$pid"; wait "$pid" || true; }
   trap cleanup EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
@@ -25,6 +26,8 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
         return
       fi
     done
+    echo "Could not find $1 in the WebDAV listing" >&2
+    echo "$words" | cut -f12 >&2
     exit 1
   }
   sleep 1
@@ -41,15 +44,18 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   sleep .7
   test ! -e "$HOME/opened-uri"
   xdotool click --repeat 2 --delay 125 1
-  sleep 1
+  for attempt in $(seq 1 40); do
+    if test -s "$HOME/opened-uri"; then break; fi
+    sleep .1
+  done
   test "$(cat "$HOME/opened-uri")" = "${ZX_DAV}Documents/file%20name.txt"
   test ! -e "$HOME/Downloads/file name.txt"
-  xdotool key ctrl+a sleep .4 key ctrl+shift+d sleep 1
-  test -f "$HOME/Downloads/file name.txt"
+  xdotool key ctrl+a sleep .4 key ctrl+shift+d
+  wait_copy "$HOME/share/Documents/file name.txt" "$HOME/Downloads/file name.txt"
   xdotool key alt+Up sleep .8 key ctrl+shift+n sleep .3 key ctrl+a
   xdotool type Incoming
   xdotool key Return sleep .8
-  test -d "$HOME/share/Incoming"
+  wait_created "$HOME/share/Incoming"
   click_row Incoming
   xdotool sleep .7 key ctrl+2
   for attempt in 1 2 3 4 5; do
@@ -65,20 +71,20 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null
     exit 1
   fi
-  cmp "$HOME/from/first.txt" "$HOME/share/Incoming/first.txt"
-  cmp "$HOME/from/second.txt" "$HOME/share/Incoming/second.txt"
+  wait_copy "$HOME/from/first.txt" "$HOME/share/Incoming/first.txt"
+  wait_copy "$HOME/from/second.txt" "$HOME/share/Incoming/second.txt"
   width=$(xdotool getwindowgeometry --shell "$win" | sed -n "s/^WIDTH=//p")
   click_row first $((width-65))
   xdotool sleep .3 key ctrl+a
   xdotool type renamed.txt
   xdotool key Return sleep .8
-  cmp "$HOME/from/first.txt" "$HOME/share/Incoming/renamed.txt"
+  wait_copy "$HOME/from/first.txt" "$HOME/share/Incoming/renamed.txt"
   test ! -e "$HOME/share/Incoming/first.txt"
   xdotool key ctrl+d sleep .5
   restart() {
     kill "$pid"
     wait "$pid" || true
-    build/explorer "$1" & pid=$!
+    "${EXPLORER_TEST_BINARY:-build/explorer}" "$1" & pid=$!
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
     xdotool windowfocus "$win" sleep 1
   }
@@ -94,7 +100,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     xdotool key ctrl+shift+n sleep .3 key ctrl+a
     xdotool type "$1"
     xdotool key Return sleep .8
-    test -d "$HOME/share/Incoming/$1"
+    wait_created "$HOME/share/Incoming/$1"
   }
   create_here Middle
   xdotool key ctrl+w sleep .6
