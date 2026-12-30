@@ -5,7 +5,7 @@
           read(pref("symbolicToolbar")))
 
 static void runCustom(Value action) {
-  zx_call(zx_import("./run-action", "runAction"), action, -1);
+  zx_call(zx_import("./run-action.c", "runAction"), action, -1);
 }
 static Value actionButton(Value key, int size) {
   Value actions = zx_call(zx_import("./actions", "folderActions"));
@@ -24,7 +24,7 @@ static Value actionButton(Value key, int size) {
     Value title = zx_truth(desc) ? desc : name;
     if (zx_truth(binding))
       title = zx_join(title, "  ", binding);
-    Value selection = zx_call(zx_import("./run-action", "actionSelection"), -1);
+    Value selection = zx_call(zx_import("./run-action.c", "actionSelection"), -1);
     int enabled = zx_truth(
         zx_call(zx_import("./actions", "actionMatches"), action, selection));
     Value content =

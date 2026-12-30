@@ -282,7 +282,7 @@ Value runShortcut(Value shortcut) {
     Value index = zx_method(zx_get(tab, "selected"), "indexOf", zx_bool(1));
     if ((!zx_truth(zx_call(
             zx_import("./actions", "actionMatches"), action,
-            zx_call(zx_import("./run-action", "actionSelection"), index)))))
+            zx_call(zx_import("./run-action.c", "actionSelection"), index)))))
       return zx_bool(0);
     contextAction(zx_join("custom-", zx_text(i)), index);
     return zx_bool(1);
@@ -302,7 +302,7 @@ static Value contextAction(Value id, Value index) {
   else if (eq(id, "pages"))
     zx_call(zx_import("./extensions", "showExtensions"), zx("propertyPages"));
   else if ((zxv_equal(zx_method(id, "indexOf", zx("custom-")), zx(0)))) {
-    zx_call(zx_import("./run-action", "runAction"),
+    zx_call(zx_import("./run-action.c", "runAction"),
             zx_get(read(zx_import("./actions", "actions")),
                    zx(zx_number(zx_method(id, "slice", zx(7))))),
             index);
@@ -829,7 +829,7 @@ Value ContextMenuPanel(void) {
     {
       Value entries = zx_call(
           zx_import("./actions", "actionMenu"),
-          zx_call(zx_import("./run-action", "actionSelection"), index), zx(""));
+          zx_call(zx_import("./run-action.c", "actionSelection"), index), zx(""));
       for (int j = 0; j < zx_length(entries); j++) {
         Value action = zx_get(entries, j);
         zx_method(items, "push", action);
@@ -898,7 +898,7 @@ Value ContextMenuPanel(void) {
     {
       Value entries = zx_call(
           zx_import("./actions", "actionMenu"),
-          zx_call(zx_import("./run-action", "actionSelection"), index), group);
+          zx_call(zx_import("./run-action.c", "actionSelection"), index), group);
       for (int j = 0; j < zx_length(entries); j++) {
         Value action = zx_get(entries, j);
         zx_method(items, "push", action);
