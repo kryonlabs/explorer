@@ -2,7 +2,11 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1
-exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
+# Keep usage on the project volume. Concurrent builds change the percentage
+# on the much smaller shared /tmp filesystem between the two measurements.
+work=$(mktemp -d "$PWD/build/property-size-XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+../../ziran/ziran/tools/private-app --folder "$work" timeout 40 sh -ec '
   export LC_ALL=en_US.UTF-8
   docs="$ZX_NAMESPACE_ROOT/docs"
   mkdir "$docs"
@@ -15,7 +19,7 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   }
   # Report the capacity and the used share of the volume holding a folder.
   usage() {
-    text=$(import -window "$1" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null)
+    text=$(import -window "$1" png:- | convert - -resize 240% png:- | tesseract stdin stdout --psm 6 2>/dev/null)
     echo "$text" | tr -d " " | grep -oE "Capacity:[0-9.]+[kMGT]?B"
     echo "$text" | tr -d " " | grep -oE "used\([0-9]+%\)"
   }

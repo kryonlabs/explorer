@@ -702,15 +702,21 @@ static Value VolumeUsage(Value props) {
          freeBytes = zx_number(zx_get(volume, "free"));
   if (size <= 0)
     return zx_null();
-  double used = fmax(0, size - freeBytes), share = floor(used * 100 / size);
+  // Thunar truncates the progress bar and rounds its text to the nearest
+  // whole percent. Match printf's even rounding at exact half percentages.
+  double used = fmax(0, size - freeBytes), percent = used * 100 / size;
+  int barPercent = (int)floor(percent);
+  double fraction = percent - barPercent;
+  int share = barPercent +
+              (fraction > 0.5 || (fraction == 0.5 && (barPercent & 1)));
   Value capacity = zx_join("Capacity: ", zx_call(model("formatSize"), size));
   Value usage =
       zx_join("Usage: ", zx_call(model("formatSize"), used), " used (",
-              zx_text(share), "%) · ", zx_call(model("formatSize"), freeBytes),
+              zx_text(share), "%)  |  ", zx_call(model("formatSize"), freeBytes),
               " free (", zx_text(100 - share), "%)");
   Value part = zx_element("div",
                           zx_props("className", "explorer-usage-part", "style",
-                                   zx_join("width:", zx_text(share), "%")),
+                                   zx_join("width:", zx_text(barPercent), "%")),
                           zx_array());
   Value bar = zx_element(
       "div", zx_props("className", "explorer-usage", "aria-hidden", "true"),
