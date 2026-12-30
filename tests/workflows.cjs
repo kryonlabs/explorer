@@ -64,6 +64,7 @@ function load(name) {
     return require("./shortcut-loader.js");
   if (name.startsWith("ziran")) return host;
   if (modules[name]) return modules[name];
+  if (name === "./server-preview.c") return modules[name] = require("./server-preview-loader.js")(load, host);
   const source = fs.readFileSync(`${__dirname}/../src/${name}.ts`, "utf8");
   const js = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
