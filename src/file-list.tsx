@@ -67,7 +67,8 @@ import {
 import { artwork, requestArtwork } from "./artwork";
 import { beginDrag, endDrag, moveDrag } from "./drag";
 
-import { bandSelection, inCell } from "./rubber-band";
+import { file_art, file_label, file_hit, file_target } from "./file-view.c";
+import { bandSelection } from "./rubber-band";
 import type { Point } from "./rubber-band";
 import type { Tab } from "./store";
 import "./rubber-band.css";
@@ -133,29 +134,6 @@ export function compactWheel(
   return scrollTo(id, area.x - list.x + event.deltaY, null);
 }
 
-function compactTarget(
-  pane: number,
-  key: string,
-  index: number,
-  count: number
-): number {
-  const rows = compactLayout.value[pane].rows;
-  if (key === "End") return count - 1;
-  if (key === "Home" || index < 0) return 0;
-  if (key === "ArrowUp") return Math.max(0, index - 1);
-  if (key === "ArrowDown") return Math.min(count - 1, index + 1);
-  if (key === "ArrowLeft" && index >= rows) return index - rows;
-  if (key === "ArrowRight" && index + rows < count) return index + rows;
-  const start = index - (index % rows);
-  // Thunar leaves an adjacent boundary item for the arrow keys.
-  if (key === "PageUp" && index > start + 1) return start;
-  const last = Math.min(count, start + rows) - 1;
-  if (key === "PageDown" && index < last - 1) return last;
-  return index;
-}
-
-// An incomplete final icon row has no destination below its empty cells.
-// Page movement, like vertical arrow movement, stays in the original column.
 export function fileTarget(
   pane: number,
   key: string,
@@ -165,22 +143,16 @@ export function fileTarget(
   height: number,
   compact: boolean
 ): number {
-  if (compact) return compactTarget(pane, key, index, count);
-  if (key === "End") return count - 1;
-  if (key === "Home" || index < 0) return 0;
-  if (key === "ArrowLeft") return Math.max(0, index - 1);
-  if (key === "ArrowRight") return Math.min(count - 1, index + 1);
-  let distance = columns;
-  if (key === "PageUp" || key === "PageDown") {
-    const box = bounds("explorer-files-" + pane);
-    distance *= Math.max(1, Math.floor((box ? box.height : height) / height));
-  }
-  const top = index % columns;
-  if (key === "ArrowUp" || key === "PageUp") return Math.max(top, index - distance);
-  const last = index + Math.floor((count - 1 - index) / columns) * columns;
-  if (key === "ArrowDown" || key === "PageDown")
-    return Math.min(last, index + distance);
-  return index;
+  const box = bounds("explorer-files-" + pane);
+  const page = Math.max(1, Math.floor((box ? box.height : height) / height));
+  return file_target(
+    key,
+    index,
+    count,
+    columns,
+    page,
+    compact ? compactLayout.value[pane].rows : 0
+  );
 }
 
 export function CompactList(props: {
@@ -295,24 +267,9 @@ export function startBand(
   const tab = currentTab();
   if (list === undefined || !(mounted ? mounted.initial.length : tab.entries.length))
     return false;
-  if (index >= 0) {
-    const cell = bounds(rowId(pane, index));
-    if (
-      cell === undefined ||
-      inCell(
-        {
-          width: cell.width,
-          height: cell.height,
-          columns: fileColumns(pane),
-          icons: tab.viewMode === "icons" && !beside.value
-        },
-        event.clientX - cell.x,
-        event.clientY - cell.y
-      )
-    )
-      return false;
-  }
-  if (index < 0) resetClick();
+  if (index >= 0 && file_hit(pane, index, event.clientX, event.clientY, 1, 1))
+    return false;
+  resetClick();
   band = {
     mounted,
     pane,
@@ -409,7 +366,7 @@ export function moveBand(event: PointerEvent): boolean {
           ? mountedHeight(b.pane)
           : rowHeight(b.pane),
       columns,
-      icons: b.tab.viewMode === "icons" && !beside.value
+      hit: (i, x, y, w, h) => !!file_hit(b.pane, i, list.x + x, list.y + y, w, h)
     },
     b.start,
     end,
@@ -624,7 +581,8 @@ function selectEntry(pane: number, index: number, event: ClickEvent): boolean {
 function releaseEntry(pane: number, index: number, event: PointerEvent): void {
   if (band !== undefined) {
     moveBand(event);
-    if (finishBand(false)) return;
+    finishBand(false);
+    return;
   }
   const clicked = endDrag();
   if (event.button !== 1 && (!clicked || event.button !== 0)) {
@@ -850,18 +808,12 @@ function EntryCell(props: { pane: number; index: number }): Element {
           ) : tab.viewMode === "list" && expandable.value ? (
             <span className="explorer-indent" />
           ) : null}
-          <span
-            className={emblems ? "explorer-art marked" : "explorer-art"}
-            style={
-              "width:" +
-              Math.max(size, badges.length * 12) +
-              "px;height:" +
-              size +
-              "px;"
-            }
-            aria-hidden="true"
-          >
-            {image !== undefined && image.image !== undefined ? (
+          {file_art(
+            props.pane,
+            props.index,
+            Math.max(size, badges.length * 12),
+            size,
+            image?.image !== undefined ? (
               <img
                 style={
                   thumbnail && frameThumbnails.value
@@ -874,18 +826,16 @@ function EntryCell(props: { pane: number; index: number }): Element {
               />
             ) : (
               <FileGlyph folder={entry.kind === "dir"} />
-            )}
-            {emblems ? <span className="explorer-emblems">{badges}</span> : null}
-          </span>
-          <span
-            className="explorer-name"
-            style={
-              showHighlights.value ? markStyle(mark.foreground, mark.background) : ""
-            }
-          >
-            {tab.viewMode === "compact" ? compactName(label) : label}
-            {entry.link ? " ↗" : ""}
-          </span>
+            ),
+            badges
+          )}
+          {file_label(
+            props.pane,
+            props.index,
+            (tab.viewMode === "compact" ? compactName(label) : label) +
+              (entry.link ? " ↗" : ""),
+            showHighlights.value ? markStyle(mark.foreground, mark.background) : ""
+          )}
         </span>
       );
       continue;
@@ -934,8 +884,9 @@ function EntryCell(props: { pane: number; index: number }): Element {
         hover = undefined;
         resetPrefix();
         activatePane(props.pane);
-        startBand(props.pane, props.index, event);
-        beginDrag(props.pane, props.index, event);
+        if (startBand(props.pane, props.index, event)) {
+          if (!event.ctrlKey && !event.shiftKey) clearSelection();
+        } else beginDrag(props.pane, props.index, event);
         return true;
       }}
       onPointerMove={(event) =>
@@ -945,6 +896,11 @@ function EntryCell(props: { pane: number; index: number }): Element {
       onPointerCancel={cancelPointer}
       onContextMenu={(event) => {
         activatePane(props.pane);
+        if (!file_hit(props.pane, props.index, event.clientX, event.clientY, 1, 1)) {
+          clearSelection();
+          openContextMenu(event.clientX, event.clientY, -1);
+          return true;
+        }
         if (!currentTab().selected[props.index]) {
           clickRow(props.index, false, false);
         }

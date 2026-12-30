@@ -1,3 +1,4 @@
+import { file_art, file_label, file_hit } from "./file-view.c";
 import { themePicture } from "./sidebar-icon";
 import { typeahead, resetPrefix } from "./typeahead";
 import { routeDrop } from "./drag";
@@ -525,12 +526,14 @@ function NetworkRow(props: {
         metrics.push(columnMeasure(props.pane, props.index, field.id, text));
       details.push(
         <span
-          className={field.id === 0 ? "explorer-name" : "explorer-detail"}
+          className={field.id === 0 ? "explorer-cell-name" : "explorer-detail"}
           style={"width:" + field.width + "%;"}
           title={text}
         >
-          {field.id === 0 ? picture : null}
-          {text}
+          {field.id === 0
+            ? file_art(props.pane, props.index, size, size, picture, "")
+            : null}
+          {field.id === 0 ? file_label(props.pane, props.index, text, "") : text}
         </span>
       );
     }
@@ -569,6 +572,8 @@ function NetworkRow(props: {
         if (!mounted) return false;
         resetClick();
         activatePane(props.pane);
+        if (!file_hit(props.pane, props.index, event.clientX, event.clientY, 1, 1))
+          return false;
         if (!marked) markLocations(props.rows, "row", props.index);
         remoteMenu(props.pane, event.clientX, event.clientY, props.index);
         return true;
@@ -642,6 +647,11 @@ function NetworkRow(props: {
             return true;
           }
           if (!mounted || event.button !== 0 || working) return false;
+          if (
+            event.pointerType !== "touch" &&
+            !file_hit(props.pane, props.index, event.clientX, event.clientY, 1, 1)
+          )
+            return false;
           pressX = event.clientX;
           pressY = event.clientY;
           pressedUri = item.uri;
@@ -719,21 +729,24 @@ function NetworkRow(props: {
           if (event.detail === 0) openLocation(item);
         }}
       >
-        {props.grid ? (
-          <span
-            className="explorer-art"
-            style={"width:" + size + "px;height:" + size + "px"}
-          >
-            {picture || <FileGlyph folder={!item.file && !item.link} />}
-          </span>
-        ) : null}
-        {mounted && !props.grid ? (
-          details
-        ) : (
-          <span className="explorer-name">
-            {props.grid && tab.viewMode === "compact" ? compactName(label) : label}
-          </span>
-        )}
+        {props.grid
+          ? file_art(
+              props.pane,
+              props.index,
+              size,
+              size,
+              picture || <FileGlyph folder={!item.file && !item.link} />,
+              ""
+            )
+          : null}
+        {mounted && !props.grid
+          ? details
+          : file_label(
+              props.pane,
+              props.index,
+              props.grid && tab.viewMode === "compact" ? compactName(label) : label,
+              ""
+            )}
       </div>
       <span when={!mounted && !split.value}>{item.browse ? "Browse" : "Connect"}</span>
       <button

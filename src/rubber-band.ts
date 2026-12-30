@@ -4,15 +4,8 @@ export type Grid = {
   height: number;
   columns: number;
   rows?: number;
-  icons: boolean;
+  hit: (index: number, x: number, y: number, w: number, h: number) => boolean;
 };
-
-// Leave the cell padding available for starting a band even in a full pane.
-export function inCell(grid: Grid, x: number, y: number): boolean {
-  const dx = Math.min(grid.icons ? 6 : 8, grid.width / 4);
-  const dy = grid.icons ? 8 : 4;
-  return x >= dx && x < grid.width - dx && y >= dy && y < grid.height - dy;
-}
 
 export function bandSelection(
   grid: Grid,
@@ -45,15 +38,9 @@ export function bandSelection(
   for (let i = first; i < limit; i++) {
     const x = (grid.rows ? Math.floor(i / grid.rows) : i % grid.columns) * grid.width;
     const y = (grid.rows ? i % grid.rows : Math.floor(i / grid.columns)) * grid.height;
-    // Test the point in the rectangle closest to this cell's centre.
+    if (!grid.hit(i, left, top, right - left, bottom - top)) continue;
     const cx = x + grid.width / 2;
     const cy = y + grid.height / 2;
-    const hit = inCell(
-      grid,
-      Math.max(left, Math.min(right - 1, cx)) - x,
-      Math.max(top, Math.min(bottom - 1, cy)) - y
-    );
-    if (!hit) continue;
     selected[i] = ctrl && !shift ? !initial[i] : true;
     const distance = Math.abs(cx - end.x) + Math.abs(cy - end.y);
     if (focus < 0 || distance < nearest) {

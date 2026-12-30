@@ -9,6 +9,24 @@ const area = { x: 100, y: 100, width: 360, height: 300 };
 let drags = 0;
 const host = {
   signal,
+  file_art: () => null,
+  file_label: () => null,
+  // Physical renderer allocations in the scrolled fixture, in window coordinates.
+  file_hit(pane, index, x, y, w, h) {
+    const mode = currentTab().viewMode;
+    const icons = mode === "icons";
+    const compact = mode === "compact";
+    const col = compact ? Math.floor(index / 3) : icons ? index % 3 : 0;
+    const row = compact ? index % 3 : icons ? Math.floor(index / 3) : index;
+    const left = 100 + col * (compact ? 204 : 120) + (icons ? 34 : 10);
+    const top = 72 + row * (icons ? 96 : 28) + (icons ? 8 : 4);
+    return (
+      x < left + (icons ? 52 : 50) &&
+      x + w > left &&
+      y < top + (icons ? 72 : 20) &&
+      y + h > top
+    );
+  },
   showThumbnail: () => false,
   showHighlights: signal(true),
   showEmblems: signal(true),
@@ -122,24 +140,31 @@ function startTyping() {
 }
 let box = reset("list");
 startTyping();
-box.onPointerDown(event(250, 260));
+box.onPointerDown(event(140, 260));
 assert.equal(typing.typeaheadHint.value, "");
-box.onPointerMove(event(250, 110));
+box.onPointerMove(event(140, 110));
 check([1, 2, 3, 4]);
 assert.equal(rows().children[2].when, true);
 // A directory reread with the same rows must not end the drag.
-tabs.value = [{ ...currentTab(), entries: currentTab().entries.map(e => ({ ...e })) }];
-box.onPointerUp(event(250, 140));
+tabs.value = [
+  { ...currentTab(), entries: currentTab().entries.map((e) => ({ ...e })) }
+];
+box.onPointerUp(event(140, 140));
 check([2, 3, 4]);
 assert.equal(currentTab().focus, 2);
 assert.equal(rows().children[2].when, false);
-for (const changed of [{ id: "replacement" }, { revision: "changed" }, { path: "/new/a" }, { name: "renamed" }]) {
+for (const changed of [
+  { id: "replacement" },
+  { revision: "changed" },
+  { path: "/new/a" },
+  { name: "renamed" }
+]) {
   box = reset("list");
-  box.onPointerDown(event(250, 260));
+  box.onPointerDown(event(140, 260));
   const entries = currentTab().entries.slice();
   entries[0] = { ...entries[0], ...changed };
   tabs.value = [{ ...currentTab(), entries }];
-  box.onPointerMove(event(250, 110));
+  box.onPointerMove(event(140, 110));
   check([]);
   assert.equal(rows().children[2].when, false);
 }
@@ -171,6 +196,15 @@ assert.equal(typing.typeaheadHint.value, "");
 row.onPointerMove(event(200, 140, true));
 row.onPointerUp(event(200, 140, true));
 check([0, 2]);
+assert.equal(drags, 0);
+// A press in unused row space clears selection and never starts a file drag.
+row.onPointerDown(event(350, 115));
+row.onPointerUp(event(350, 115));
+check([]);
+row.onPointerDown(event(350, 115));
+row.onPointerMove(event(145, 142));
+row.onPointerUp(event(145, 142));
+check([1, 2]);
 assert.equal(drags, 0);
 row.onPointerDown(event(140, 115));
 row.onPointerMove(event(240, 140));

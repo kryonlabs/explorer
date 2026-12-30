@@ -1,3 +1,4 @@
+import { file_hit } from "./file-view.c";
 import type { NetworkLocation } from "ziran/desktop/desktop";
 import { bulkOpen, addBatchPaths } from "./bulk";
 import { preferencesOpen } from "./preferences";
@@ -267,7 +268,8 @@ export function routeDrop(drop: Drop): boolean {
         if (
           folder.browse &&
           !folder.file &&
-          inside("network-row-" + pane + "-" + index, drop.x, drop.y)
+          inside("network-row-" + pane + "-" + index, drop.x, drop.y) &&
+          file_hit(pane, index, drop.x, drop.y, 1, 1)
         )
           return deliver(drop, folder.uri, true);
       }
@@ -277,7 +279,8 @@ export function routeDrop(drop: Drop): boolean {
     for (let i = 0; i < tab.entries.length; i++) {
       if (
         tab.entries[i].kind === "dir" &&
-        inside("explorer-entry-" + pane + "-" + i, drop.x, drop.y)
+        inside("explorer-entry-" + pane + "-" + i, drop.x, drop.y) &&
+        file_hit(pane, i, drop.x, drop.y, 1, 1)
       ) {
         destination = entryPath(tab, tab.entries[i]);
         break;

@@ -295,10 +295,6 @@
   background: var(--mui-surface-container);
 }
 
-.explorer-row.selected {
-  background: var(--mui-primary-container);
-}
-
 .explorer-cell-name {
   display: flex;
   flex-direction: row;
@@ -642,7 +638,6 @@
 }
 
 .explorer-row.icon .explorer-name {
-  width: 100%;
   max-width: 100%;
   text-align: center;
 }
@@ -782,7 +777,8 @@
 .explorer .explorer-sidebar button:hover,
 .explorer .explorer-header button:hover,
 .explorer .explorer-tabstrip button:hover,
-.explorer .explorer-row:hover {
+.explorer .explorer-row .explorer-name:hover,
+.explorer .explorer-row .explorer-art:hover {
   background: var(--mui-hover);
 }
 
@@ -798,8 +794,11 @@
 .explorer .explorer-row.focused {
   background: transparent;
 }
-.explorer .explorer-row.selected {
+.explorer .explorer-row.selected .explorer-art,
+.explorer .explorer-row.selected .explorer-name {
   background: var(--mui-selected);
+  color: var(--mui-primary-contrast);
+  border-radius: 3px;
 }
 .explorer .explorer-row.focused .explorer-name {
   text-decoration: underline;

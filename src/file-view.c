@@ -1,0 +1,96 @@
+#include <zx.h>
+
+/* The view allocates the whole row for layout and keyboard focus. Only the
+ * rendered icon and label own pointer hits. Use the same nodes for local
+ * files and mounted folders, including ellipsized and decorated names. */
+static Value cell_id(Value prefix, int pane, int index) {
+  return zx_join(prefix, zx_text(pane), "-", zx_text(index));
+}
+
+Value file_art(int pane, int index, int width, int height, Value picture,
+               Value badges) {
+  Value children = zx_list(picture);
+  if (zx_truth(badges)) {
+    zx_set(
+        children, 1,
+        zx_element("span", zx_props("className", "explorer-emblems"), zx_list(badges)));
+  }
+  Value style = zx_join("width:", zx_text(width), "px;height:", zx_text(height), "px;");
+  Value props = zx_props("id", cell_id(zx("file-art-"), pane, index), "className",
+                         zx_truth(badges) ? "explorer-art marked" : "explorer-art",
+                         "style", style, "aria-hidden", "true");
+  return zx_element("span", props, children);
+}
+
+Value file_label(int pane, int index, Value text, Value style) {
+  Value props = zx_props("id", cell_id(zx("file-label-"), pane, index), "className",
+                         "explorer-name", "style", style);
+  return zx_element("span", props, zx_list(text));
+}
+
+static double field(Value box, const char *name) {
+  return zx_truth(box) ? zx_number(zx_get(box, name)) : 0;
+}
+
+int file_hit(int pane, int index, double x, double y, double width, double height) {
+  Value art = zxv_bounds(cell_id(zx("file-art-"), pane, index));
+  Value label = zxv_bounds(cell_id(zx("file-label-"), pane, index));
+  Value intersects = zx_import("ziran/gtk3/view.c", "gtk3_cell_intersects");
+  return zx_truth(zx_call(intersects, x, y, width, height, field(art, "x"),
+                          field(art, "y"), field(art, "width"), field(art, "height"),
+                          field(label, "x"), field(label, "y"), field(label, "width"),
+                          field(label, "height")));
+}
+
+/* Compact view fills columns, icon view fills rows. Preserve the original
+ * column across pages, including an incomplete last row. */
+int file_target(Value key, int index, int count, int columns, int page, int rows) {
+  if (zx_equal(key, "End")) {
+    return count - 1;
+  }
+  if (zx_equal(key, "Home") || index < 0) {
+    return 0;
+  }
+  if (rows > 0) {
+    int first = index - index % rows;
+    int last = first + rows < count ? first + rows - 1 : count - 1;
+    if (zx_equal(key, "ArrowUp")) {
+      return index > 0 ? index - 1 : 0;
+    }
+    if (zx_equal(key, "ArrowDown")) {
+      return index + 1 < count ? index + 1 : count - 1;
+    }
+    if (zx_equal(key, "ArrowLeft") && index >= rows) {
+      return index - rows;
+    }
+    if (zx_equal(key, "ArrowRight") && index + rows < count) {
+      return index + rows;
+    }
+    if (zx_equal(key, "PageUp") && index > first + 1) {
+      return first;
+    }
+    if (zx_equal(key, "PageDown") && index < last - 1) {
+      return last;
+    }
+    return index;
+  }
+  if (zx_equal(key, "ArrowLeft")) {
+    return index > 0 ? index - 1 : 0;
+  }
+  if (zx_equal(key, "ArrowRight")) {
+    return index + 1 < count ? index + 1 : count - 1;
+  }
+  int distance = columns;
+  if (zx_equal(key, "PageUp") || zx_equal(key, "PageDown")) {
+    distance *= page;
+  }
+  int first = index % columns;
+  int last = index + (count - 1 - index) / columns * columns;
+  if (zx_equal(key, "ArrowUp") || zx_equal(key, "PageUp")) {
+    return index - distance > first ? index - distance : first;
+  }
+  if (zx_equal(key, "ArrowDown") || zx_equal(key, "PageDown")) {
+    return index + distance < last ? index + distance : last;
+  }
+  return index;
+}
