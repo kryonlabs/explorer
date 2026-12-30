@@ -5,7 +5,7 @@ export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   touch "$root/a22.txt" "$root/B33.txt" "$root/c44.txt"
-  build/explorer --bulk-rename /a22.txt /B33.txt /c44.txt & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" --bulk-rename /a22.txt /B33.txt /c44.txt & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep .9

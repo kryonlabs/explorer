@@ -2,7 +2,15 @@ import { argv } from "ziran/process/command";
 import { parseJson, print } from "ziran";
 import { zoneDate } from "ziran/lua/os";
 import { renameRule, letterStart, bulkName, ruleProblem } from "../src/rename";
-import { joinPath, parentPath, matchPattern } from "../src/model";
+import {
+  joinPath,
+  parentPath,
+  matchPattern,
+  directoryEntries,
+  sortedEntries,
+  fileEntry,
+  baseName
+} from "../src/model";
 import { fixture } from "./bulk-fixture.c";
 export function main(): void {
   const input = parseJson(argv()[1]).value as any;
@@ -10,6 +18,29 @@ export function main(): void {
   const result = fixture(
     {
       state: input.state,
+      currentTab: () => input.tab,
+      networkRevision: { value: 1 },
+      isTrash: () => input.inTrash,
+      entryPath: (tab: any, entry: any) =>
+        entry.path ?? joinPath(tab.cwd, entry.name),
+      now: () => Date.now(),
+      lastRenamer: () => input.last,
+      focusFiles: () => {},
+      add: (items: unknown) => effects.push(["add", items]),
+      openDirectory: (path: string) => ({
+        path,
+        entries: input.tree[path],
+        error: ""
+      }),
+      closeDirectory: () => {},
+      filesystem: ({ path }: { path: string }) => {
+        effects.push(["stat", path]);
+        return input.stats[path] ?? { ok: false };
+      },
+      directoryEntries,
+      sortedEntries,
+      fileEntry,
+      baseName,
       renameRule,
       letterStart,
       bulkName,

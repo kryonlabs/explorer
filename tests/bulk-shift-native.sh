@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
   echo first > "$root/1.txt"
   echo second > "$root/2.txt"
   echo third > "$root/3.txt"
-  build/explorer -B /1.txt /2.txt /3.txt & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" -B /1.txt /2.txt /3.txt & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 1

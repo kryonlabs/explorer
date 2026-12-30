@@ -6,7 +6,7 @@ exec ../../ziran/ziran/tools/private-app timeout 38 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   for n in 1 2 3 4 5 6 7 8; do echo "$n" > "$root/A-middle-$n.txt"; done
   touch "$root/untouched.md"
-  build/explorer -B & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" -B & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 1

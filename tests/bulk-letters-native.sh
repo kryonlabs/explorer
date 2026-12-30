@@ -5,7 +5,7 @@ export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1
 exec ../../ziran/ziran/tools/private-app timeout 26 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   touch "$root/one.txt" "$root/two.txt"
-  build/explorer -B /one.txt /two.txt & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" -B /one.txt /two.txt & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 1

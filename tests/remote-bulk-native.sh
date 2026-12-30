@@ -6,7 +6,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   folder="$HOME/share/Documents"
   mkdir "$folder/Inbox"
   echo second > "$folder/second.txt"
-  build/explorer "${ZX_DAV}Documents/" & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 1.5

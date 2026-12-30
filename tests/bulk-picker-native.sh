@@ -6,7 +6,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   mkdir "$root/nested"
   touch "$root/sunflower.txt" "$root/nested/waterfall.txt"
-  build/explorer -B & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" -B & pid=$!
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 1
   click_word() {

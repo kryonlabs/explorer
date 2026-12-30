@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   echo hidden > "$folder/.hidden.txt"
   echo last > "$folder/Zulu.txt"
   launch() {
-    build/explorer "$@" & pid=$!
+    "${EXPLORER_TEST_BINARY:-build/explorer}" "$@" & pid=$!
     trap "kill $pid" EXIT
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
     xdotool windowfocus "$win" sleep 1.8

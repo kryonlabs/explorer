@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-app timeout 25 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   touch -t 202211031200 "$root/a.txt"
   touch -t 202309021200 "$root/b.txt"
-  build/explorer --bulk-rename /a.txt /b.txt & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" --bulk-rename /a.txt /b.txt & pid=$!
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep .8
   press() {
@@ -24,7 +24,7 @@ exec ../../ziran/ziran/tools/private-app timeout 25 sh -ec '
   test -f "$root/b.txt"
   xdotool key ctrl+q
   wait "$pid"
-  build/explorer -B /a.txt /b.txt & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" -B /a.txt /b.txt & pid=$!
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep .9
   press Date

@@ -48,3 +48,34 @@ assert.equal(state.page, 0);
 assert.deepEqual(state.items, []);
 assert.deepEqual(state.paths, []);
 assert.deepEqual(state.marked, []);
+
+// Replay controller transitions in ZX as well as isolated row callbacks.
+const inspected = [];
+const providers = {
+  currentTab: () => ({ cwd: "/folder", showHidden: true }),
+  isTrash: () => false,
+  isTrashPath: () => false,
+  readData: () => "Number",
+  filesystem({ path }) {
+    inspected.push(path);
+    return { ok: true, entry: { name: "extra.txt", kind: "file" } };
+  }
+};
+const controller = require("./bulk-loader.js")(() => providers, { "/folder": items });
+controller.openBulkRenamer([items[0]]);
+const key = { key: "O", ctrlKey: true };
+assert.equal(controller.bulkKey({ ...key, shiftKey: true }), false);
+assert.equal(controller.bulkKey(key), true);
+assert.equal(controller.bulkKey(key), false);
+controller.addBatchPaths(["/ignored"]);
+assert.deepEqual(inspected, []);
+controller.BulkRenamer().props.onCancel();
+assert.equal(controller.pickingFiles(), false);
+assert.equal(controller.bulkSignal().value, true);
+controller.addBatchPaths(["/extra.txt", "/extra.txt", "/"]);
+assert.doesNotMatch(JSON.stringify(controller.BulkRenamer()), /extra.txt/);
+assert.deepEqual(inspected, ["/extra.txt"]);
+controller.addBatchPaths(["/extra.txt"]);
+assert.match(JSON.stringify(controller.BulkRenamer()), /extra-2.txt/);
+controller.BulkRenamer().props.onCancel();
+assert.equal(controller.bulkSignal().value, false);

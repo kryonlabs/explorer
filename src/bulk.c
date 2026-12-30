@@ -396,3 +396,4 @@ Value batchView(Value bindings) {
   return dialog(body, buttons);
 }
 #include "bulk-picker.h"
+#include "bulk-controller.h"
