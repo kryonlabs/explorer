@@ -34,3 +34,22 @@ Value compactMetrics(Value area, Value list, int chars, Value metrics) {
                   "first", floor(offset / width), "end",
                   ceil((offset + available) / width));
 }
+
+/* Translate a vertical wheel into column scrolling. Leave zoom, navigation
+ * and primarily horizontal trackpad gestures to their own handlers. */
+double compactWheelTarget(Value area, Value list, Value event) {
+  double delta = zx_number(zx_get(event, "deltaY"));
+  if (zx_truth(zx_get(event, "ctrlKey")) || zx_truth(zx_get(event, "altKey")) ||
+      !delta || fabs(zx_number(zx_get(event, "deltaX"))) > fabs(delta))
+    return -1;
+  double page = zx_number(zx_get(area, "width"));
+  double extent = zx_number(zx_get(list, "width"));
+  if (page <= 0 || extent <= page)
+    return -1;
+  double offset = zx_number(zx_get(area, "x")) - zx_number(zx_get(list, "x"));
+  Value adjustment = zx_call(zx_import("ziran/gtk3/view.c", "gtk_adjustment_new"),
+                             offset + delta, 0, extent, 1, page, page);
+  double target = zx_number(zx_call(
+      zx_import("ziran/gtk3/view.c", "gtk_adjustment_get_value"), adjustment));
+  return target == offset ? -1 : target;
+}

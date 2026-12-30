@@ -23,6 +23,7 @@ function call(input) {
   );
 }
 module.exports = {
+  compactWheelTarget: (...args) => call({ op: "wheel", args }),
   listMetrics: (...args) => call({ op: "metrics", args }),
   compactMetrics: (...args) => call({ op: "compact", args }),
   listClick: (...args) => call({ op: "click", args }),

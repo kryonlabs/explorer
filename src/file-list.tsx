@@ -74,7 +74,7 @@ import {
   file_band_hit,
   file_target
 } from "./file-view.c";
-import { listMetrics, compactMetrics } from "./list-layout.c";
+import { listMetrics, compactMetrics, compactWheelTarget } from "./list-layout.c";
 import { bandEndpoint, bandRowsMatch, bandScrollTarget, bandSelection } from "./rubber-band.c";
 type Point = { x: number; y: number };
 import type { Tab } from "./store";
@@ -122,19 +122,13 @@ export function compactWheel(
   remote: boolean,
   event: WheelEvent
 ): boolean {
-  if (
-    paneTab(pane).viewMode !== "compact" ||
-    event.ctrlKey ||
-    event.altKey ||
-    !event.deltaY ||
-    Math.abs(event.deltaX) > Math.abs(event.deltaY)
-  )
-    return false;
+  if (paneTab(pane).viewMode !== "compact") return false;
   const id = (remote ? "explorer-server-columns-" : "explorer-files-") + pane;
   const area = bounds(id);
   const list = bounds((remote ? "explorer-network-" : "explorer-list-") + pane);
-  if (!area || !list || list.width <= area.width) return false;
-  return scrollTo(id, area.x - list.x + event.deltaY, null);
+  if (!area || !list) return false;
+  const target = compactWheelTarget(area, list, event);
+  return target >= 0 && scrollTo(id, target, null);
 }
 
 export function fileTarget(

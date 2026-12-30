@@ -6,3 +6,8 @@ export function compactMetrics(
   chars: number,
   metrics: Metrics
 ): { rows: number; width: number; first: number; end: number };
+export function compactWheelTarget(
+  area: { x: number; width: number },
+  list: { x: number; width: number },
+  event: import("ziran").WheelEvent
+): number;

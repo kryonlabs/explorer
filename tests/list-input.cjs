@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { listClick, prefixExpired, prefixKey } = require("./band-loader.js");
+const { compactWheelTarget, listClick, prefixExpired, prefixKey } = require("./band-loader.js");
 const item = { tab: "a", path: "/folder", pane: 0 };
 const first = listClick(null, item, {}, 1000);
 assert.equal(first.repeat, false);
@@ -26,4 +26,14 @@ for (const change of [{ id: "b" }, { cwd: "/other" }, { searchQuery: "x" }])
   assert.equal(prefixExpired(result.state, { ...tab, ...change }, false, 1001), true);
 const replacement = [{ ...rows[0], uri: "sftp://test/other/Été" }];
 assert.equal(prefixKey(result.state, tab, { key: "Enter" }, replacement, 0, 1001).consumed, true);
-console.log("Click pairing and filename search checks passed");
+const wheel = (deltaY, options = {}, x = 50, width = 600) =>
+  compactWheelTarget({ x: 100, width: 250 }, { x, width }, { deltaX: 0, deltaY, ...options });
+assert.equal(wheel(32), 82);
+assert.equal(wheel(-72), 0);
+assert.equal(wheel(520), 350);
+assert.equal(wheel(-20, {}, 100), -1);
+assert.equal(wheel(40, {}, -250), -1);
+assert.equal(wheel(40, {}, 100, 250), -1);
+for (const opts of [{ ctrlKey: true }, { altKey: true }, { deltaX: -48 }])
+  assert.equal(wheel(32, opts), -1);
+console.log("Click pairing, filename search and compact scrolling checks passed");
