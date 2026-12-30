@@ -19,7 +19,7 @@ import { beginShortcuts, ShortcutEditor, editingShortcuts } from "./shortcut-edi
 import { reopen, toggleSession } from "./session";
 import { editToolbar, ToolbarEditor, toolbarEditing } from "./toolbar-editor";
 import { loadToolbar } from "./toolbar";
-import { ActionManager, managing, manage } from "./actions-ui";
+import { ActionManager, managingSignal, manage } from "./actions-ui.c";
 import { actions, loadActions } from "./actions";
 import { readData, signal, writeData } from "ziran";
 
@@ -82,6 +82,7 @@ import type { ViewMode } from "./model";
 
 import type { Element } from "ziran";
 import * as core from "./preferences.c";
+const managing = managingSignal();
 
 export const compactChars = signal(20);
 export const smallToolbar = signal(false);

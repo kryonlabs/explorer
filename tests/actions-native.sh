@@ -15,11 +15,11 @@ cp -- "$1" copied.txt
 EOF
 chmod +x "$temp/check-startup"
 export PATH="$temp:$PATH"
-../../ziran/ziran/tools/private-display timeout 20 sh -ec '
+../../ziran/ziran/tools/private-display timeout 32 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   echo example > "$root/two words.txt"
   export ZX_NAMESPACE_ROOT=/
-  build/explorer --location "$root" & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" --location "$root" & pid=$!
   sleep 1
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowsize "$win" 960 640 windowfocus --sync "$win" sleep .4
@@ -42,10 +42,23 @@ export PATH="$temp:$PATH"
   xdotool key ctrl+shift+k
   click 274 572
   click 623 572
+  # Reopen a saved action and discard a changed name. The list must still
+  # show the saved name before the next process reads it from disk.
+  action_row() {
+    import -window "$win" png:- | convert - -resize 200% png:- |
+      tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i CopyTest | head -1 | cut -f7,8
+  }
   sleep .3
+  set -- $(action_row)
+  test $# = 2
+  click $(($1/2+5)) $(($2/2+5))
+  click 240 187
+  xdotool key ctrl+a type Discarded
+  xdotool key Escape sleep .4
+  test -n "$(action_row)"
   kill "$pid"
   wait "$pid" || true
-  build/explorer --location "$root" & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" --location "$root" & pid=$!
   sleep 1
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowsize "$win" 960 640 windowfocus --sync "$win" sleep .4
