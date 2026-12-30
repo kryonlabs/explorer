@@ -79,12 +79,9 @@ const calls = [];
 const signal = (value) => ({ value });
 const host = {
   signal,
-  currentTab: () => tab,
+  applicationMenu: 7,
   activePane: signal(0),
   actions: signal([]),
-  runShortcut: (value) => calls.push(["runShortcut", value]),
-  remoteCommand: () => false,
-  toLower: (key) => key.toLowerCase(),
   bookmarks: signal([]),
   sortOptions: [],
   statusOptions: [],
@@ -98,11 +95,11 @@ const host = {
   menuIndex: signal(0),
   busy: signal(false)
 };
-for (const [name] of Object.values(expected))
-  host[name] = (...args) => calls.push([name, ...args]);
+const operations = [...new Set(Object.values(expected).map(([name]) => name)),
+  "runShortcut", "acceptLocation", "setMenuIndex", "stepPreview", "selectTab"];
 const modules = {};
 modules["./shortcuts.c"] = require("./shortcut-loader.js");
-for (const name of ["bindings", "shortcuts", "keys"]) {
+for (const name of ["bindings", "shortcuts"]) {
   const source = fs.readFileSync(`${__dirname}/../src/${name}.ts`, "utf8");
   const output = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
@@ -113,6 +110,15 @@ for (const name of ["bindings", "shortcuts", "keys"]) {
     exports
   );
 }
+modules["./keys"] = {
+  handleKey(event) {
+    const [handled, recorded] = modules["./shortcuts.c"].handleKey(
+      event, host, tab, modules["./bindings"].bindings.value, operations
+    );
+    calls.push(...recorded);
+    return handled;
+  }
+};
 const bindings = fs.readFileSync(process.argv[2], "utf8");
 const seen = new Set();
 const paths = new Set();
@@ -202,3 +208,27 @@ for (const [event, expectedCall] of [
   assert.equal(keys.handleKey(event), true);
   assert.deepEqual(calls, [expectedCall]);
 }
+
+function checkKey(event, handled, expectedCalls) {
+  calls.length = 0;
+  assert.equal(keys.handleKey(event), handled);
+  assert.deepEqual(calls, expectedCalls);
+}
+modules["./bindings"].bindings.value = {};
+host.actions.value = [];
+host.editingLocation.value = true;
+checkKey({ key: "Tab" }, false, []);
+checkKey({ key: "Tab", ctrlKey: true }, true, [["acceptLocation", ""], ["switchTab", 1]]);
+host.editingLocation.value = false;
+host.menuIndex.value = 1;
+checkKey({ key: "ArrowLeft" }, true, [["openMenu", 6]]);
+host.menuIndex.value = 6;
+checkKey({ key: "ArrowRight" }, true, [["openMenu", 1]]);
+host.menuIndex.value = 7;
+checkKey({ key: "ArrowLeft" }, false, []);
+checkKey({ key: "Escape" }, true, [["setMenuIndex", 0]]);
+host.menuIndex.value = 0;
+host.imagePreview.value = "picture";
+checkKey({ key: "ArrowRight" }, true, [["stepPreview", 1]]);
+host.imagePreview.value = "";
+checkKey({ key: "9", altKey: true }, true, [["selectTab", 8]]);

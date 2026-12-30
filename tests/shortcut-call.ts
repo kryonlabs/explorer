@@ -1,3 +1,4 @@
+import { dispatchFixture } from "./keys-fixture.c";
 import { menuTarget, menuAccess } from "../src/menu-navigation.c";
 import { argv } from "ziran/process/command";
 import { parseJson, print } from "ziran";
@@ -22,6 +23,20 @@ import {
 export function main(): void {
   const args = argv();
   const a = parseJson(args[2]).value as any[];
+  if (args[1] === "handleKey") {
+    const [event, host, tab, map, operations] = a;
+    const calls: unknown[][] = [];
+    const commands = commandList([], []);
+    host.currentTab = () => tab;
+    host.remoteCommand = () => false;
+    host.chord = chord;
+    host.resolveShortcut = (value: string) => resolveKey(commands, [], map, value);
+    for (const name of operations) {
+      host[name] = (...values: unknown[]) => calls.push([name, ...values]);
+    }
+    print(JSON.stringify([dispatchFixture(host, event), calls]));
+    return;
+  }
   if (args[1] === "menuTarget") print(JSON.stringify(menuTarget(a[0], a[1], a[2])));
   if (args[1] === "menuAccess") print(JSON.stringify(menuAccess(a[0], a[1])));
   if (args[1] === "keyCombination") print(JSON.stringify(keyCombination(a[0])));
