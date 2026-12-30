@@ -69,6 +69,7 @@ function factory(name) {
 }
 function boot() {
   const modules = {
+    "./guest-apps": { restricted: false, guestApps: false, pollGuestApps: () => "" },
     "./window-size.c": require("./band-loader.js"),
     "./columns.c": require("./columns-loader.js")(),
     "./marks.c": require("./marks-loader.js"),

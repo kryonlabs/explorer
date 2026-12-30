@@ -55,7 +55,7 @@ const host = {
 // Compiling a native fixture can take longer than the typeahead timeout.
 // Advance the input clock explicitly, independently of compiler latency.
 let inputTime = 10000;
-const modules = {};
+const modules = { "./guest-apps": { restricted: false, guestApps: false, pollGuestApps: () => "" } };
 function load(name) {
   if (name === "./tab-path.c") return require("./band-loader.js");
   if (name === "./rename.c" || name === "./rename-plan.c")
