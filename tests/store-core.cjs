@@ -72,3 +72,42 @@ store.undo();
 host.dialog.value.confirmDownloads();
 assert.equal(calls, 1);
 assert.equal(host.undoLabel.value, "Undo Download (2 items)");
+
+// Late guest registry replies cannot replace another dialog or property page.
+store.closeDialog();
+const previous = host.dialog.value;
+const apps = { mime: "text/plain", handlers: [{ id: "abc", name: "Editor" }], defaultHandler: "abc" };
+store.showOperations();
+store.guestChoice(["/a"], "open", previous, apps);
+assert.equal(host.dialog.value.kind, "operations");
+store.openInfo("Details", ["name"]);
+const lines = host.dialog.value.lines;
+store.guestProperties(lines, apps);
+store.guestProperties(lines, apps);
+assert.deepEqual(host.dialog.value.lines, ["name", "MIME type: text/plain", "Opens with: Editor"]);
+store.guestDefaultResult("/a", false);
+assert.equal(host.error.value, "Cannot save guest default for /a");
+store.guestDefaultResult("/a", true);
+assert.equal(host.status.value, "Default application changed");
+
+const initial = require("./store-loader.js")();
+const settings = { ZX_NAMESPACE_ROOT: "/private", ZX_NAMESPACE_HOME: "/home" };
+initial.bindStore({ env: key => settings[key] ?? null, normalize: path => path,
+  joinPath: (a, b) => a + "/" + b, DEFAULT_ZOOM: [4, 1, 0],
+  readData: () => JSON.stringify({ items: ["/a", 1, "bad"], hidden: ["/a", "/b"], labels: { "/a": "A" } }),
+  parseJson: text => ({ ok: true, value: JSON.parse(text) }),
+  bookmarkAddress: path => path.startsWith("/"), isList: Array.isArray,
+  isRecord: x => !!x && typeof x === "object", hiddenBookmarks: host.hiddenBookmarks,
+  bookmarkLabels: host.bookmarkLabels });
+assert.equal(initial.initializeFolders(), "/home");
+assert.equal(initial.userFolder("DESKTOP", "Desktop"), "/home/Desktop");
+assert.deepEqual(initial.loadBookmarks(), ["/a"]);
+assert.deepEqual(host.hiddenBookmarks.value, ["/a"]);
+assert.deepEqual(host.bookmarkLabels.value, { "/a": "A" });
+const first = initial.makeTab("/home");
+first.zoomLevels[0] = 7;
+initial.localFilesChanged();
+const second = initial.makeTab("/home");
+assert.notEqual(first.id, second.id);
+assert.equal(second.seenChanges, 1);
+assert.equal(second.zoomLevels[0], 4);

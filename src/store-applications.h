@@ -139,3 +139,56 @@ Value duplicateName(Value name, Value number) {
   return join(zx_text(method(name, "slice", num(0), cut)), zx_text(suffix),
               zx_text(method(name, "slice", cut)));
 }
+
+// Guest registry requests may finish after the user has changed dialogs.
+void guestProperties(Value lines, Value apps) {
+  Value current = read("dialog");
+  if (!same(get(current, "lines"), lines))
+    return;
+  Value extra = listOf(join(str("MIME type: "), get(apps, "mime"))),
+        handlers = get(apps, "handlers");
+  for (int i = 0; i < length(handlers); i++) {
+    Value app = at(handlers, i);
+    if (same(get(app, "id"), get(apps, "defaultHandler")))
+      push(extra, join(str("Opens with: "), get(app, "name")));
+  }
+  Value updated = copyFields(object(), current);
+  set(updated, "lines", method(lines, "concat", extra));
+  write("dialog", updated);
+}
+void guestChoice(Value paths, Value mode, Value previous, Value apps) {
+  Value path = at(paths, 0);
+  if (!truth(apps)) {
+    write("error", join(str("Cannot open with guest applications: "), path));
+    return;
+  }
+  if (eq(mode, "automatic") && field(apps, "defaultHandler")) {
+    if (!truth(call(host("tryLaunch"), path, str(""))))
+      write("error", join(str("Cannot open with guest applications: "), path));
+    return;
+  }
+  if (!same(read("dialog"), previous))
+    return;
+  if (!length(get(apps, "handlers"))) {
+    write("error",
+          join(str("No installed guest application for "), get(apps, "mime")));
+    return;
+  }
+  Value next = makeDialog(str("guestChooser"));
+  int change = eq(mode, "default");
+  set(next, "title", str(change ? "Set default application" : "Open with"));
+  set(next, "text",
+      join(call(host("baseName"), path), str(" · "), get(apps, "mime")));
+  set(next, "names", paths);
+  set(next, "applications", get(apps, "handlers"));
+  set(next, "chooseDefault", yes(change));
+  set(next, "value", get(apps, "defaultHandler"));
+  openDialog(next);
+}
+void guestDefaultResult(Value path, Value saved) {
+  if (truth(saved)) {
+    write("error", str(""));
+    write("status", str("Default application changed"));
+  } else
+    write("error", join(str("Cannot save guest default for "), path));
+}

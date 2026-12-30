@@ -7,8 +7,8 @@ void importBookmarks(void) {
   if (!truth(canImportBookmarks())) {
     return;
   }
-  Value path = call(host("joinPath"), call(host("configDirectory")),
-                    str("gtk-3.0/bookmarks"));
+  Value path =
+      call(host("joinPath"), configDirectory(), str("gtk-3.0/bookmarks"));
   Value result =
       call(host("filesystem"), props("action", str("text"), "path", path));
   if (!field(result, "ok")) {

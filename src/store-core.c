@@ -17,6 +17,7 @@
 #define state(k) get(privateState, k)
 #define save(k, v) set(privateState, k, v)
 static Value provider, privateState;
+static Value configDirectory(void);
 static Value optional(Value owner, Value key) {
   return truth(owner) ? get(owner, key) : missing;
 }
@@ -246,6 +247,7 @@ void bindStore(Value bindings) {
   privateState = props("undo", array(), "redo", array(), "primary", array(),
                        "confirmed", array(), "direction", str(""));
   save("fileChanges", num(0));
+  save("nextTabId", num(0));
   save("refreshFailure", str(""));
   save("trashFolder", str(""));
   save("commonBits", num(0));
@@ -668,9 +670,11 @@ void confirmDelete(Value names) {
                  yes(0));
 }
 
+void attachStore(Value bindings) { copyFields(provider, bindings); }
 #include "store-applications.h"
 #include "store-bookmarks.h"
 #include "store-files.h"
+#include "store-initial.h"
 #include "store-launch.h"
 #include "store-listing.h"
 #include "store-menus.h"
@@ -685,7 +689,3 @@ void confirmDelete(Value names) {
 #include "store-templates.h"
 #include "store-transfer.h"
 #include "store-views.h"
-
-Value changeCount(void) {
-  return truth(privateState) ? state("fileChanges") : num(0);
-}

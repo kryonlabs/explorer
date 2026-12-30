@@ -90,7 +90,7 @@ void goHome(void) { navigateTracked(host("homeDirectory")); }
 
 void rememberClosed(Value tab) {
   // Save navigation state without retaining a watch, search cursor or listing.
-  Value saved = call(host("makeTab"), get(tab, "cwd"));
+  Value saved = makeTab(get(tab, "cwd"));
   set(saved, "back", get(tab, "back"));
   set(saved, "forward", get(tab, "forward"));
   set(saved, "showHidden", get(tab, "showHidden"));
@@ -165,8 +165,7 @@ void openFolderTab(Value path) { newTab(path, read("focusOpenedTabs")); }
 
 Value prepareFolderTab(Value path) {
   Value source = currentTab();
-  Value fresh =
-      call(host("makeTab"), same(path, missing) ? get(source, "cwd") : path);
+  Value fresh = makeTab(same(path, missing) ? get(source, "cwd") : path);
   set(fresh, "showHidden", get(source, "showHidden"));
   set(fresh, "sortMode", get(source, "sortMode"));
   set(fresh, "sortReverse", get(source, "sortReverse"));

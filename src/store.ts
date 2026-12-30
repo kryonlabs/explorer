@@ -25,7 +25,7 @@ import { toLower, hiddenNames, isHidden } from "./model";
 import { expandedName, renameSelection } from "./rename";
 import { close, focus, parseJson, readData, signal, writeData } from "ziran";
 import { env } from "ziran/process/command";
-import { filesystem, FileEntry } from "ziran/namespace/filesystem";
+import { filesystem } from "ziran/namespace/filesystem";
 import {
   Directory,
   openDirectory,
@@ -34,11 +34,11 @@ import {
   refreshDirectory
 } from "ziran/namespace/directory";
 import {
+  FileTask,
   startFileJob,
   stepFileJob,
   reverseFileJob,
-  cancelFileJob,
-  FileTask
+  cancelFileJob
 } from "ziran/namespace/operations";
 import {
   desktopHandlers,
@@ -210,76 +210,22 @@ export const includeServerSubfolders = signal(true);
 export const matchAccents = signal(false);
 export const matchCase = signal(false);
 
-let nextTabId = 0;
-
-function makeTab(cwd: string): Tab {
-  nextTabId++;
-  return {
-    id: "tab-" + nextTabId,
-    seenChanges: core.changeCount(),
-    cwd: cwd,
-    back: [],
-    forward: [],
-    entries: [],
-    selected: [],
-    focus: 0,
-    anchor: -1,
-    showHidden: false,
-    sortMode: "name",
-    sortReverse: false,
-    viewMode: "icons",
-    zoom: DEFAULT_ZOOM[0],
-    zoomLevels: DEFAULT_ZOOM.slice(0),
-    searching: false,
-    recursive: true,
-    searchQuery: ""
-  };
-}
-
-// Only the desktop's full namespace uses host paths. In a restricted
-// namespace, Home and all places stay relative to the configured root.
-function homePath(): string {
-  const guest = env("ZX_NAMESPACE_HOME");
-  if (guest !== null && guest.charAt(0) === "/") {
-    return normalize(guest);
-  }
-  if (env("ZX_NAMESPACE_ROOT") === "/") {
-    const path = env("HOME");
-    if (path !== null && path.charAt(0) === "/") {
-      return normalize(path);
-    }
-  }
-  return "/";
-}
-
-export const homeDirectory = homePath();
-function configDirectory(): string {
-  const config = env("XDG_CONFIG_HOME");
-  return config && config.charAt(0) === "/"
-    ? config
-    : joinPath(homeDirectory, ".config");
-}
-function configuredFolders(): Record<string, string> {
-  if (env("ZX_NAMESPACE_ROOT") !== "/" || env("ZX_NAMESPACE_HOME")) return {};
-  const result = filesystem({
-    action: "text",
-    path: joinPath(configDirectory(), "user-dirs.dirs")
-  });
-  return result.ok ? userFolders(result.text || "", homeDirectory) : {};
-}
-const configured = configuredFolders();
-export function userFolder(key: string, name: string): string {
-  const path = configured["XDG_" + key + "_DIR"];
-  if (!path) return joinPath(homeDirectory, name);
-  const folder = normalize(path);
-  return folder === homeDirectory ? "" : folder;
-}
-export const desktopFolder = userFolder("DESKTOP", "Desktop");
-export const templateFolder = userFolder("TEMPLATES", "Templates");
-export const tabs = signal<Tab[]>([makeTab(homeDirectory)]);
+const bookmarkLabels = signal<Record<string, string>>({});
+export const hiddenBookmarks = signal<string[]>([]);
+// Bind namespace access first so the initial tab and places exist before rendering.
+core.bindStore({
+  env, normalize, joinPath, filesystem, userFolders, DEFAULT_ZOOM, readData, parseJson,
+  bookmarkAddress, hiddenBookmarks, bookmarkLabels,
+  isList: (value: unknown) => Array.isArray(value),
+  isRecord: (value: unknown) => value !== null && typeof value === "object"
+});
+export const homeDirectory = core.initializeFolders();
+export const desktopFolder = core.userFolder("DESKTOP", "Desktop");
+export const templateFolder = core.userFolder("TEMPLATES", "Templates");
+export const tabs = signal<Tab[]>([core.makeTab(homeDirectory)]);
 export const active = signal(0);
 export const clipboard = signal<Clipboard>({ mode: "", cwd: "", names: [] });
-export const dialog = signal<Dialog>(makeDialog(""));
+export const dialog = signal<Dialog>(core.makeDialog(""));
 export const status = signal("");
 export const error = signal("");
 export const sidebarVisible = signal(true);
@@ -290,69 +236,7 @@ export const editingLocation = signal(false);
 
 export const menuIndex = signal(0);
 export const context = signal<ContextMenu>(null);
-const bookmarkLabels = signal<Record<string, string>>({});
-export const hiddenBookmarks = signal<string[]>([]);
-export const bookmarks = signal<string[]>(loadBookmarks());
-
-function loadBookmarks(): string[] {
-  const stored = readData("explorer", "bookmarks", ' {"items": []}');
-  const parsed = parseJson(stored);
-  const out: string[] = [];
-  if (!parsed.ok || parsed.value === null || typeof parsed.value !== "object") {
-    return out;
-  }
-  const saved = parsed.value as {
-    items?: string[];
-    labels?: Record<string, string>;
-    hidden?: string[];
-  };
-  const labels: Record<string, string> = {};
-  const names = saved.labels;
-  const values = Array.isArray(parsed.value) ? parsed.value : saved.items;
-  if (Array.isArray(values)) {
-    for (let i = 0; i < values.length; i++) {
-      const item = values[i];
-      if (typeof item === "string" && bookmarkAddress(item)) {
-        out.push(item);
-        if (
-          names !== null &&
-          typeof names === "object" &&
-          typeof names[item] === "string"
-        ) {
-          labels[item] = names[item];
-        }
-      }
-    }
-  }
-  const hidden = saved.hidden;
-  if (Array.isArray(hidden))
-    hiddenBookmarks.value = out.filter((path) => hidden.indexOf(path) >= 0);
-  bookmarkLabels.value = labels;
-  return out;
-}
-
-// Tab replacements reuse the shared view fields.
-
-type TabFields = {
-  directory?: Directory;
-  hiddenRows?: number;
-  search?: Search;
-  cwd?: string;
-  back?: string[];
-  forward?: string[];
-  entries?: Entry[];
-  selected?: boolean[];
-  focus?: number;
-  anchor?: number;
-  showHidden?: boolean;
-  sortMode?: SortMode;
-  sortReverse?: boolean;
-  viewMode?: ViewMode;
-  zoom?: number;
-  searching?: boolean;
-  recursive?: boolean;
-  searchQuery?: string;
-};
+export const bookmarks = signal<string[]>(core.loadBookmarks());
 
 const fileSupport = filesystem({ action: "capabilities" });
 
@@ -425,29 +309,12 @@ export type PermissionChange = {
   fileMode?: number;
 };
 
-type Measurement = {
-  owner: Dialog;
-  folders: string[];
-  head: number;
-  cursor: number;
-  files: number;
-  bytes: number;
-  allocated: number | undefined;
-  skipped: number;
-};
-
 // Bound link reads to the visible page, even for Select All in large folders.
 export const propertyPageSize = 6;
 
 async function guestDetails(lines: string[], path: string): Promise<void> {
   try {
-    const apps = await guestHandlers(path);
-    const current = dialog.value;
-    if (current.lines !== lines) return;
-    const extra = ["MIME type: " + apps.mime];
-    for (const app of apps.handlers)
-      if (app.id === apps.defaultHandler) extra.push("Opens with: " + app.name);
-    dialog.value = { ...current, lines: lines.concat(extra) };
+    core.guestProperties(lines, await guestHandlers(path));
   } catch {
     /* Properties remain usable when the registry is unavailable. */
   }
@@ -499,26 +366,6 @@ export const undoLimit = signal(64);
 
 export const revealPaths = signal<string[]>([]);
 
-// Resolve names before submitting the batch so Cancel leaves all files intact.
-// The provider still enforces no-overwrite if a destination changes afterwards.
-type Transfer = {
-  tasks: FileTask[];
-  ready: FileTask[];
-  reserved: Record<string, boolean>;
-  policy: string;
-  mergeAll: boolean;
-  reveal: boolean;
-  parents: { tasks: FileTask[]; index: number; id: string }[];
-  numbers: Record<string, number>;
-  index: number;
-  label: string;
-};
-
-type CopyNames = {
-  reserved: Record<string, boolean>;
-  numbers: Record<string, number>;
-};
-
 export const explainTemplates = signal(
   Number(readData("explorer", "explain-templates", "1")) === 1
 );
@@ -530,46 +377,26 @@ async function chooseGuest(
 ): Promise<void> {
   const previous = dialog.value;
   try {
-    const apps = await guestHandlers(paths[0]);
-    if (mode === "automatic" && apps.defaultHandler) {
-      launchGuest(paths[0], "");
-      return;
-    }
-    if (dialog.value !== previous) return;
-    if (!apps.handlers.length) {
-      error.value = "No installed guest application for " + apps.mime;
-      return;
-    }
-    const next = makeDialog("guestChooser");
-    next.title = mode === "default" ? "Set default application" : "Open with";
-    next.text = baseName(paths[0]) + " · " + apps.mime;
-    next.names = paths;
-    next.applications = apps.handlers;
-    next.chooseDefault = mode === "default";
-    next.value = apps.defaultHandler;
-    openDialog(next);
+    core.guestChoice(paths, mode, previous, await guestHandlers(paths[0]));
   } catch {
-    error.value = "Cannot open with guest applications: " + paths[0];
+    core.guestChoice(paths, mode, previous, undefined);
   }
 }
 
 async function setGuestDefault(path: string, id: string): Promise<void> {
   try {
-    if (await saveGuestDefault(path, id)) {
-      error.value = "";
-      status.value = "Default application changed";
-      return;
-    }
+    core.guestDefaultResult(path, await saveGuestDefault(path, id));
   } catch {
-    /* Report failed validation and child errors together. */
+    core.guestDefaultResult(path, false);
   }
-  error.value = "Cannot save guest default for " + path;
 }
 
 // Prompts ------------------------------------------------------------------
 
 export const promptValue = signal("");
 
+// ZX needs explicit signatures here for contextual typing in TSX consumers.
+export function userFolder(key: string, name: string): string { return core.userFolder(key, name); }
 export function makeDialog(kind: string): Dialog { return core.makeDialog(kind); }
 export function openInfo(title: string, lines: string[]): void { core.openInfo(title, lines); }
 export function openDialog(next: Dialog): void { core.openDialog(next); }
@@ -812,13 +639,13 @@ export function pendingCapabilities(): string[] { return core.pendingCapabilitie
 function tryLaunch(path: string, id: string): boolean { try { launchGuest(path, id); return true; } catch { return false; } }
 function pathExists(path: string): boolean { return filesystem({action:"stat",path}).ok; }
 function stringify(value: unknown): string { return JSON.stringify(value); }
-core.bindStore({
+core.attachStore({
   COMPUTER, DEFAULT_ZOOM, HISTORY_LIMIT, NETWORK, PREVIEW_LIMIT,
   RECENT, ZOOM_LEVELS, active, addAllocation, allowParallelCopy,
   appendSizes, askScripts, baseName, bookmarkAddress, bookmarkLabels,
   bookmarks, breadcrumbTrail, busy, byteCount, cancelFileJob,
   childMode, chooseGuest, chooseHandler, clipboard, close,
-  closeBranches, closeDirectory, closedTabs, configDirectory, confirmTrash,
+  closeBranches, closeDirectory, closedTabs, confirmTrash,
   context, copyMode, decodeURIComponent: (name: string) => decodeURIComponent(name), desktopCapabilities, desktopHandlers,
   desktopRequest, dialog, directCopy, directoryEntries, editingLocation,
   entryType, env, error, executeMask, expandable,
@@ -828,7 +655,7 @@ core.bindStore({
   hiddenBookmarks, hiddenNames, historyStep, homeDirectory, includePermissionContents,
   includeServerSubfolders, includeSubfolders, inspectLauncher, isHidden, isNetworkPath,
   joinPath, lastOf, linkedAddress, listDir, localFilePath,
-  localSelection, locationBar, locationText, makeTab, matchAccents,
+  localSelection, locationBar, locationText, matchAccents,
   matchCase, matchSelectionPattern, menuIndex, menubarVisible, modifiedLabel,
   mountedDevices, mountedParents, networkNames, networkRevision, normalize,
   openDirectory, operations, parentPath, pathExists, paused,
