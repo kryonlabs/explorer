@@ -1,0 +1,10 @@
+export function explorerTitle(): string;
+export function mayCloseWindow(): boolean;
+export function confirmWindowClose(): void;
+export function closeWindows(all: boolean, confirmed: boolean): void;
+export function onDirectoryChanged(listener: (path: string) => void): void;
+type Layout = (folders: string[], active: number, split: number, other: number, ratio: number) => void;
+export function onLocalTabsChanged(listener: Layout): void;
+export function restoreLocalTabs(folders: string[], active: number, split: number, other: number, ratio: number): void;
+export function startLocalTabs(): boolean;
+export function tickWindows(time: number): boolean;
