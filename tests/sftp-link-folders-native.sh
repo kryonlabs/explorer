@@ -20,7 +20,7 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
     xdotool key Return sleep 1.2
     test -d "$HOME/share/$2$1" || { words; find "$HOME/share" -type d; exit 1; }
   }
-  xdotool windowfocus "$win" sleep 1.7 key ctrl+shift+p sleep 1.5
+  xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1.7 key ctrl+shift+p sleep 1.5
   mkdir_here InTab Folder/
   xdotool key alt+1 sleep 1
   mkdir_here Original ""

@@ -27,7 +27,7 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   if [ "$0" = embedded ]; then
     test "$(xdotool getwindowname "$win")" = "Embedded $HOME/left,$HOME/left,$HOME/right,$HOME 2-2-1-36"
   fi
-  xdotool windowfocus "$win" sleep 1.5 key ctrl+a sleep .3 key ctrl+x sleep .5 key ctrl+l sleep .4 key ctrl+a
+  xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1.5 key ctrl+a sleep .3 key ctrl+x sleep .5 key ctrl+l sleep .4 key ctrl+a
   xdotool type "$ZX_SFTP"
   xdotool key Return sleep 2 key ctrl+v sleep 1.4
   point=$(wait_word Replace tail 11)
