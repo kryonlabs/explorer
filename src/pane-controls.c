@@ -233,6 +233,9 @@ Value StatusBar(void) {
                         ? zx_call(device("freeSpace"), cwd,
                                   zx_call(network("serverSpace"), cwd))
                         : zx("");
+  // Resolve the path cap against the window, before flex measures the label.
+  Value limit = zx_join(
+      "max-width:", zx_text(number(zxv_viewport(), "width") * 0.45), "px");
   Value children =
       zx_list(text,
               statusButton(second || queued, store("showOperations"),
@@ -246,8 +249,8 @@ Value StatusBar(void) {
               zx_element("span", zx_props("className", "explorer-free-space"),
                          zx_list(freeSpace)),
               zx_element("span",
-                         zx_props("className", "explorer-status-path", "when",
-                                  zx_get(fields, 7)),
+                         zx_props("className", "explorer-status-path", "style",
+                                  limit, "when", zx_get(fields, 7)),
                          zx_list(cwd)));
   return zx_element("div",
                     zx_props("className", "explorer-statusbar", "onContextMenu",
