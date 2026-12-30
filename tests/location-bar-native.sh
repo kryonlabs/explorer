@@ -19,6 +19,16 @@ exec ../../ziran/ziran/tools/private-app timeout 62 sh -ec '
     echo "Places heading was not found" >&2
     exit 1
   }
+  check_hidden() {
+    # A title change may precede the first paint of the destination folder.
+    for frame in 1 2 3 4 5 6; do
+      current=$(places_y)
+      if [ "$current" = "$hidden" ]; then return 0; fi
+      sleep .2
+    done
+    echo "$app Places stayed at $current, expected $hidden" >&2
+    exit 1
+  }
   check_visible() {
     current=$(places_y)
     # The text field and the path buttons can have different heights.
@@ -49,16 +59,21 @@ exec ../../ziran/ziran/tools/private-app timeout 62 sh -ec '
       xdotool key "$key" sleep .45
       check_visible
       xdotool key Escape sleep .4
-      test "$(places_y)" = "$hidden"
+      check_hidden
     done
-    xdotool key ctrl+l sleep .4 key ctrl+a type "$1"
-    xdotool key Return sleep .8
-    xdotool getwindowname "$win" | grep "^Section "
-    test "$(places_y)" = "$hidden"
+    xdotool key ctrl+l sleep .4 key ctrl+a type --delay 35 "$1"
+    xdotool key Return
+    for attempt in $(seq 1 40); do
+      title=$(xdotool getwindowname "$win")
+      case "$title" in "Section "*) break ;; esac
+      sleep .1
+    done
+    echo "$title" | grep "^Section "
+    check_hidden
     check_mode F8 ThunarLocationEntry entry
     check_visible
     check_mode F8 void hidden
-    test "$(places_y)" = "$hidden"
+    check_hidden
   }
   app=Thunar
   thunar "$root/Section/Inside" &
@@ -82,7 +97,7 @@ exec ../../ziran/ziran/tools/private-app timeout 62 sh -ec '
   compare /Section
   close
   launch
-  test "$(places_y)" = "$hidden"
+  check_hidden
   check_mode F7 ThunarLocationButtons buttons
   check_visible
   close
