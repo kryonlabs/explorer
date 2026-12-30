@@ -63,6 +63,10 @@ exec ../../ziran/ziran/tools/private-app timeout 90 sh -ec '
   check
   xdotool key ctrl+q
   wait "$pid"
+  for app in reference actual; do
+    convert "$HOME/$app-selected.png" -gravity South -crop x30+0+0 +repage -resize 250% png:- |
+      tesseract stdin stdout --psm 7 | grep -Fi "(root.link) | mountable"
+  done
   python3 - "$HOME" <<"PY"
 from pathlib import Path
 from PIL import Image, ImageChops, ImageStat

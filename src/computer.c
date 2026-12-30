@@ -30,19 +30,24 @@ static Value drives(void) {
 }
 // Count mountable items, not the contents or capacity of the mounted volumes.
 Value computerStatus(Value tab, Value fields) {
-  Value list = drives(), selection = zx_get(tab, "remote"), names = zx_array();
+  Value list = drives(), selection = zx_get(tab, "remote"), selected = zx_array();
   if (zx_truth(selection)) {
     Value marks = zx_get(selection, "selected");
     for (int i = 0; i < zx_length(list); i++) {
       Value row = zx_get(list, i);
       if (field(marks, zx_get(row, "uri")))
-        push(names, zx_get(zx_get(row, "device"), "name"));
+        push(selected, row);
     }
   }
-  int n = zx_length(names);
+  int n = zx_length(selected);
   if (n == 1 && (field(fields, 0) || field(fields, 1))) {
-    Value label =
-        field(fields, 0) ? zx_join("\"", zx_get(names, 0), "\"") : zx("");
+    Value row = zx_get(selected, 0), name = zx_get(zx_get(row, "device"), "name");
+    Value label = zx("");
+    if (field(fields, 0)) {
+      // The Computer backend exposes the filesystem as computer:///root.link.
+      label = zx_join("\"", name, "\"",
+                      eq(zx_get(row, "uri"), "/") ? " (root.link)" : "");
+    }
     return field(fields, 1)
                ? zx_join(label, zx_truth(label) ? " | " : "", "mountable")
                : label;
