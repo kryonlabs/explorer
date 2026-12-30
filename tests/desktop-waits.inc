@@ -68,7 +68,7 @@ wait_absent() {
 check_status() {
   for attempt in 1 2 3 4 5 6; do
     text=$(import -window "$win" png:- |
-      convert - +repage -gravity South -crop 100%x28+0+0 +repage -resize 275% png:- |
+      convert - +repage -gravity South -crop x26+0+0 +repage -resize 275% png:- |
       tesseract stdin stdout --psm 7 2>/dev/null)
     if printf '%s\n' "$text" | grep -Ei "$1"; then return 0; fi
     sleep .2

@@ -14,7 +14,8 @@ exec ../../ziran/ziran/tools/private-app timeout 85 sh -ec '
       if [ "$1" = list ]; then
         if echo "$words" | grep -iw Size; then return 0; fi
       else
-        rows=$(echo "$words" | grep -iwE "Alpha|Bravo|Charlie" | cut -f2 | sort -n)
+        # Alpha carries a focus outline which OCR merges into its bounding box.
+        rows=$(echo "$words" | grep -iwE "Bravo|Charlie" | cut -f2 | sort -n)
         if [ "$(echo "$rows" | wc -l)" -ge 2 ] && ! echo "$words" | grep -iwq Size; then
           span=$(( $(echo "$rows" | tail -1) - $(echo "$rows" | head -1) ))
           if [ "$1" = icons ] && [ "$span" -lt 10 ]; then return 0; fi
