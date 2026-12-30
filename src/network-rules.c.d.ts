@@ -1,0 +1,10 @@
+import type { NetworkRequest, NetworkLocation } from "ziran/desktop/desktop";
+import type { Tab } from "./store";
+export function pausable(request: NetworkRequest): boolean;
+export function hasMoveHistory(request: NetworkRequest): boolean;
+export function transferPath(request: NetworkRequest): string;
+export function queuedServerLabel(batch: { request: NetworkRequest }[]): string;
+export function historyAction(request: NetworkRequest, item: { templateRevision?: string } | undefined): string;
+export function selectedLocations(tab: Tab, rows: NetworkLocation[]): NetworkLocation[];
+export function canTrashItems(items: NetworkLocation[]): boolean;
+export function canEditServerPermissions(items: NetworkLocation[]): boolean;

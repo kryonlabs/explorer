@@ -1,3 +1,4 @@
+import * as rules from "./network-rules.c";
 import { remoteSelection } from "./selection.c";
 import { planRenames } from "./rename-plan";
 import { renameSelection } from "./rename";
@@ -95,16 +96,7 @@ let pauseChanged = false;
 let betweenItems = false;
 export function canPauseServer(): boolean {
   if (stoppingMove || !networkAction.value || !transfers.length) return false;
-  const request = transfers[position - 1].request;
-  const op = request.op;
-  return (
-    op === "download" ||
-    op === "upload" ||
-    op === "copyRemote" ||
-    (request.op === "moveRemote" && !!request.merge) ||
-    op === "moveToLocal" ||
-    op === "moveToServer"
-  );
+  return rules.pausable(transfers[position - 1].request);
 }
 export function toggleServerPause(): void {
   if (!canPauseServer()) return;
@@ -221,18 +213,7 @@ type Transfer = {
   childAttempt?: number;
 };
 export const serverQueue = signal<Transfer[][]>([]);
-export function queuedServerLabel(batch: Transfer[]): string {
-  const request = batch[0].request;
-  const destination =
-    request.op === "upload"
-      ? request.uri
-      : request.op === "download"
-        ? request.directory
-        : request.op === "copyRemote"
-          ? request.destination
-          : "";
-  return "Copy · " + batch.length + " · " + transferPath(request) + " → " + destination;
-}
+export const queuedServerLabel = rules.queuedServerLabel;
 export function removeServerBatch(index: number): void {
   serverQueue.value = serverQueue.value.filter((_, i) => i !== index);
 }
@@ -240,15 +221,7 @@ let transfers: Transfer[] = [];
 let position = 0;
 let completedImmediately: NetworkState | DesktopError | undefined;
 let stoppingMove = false;
-function hasMoveHistory(request: NetworkRequest): boolean {
-  return (
-    request.op === "restoreMove" ||
-    ((request.op === "moveRemote" ||
-      request.op === "moveToLocal" ||
-      request.op === "moveToServer") &&
-      !!(request.merge || request.replace))
-  );
-}
+const hasMoveHistory = rules.hasMoveHistory;
 let currentRequest: NetworkRequest | undefined;
 let inverse: Transfer[] = [];
 let replayDirection: "" | "undo" | "redo" = "";
@@ -270,21 +243,7 @@ function replayServer(batch: Transfer[], undoing: boolean): boolean {
   nextTransfer();
   return true;
 }
-function historyAction(request: NetworkRequest, item?: Transfer): string {
-  if (item?.templateRevision !== undefined) return "Create document";
-  const op = request.op;
-  if (op === "renameRemote") return "Rename";
-  if (op === "chmodRemote") return "Change permissions";
-  if (op === "trashRemote") return "Move to Trash";
-  if (op === "createRemoteFolder") return "New folder";
-  if (op === "createRemoteFile") return "New file";
-  if (op === "linkRemote") return "Create link";
-  if (op === "moveRemote" || op === "moveToServer" || op === "moveToLocal")
-    return "Move";
-  if (op === "upload") return "Upload";
-  if (op === "download") return "Download";
-  return "Copy";
-}
+const historyAction = rules.historyAction;
 function rememberBatch(direction: "" | "undo" | "redo", batch: Transfer[]): void {
   const downloads: string[] = [];
   let count = 0;
@@ -695,10 +654,7 @@ export function submitRemotePrompt(pane: number): boolean {
   return true;
 }
 let interrupted: { owner: Dialog; batch: Transfer[]; next: number } | undefined;
-function transferPath(request: NetworkRequest): string {
-  if (request.op === "upload" || request.op === "moveToServer") return request.source;
-  return "uri" in request ? request.uri : "";
-}
+const transferPath = rules.transferPath;
 function written(): string {
   return serverBytes.value ? " · " + formatSize(serverBytes.value) + " written" : "";
 }
@@ -1153,13 +1109,8 @@ export function downloadFiles(
   }
   startTransfers(batch);
 }
-export function selectedLocations(
-  tab: Tab,
-  rows: NetworkLocation[]
-): NetworkLocation[] {
-  const state = tab.remote;
-  if (!state) return [];
-  return rows.filter((item) => state.selected[item.uri] === true);
+export function selectedLocations(tab: Tab, rows: NetworkLocation[]): NetworkLocation[] {
+  return rules.selectedLocations(tab, rows);
 }
 // Keep the count tied to the rendered snapshot. A refresh can remove a selected
 // URI, and a new search page or visibility setting can change the visible rows.
@@ -1314,7 +1265,7 @@ export function remoteMenu(pane: number, x: number, y: number, index: number): v
 export function remoteTrashAvailable(pane: number): boolean {
   const tab = currentTab();
   const items = selectedLocations(tab, networkRows(pane, tab, networkListing(tab.cwd)));
-  return items.length > 0 && !items.some((item) => !item.canTrash);
+  return rules.canTrashItems(items);
 }
 export function chooseRemoteApplication(
   items: NetworkLocation[],
@@ -1338,14 +1289,7 @@ export function chooseRemoteApplication(
   } else if (choice.ok) openServerItems(items, false, choice.handler.id);
   else if (choice.error !== "cancelled") error.value = choice.message;
 }
-export function canEditServerPermissions(items: NetworkLocation[]): boolean {
-  return (
-    items.length > 0 &&
-    !items.some(
-      (item) => !item.canChmod || item.link || item.mode === undefined || !item.revision
-    )
-  );
-}
+export const canEditServerPermissions = rules.canEditServerPermissions;
 export function editServerPermissions(items: NetworkLocation[]): void {
   if (!canEditServerPermissions(items)) {
     error.value = "Select server files or folders with editable Unix permissions";
@@ -1414,7 +1358,7 @@ export function remoteCommand(pane: number, command: string): boolean {
   }
   if (command === "delete" || command === "trash" || command === "moveToTrash") {
     const items = selectedLocations(tab, rows);
-    const canTrash = items.length > 0 && !items.some((item) => !item.canTrash);
+    const canTrash = rules.canTrashItems(items);
     if (command === "moveToTrash" && !canTrash) return true;
     if (!items.length) {
       error.value = "Select items to delete";
