@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-app timeout 36 sh -ec '
   build/explorer & pid=$!
   trap "kill $pid || true" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep .9 key alt+g
+  xdotool windowsize "$win" 960 640 windowfocus "$win" sleep .3 sleep .9 key alt+g
   choose() {
     for attempt in 1 2 3; do
       sleep .35
