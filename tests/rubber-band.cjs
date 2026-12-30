@@ -96,41 +96,19 @@ function load(name) {
   return exports;
 }
 modules["./click"] = load("click.ts");
-const { execFileSync } = require("node:child_process");
-const { join } = require("node:path");
-const ziran = join(__dirname, "../../../ziran/ziran/ziran");
-const fixture = fs.mkdtempSync(join(require("node:os").tmpdir(), "explorer-band-"));
-process.on("exit", () => fs.rmSync(fixture, { recursive: true, force: true }));
-const image = join(fixture, "band.zx");
-execFileSync(ziran, [
-  "build",
-  join(__dirname, "band-call.ts"),
-  "--target",
-  "zx",
-  "-o",
-  image
-]);
-modules["./rubber-band.c"] = {
-  bandSelection(grid, start, end, initial, ctrl, shift) {
-    const hits = initial.map((_, i) =>
-      grid.hit(
-        i,
-        Math.min(start.x, end.x),
-        Math.min(start.y, end.y),
-        Math.abs(end.x - start.x) + 1,
-        Math.abs(end.y - start.y) + 1
-      )
-    );
-    const data = JSON.stringify({ grid, start, end, initial, ctrl, shift, hits });
-    return JSON.parse(
-      execFileSync(ziran, ["run", image, "--", data], { encoding: "utf8" })
-    );
-  }
-};
+modules["./rubber-band.c"] = require("./band-loader.js");
 host.searchKey = load("model.ts").searchKey;
 const typing = load("typeahead.ts");
 modules["./typeahead"] = typing;
 const view = load("file-list.tsx");
+const { bandScrollTarget } = modules["./rubber-band.c"];
+// Both axes stop at the GTK adjustment limits, including the last partial page.
+const viewport = { x: 10, y: 25, width: 350, height: 200 };
+const content = { x: 5, y: -360, width: 805, height: 600 };
+const outside = { clientX: -30, clientY: 300 };
+assert.equal(bandScrollTarget(viewport, content, outside, true), 0);
+assert.equal(bandScrollTarget(viewport, content, outside, false), 400);
+assert.equal(bandScrollTarget(viewport, content, { clientX: 20, clientY: 27 }, false), -1);
 const rows = () => view.FileList({ pane: 0 }).children[2];
 const event = (clientX, clientY, ctrlKey = false, shiftKey = false) => ({
   button: 0,

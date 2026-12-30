@@ -1,8 +1,26 @@
 import { argv } from "ziran/process/command";
 import { parseJson, print } from "ziran";
-import { bandSelection } from "../src/rubber-band.c";
+import {
+  bandEndpoint,
+  bandRowsMatch,
+  bandScrollTarget,
+  bandSelection,
+} from "../src/rubber-band.c";
 export function main(): void {
   const input = parseJson(argv()[1]).value as any;
+  const a = input.args;
+  if (input.op === "endpoint") {
+    print(JSON.stringify(bandEndpoint(a[0], a[1], a[2], a[3], a[4])));
+    return;
+  }
+  if (input.op === "scroll") {
+    print(JSON.stringify(bandScrollTarget(a[0], a[1], a[2], a[3])));
+    return;
+  }
+  if (input.op === "match") {
+    print(JSON.stringify(bandRowsMatch(a[0], a[1])));
+    return;
+  }
   input.grid.hit = (i: number) => input.hits[i];
   print(
     JSON.stringify(
@@ -12,8 +30,8 @@ export function main(): void {
         input.end,
         input.initial,
         input.ctrl,
-        input.shift
-      )
-    )
+        input.shift,
+      ),
+    ),
   );
 }

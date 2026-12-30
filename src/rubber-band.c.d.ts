@@ -13,7 +13,7 @@ export function bandSelection(
   end: Point,
   initial: boolean[],
   ctrl: boolean,
-  shift: boolean
+  shift: boolean,
 ): {
   selected: boolean[];
   focus: number;
@@ -22,3 +22,20 @@ export function bandSelection(
   width: number;
   height: number;
 };
+
+type Rect = Point & { width: number; height: number };
+type Pointer = { clientX: number; clientY: number };
+export function bandEndpoint(
+  area: Rect,
+  list: Rect,
+  pointer: Pointer,
+  start: Point,
+  active: boolean,
+): Point | null;
+export function bandScrollTarget(
+  area: Rect,
+  list: Rect,
+  pointer: Pointer,
+  horizontal: boolean,
+): number;
+export function bandRowsMatch(before: object[], after: object[]): boolean;

@@ -1,0 +1,41 @@
+const fs = require("node:fs");
+const { execFileSync } = require("node:child_process");
+const { join } = require("node:path");
+const ziran = join(__dirname, "../../../ziran/ziran/ziran");
+const fixture = fs.mkdtempSync(
+  join(require("node:os").tmpdir(), "explorer-band-"),
+);
+process.on("exit", () => fs.rmSync(fixture, { recursive: true, force: true }));
+const image = join(fixture, "band.zx");
+execFileSync(ziran, [
+  "build",
+  join(__dirname, "band-call.ts"),
+  "--target",
+  "zx",
+  "-o",
+  image,
+]);
+function call(input) {
+  return JSON.parse(
+    execFileSync(ziran, ["run", image, "--", JSON.stringify(input)], {
+      encoding: "utf8",
+    }),
+  );
+}
+module.exports = {
+  bandEndpoint: (...args) => call({ op: "endpoint", args }),
+  bandScrollTarget: (...args) => call({ op: "scroll", args }),
+  bandRowsMatch: (...args) => call({ op: "match", args }),
+  bandSelection(grid, start, end, initial, ctrl, shift) {
+    const hits = initial.map((_, i) =>
+      grid.hit(
+        i,
+        Math.min(start.x, end.x),
+        Math.min(start.y, end.y),
+        Math.abs(end.x - start.x) + 1,
+        Math.abs(end.y - start.y) + 1,
+      ),
+    );
+    return call({ grid, start, end, initial, ctrl, shift, hits });
+  },
+};

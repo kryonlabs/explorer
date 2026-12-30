@@ -75,7 +75,7 @@ import {
   file_target,
   file_column_width
 } from "./file-view.c";
-import { bandSelection } from "./rubber-band.c";
+import { bandEndpoint, bandRowsMatch, bandScrollTarget, bandSelection } from "./rubber-band.c";
 type Point = { x: number; y: number };
 import type { Tab } from "./store";
 import "./rubber-band.css";
@@ -278,22 +278,8 @@ function validBand(b: Band): boolean {
   )
     return false;
   if (b.mounted) return b.mounted.valid();
-  // A watch retry can publish an unchanged directory during a drag. Check
-  // the row identities once per new listing before reusing the selection.
   if (tab.entries === b.entries) return true;
-  if (tab.entries.length !== b.entries.length) return false;
-  for (let i = 0; i < b.entries.length; i++) {
-    const before = b.entries[i];
-    const after = tab.entries[i];
-    if (
-      before.id !== after.id ||
-      before.revision !== after.revision ||
-      before.path !== after.path ||
-      before.name !== after.name ||
-      before.kind !== after.kind
-    )
-      return false;
-  }
+  if (!bandRowsMatch(b.entries, tab.entries)) return false;
   b.entries = tab.entries;
   return true;
 }
@@ -324,12 +310,8 @@ export function moveBand(event: PointerEvent): boolean {
     endDrag();
     return true;
   }
-  const end = {
-    x: Math.max(area.x, Math.min(event.clientX, area.x + area.width - 1)) - list.x,
-    y: Math.max(area.y, Math.min(event.clientY, area.y + area.height - 1)) - list.y
-  };
-  if (!b.dragging && Math.abs(end.x - b.start.x) + Math.abs(end.y - b.start.y) < 5)
-    return false;
+  const end = bandEndpoint(area, list, event, b.start, b.dragging);
+  if (!end) return false;
   resetClick();
   b.dragging = true;
   b.pointer = event;
@@ -389,15 +371,9 @@ function scrollBand(pane: number): boolean {
   const area = bounds(id);
   const list = bounds((b.mounted ? "explorer-network-" : "explorer-list-") + pane);
   if (!area || !list || !validBand(b)) return finishBand(false);
-  const position = compact ? b.pointer.clientX - area.x : b.pointer.clientY - area.y;
-  const size = compact ? area.width : area.height;
-  if (position >= 0 && position < size) return false;
-  const offset = compact ? area.x - list.x : area.y - list.y;
-  const limit = (compact ? list.width : list.height) - size;
-  const delta = position < 0 ? position - 4 : position - size + 4;
-  const target = Math.max(0, Math.min(limit, offset + Math.max(-32, Math.min(32, delta))));
+  const target = bandScrollTarget(area, list, b.pointer, compact);
+  if (target < 0) return false;
   b.nextScroll = now + 30;
-  if (offset === target) return false;
   moveBand(b.pointer);
   return scrollTo(id, compact ? target : null, compact ? null : target);
 }
