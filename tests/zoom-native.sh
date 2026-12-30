@@ -9,7 +9,8 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
   "${EXPLORER_TEST_BINARY:-build/explorer}" --location /Preview & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep 1 key ctrl+1 sleep .4 key ctrl+0 sleep .4
+  # The largest thumbnail must fit without clipping for the pixel count.
+  xdotool windowfocus "$win" windowsize "$win" 960 640 sleep 1 key ctrl+1 sleep .4 key ctrl+0 sleep .4
   pixels() {
     import -window "$win" png:- | convert - -format %c histogram:info:- | awk "/#008080/ {print int(\$1)}"
   }
