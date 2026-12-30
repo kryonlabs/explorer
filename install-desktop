@@ -7,7 +7,12 @@ desktop=../ziran/ziran/tools/linux-desktop.py
 bin=$HOME/.local/bin
 libexec=$HOME/.local/libexec/kryon
 applications=${XDG_DATA_HOME:-$HOME/.local/share}/applications
-for app in terminal explorer; do
+if [ "$#" -eq 0 ]; then set -- terminal explorer; fi
+for app in "$@"; do
+    case "$app" in
+        terminal|explorer) ;;
+        *) echo "usage: install-desktop [terminal|explorer]" >&2; exit 2 ;;
+    esac
     python3 "$desktop" --check "$app/ziran.toml"
     image=$app/build/$app.zx
     native=$app/build/$app
@@ -28,9 +33,12 @@ install_file() {
     staged=
 }
 
-install_file terminal/build/terminal "$bin/terminal" 755
-install_file explorer/build/explorer "$libexec/explorer" 755
-install_file /dev/stdin "$bin/explorer" 755 <<'LAUNCHER'
+for app in "$@"; do
+    if [ "$app" = terminal ]; then
+        install_file terminal/build/terminal "$bin/terminal" 755
+    else
+        install_file explorer/build/explorer "$libexec/explorer" 755
+        install_file /dev/stdin "$bin/explorer" 755 <<'LAUNCHER'
 #!/bin/sh
 set -eu
 bin=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
@@ -39,8 +47,13 @@ export PATH="$bin:$PATH"
 export ZX_NAMESPACE_ROOT="${ZX_NAMESPACE_ROOT-/}"
 exec "$bin/../libexec/kryon/explorer" "$@"
 LAUNCHER
-
-install_file /dev/stdin "$applications/terminal.desktop" 644 <<DESKTOP
+    fi
+    # Seed a fresh entry once. The shared installer retains actions, translations
+    # and file arguments on subsequent updates.
+    entry="$applications/$app.desktop"
+    if [ ! -e "$entry" ] && [ ! -L "$entry" ]; then
+        if [ "$app" = terminal ]; then
+            install_file /dev/stdin "$entry" 644 <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Terminal
@@ -51,7 +64,8 @@ Categories=System;TerminalEmulator;
 Keywords=terminal;shell;
 StartupNotify=true
 DESKTOP
-install_file /dev/stdin "$applications/explorer.desktop" 644 <<DESKTOP
+        else
+            install_file /dev/stdin "$entry" 644 <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Explorer
@@ -61,6 +75,7 @@ Terminal=false
 Categories=System;FileTools;FileManager;Core;
 X-Kryon-Installed=true
 DESKTOP
-for app in terminal explorer; do
+        fi
+    fi
     python3 "$desktop" --native "$app/ziran.toml"
 done

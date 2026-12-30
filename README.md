@@ -199,12 +199,20 @@ for name in explorer terminal; do
     app=../../kryon/$name
     (cd "$app" && ../../ziran/ziran/ziran install)
     mkdir -p "$app/build"
-    ./ziran build "$app/$name.tsx" --target zx -o "$app/build/$name.zx"
+    source=$app/$name.tsx
+    if [ "$name" = explorer ]; then source=$app/explorer.c; fi
+    ./ziran build "$source" --target zx -o "$app/build/$name.zx"
     ./ziran build "$app/build/$name.zx" --target native \
-        --sdk-from "$app/$name.tsx" -o "$app/build/$name"
+        --sdk-from "$source" -o "$app/build/$name"
 done
 ../../kryon/explorer/install-desktop
 ```
+
+Pass `explorer` or `terminal` to `install-desktop` to update just that app.
+The installer reads `[desktop].icon` from each app’s manifest. It uses GTK 3,
+PyGObject and Pillow to install the themed window artwork and preserves existing
+launcher arguments and actions. Outside a desktop session set `ZIRAN_ICON_THEME`
+to the name of your installed GTK icon theme.
 
 The installer updates the `explorer` and `terminal` commands in `~/.local/bin`
 and their desktop entries. Explorer opens your home directory and makes the
