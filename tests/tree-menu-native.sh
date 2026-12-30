@@ -6,7 +6,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   mkdir -p "$root/alpha/beta" "$root/alpha/newbranch"
   echo original > "$root/alpha/beta/example.txt"
-  build/explorer /alpha/beta & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" /alpha/beta & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 1 key ctrl+e sleep .6

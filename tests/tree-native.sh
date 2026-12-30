@@ -5,7 +5,7 @@ export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   mkdir -p "$root/alpha/beta"
-  build/explorer /alpha/beta & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" /alpha/beta & pid=$!
   sleep 1.5
   win=$(xdotool search --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" key --delay 140 F9 ctrl+e ctrl+b ctrl+e

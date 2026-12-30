@@ -14,7 +14,7 @@ import {
 import { filesystem } from "ziran/namespace/filesystem";
 import { joinPath } from "./model";
 import { serverAddress } from "./locations";
-import { branches } from "./tree";
+import { treeTarget } from "./tree.c";
 import { offerDrop } from "./extensions";
 import { bounds } from "ziran";
 import type { PointerEvent } from "ziran";
@@ -111,10 +111,8 @@ function inside(id: string, x: number, y: number): boolean {
 
 function sidebarTarget(x: number, y: number): string {
   if (!sidebarVisible.value || !inside("explorer-sidebar", x, y)) return "";
-  for (let i = 0; i < branches.value.length; i++) {
-    const path = branches.value[i].path;
-    if (inside("explorer-tree-" + path, x, y)) return path;
-  }
+  const folder = treeTarget(x, y);
+  if (folder) return folder;
   if (inside("explorer-trash", x, y)) return "trash:///";
   if (inside("explorer-root", x, y)) return "/";
   for (let i = 0; i < PLACES.length; i++)

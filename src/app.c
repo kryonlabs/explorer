@@ -79,7 +79,7 @@ static Value frame(double time) {
       zx_call(nav("focusFiles"));
   }
   changed |= zxv_truth(zx_call(nav("tickPanes"), time));
-  changed |= zxv_truth(zx_call(zx_import("./tree", "tickTree"), time));
+  changed |= zxv_truth(zx_call(zx_import("./tree.c", "tickTree"), time));
   changed |= zxv_truth(zx_call(zx_import("./typeahead", "expirePrefix")));
   Value files = zx_import("./file-list", "tickFileList");
   changed |= zxv_truth(zx_call(files, 0));
