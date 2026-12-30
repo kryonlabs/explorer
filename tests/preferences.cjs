@@ -69,6 +69,7 @@ function factory(name) {
 }
 function boot() {
   const modules = {
+    "./bulk.c": require("./bulk-loader.js")(),
     "./preferences.c": require("./preferences-loader.js")(),
     "./toolbar-editor": { toolbarEditing: host.signal(false) },
     "./actions-ui": { managing: host.signal(false) },
