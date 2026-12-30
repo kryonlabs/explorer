@@ -54,6 +54,7 @@ const host = {
 };
 const modules = {};
 function load(name) {
+  if (name === "./shortcuts.c") return require("./shortcut-loader.js");
   if (name.startsWith("ziran")) return host;
   if (modules[name]) return modules[name];
   const source = fs.readFileSync(`${__dirname}/../src/${name}.ts`, "utf8");
@@ -972,6 +973,22 @@ assert.equal(modelSearch.matchSelectionPattern("[ab].txt", "a.txt", false, false
 assert.equal(modelSearch.matchSelectionPattern("[ab].txt", "[AB].txt", false, false), true);
 const shortcuts = load("./shortcuts");
 const bindings = load("./bindings");
+for (const [key, expected] of [
+  ["Ctrl+KP_Add", "Ctrl+="],
+  ["Ctrl+KP_Subtract", "Ctrl+-"],
+  ["Ctrl+KP_0", "Ctrl+0"],
+  ["Shift+KP_Delete", "Shift+Delete"],
+  ["KP_Delete", "Delete"],
+  ["Ctrl+Shift+ISO_Left_Tab", "Ctrl+Shift+Tab"],
+  ["Reload", "BrowserRefresh"],
+  ["Back", "BrowserBack"],
+  ["Forward", "BrowserForward"],
+  ["Search", "BrowserSearch"]
+]) {
+  assert.equal(shortcuts.resolveShortcut(key), expected);
+}
+assert.equal(shortcuts.editorKey({ key: "KP_Add", ctrlKey: true }), "Ctrl+=");
+assert.equal(shortcuts.editorKey({ key: "KP_Delete" }), "");
 for (const [id, name] of shortcuts.commands) {
   if (id.startsWith("menu.")) {
     assert.equal(bindings.assigned({}, id), "");
@@ -1018,6 +1035,7 @@ assert.equal(shortcuts.shortcutLabel("Back", "Alt+ArrowLeft"), "Back  Alt+Left")
 assert.equal(shortcuts.shortcutLabel("Zoom in", "Ctrl+="), "Zoom in  Ctrl++");
 host.readData = () => JSON.stringify({ "Ctrl+=": "F7", "Alt+Enter": "Ctrl+K", "menu.3.highlights": "Alt+Enter" });
 shortcuts.loadShortcuts();
+assert.equal(shortcuts.resolveShortcut("Ctrl+KP_Add"), "");
 for (const key of ["+", "="]) assert.equal(shortcuts.resolveShortcut(shortcuts.chord({ ctrlKey: true, shiftKey: true, key })), "");
 assert.equal(shortcuts.resolveShortcut("F7"), "Ctrl+=");
 assert.equal(shortcuts.resolveShortcut("Ctrl+K"), "Alt+Enter");

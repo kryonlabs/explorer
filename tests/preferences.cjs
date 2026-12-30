@@ -60,9 +60,28 @@ function boot() {
       artwork() {},
       requestArtwork() {}
     },
+    // The off-row click is clamped to the edge of the list on release.
+    "./rubber-band.c": {
+      bandSelection(grid, start, end, initial, ctrl, shift) {
+        const hits = initial.map((_, i) => grid.hit(i,
+          Math.min(start.x, end.x), Math.min(start.y, end.y),
+          Math.abs(start.x - end.x) + 1, Math.abs(start.y - end.y) + 1));
+        const data = JSON.stringify({ grid, start, end, initial, ctrl, shift, hits });
+        return JSON.parse(require("node:child_process").execFileSync(
+          `${__dirname}/../../../ziran/ziran/ziran`,
+          ["run", `${__dirname}/band-call.ts`, "--", data], { encoding: "utf8" }
+        ));
+      }
+    },
+    "./file-view.c": {
+      file_art: () => null,
+      file_label: () => null,
+      file_hit: (_, index, x, y) => x >= 0 && x < 100 && y >= 0 && y < 30
+    },
     "./extensions": {}
   };
   function load(name) {
+    if (name === "./shortcuts.c") return require("./shortcut-loader.js");
     if (name.endsWith(".css")) return {};
     if (name.startsWith("ziran")) return host;
     if (modules[name]) return modules[name];
