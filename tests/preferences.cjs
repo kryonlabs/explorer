@@ -49,6 +49,7 @@ const host = {
 };
 function boot() {
   const modules = {
+    "./preferences.c": require("./preferences-loader.js")(),
     "./toolbar-editor": { toolbarEditing: host.signal(false) },
     "./actions-ui": { managing: host.signal(false) },
     "./toolbar": { loadToolbar() {} },
@@ -76,6 +77,8 @@ function boot() {
     "./shortcut-editor.c": {},
     "./extensions": {}
   };
+  // Running a ZX fixture in a subprocess must not count as time between clicks.
+  let clickTime = 0;
   function load(name) {
     if (["./bindings.c", "./shortcuts.c", "./menu-navigation.c"].includes(name))
       return require("./shortcut-loader.js");
@@ -94,10 +97,11 @@ function boot() {
       }
     }).outputText;
     const exports = (modules[name] = {});
-    new Function("require", "exports", "node", js)(
+    new Function("require", "exports", "node", "Date", js)(
       load,
       exports,
-      (type, props, ...children) => ({ type, props, children: children.flat() })
+      (type, props, ...children) => ({ type, props, children: children.flat() }),
+      name === "./click" ? { now: () => (clickTime += 100) } : Date
     );
     return exports;
   }
@@ -107,7 +111,8 @@ function boot() {
   prefs.loadPreferences();
   store.reload();
   function button(label) {
-    const body = () => prefs.Preferences().children[0].children;
+    // Inspect the bound controls without putting a modal over file-row tests.
+    const body = () => modules["./preferences.c"].Preferences().children[0].children;
     const nav = body().find((item) => item.props?.className === "explorer-pref-tabs");
     for (const category of nav.children) {
       category.props.onClick();
@@ -702,6 +707,7 @@ while (dates.model.dateFormat.value < 3) {
     .button(["YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY"][dates.model.dateFormat.value])
     .onClick();
 }
+dates.prefs.preferencesOpen.value = true;
 const displayPage = dates.prefs
   .Preferences()
   .children[0].children.find(

@@ -1,0 +1,13 @@
+import type { Element } from "ziran";
+export function initializePreferences(host: object, text: string, ratio: number): void;
+export function encodePreferences(): string;
+export function tickPreferences(): boolean;
+export function hasFolderSettings(): boolean;
+export function clearFolderSettings(): void;
+export function openPreferences(): void;
+export function openShortcuts(): void;
+export function openToolbar(): void;
+export function openActions(): void;
+export function toggleExpandable(): void;
+export function toggleHighlights(): void;
+export function Preferences(): Element;
