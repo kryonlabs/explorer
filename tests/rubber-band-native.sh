@@ -13,11 +13,15 @@ exec ../../ziran/ziran/tools/private-app timeout 55 sh -ec '
   wait_folder source
   xdotool windowsize "$win" 960 640 windowfocus "$win"
   for mode in 1 2 3; do
+    echo "Drag and copy in view $mode"
     xdotool key ctrl+$mode
     sleep .5
     xdotool mousemove --window "$win" 800 430 mousedown 1 sleep .1 mousemove --window "$win" 625 310 sleep .1
     if test "$mode" = 2; then xdotool key F5 sleep .4; fi
-    xdotool mousemove --window "$win" 228 107 sleep .2 mouseup 1
+    # Cover the icons themselves. At 16 px the Compact labels end before x=228.
+    end=228
+    if test "$mode" = 3; then end=185; fi
+    xdotool mousemove --window "$win" "$end" 107 sleep .2 mouseup 1
     sleep .3
     xdotool key ctrl+c
     sleep .3
