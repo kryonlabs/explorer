@@ -23,7 +23,7 @@ export LC_ALL=en_US.UTF-8 HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOM
   test "$(wc -l < "$HOME/Thunar")" = "$(ls -1 "$folder" | wc -l)"
   head -10 "$HOME/Thunar" | paste -sd, | grep -qx "Folder2,Folder10,0,00,1,01,2,7,007,10"
   thunar -q
-  build/explorer "$folder" & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" "$folder" & pid=$!
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   order | diff -u "$HOME/Thunar" -
   xdotool key ctrl+q

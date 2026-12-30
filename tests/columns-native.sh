@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   mkdir "$root/docs"
   touch "$root/docs/example.txt"
   launch() {
-    build/explorer /docs & pid=$!
+    "${EXPLORER_TEST_BINARY:-build/explorer}" /docs & pid=$!
     sleep 1
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
     xdotool windowfocus "$win" sleep .4 key ctrl+2 sleep .5

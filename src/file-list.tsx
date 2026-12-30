@@ -1,3 +1,4 @@
+import { DetailHeader, detailFields } from "./detail-header.c";
 import { listKeyAction } from "./list-input.c";
 import { typeahead, resetPrefix } from "./typeahead";
 import { clearCounts, tickCounts, folderLabel } from "./folder-counts";
@@ -19,7 +20,7 @@ import {
   parentPath,
   permissions
 } from "./model";
-import type { Entry, SortMode } from "./model";
+import type { Entry } from "./model";
 import {
   canExpand,
   iconSize,
@@ -42,7 +43,6 @@ import {
   openSelectedFolders,
   moveFocus,
   openContextMenu,
-  setSortMode,
   spaceToggle
 } from "./store";
 import {
@@ -81,13 +81,10 @@ type Point = { x: number; y: number };
 import type { Tab } from "./store";
 import "./rubber-band.css";
 import {
-  Divider,
   autoColumns,
   fitColumns,
   columnMeasure,
   ColumnEditor,
-  columnLabel,
-  configureColumns,
   visibleColumns
 } from "./columns";
 
@@ -861,93 +858,11 @@ function EntryCell(props: { pane: number; index: number }): Element {
   );
 }
 
-export function detailColumns(pane: number, mounted = false) {
-  const width = paneWidths.value[pane];
-  const fields = visibleColumns(pane, mounted ? width - 138 : width);
-  if (!mounted) return fields;
-  // Keep filenames readable beside the selection and rename controls.
-  const narrow = width > 0 && width < 510;
-  const reduced = fields.filter(({ id }) =>
-    narrow ? id === 0 || id === 1 : [8, 13, 14].indexOf(id) < 0
-  );
-  let total = 0;
-  for (const field of reduced) total += field.width;
-  return reduced.map((field) => ({
-    ...field,
-    width: (field.width * 100) / total
-  }));
+export function detailColumns(pane: number, mounted = false): { id: number; width: number; visible: boolean }[] {
+  return detailFields(pane, paneWidths.value[pane], mounted);
 }
 export function detailHeader(pane: number, mounted = false): Element {
-  const tab = paneTab(pane);
-  const headers: Element[] = [];
-  const modes: SortMode[] = [
-    "name",
-    "size",
-    "type",
-    "modified",
-    "extension",
-    "permissions",
-    "size",
-    "location",
-    "original",
-    "owner",
-    "group",
-    "accessed",
-    "changed",
-    "links",
-    "deleted",
-    "created"
-  ];
-  const fields = detailColumns(pane, mounted);
-  for (let i = 0; tab.viewMode === "list" && i < fields.length; i++) {
-    const field = fields[i];
-    const mode = modes[field.id];
-    const label = columnLabel(field.id);
-    const sorted = mode === tab.sortMode;
-    headers.push(
-      <div className="explorer-heading" style={"width:" + field.width + "%;"}>
-        <button
-          className="explorer-header-cell"
-          aria-pressed={sorted}
-          aria-label={
-            "Sort by " +
-            label +
-            (sorted ? (tab.sortReverse ? ", descending" : ", ascending") : "")
-          }
-          title={label + " · Right-click to configure columns"}
-          onClick={() => {
-            activatePane(pane);
-            setSortMode(mode);
-          }}
-        >
-          {label}
-          {sorted ? (tab.sortReverse ? " ↓" : " ↑") : ""}
-        </button>
-        {!autoColumns.value && i + 1 < fields.length ? (
-          <Divider
-            pane={pane}
-            id={field.id}
-            rightId={fields[i + 1].id}
-            percent={field.width}
-            inset={mounted ? 130 : 20}
-          />
-        ) : null}
-      </div>
-    );
-  }
-  return (
-    <div
-      className={mounted ? "explorer-header server-header" : "explorer-header"}
-      when={tab.viewMode === "list"}
-      onContextMenu={() => {
-        activatePane(pane);
-        configureColumns();
-        return true;
-      }}
-    >
-      {headers}
-    </div>
-  );
+  return <DetailHeader pane={pane} width={paneWidths.value[pane]} mounted={mounted} />;
 }
 export function FileList(props: { pane: number }): Element {
   const pane = props.pane;
