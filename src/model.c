@@ -259,7 +259,8 @@ Value showThumbnail(Value e) {
   return zx_truth(setting("thumbnails")) ? canReadImage(e) : zx_bool(0);
 }
 Value byteCount(Value size) {
-  return eq(size, 1) ? zx("1 byte") : zx_join(zx_text(zx(floor(zx_number(size)))), " bytes");
+  return eq(size, 1) ? zx("1 byte")
+                     : zx_join(zx_text(zx(floor(zx_number(size)))), " bytes");
 }
 Value formatSize(Value size) {
   int binary = zx_truth(setting("binarySizes")), base = binary ? 1024 : 1000,
@@ -274,7 +275,8 @@ Value formatSize(Value size) {
     unit++;
   }
   double tenths = floor(value * 10 + 0.5), whole = floor(tenths / 10);
-  return zx_join(zx_text(zx(whole)), ".", zx_text(zx(tenths - whole * 10)), " ", zx_get(units, unit));
+  return zx_join(zx_text(zx(whole)), ".", zx_text(zx(tenths - whole * 10)), " ",
+                 zx_get(units, unit));
 }
 Value propertySize(Value size) {
   Value label = formatSize(size);
@@ -441,7 +443,9 @@ static double calendarDay(Value date) {
   return 365 * y + floor(y / 4) - floor(y / 100) + floor(y / 400) +
          floor((153 * m + 2) / 5) + zx_number(zx_get(date, "day"));
 }
-static Value two(Value v) { return zx_join(zx_number(v) < 10 ? "0" : "", v); }
+static Value two(Value v) {
+  return zx_join(zx_number(v) < 10 ? "0" : "", zx_text(v));
+}
 #define zone(pattern) zx_call(host("zoneDate"), pattern, seconds)
 Value modifiedLabel(Value seconds) {
   if (missing(seconds))
@@ -470,7 +474,7 @@ Value modifiedLabel(Value seconds) {
     return zxv_is_string(formatted) ? formatted : zx("");
   }
   Value d = zx_call(host("localTime"), seconds), m = two(zx_get(d, "month")),
-        day = two(zx_get(d, "day")), y = zx_get(d, "year");
+        day = two(zx_get(d, "day")), y = zx_text(zx_get(d, "year"));
   Value date = style == 1   ? zx_join(day, "/", m, "/", y)
                : style == 2 ? zx_join(m, "/", day, "/", y)
                             : zx_join(y, "-", m, "-", day);

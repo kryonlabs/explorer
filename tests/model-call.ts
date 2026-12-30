@@ -10,7 +10,8 @@ export function main(): void {
   function read(method: string, args: any[]): any {
     if (index < input.responses.length) return input.responses[index++].value;
     if (!request) request = { method, args };
-    return {};
+    if (method === "localTime") return { year: 1970, month: 1, day: 1, hour: 0, minute: 0 };
+    return method === "zoneDate" ? "" : {};
   }
   model.bindModel({
     ...input.settings,
