@@ -52,6 +52,9 @@ const host = {
     return { ok: true };
   }
 };
+// Compiling a native fixture can take longer than the typeahead timeout.
+// Advance the input clock explicitly, independently of compiler latency.
+let inputTime = 10000;
 const modules = {};
 function load(name) {
   if (name === "./rename.c" || name === "./rename-plan.c")
@@ -66,7 +69,9 @@ function load(name) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
   }).outputText;
   const exports = (modules[name] = {});
-  new Function("require", "exports", js)(load, exports);
+  new Function("require", "exports", "Date", js)(
+    load, exports, name === "./typeahead" ? { now: () => inputTime } : Date
+  );
   return exports;
 }
 const { menuTarget, menuAccess } = load("./menu-navigation");
@@ -96,10 +101,16 @@ const typeKey = key => typing.typeahead({ key }, typedRows, typedIndex, i => { t
 assert.equal(typeKey("s"), true);
 assert.equal(typedIndex, 0);
 typedRows.shift();
+inputTime += 100;
 assert.equal(typeKey("Enter"), true);
 assert.equal(typing.typeaheadHint.value, "");
 typeKey("s");
 assert.equal(typeKey("Enter"), false);
+typeKey("s");
+inputTime += 4999;
+assert.equal(typing.expirePrefix(), false);
+inputTime++;
+assert.equal(typing.expirePrefix(), true);
 typeKey("s");
 s.newTab("/");
 assert.equal(typing.expirePrefix(), true);
