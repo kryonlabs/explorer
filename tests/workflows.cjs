@@ -57,6 +57,7 @@ const host = {
 let inputTime = 10000;
 const modules = {};
 function load(name) {
+  if (name === "./tab-path.c") return require("./band-loader.js");
   if (name === "./rename.c" || name === "./rename-plan.c")
     return require("./rename-loader.js");
   if (["./window-size.c", "./selection.c", "./list-input.c", "./network-entry.c", "./file-type.c"].includes(name)) return require("./band-loader.js");

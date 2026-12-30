@@ -1,6 +1,13 @@
 const run = require("./compiled-fixture.js")("band");
 const call = (input) => run(JSON.stringify(input));
 module.exports = {
+  normalize: (...args) => call({ op: "normalize", args }),
+  isNetworkPath: (...args) => call({ op: "isNetworkPath", args }),
+  virtualLabel: (...args) => call({ op: "virtualLabel", args }),
+  breadcrumbTrail: (...args) => call({ op: "breadcrumbTrail", args }),
+  resolveLocation: (...args) => call({ op: "resolveLocation", args }),
+  visitHistory: (...args) => call({ op: "visitHistory", args }),
+  historyStep: (...args) => call({ op: "historyStep", args }),
   completionRequest: (...args) => call({ op: "completionRequest", args }),
   serverMatches: (...args) => call({ op: "serverMatches", args }),
   matchNames: (...args) => call({ op: "matchNames", args }),

@@ -1,3 +1,4 @@
+import { normalize, isNetworkPath, virtualLabel, breadcrumbTrail, resolveLocation, visitHistory, historyStep } from "./tab-path.c";
 import { localSelection } from "./selection.c";
 import {
   guestApps,
@@ -613,37 +614,14 @@ export function visitMounted(
 }
 export const networkRevision = signal(0);
 export function isNetwork(path: string): boolean {
-  return (
-    path === NETWORK ||
-    (path.indexOf("://") > 0 && typeof networkNames[path] === "string")
-  );
+  return isNetworkPath(path, networkNames);
 }
 export const COMPUTER = "computer:///";
 export function virtualName(path: string): string {
-  if (isNetwork(path)) return path === NETWORK ? "Network" : networkNames[path];
-  if (path === COMPUTER) return "Computer";
-  if (path === RECENT) return "Recent";
-  return "";
+  return virtualLabel(path, networkNames);
 }
 export function breadcrumbPaths(cwd: string): string[] {
-  const trail: string[] = [];
-  if (mountedParents[cwd]) {
-    let path = cwd;
-    while (path && trail.indexOf(path) < 0) {
-      trail.push(path);
-      path = mountedParents[path];
-    }
-    return trail.reverse();
-  }
-  if (virtualName(cwd)) return trail;
-  trail.push("/");
-  let walked = "";
-  for (const part of cwd.split("/"))
-    if (part) {
-      walked += "/" + part;
-      trail.push(walked);
-    }
-  return trail;
+  return breadcrumbTrail(cwd, mountedParents, networkNames);
 }
 function requireFolder(path: string): boolean {
   if (!virtualName(path)) return true;
@@ -946,49 +924,8 @@ export function reload(): void {
 
 // Navigation -----------------------------------------------------------------
 
-function normalize(path: string): string {
-  const parts: string[] = [];
-  let count = 0;
-  let segment = "";
-  for (let i = 0; i <= path.length; i++) {
-    const token = i < path.length ? path.charAt(i) : "/";
-    if (token === "/") {
-      if (segment === "..") {
-        if (count > 0) {
-          count--;
-        }
-      } else if (segment.length > 0 && segment !== ".") {
-        parts[count] = segment;
-        count++;
-      }
-      segment = "";
-    } else {
-      segment += token;
-    }
-  }
-  let out = "";
-  for (let i = 0; i < count; i++) {
-    out += "/" + parts[i];
-  }
-  return out.length === 0 ? "/" : out;
-}
-
 export function resolvePath(base: string, input: string): string {
-  if (virtualName(input)) return input;
-  if (virtualName(base)) base = homeDirectory;
-  if (input.length === 0) {
-    return base;
-  }
-  if (input === "~" || input === "~/") {
-    return homeDirectory;
-  }
-  if (input.charAt(0) === "~" && input.charAt(1) === "/") {
-    return normalize(joinPath(homeDirectory, input.slice(2)));
-  }
-  if (input.charAt(0) === "/") {
-    return normalize(input);
-  }
-  return normalize(base === "/" ? "/" + input : base + "/" + input);
+  return resolveLocation(base, input, homeDirectory, networkNames);
 }
 
 function childOf(cwd: string, child: string | undefined): boolean {
@@ -1021,28 +958,7 @@ function movedTab(tab: Tab, cwd: string, back: string[], forward: string[]): Tab
 export function navigate(path: string, track: boolean): void {
   const tab = currentTab();
   const target = resolvePath(tab.cwd, path);
-  let back: string[] = [];
-  const forward: string[] = [];
-  if (track) {
-    for (let i = 0; i < tab.back.length; i++) {
-      back.push(tab.back[i]);
-    }
-    back.push(tab.cwd);
-    if (back.length > HISTORY_LIMIT) {
-      const trimmed: string[] = [];
-      for (let i = back.length - HISTORY_LIMIT; i < back.length; i++) {
-        trimmed.push(back[i]);
-      }
-      back = trimmed;
-    }
-  } else {
-    for (let i = 0; i < tab.back.length; i++) {
-      back.push(tab.back[i]);
-    }
-    for (let i = 0; i < tab.forward.length; i++) {
-      forward.push(tab.forward[i]);
-    }
-  }
+  const { back, forward } = visitHistory(tab.cwd, tab.back, tab.forward, track, HISTORY_LIMIT);
   const next = movedTab(tab, target, back, forward);
   commit(next, listingMessage(next), "");
 }
@@ -1053,20 +969,9 @@ export function navigateTracked(path: string): void {
 
 export function jumpHistory(previous: boolean, distance: number): void {
   const tab = currentTab();
-  const source = previous ? tab.back : tab.forward;
-  const index = source.length - distance;
-  if (index < 0 || index >= source.length) return;
-  const keep: string[] = [];
-  for (let i = 0; i < index; i++) keep.push(source[i]);
-  const other = (previous ? tab.forward : tab.back).map((path) => path);
-  other.push(tab.cwd);
-  for (let i = source.length - 1; i > index; i--) other.push(source[i]);
-  const next = movedTab(
-    tab,
-    source[index],
-    previous ? keep : other,
-    previous ? other : keep
-  );
+  const step = historyStep(tab.cwd, tab.back, tab.forward, previous, distance);
+  if (!step) return;
+  const next = movedTab(tab, step.cwd, step.back, step.forward);
   commit(next, listingMessage(next), "");
 }
 export function goBack(): void {

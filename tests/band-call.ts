@@ -1,3 +1,4 @@
+import { normalize, isNetworkPath, virtualLabel, breadcrumbTrail, resolveLocation, visitHistory, historyStep } from "../src/tab-path.c";
 import { completionRequest, serverMatches, matchNames, browseMatches } from "../src/completion.c";
 import { restoreSize, resizeWindow, restoredSidebar, sidebarLimit } from "../src/window-size.c";
 import { extension, entryType, isTextEntry } from "../src/file-type.c";
@@ -19,6 +20,13 @@ export function main(): void {
   const input = parseJson(argv()[1]).value as any;
   const a = input.args;
   switch (input.op) {
+    case "normalize": print(JSON.stringify(normalize(a[0]))); return;
+    case "isNetworkPath": print(JSON.stringify(isNetworkPath(a[0], a[1]))); return;
+    case "virtualLabel": print(JSON.stringify(virtualLabel(a[0], a[1]))); return;
+    case "breadcrumbTrail": print(JSON.stringify(breadcrumbTrail(a[0], a[1], a[2]))); return;
+    case "resolveLocation": print(JSON.stringify(resolveLocation(a[0], a[1], a[2], a[3]))); return;
+    case "visitHistory": print(JSON.stringify(visitHistory(a[0], a[1], a[2], a[3], a[4]))); return;
+    case "historyStep": print(JSON.stringify(historyStep(a[0], a[1], a[2], a[3], a[4]))); return;
     case "completionRequest": print(JSON.stringify(completionRequest(a[0], a[1], a[2], a[3]))); return;
     case "serverMatches": print(JSON.stringify(serverMatches(a[0], a[1]))); return;
     case "matchNames": print(JSON.stringify(matchNames(a[0], a[1], a[2]))); return;

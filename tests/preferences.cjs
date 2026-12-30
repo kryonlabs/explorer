@@ -90,6 +90,7 @@ function boot() {
     "./rubber-band.c": require("./band-loader.js"),
     "./list-layout.c": require("./band-loader.js"),
     "./list-input.c": require("./band-loader.js"),
+    "./tab-path.c": require("./band-loader.js"),
     "./selection.c": require("./band-loader.js"),
     "./file-type.c": require("./band-loader.js"),
     "./network-entry.c": require("./band-loader.js"),
