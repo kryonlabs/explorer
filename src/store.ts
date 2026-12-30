@@ -1,3 +1,4 @@
+import * as core from "./store-core.c";
 import { normalize, isNetworkPath, virtualLabel, breadcrumbTrail, resolveLocation, visitHistory, historyStep } from "./tab-path.c";
 import { localSelection } from "./selection.c";
 import {
@@ -37,7 +38,6 @@ import {
   stepFileJob,
   reverseFileJob,
   cancelFileJob,
-  FileJob,
   FileTask
 } from "ziran/namespace/operations";
 import {
@@ -171,18 +171,6 @@ export type Dialog = {
   modes?: number[];
 };
 
-export function makeDialog(kind: string): Dialog {
-  return {
-    kind: kind,
-    value: "",
-    index: 0,
-    names: [],
-    title: "",
-    lines: [],
-    text: "",
-    note: ""
-  };
-}
 
 export type ContextScope =
   | "tree"
@@ -729,26 +717,7 @@ export function tickFilesystem(time: number): boolean {
     error.value = failed;
     changed = true;
   }
-  if (second && !secondPaused.value) {
-    advanceSecond();
-    changed = true;
-  }
-  if (busy.value && !paused.value) {
-    advanceOperation();
-    changed = true;
-  } else if (
-    !busy.value &&
-    queued.value.length &&
-    !dialog.value.kind &&
-    !editingLocation.value &&
-    !menuIndex.value &&
-    !context.value
-  ) {
-    const next = queued.value[0];
-    removeQueued(0);
-    beginTransfer(next.tasks, next.move);
-    changed = true;
-  }
+  if (core.tickOperations()) changed = true;
   const list = tabs.value;
   let next: Tab[] = [];
   for (let i = 0; i < list.length; i++) {
@@ -1598,12 +1567,6 @@ export function previewFocused(): void {
   previewEntry(entry, entryPath(tab, entry));
 }
 
-export function openInfo(title: string, lines: string[]): void {
-  const next = makeDialog("info");
-  next.title = title;
-  next.lines = lines;
-  dialog.value = next;
-}
 
 export const includePermissionContents = signal(false);
 export const recursivePermissions = signal(false);
@@ -2327,83 +2290,6 @@ export const verifyCopies = signal(false);
 export const verifyServerCopies = signal(false);
 export const secondPaused = signal(false);
 export const secondProgress = signal("");
-let primaryTasks: FileTask[] = [];
-let second: { job: FileJob; tasks: FileTask[] } | undefined;
-
-function overlaps(a: string, b: string): boolean {
-  return a === b || a.startsWith(b + "/") || b.startsWith(a + "/");
-}
-// The namespace worker steps each job independently. Keep all replacements,
-// merges, moves and overlapping trees on the serial conflict-resolution path.
-function independentCopy(tasks: FileTask[]): boolean {
-  if (
-    copyMode.value === 0 ||
-    !running ||
-    second ||
-    !primaryTasks.length ||
-    primaryTasks.length * tasks.length > 4096
-  )
-    return false;
-  const destinations: Record<string, boolean> = {};
-  for (const task of tasks) {
-    const to = task.destination;
-    if (
-      task.action !== "copy" ||
-      !to ||
-      task.replace ||
-      destinations[to] ||
-      overlaps(to, task.path)
-    )
-      return false;
-    destinations[to] = true;
-    for (const other of primaryTasks) {
-      const target = other.destination;
-      if (
-        other.action !== "copy" ||
-        !target ||
-        other.replace ||
-        overlaps(target, to) ||
-        overlaps(target, task.path) ||
-        overlaps(other.path, to)
-      )
-        return false;
-    }
-    if (filesystem({ action: "stat", path: to }).ok) return false;
-  }
-  return allowParallelCopy(primaryTasks, tasks);
-}
-function checkedTasks(tasks: FileTask[]): FileTask[] {
-  const direct = directCopy(false);
-  if (!verifyCopies.value && !direct) return tasks;
-  return tasks.map((task) => {
-    if (task.action !== "copy" && task.action !== "move") return task;
-    const copy = { ...task };
-    if (verifyCopies.value) copy.verify = true;
-    if (direct && !task.replace) copy.direct = true;
-    return copy;
-  });
-}
-function advanceSecond(): void {
-  if (!second) return;
-  const job = second.job;
-  if (job.status === "running") stepFileJob(job, 4);
-  if (job.status === "running") {
-    secondProgress.value = jobProgress(job, "Copy · " + second.tasks[0].path);
-    return;
-  }
-  second = undefined;
-  secondProgress.value = "";
-  secondPaused.value = false;
-  finishOperation(job, "Copy");
-}
-export function cancelSecond(): void {
-  if (!second) return;
-  cancelFileJob(second.job);
-  advanceSecond();
-}
-export function pauseSecond(): void {
-  if (second) secondPaused.value = !secondPaused.value;
-}
 export const confirmTrash = signal(false);
 type Waiting = { tasks: FileTask[]; move: boolean; label: string };
 export const queued = signal<Waiting[]>([]);
@@ -2411,260 +2297,9 @@ export const paused = signal(false);
 export const progress = signal("");
 export const operations = signal<string[]>([]);
 
-export function removeQueued(index: number): void {
-  const kept: Waiting[] = [];
-  for (let i = 0; i < queued.value.length; i++)
-    if (i !== index) kept.push(queued.value[i]);
-  queued.value = kept;
-}
-
-export function togglePause(): void {
-  if (!busy.value) return;
-  paused.value = !paused.value;
-}
-
-export function showOperations(): void {
-  dialog.value = makeDialog("operations");
-}
-
-// A single timeline keeps toolbar, menu and shortcut ordering independent of
-// which folder or pane happens to be active when Undo is pressed.
 type ServerReplay = (undoing: boolean) => boolean;
-type HistoryItem = {
-  action: string;
-  count: number;
-  local?: FileJob;
-  server?: ServerReplay;
-  downloads?: string[];
-};
-let undoStack: HistoryItem[] = [];
-let redoStack: HistoryItem[] = [];
 export const serverHistoryPending = signal(false);
-let running: FileJob | undefined = undefined;
-let reversing: HistoryItem | undefined;
-let direction = "";
-let description = "";
-let confirmed: FileTask[] = [];
-
 export const undoLimit = signal(64);
-export function setUndoLimit(limit: number): void {
-  if (limit !== 16 && limit !== 32 && limit !== 64 && limit !== 128) return;
-  undoLimit.value = limit;
-  if (undoStack.length > limit) undoStack = undoStack.slice(undoStack.length - limit);
-  if (redoStack.length > limit) redoStack = redoStack.slice(redoStack.length - limit);
-}
-function historyWith(stack: HistoryItem[], job: HistoryItem): HistoryItem[] {
-  const result: HistoryItem[] = [];
-  for (let i = Math.max(0, stack.length - undoLimit.value + 1); i < stack.length; i++) {
-    result.push(stack[i]);
-  }
-  result.push(job);
-  return result;
-}
-
-function historyLabel(verb: string, stack: HistoryItem[]): string {
-  if (!stack.length) return "";
-  const item = stack[stack.length - 1];
-  return verb + " " + item.action + " (" + item.count + (item.count === 1 ? " item)" : " items)");
-}
-function updateHistory(): void {
-  undoLabel.value = historyLabel("Undo", undoStack);
-  redoLabel.value = historyLabel("Redo", redoStack);
-}
-export function recordServerHistory(
-  direction: "" | "undo" | "redo",
-  item?: { action: string; count: number; server: ServerReplay; downloads: string[] }
-): void {
-  if (!direction) redoStack = [];
-  if (item) {
-    if (direction === "undo") redoStack = historyWith(redoStack, item);
-    else undoStack = historyWith(undoStack, item);
-  }
-  updateHistory();
-}
-
-function jobProgress(job: FileJob, label: string): string {
-  return (
-    label +
-    " · " +
-    job.completed +
-    " of " +
-    job.total +
-    " · " +
-    formatSize(job.bytes) +
-    (job.verifiedBytes ? " · Verified " + formatSize(job.verifiedBytes) : "")
-  );
-}
-function advanceOperation(): void {
-  const job = running;
-  if (!job) return;
-  if (job.status === "running") stepFileJob(job, second ? 4 : 8);
-  if (job.status === "running") {
-    progress.value = jobProgress(job, description);
-    status.value = progress.value;
-    return;
-  }
-  finishOperation(job, description);
-  running = second?.job;
-  primaryTasks = second ? second.tasks : [];
-  busy.value = !!running;
-  paused.value = secondPaused.value;
-  progress.value = secondProgress.value;
-  if (second) description = "Copy · " + second.tasks[0].path;
-  second = undefined;
-  secondProgress.value = "";
-  secondPaused.value = false;
-}
-function finishOperation(job: FileJob, description: string): void {
-  if (revealRestore) {
-    revealRestore = false;
-    const paths: string[] = [];
-    for (let i = 0; i < job.results.length; i++) {
-      const outcome = job.results[i];
-      if (outcome.ok && outcome.destination && outcome.path !== outcome.destination)
-        paths.push(outcome.destination);
-    }
-    revealPaths.value = paths;
-  }
-  if (reversing && !job.committed) {
-    if (direction === "undo") undoStack = historyWith(undoStack, reversing);
-    else redoStack = historyWith(redoStack, reversing);
-  }
-  if (job.inverse.length) {
-    // A replacement or recursive operation can produce several inverse tasks
-    // for one selected item. Keep the user-facing action across Undo and Redo.
-    let count = 0;
-    for (const result of job.results) if (result.committed) count++;
-    const item = {
-      local: job,
-      action: reversing ? reversing.action : description.split(" · ")[0],
-      count: reversing && job.status === "done" ? reversing.count : Math.max(1, count)
-    };
-    if (direction === "undo") redoStack = historyWith(redoStack, item);
-    else undoStack = historyWith(undoStack, item);
-  }
-  reversing = undefined;
-  if (direction === "" && job.committed > 0) {
-    redoStack = [];
-  }
-  updateHistory();
-  const errors: string[] = [];
-  for (let i = 0; i < job.results.length; i++) {
-    const result = job.results[i];
-    if (result.message !== undefined && result.error !== "cancelled") {
-      errors.push(result.path + " — " + result.message);
-    }
-  }
-  if (job.committed > 0) {
-    fileChanges++;
-    const list = tabs.value.map((tab) => refreshAfterJob(tab));
-    for (let i = 0; i < list.length; i++) {
-      const directory = list[i].directory;
-      if (directory !== undefined && !directory.closed && directory.error !== "") {
-        errors.push(directory.error);
-      }
-    }
-    tabs.value = list;
-  }
-  status.value =
-    description +
-    " · " +
-    job.status +
-    " · " +
-    job.committed +
-    (job.committed === 1 ? " item processed" : " items processed") +
-    (job.verifiedBytes ? " · Verified " + formatSize(job.verifiedBytes) : "");
-  error.value = errors.length > 0 ? errors[0] : "";
-  const first = job.results[0];
-  const record =
-    status.value +
-    (first
-      ? " · " + first.path + (first.destination ? " → " + first.destination : "")
-      : "") +
-    (errors.length ? " · " + errors[0] : "");
-  recordOperation(record);
-  if (errors.length > 1 && !dialog.value.kind) {
-    openInfo(description, errors);
-  }
-}
-
-export function recordOperation(record: string): void {
-  const log = [record];
-  for (let i = 0; i < operations.value.length && log.length < HISTORY_LIMIT; i++)
-    log.push(operations.value[i]);
-  operations.value = log;
-}
-
-function startOperation(tasks: FileTask[], label: string): void {
-  if (busy.value || tasks.length === 0) {
-    return;
-  }
-  description = label;
-  direction = "";
-  error.value = "";
-  primaryTasks = label === "Copy" ? tasks : [];
-  running = startFileJob(checkedTasks(tasks));
-  busy.value = true;
-  advanceOperation();
-}
-
-export function cancelOperation(): void {
-  if (running === undefined) {
-    return;
-  }
-  cancelFileJob(running);
-  advanceOperation();
-}
-
-function reverseLast(undoing: boolean, approved?: HistoryItem): void {
-  const list = undoing ? undoStack : redoStack;
-  if (busy.value || serverHistoryPending.value || list.length === 0) {
-    return;
-  }
-  const item = list[list.length - 1];
-  if (approved && item !== approved) return;
-  if (!approved && item.downloads?.length) {
-    const next = makeDialog("delete");
-    next.title = "Delete downloaded copies?";
-    next.names = item.downloads;
-    next.confirmDownloads = () => reverseLast(undoing, item);
-    openDialog(next);
-    return;
-  }
-  const remaining: HistoryItem[] = [];
-  for (let i = 0; i < list.length - 1; i++) {
-    remaining.push(list[i]);
-  }
-  if (undoing) {
-    undoStack = remaining;
-  } else {
-    redoStack = remaining;
-  }
-  if (item.server) {
-    if (!item.server(undoing)) {
-      if (undoing) undoStack = list;
-      else redoStack = list;
-    }
-    updateHistory();
-    return;
-  }
-  if (!item.local) return;
-  direction = undoing ? "undo" : "redo";
-  description = undoing ? "Undo" : "Redo";
-  reversing = item;
-  running = reverseFileJob(item.local);
-  busy.value = true;
-  advanceOperation();
-}
-
-export function undo(): void {
-  reverseLast(true);
-}
-
-export function redo(): void {
-  reverseLast(false);
-}
-
 export function targets(): Entry[] {
   const tab = currentTab();
   const entries: Entry[] = [];
@@ -2828,7 +2463,6 @@ export function trashSelected(): void {
 }
 
 export const revealPaths = signal<string[]>([]);
-let revealRestore = false;
 export function restoreSelected(show = false): void {
   if (!isTrash() || busy.value) return;
   const items = targets();
@@ -2887,18 +2521,6 @@ function submitRestoreTo(request: Dialog, value: string): void {
     });
   closeDialog();
   if (tasks.length) beginTransfer(tasks, false, true);
-}
-
-function confirmRemoval(tasks: FileTask[], title: string): void {
-  if (tasks.length === 0 || busy.value) {
-    return;
-  }
-  confirmed = tasks;
-  const next = makeDialog("delete");
-  next.toTrash = tasks[0].action === "trash";
-  next.title = title;
-  next.names = tasks.map((item) => item.path);
-  openDialog(next);
 }
 
 // A drop can come from another application and need not match our selection.
@@ -2960,24 +2582,6 @@ export function emptyTrash(): void {
   confirmRemoval(tasks, "Empty Trash?");
 }
 
-export function confirmDelete(names: string[]): void {
-  const tasks = confirmed;
-  confirmed = [];
-  if (tasks.length !== names.length) {
-    return;
-  }
-  for (let i = 0; i < tasks.length; i++) {
-    if (tasks[i].path !== names[i]) {
-      return;
-    }
-  }
-  if (tasks.length)
-    startOperation(
-      tasks,
-      tasks[0].action === "trash" ? "Move to Trash" : "Delete permanently"
-    );
-}
-
 export function copySelection(cut: boolean, branch?: Entry): void {
   const tab = currentTab();
   const items = branch ? [branch] : targets();
@@ -3014,38 +2618,6 @@ type Transfer = {
   label: string;
 };
 let pendingTransfer: Transfer | undefined;
-
-function prepareTransfer(tasks: FileTask[], move: boolean): void {
-  if (dialog.value.kind || !tasks.length) return;
-  if (!busy.value && !queued.value.length) {
-    beginTransfer(tasks, move);
-    return;
-  }
-  // Hold the source revision while the destination may still be changing.
-  // Resolve conflicts only when this batch reaches the front of the queue.
-  const saved: FileTask[] = [];
-  for (let i = 0; i < tasks.length; i++) {
-    const task = tasks[i];
-    if (task.expected) saved.push(task);
-    else {
-      const source = filesystem({ action: "stat", path: task.path });
-      if (!source.ok || !source.entry || !source.entry.revision) {
-        error.value = source.ok ? "Cannot queue " + task.path : source.message;
-        return;
-      }
-      saved.push({ ...task, expected: source.entry.revision });
-    }
-  }
-  if (!queued.value.length && independentCopy(saved)) {
-    second = { job: startFileJob(checkedTasks(saved)), tasks: saved };
-    advanceSecond();
-    return;
-  }
-  const waiting = queued.value.map((item) => item);
-  const label = tasks[0].action === "link" ? "Create link" : move ? "Move" : "Copy";
-  waiting.push({ tasks: saved, move, label });
-  queued.value = waiting;
-}
 
 function beginTransfer(tasks: FileTask[], move: boolean, reveal = false): void {
   pendingTransfer = {
@@ -3360,8 +2932,7 @@ function submitTransfer(batch: Transfer): void {
   closeDialog();
   if (batch.ready.length === 0) status.value = "No files transferred";
   else {
-    revealRestore = batch.reveal;
-    startOperation(batch.ready, batch.label);
+    core.startOperation(batch.ready, batch.label, batch.reveal);
   }
 }
 
@@ -3976,22 +3547,6 @@ export function renameBookmark(index: number, value: string): void {
 
 // Dialog helpers ---------------------------------------------------------------
 
-const INPUT_DIALOGS =
-  "location restoreTo folder file document permissions rename conflict search pattern bookmarkRename remoteName changeGroup";
-
-export function openDialog(next: Dialog): void {
-  dialog.value = next;
-  if (INPUT_DIALOGS.indexOf(next.kind) >= 0) {
-    focus("explorer-dialog-input");
-  }
-}
-
-export function closeDialog(): void {
-  pendingTransfer = undefined;
-  stopProperties();
-  dialog.value = makeDialog("");
-}
-
 export function insideTrash(path: string): boolean {
   return !!trashFolder && (path === trashFolder || path.startsWith(trashFolder + "/"));
 }
@@ -4098,16 +3653,6 @@ export function toggleLocationBar(mode: "buttons" | "entry"): void {
   locationBar.value = locationBar.value === mode ? "hidden" : mode;
 }
 
-export function quitWindow(): void {
-  if (second) cancelFileJob(second.job);
-  if (running !== undefined) {
-    cancelFileJob(running);
-  }
-  for (let i = 0; i < tabs.value.length; i++) {
-    disposeTab(tabs.value[i]);
-  }
-  close();
-}
 
 // Prompts ------------------------------------------------------------------
 
@@ -4283,3 +3828,38 @@ export function pendingCapabilities(): string[] {
   }
   return pending;
 }
+
+export function makeDialog(kind: string): Dialog { return core.makeDialog(kind); }
+export function openInfo(title: string, lines: string[]): void { core.openInfo(title, lines); }
+export function openDialog(next: Dialog): void { core.openDialog(next); }
+export function closeDialog(): void { core.closeDialog(); }
+export function showOperations(): void { core.showOperations(); }
+export function recordOperation(record: string): void { core.recordOperation(record); }
+export function setUndoLimit(limit: number): void { core.setUndoLimit(limit); }
+export function recordServerHistory(
+  direction: "" | "undo" | "redo",
+  item?: { action: string; count: number; server: ServerReplay; downloads: string[] }
+): void { core.recordServerHistory(direction, item); }
+export function undo(): void { core.undo(); }
+export function redo(): void { core.redo(); }
+export function cancelSecond(): void { core.cancelSecond(); }
+export function pauseSecond(): void { core.pauseSecond(); }
+export function cancelOperation(): void { core.cancelOperation(); }
+export function togglePause(): void { core.togglePause(); }
+export function quitWindow(): void { core.quitWindow(); }
+export function removeQueued(index: number): void { core.removeQueued(index); }
+export function confirmDelete(names: string[]): void { core.confirmDelete(names); }
+function confirmRemoval(tasks: FileTask[], title: string): void { core.confirmRemoval(tasks, title); }
+function prepareTransfer(tasks: FileTask[], move: boolean): void { core.prepareTransfer(tasks, move); }
+
+function startOperation(tasks: FileTask[], label: string): void {
+  core.startOperation(tasks, label, false);
+}
+core.bindStore({
+  undoLimit, undoLabel, redoLabel, serverHistoryPending, busy, verifyCopies, secondPaused,
+  secondProgress, queued, paused, progress, operations, dialog, error, status, tabs, revealPaths,
+  editingLocation, menuIndex, context, copyMode, directCopy, allowParallelCopy, startFileJob,
+  stepFileJob, reverseFileJob, cancelFileJob, filesystem, formatSize, beginTransfer, focus, close,
+  stopProperties, disposeTab, refreshAfterJob, localFilesChanged,
+  clearTransfer: () => { pendingTransfer = undefined; }
+});

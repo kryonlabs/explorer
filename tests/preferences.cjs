@@ -117,6 +117,7 @@ function boot() {
       return require("./rename-loader.js");
     if (["./bindings.c", "./shortcuts.c", "./menu-navigation.c"].includes(name))
       return require("./shortcut-loader.js");
+    if (name === "./store-core.c") return modules[name] ||= require("./store-loader.js")();
     if (name.endsWith(".css")) return {};
     if (name.startsWith("ziran")) return host;
     if (modules[name]) return modules[name];
