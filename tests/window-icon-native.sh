@@ -4,7 +4,7 @@ unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   mkdir -p "$ZX_NAMESPACE_ROOT/Downloads"
-  build/explorer / /Downloads & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" / /Downloads & pid=$!
   trap "kill $pid || true" EXIT
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win"
@@ -30,6 +30,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
     return 1
   }
   before=$(wait_icon "File System")
+  xprop -id "$win" _NET_WM_NAME | grep -F "_NET_WM_NAME(UTF8_STRING) = \"File System — Explorer\""
   xdotool key ctrl+Tab
   after=$(wait_icon Downloads "$before")
   xdotool key ctrl+Tab

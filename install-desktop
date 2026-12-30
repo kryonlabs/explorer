@@ -3,10 +3,12 @@
 set -eu
 cd "$(dirname "$0")/.."
 
+desktop=../ziran/ziran/tools/linux-desktop.py
 bin=$HOME/.local/bin
 libexec=$HOME/.local/libexec/kryon
 applications=${XDG_DATA_HOME:-$HOME/.local/share}/applications
 for app in terminal explorer; do
+    python3 "$desktop" --check "$app/ziran.toml"
     image=$app/build/$app.zx
     native=$app/build/$app
     if [ ! -s "$image" ] || [ ! -x "$native" ] || [ "$image" -nt "$native" ]; then
@@ -44,7 +46,6 @@ Type=Application
 Name=Terminal
 Comment=Kryon terminal emulator
 Exec="$bin/terminal"
-Icon=utilities-terminal
 Terminal=false
 Categories=System;TerminalEmulator;
 Keywords=terminal;shell;
@@ -56,8 +57,10 @@ Type=Application
 Name=Explorer
 Comment=Ziran file manager
 Exec="$bin/explorer" %f
-Icon=system-file-manager
 Terminal=false
 Categories=System;FileTools;FileManager;Core;
 X-Kryon-Installed=true
 DESKTOP
+for app in terminal explorer; do
+    python3 "$desktop" --native "$app/ziran.toml"
+done

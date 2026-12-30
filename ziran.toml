@@ -5,6 +5,9 @@ api = 1
 sequence = 1
 ui = true
 
+[desktop]
+icon = "system-file-manager"
+
 [dependencies]
 "ziran/bytes" = "e595aefbad501c9e89b75a71a11a1c70a6c44ef6"
 "ziran/clipboard" = "d6347b90e3caf48d9d8769cbb9e126c4e6b6c58e"
