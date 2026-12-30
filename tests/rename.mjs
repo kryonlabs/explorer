@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { stemLength, expandedName, bulkName, renameRule, ruleProblem } from "../src/rename.ts";
+import renameCore from "./rename-loader.js";
+const { stemLength, expandedName, bulkName, renameRule, ruleProblem, offset, planRenames } = renameCore;
 
 for (const [name, stem] of [
   ["résumé.txt", "résumé"], ["a🍃.pdf", "a🍃"], [".profile", ".profile"],
@@ -92,3 +93,37 @@ assert.equal(rename("Remove", { first: "3", fromEnd: true, second: "3", until: "
 assert(ruleProblem({ ...renameRule("Remove"), first: "3", second: "1", until: "start" }));
 assert(ruleProblem({ ...renameRule("Remove"), first: "3", second: "3", fromEnd: true, until: "end" }));
 assert(ruleProblem({ ...renameRule("Remove"), second: "-1", until: "end" }));
+
+assert.equal(offset("A🍃Z", 1, 1, false), 3);
+assert.equal(offset("A🍃Z", 3, 1, true), 1);
+assert.equal(offset("A🍃Z", 4, 999999999, true), 0);
+assert.equal(rename("Insert", { first: "1", overwrite: true, second: "🍃" }, "abc.txt"), "a🍃c.txt");
+const checked = [];
+assert.deepEqual(
+  planRenames(["/a", "/b", "/c", "/other/a"], ["b", "c", "d", "a"], path => {
+    checked.push(path);
+    return false;
+  }),
+  { steps: [
+    { index: 2, destination: "/d" },
+    { index: 1, destination: "/c" },
+    { index: 0, destination: "/b" }
+  ], problem: "" }
+);
+assert.deepEqual(checked, ["/d"]);
+for (const [paths, names, error] of [
+  [[], [], /Select items/],
+  [["/a"], [], /Select items/],
+  [["/a"], [".."], /one file/],
+  [["/a"], ["x/y"], /one file/],
+  [["/a"], ["x\0y"], /one file/],
+  [["/a", "/a"], ["b", "c"], /Repeated source/],
+  [["/a", "/b"], ["x", "x"], /Duplicate destination/],
+  [["/a", "/b"], ["b", "a"], /cycle/],
+  [["/a", "/a/dir/b"], ["folder", "c"], /separately/],
+  [["/a", "/b"], ["free", "taken"], /Already exists/]
+]) {
+  const result = planRenames(paths, names, path => path === "/taken");
+  assert.deepEqual(result.steps, []);
+  assert.match(result.problem, error);
+}
