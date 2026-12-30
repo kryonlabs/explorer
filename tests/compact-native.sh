@@ -9,7 +9,13 @@ exec ../../ziran/ziran/tools/private-app timeout 60 sh -ec '
   sample() {
     echo clear | xclip -selection clipboard
     xdotool key --delay 90 Home "$@" sleep .18 key ctrl+c sleep .25
-    xclip -selection clipboard -t text/uri-list -o > "$HOME/uris"
+    # Do not read the sentinel while the display is transferring ownership.
+    for attempt in $(seq 1 20); do
+      if timeout 1 xclip -selection clipboard -t text/uri-list -o > "$HOME/uris" 2>/dev/null &&
+         grep -q "^file:" "$HOME/uris"; then break; fi
+      sleep .1
+    done
+    grep -q "^file:" "$HOME/uris" || return 1
     tr -d "\r" < "$HOME/uris" | sed "s|.*/||" | LC_ALL=C sort | paste -sd,
   }
   expect() {

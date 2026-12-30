@@ -616,7 +616,7 @@
 }
 
 .explorer-row.compact {
-  padding: 4px 8px;
+  padding: 4px;
 }
 
 .explorer-row.icon .explorer-cell-name {
@@ -627,6 +627,7 @@
 }
 
 .explorer-row.compact .explorer-cell-name {
+  gap: 3px;
   width: 100%;
 }
 
