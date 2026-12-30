@@ -11,7 +11,7 @@ exec ../../ziran/ziran/tools/private-app timeout 25 sh -ec '
   done
   build/explorer /docs & pid=$!
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep 1 key ctrl+a sleep .3 key alt+Return sleep .7
+  xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1 key ctrl+a sleep .3 key alt+Return sleep .7
   inspect() {
     import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep "^5" | cut -f7,8,12
   }
