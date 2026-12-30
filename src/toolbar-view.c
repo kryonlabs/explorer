@@ -289,6 +289,54 @@ static void blur(void) {
   zx_call(location("clearLocation"));
   zx_set(store("editingLocation"), "value", zx_bool(0));
 }
+#define gtk(name) zx_import("ziran/gtk3/view.c", name)
+static Value completionOpen(void) {
+  return zx_bool(flag("editingLocation") &&
+                 zx_length(read(location("suggestions"))) > 0);
+}
+static Value completionWidth(void) {
+  Value box = zxv_bounds(zx("explorer-address"));
+  return zx_truth(box) ? zx_get(box, "width") : zx(320);
+}
+static Value acceptSuggestion(Value path, Value event) {
+  zx_call(location("acceptLocation"), path);
+  return zx_bool(1);
+}
+static Value completionList(void) {
+  Value list = read(location("suggestions")), rows = zx_array();
+  int count = zx_length(list),
+      selected = zx_number(read(location("highlighted")));
+  // Center the current option while keeping the first and last pages full.
+  Value range = zx_call(gtk("gtk_adjustment_new"), selected - 3, 0,
+                        count < 7 ? 7 : count, 1, 7, 7);
+  int start = zx_number(zx_call(gtk("gtk_adjustment_get_value"), range));
+  for (int i = start; i < count && i < start + 7; i++) {
+    Value path = zx_get(list, i),
+          widget = zx_call(gtk("gtk_button_new_with_label"), path);
+    zx_call(gtk("gtk_widget_show"), widget);
+    Value row = zx_call(gtk("gtk3_render_widget"), widget),
+          props = zx_get(row, "props");
+    zx_set(props, "style", "");
+    zx_set(props, "id", zx_join("explorer-option-", zx_text(i)));
+    zx_set(props, "role", "option");
+    zx_set(props, "aria-selected", zx_bool(i == selected));
+    zx_set(props, "className",
+           i == selected ? "explorer-suggestion active"
+                         : "explorer-suggestion");
+    zx_set(props, "onPointerDown", zx_bind(acceptSuggestion, path));
+    push(rows, row);
+  }
+  Value content = zx_element("div",
+                             zx_props("className", "explorer-suggestions",
+                                      "role", "listbox", "aria-label",
+                                      "Locations", "id", "explorer-options"),
+                             rows);
+  return zx_call(zx_import("ziran/ui/popover", "Popover"),
+                 zx_props("id", "explorer-completions", "anchor",
+                          "explorer-address", "persistent", zx_bool(1), "open",
+                          completionOpen, "width", completionWidth, "className",
+                          "explorer-menu", "children", zx_list(content)));
+}
 Value ToolBar(void) {
   Value tab = current(), cwd = zx_get(tab, "cwd"), caps = capabilities(),
         order = read(zx_import("./toolbar", "toolbar"));
@@ -335,6 +383,15 @@ Value ToolBar(void) {
                state("locationText"), "onInput", location("updateLocation"),
                "onBlur", blur, "onKeyDown", location("locationKey")),
       zx_array());
+  Value entry = zx_get(input, "props");
+  zx_set(entry, "aria-autocomplete", "list");
+  zx_set(entry, "aria-controls", "explorer-options");
+  zx_set(entry, "aria-expanded", completionOpen());
+  int selected = zx_number(read(location("highlighted")));
+  if (editing && selected >= 0 &&
+      selected < zx_length(read(location("suggestions"))))
+    zx_set(entry, "aria-activedescendant",
+           zx_join("explorer-option-", zx_text(selected)));
   Value props = zx_props("className",
                          small ? "explorer-toolbar small" : "explorer-toolbar",
                          "role", "toolbar", "aria-label", "Navigation", "when",
@@ -342,6 +399,5 @@ Value ToolBar(void) {
                          tickNavigation, "onContextMenu", configure);
   return zx_element(
       "div", props,
-      zx_list(before, paths, flat, input,
-              zx_call(zx_import("./location-list", "LocationList")), after));
+      zx_list(before, paths, flat, input, completionList(), after));
 }

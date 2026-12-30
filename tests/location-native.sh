@@ -6,7 +6,7 @@ exec ../../ziran/ziran/tools/private-app timeout 55 sh -ec '
   . tests/desktop-waits.inc
   root="$ZX_NAMESPACE_ROOT"
   mkdir "$root/alpha" "$root/alpine" "$root/two-words" "$root/space #100%"
-  build/explorer & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" & pid=$!
   sleep 1
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowsize "$win" 960 640 windowfocus --sync "$win"
