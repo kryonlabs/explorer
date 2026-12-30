@@ -39,7 +39,7 @@ export HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOME="$temp/config" XD
   rename_launcher Thunar
   thunar -q
   write_launcher
-  build/explorer "$HOME/files" & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" "$HOME/files" & pid=$!
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   rename_launcher Explorer
   # The Xfce editor replaces the file. Let the watched listing pick up the new revision.

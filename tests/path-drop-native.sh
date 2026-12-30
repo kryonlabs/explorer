@@ -28,7 +28,8 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     echo $(($1/2+5)) $(($2/2+5))
   }
   drag() {
-    xdotool mousemove --window "$win" $(point send) mousedown 1 sleep .15 mousemove_relative 24 0 sleep .2 mousemove --window "$win" "$1" "$2" sleep .3 mousemove_relative 2 0 sleep .2 mouseup 1 sleep 1.1
+    # Grab the icon in the only Details row. The filename can merge with the icon in OCR.
+    xdotool mousemove --window "$win" 217 122 mousedown 1 sleep .15 mousemove_relative 24 0 sleep .2 mousemove --window "$win" "$1" "$2" sleep .3 mousemove_relative 2 0 sleep .2 mouseup 1 sleep 1.1
   }
   drag $(point Parent)
   cmp "$HOME/Parent/Child/send.txt" "$HOME/Parent/send.txt"
