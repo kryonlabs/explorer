@@ -1,26 +1,15 @@
-import { applicationMenu, openApplicationMenu, viewSwitcher } from "./application-menu";
+import { applicationMenu, openApplicationMenu } from "./application-menu";
 import { typeaheadHint } from "./typeahead";
 import { scrollTo } from "ziran/scroll/index";
 import { placeIcon } from "./places";
 import { imageDimensions } from "./artwork";
 import { sidebarPicture, themePicture } from "./sidebar-icon";
 import { displayedWidth } from "./geometry";
-import { openHelp } from "./help";
-import { closeWindows } from "./windows";
 import { activePane, middleWindow } from "./navigation";
 import { shortcutLabel } from "./shortcuts";
-import {
-  selectedLocations,
-  remoteTrashAvailable,
-  mountedListingMessage,
-  remoteCommand,
-  newFolderHere,
-  newFileHere,
-  pasteHere,
-  serverSpace
-} from "./network";
+import { mountedListingMessage, newFolderHere, serverSpace } from "./network";
 import { Network } from "./network-view";
-import { openMarks, refreshBadges, shortcutBadge } from "./marks";
+import { refreshBadges, shortcutBadge } from "./marks";
 import { Computer } from "./computer";
 import {
   COMPUTER,
@@ -31,36 +20,21 @@ import {
   virtualName,
   RECENT,
   isRecent,
-  makeDialog,
-  openDialog,
-  toggleMenubar,
   inspectFolder,
-  sidebarFolderAction
+  sidebarFolderAction,
 } from "./store";
-import { previewVisible, togglePreview } from "./preview-pane";
-import { openItemLocation } from "./startup";
-import { showExtensions, sendSelectedFoldersOrLinks } from "./extensions";
 import { actionTool, toolbar } from "./toolbar";
 import { actionMatches, folderActions } from "./actions";
 import { actionSelection, runAction } from "./run-action";
-import { clearLocation, locationKey, tickLocation, updateLocation } from "./location";
+import {
+  clearLocation,
+  locationKey,
+  tickLocation,
+  updateLocation,
+} from "./location";
 import { LocationList } from "./location-list";
-import { renameSelected } from "./bulk";
-import { showHighlights, parentPath } from "./model";
+import { changeZoom, ZOOM_LEVELS } from "./store";
 import {
-  canRun,
-  askRun,
-  askDelete,
-  entryPath,
-  targets,
-  expandable,
-  changeZoom,
-  ZOOM_LEVELS
-} from "./store";
-import {
-  showDelete,
-  toggleHighlights,
-  toggleExpandable,
   smallToolbar,
   symbolicSidebar,
   symbolicToolbar,
@@ -69,80 +43,48 @@ import {
   alwaysTabs,
   fullTabPaths,
   middleClose,
-  openShortcuts,
-  hasFolderSettings,
-  clearFolderSettings,
-  openActions,
-  openPreferences,
   openToolbar,
-  statusbarVisible
+  statusbarVisible,
 } from "./preferences";
-import { bounds, focus, signal, viewport } from "ziran";
+import { bounds, signal, viewport } from "ziran";
 import { filesystem } from "ziran/namespace/filesystem";
 import type { Element } from "ziran";
 import { Menu } from "ziran/mui/menu";
-import type { MenuItem } from "ziran/mui/menu";
 import { Icon } from "ziran/icons/icon";
 import { iconNamed } from "ziran/icons/catalog";
 import {
   active,
   statusFields,
-  toggleStatusField,
-  sortCommand,
-  desktopFolder,
-  templateFolder,
-  visitTemplates,
-  activate,
-  openSelectedFolders,
-  addBookmarks,
-  canImportBookmarks,
-  importBookmarks,
   bookmarks,
   hiddenBookmarks,
   bookmarkLabel,
-  canReopen,
-  chooseTemplate,
   canOpenWindow,
-  reopenTab,
-  closeOtherTabs,
-  copySelection,
   currentTab,
   editLocation,
   editingLocation,
   locationText,
-  duplicateSelection,
   goBack,
   goForward,
   goHome,
   homeDirectory,
   goUp,
-  invertSelection,
   menuIndex,
-  menubarVisible,
   moveBookmark,
   navigateTracked,
   newTab,
-  openBookmarkRename,
   openContextMenu,
   openPrompt,
   reload,
-  removeBookmark,
   error,
-  selectAll,
-  clearSelection,
   selectTab,
-  switchTab,
   moveTab,
-  setMenuIndex,
   setViewMode,
   sidebarVisible,
   status,
   tabs,
   toggleHidden,
-  toggleLocationBar,
   transferSelection,
-  openInfo,
-  locationBar
+  locationBar,
 } from "./store";
 import { PLACES, visiblePlaces } from "./places";
 import { baseName } from "./model";
@@ -162,32 +104,25 @@ import {
   openDevice,
   connectServer,
   freeSpace,
-  volumes
+  volumes,
 } from "./devices";
-import { configureColumns } from "./columns";
 import { FileList } from "./file-list";
 import { DirectoryTree } from "./tree";
 import {
   focusFiles,
-  canDetach,
-  detachTab,
   activatePane,
-  closePaneTab,
   closeTabAt,
   moveTabToOtherPane,
   newWindow,
-  otherPane,
   paneActive,
   paneTabs,
   paneTab,
   split,
-  toggleSidePane,
   requestSplit,
-  transferToOtherPane,
-  treeVisible
+  treeVisible,
 } from "./navigation";
-import { locationIcon, previewSelection, sidebarImage } from "./artwork";
-import { canCopyFiles, canPasteFiles, hasTrash, hostLimitations } from "./capabilities";
+import { locationIcon, sidebarImage } from "./artwork";
+import { hasTrash } from "./capabilities";
 import {
   busy,
   undoLabel,
@@ -202,840 +137,25 @@ import {
   showOperations,
   undo,
   redo,
-  makeLink,
-  removeFromRecent,
-  trashSelected,
-  restoreToFolder,
   restoreSelected,
-  showProperties,
   showTrash,
   emptyTrash,
   isTrash,
   isTrashPath,
-  canChooseApplication,
-  openWith,
-  openTerminalHere
+  openTerminalHere,
 } from "./store";
 
 // Chrome and file views: menubar, toolbar with location, places sidebar,
 // tab strip, the three entry views and the status bar.
 
-function sep(): MenuItem {
-  const item: MenuItem = { id: "sep", label: "", kind: "separator" };
-  return item;
-}
-
-function fileItems(): MenuItem[] {
-  const tab = currentTab();
-  const mounted = !!mountedParents[tab.cwd];
-  const entries = mounted ? [] : targets();
-  const noSelection = !mounted && tab.selected.indexOf(true) < 0;
-  const permanent = isTrash() || (mounted && !remoteTrashAvailable(activePane.value));
-  const opening: MenuItem[] = [
-    { id: "open", accessKey: "O", label: shortcutLabel("Open", "Ctrl+O") },
-    { id: "openTab", label: shortcutLabel("Open in new tab", "Ctrl+Shift+P") },
-    {
-      id: "openWindow",
-      label: shortcutLabel("Open in new window", "Ctrl+Shift+O"),
-      disabled: !desktopCapabilities().newWindow
-    }
-  ];
-  if (
-    tab.search?.remote ||
-    (entries.length === 1 &&
-      !isTrash() &&
-      (tab.searching ||
-        isRecent() ||
-        parentPath(entryPath(tab, entries[0])) !== tab.cwd))
-  )
-    opening.push({
-      id: "parent",
-      accessKey: "L",
-      label: "Open Item Location",
-      disabled:
-        mounted &&
-        selectedLocations(tab, tab.search?.remote?.locations || []).length !== 1
-    });
-  if (!mounted && canRun(tab.focus))
-    opening.push({ id: "run", label: "Run as program…" });
-  if (mounted)
-    opening.push({ id: "download", label: shortcutLabel("Download", "Ctrl+Shift+D") });
-  return [
-    {
-      id: "newFolder",
-      accessKey: "f",
-      label: shortcutLabel("New folder", "Ctrl+Shift+N"),
-      disabled: !!virtualName(currentTab().cwd) && !mountedParents[currentTab().cwd]
-    },
-    {
-      id: "newFile",
-      label: "New file",
-      disabled: !!virtualName(currentTab().cwd) && !mountedParents[currentTab().cwd]
-    },
-    {
-      id: "template",
-      label: "Create from template…",
-      disabled: isTrash() || busy.value || (!!virtualName(currentTab().cwd) && !mounted)
-    },
-    sep(),
-    { id: "newTab", accessKey: "t", label: shortcutLabel("New tab", "Ctrl+T") },
-    {
-      id: "newWindow",
-      accessKey: "w",
-      label: shortcutLabel("New window", "Ctrl+N"),
-      disabled: !canOpenWindow(currentTab().cwd)
-    },
-    {
-      id: "reopen",
-      label: shortcutLabel("Reopen closed tab", "Ctrl+Shift+T"),
-      disabled: !canReopen()
-    },
-    { id: "detach", accessKey: "h", label: "Detach tab", disabled: !canDetach() },
-    { id: "closeOthers", label: "Close other tabs", disabled: tabs.value.length < 2 },
-    { id: "closeTab", accessKey: "b", label: shortcutLabel("Close tab", "Ctrl+W") },
-    {
-      id: "closeWindow",
-      accessKey: "C",
-      label: shortcutLabel("Close window", "Ctrl+Q")
-    },
-    {
-      id: "closeWindows",
-      accessKey: "a",
-      label: shortcutLabel("Close all windows", "Ctrl+Shift+W"),
-      disabled: !desktopCapabilities().windowGroup
-    },
-    sep(),
-    ...opening,
-    sep(),
-    { id: "rename", label: shortcutLabel("Rename", "F2") },
-    { id: "bulk", label: "Bulk Rename…", disabled: isTrash() || busy.value },
-    {
-      id: permanent ? "delete" : "moveToTrash",
-      label: shortcutLabel(
-        permanent ? "Delete permanently…" : "Move to Trash",
-        "Delete"
-      ),
-      disabled: noSelection || (!mounted && !hasTrash())
-    },
-    ...(isRecent()
-      ? [
-          {
-            id: "removeRecent",
-            label: "Remove from Recent",
-            disabled: noSelection || busy.value
-          }
-        ]
-      : []),
-    ...(!permanent && (showDelete.value || (!mounted && !hasTrash()))
-      ? [
-          {
-            id: "delete",
-            label: shortcutLabel("Delete permanently…", "Shift+Delete"),
-            disabled: noSelection
-          }
-        ]
-      : []),
-    { id: "restore", label: "Restore", disabled: !isTrash() || !hasTrash() },
-    {
-      id: "restoreShow",
-      label: "Restore and Show",
-      disabled: !isTrash() || !hasTrash()
-    },
-    {
-      id: "restoreTo",
-      label: "Restore to Folder…",
-      disabled: !isTrash() || !hasTrash() || busy.value
-    },
-    { id: "emptyTrash", label: "Empty Trash…", disabled: !isTrash() || !hasTrash() },
-    {
-      id: "defaultApp",
-      label: "Set default application…",
-      disabled: !canChooseApplication()
-    },
-    {
-      id: "openWith",
-      label: "Open with…",
-      disabled: !canChooseApplication()
-    },
-    {
-      id: "terminal",
-      label: shortcutLabel("Open Terminal here", "F4"),
-      disabled: !desktopCapabilities().terminal
-    },
-    sep(),
-    { id: "marks", label: "Emblems and highlighting…" },
-    {
-      id: "properties",
-      accessKey: "P",
-      label: shortcutLabel("Properties", "Alt+Enter")
-    },
-    { id: "preview", label: shortcutLabel("Preview", "Ctrl+P") },
-    ...(entries.length &&
-    !isTrash() &&
-    !busy.value &&
-    !entries.some((entry) => entry.kind !== "dir")
-      ? [{ id: "sendShortcuts", label: "Add folders to Shortcuts" }]
-      : []),
-    ...(entries.length && !isTrash() && !busy.value && desktopFolder
-      ? [{ id: "sendDesktop", label: "Create links on Desktop" }]
-      : []),
-    { id: "sendTo", label: "Send To…", disabled: isTrash() || busy.value },
-    {
-      id: "renamers",
-      label: "Rename with Extension…",
-      disabled: !desktopCapabilities().extensions || isTrash() || busy.value
-    }
-  ];
-}
-
-function editItems(): MenuItem[] {
-  const mounted = !!mountedParents[currentTab().cwd];
-  const localTarget = !busy.value && !isTrash() && !mounted && targets().length > 0;
-  return [
-    {
-      id: "undo",
-      accessKey: "U",
-      label: shortcutLabel(undoLabel.value || "Undo", "Ctrl+Z"),
-      disabled: !undoLabel.value || busy.value || serverHistoryPending.value
-    },
-    {
-      id: "redo",
-      accessKey: "o",
-      label: shortcutLabel(redoLabel.value || "Redo", "Ctrl+Shift+Z"),
-      disabled: !redoLabel.value || busy.value || serverHistoryPending.value
-    },
-    sep(),
-    {
-      id: "cut",
-      accessKey: "t",
-      label: shortcutLabel("Cut", "Ctrl+X"),
-      disabled: !canCopyFiles()
-    },
-    {
-      id: "copy",
-      accessKey: "C",
-      label: shortcutLabel("Copy", "Ctrl+C"),
-      disabled: !canCopyFiles()
-    },
-    {
-      id: "paste",
-      accessKey: "P",
-      label: shortcutLabel("Paste", "Ctrl+V"),
-      disabled:
-        (!!virtualName(currentTab().cwd) && !mountedParents[currentTab().cwd]) ||
-        !canPasteFiles()
-    },
-    {
-      id: "copyPane",
-      label: "Copy to other pane",
-      disabled: !split.value
-    },
-    {
-      id: "moveFiles",
-      label: "Move to other pane",
-      disabled: !split.value
-    },
-    { id: "selectAll", accessKey: "a", label: shortcutLabel("Select all", "Ctrl+A") },
-    {
-      id: "unselect",
-      accessKey: "n",
-      label: shortcutLabel("Unselect all", "Ctrl+Shift+A")
-    },
-    { id: "duplicate", label: "Duplicate", disabled: !mounted && !localTarget },
-    {
-      id: "makeLink",
-      accessKey: "k",
-      label: "Make link",
-      disabled: !mounted && (!localTarget || !desktopCapabilities().links)
-    },
-    sep(),
-    {
-      id: "pattern",
-      accessKey: "b",
-      label: shortcutLabel("Select by pattern", "Ctrl+S")
-    },
-    {
-      id: "invert",
-      accessKey: "I",
-      label: shortcutLabel("Invert selection", "Ctrl+Shift+I")
-    },
-    {
-      id: "actions",
-      label: "Configure Custom Actions…",
-      disabled: !desktopCapabilities().actions
-    },
-    {
-      id: "extensionSettings",
-      label: "Extension Settings…",
-      disabled: !desktopCapabilities().extensions
-    },
-    { id: "shortcuts", label: "Keyboard shortcuts…" },
-    { id: "preferences", accessKey: "e", label: "Preferences…" },
-    { id: "operations", label: "File operations…" }
-  ];
-}
-
-function viewModeItems(): MenuItem[] {
-  const tab = currentTab();
-  return [
-    {
-      id: "icons",
-      accessKey: "I",
-      kind: "radio",
-      label: shortcutLabel("Icons", "Ctrl+1"),
-      checked: tab.viewMode === "icons"
-    },
-    {
-      id: "list",
-      accessKey: "L",
-      kind: "radio",
-      label: shortcutLabel("Detailed List", "Ctrl+2"),
-      checked: tab.viewMode === "list"
-    },
-    {
-      id: "compact",
-      accessKey: "C",
-      kind: "radio",
-      label: shortcutLabel("Compact List", "Ctrl+3"),
-      checked: tab.viewMode === "compact"
-    }
-  ];
-}
-
-function viewItems(): MenuItem[] {
-  const tab = currentTab();
-  return [
-    ...viewModeItems(),
-    { id: "sort", label: "Sort by…" },
-    { id: "clearView", label: "Reset folder view", disabled: !hasFolderSettings() },
-    { id: "columns", label: "Configure columns…" },
-    { id: "toolbar", accessKey: "t", label: "Configure toolbar…" },
-    {
-      id: "hidden",
-      accessKey: "h",
-      label: shortcutLabel("Show hidden files", "Ctrl+H"),
-      checked: tab.showHidden
-    },
-    {
-      id: "places",
-      label: shortcutLabel("Places", "Ctrl+B"),
-      checked: sidebarVisible.value && !treeVisible.value
-    },
-    {
-      id: "previewPane",
-      label: shortcutLabel("Preview pane", "F12"),
-      checked: previewVisible.value
-    },
-    {
-      id: "tree",
-      label: shortcutLabel("Folder tree", "Ctrl+E"),
-      checked: sidebarVisible.value && treeVisible.value
-    },
-    {
-      id: "split",
-      accessKey: "p",
-      label: shortcutLabel("Split view", "F3"),
-      checked: split.value
-    },
-    {
-      id: "otherPane",
-      label: shortcutLabel("Other pane", "F6"),
-      disabled: !split.value
-    },
-    { id: "movePane", label: "Move tab to other pane", disabled: !split.value },
-    sep(),
-    { id: "reload", accessKey: "R", label: shortcutLabel("Reload", "F5") },
-    {
-      id: "zoomIn",
-      label: shortcutLabel("Zoom in", "Ctrl+="),
-      disabled: tab.zoom === ZOOM_LEVELS.length - 1
-    },
-    {
-      id: "zoomOut",
-      accessKey: "o",
-      label: shortcutLabel("Zoom out", "Ctrl+-"),
-      disabled: tab.zoom === 0
-    },
-    { id: "normal", accessKey: "z", label: shortcutLabel("Normal size", "Ctrl+0") },
-    {
-      id: "highlights",
-      accessKey: "f",
-      label: "Show file highlighting",
-      checked: showHighlights.value
-    },
-    {
-      id: "expandable",
-      label: "Expandable folders in Details",
-      checked: expandable.value
-    },
-    {
-      id: "menubar",
-      accessKey: "M",
-      label: shortcutLabel("Menu bar", "Ctrl+M"),
-      checked: menubarVisible.value
-    },
-    {
-      id: "statusbar",
-      accessKey: "a",
-      label: "Status bar",
-      checked: statusbarVisible.value
-    },
-    {
-      id: "pathbar",
-      label: "Pathbar buttons",
-      checked: locationBar.value === "buttons"
-    },
-    { id: "entry", label: "Location entry", checked: locationBar.value === "entry" }
-  ];
-}
-
-function goItems(): MenuItem[] {
-  const tab = currentTab();
-  return [
-    {
-      id: "back",
-      accessKey: "B",
-      label: shortcutLabel("Back", "Alt+ArrowLeft"),
-      disabled: tab.back.length === 0
-    },
-    {
-      id: "forward",
-      accessKey: "F",
-      label: shortcutLabel("Forward", "Alt+ArrowRight"),
-      disabled: tab.forward.length === 0
-    },
-    { id: "parent", accessKey: "P", label: shortcutLabel("Parent", "Alt+ArrowUp") },
-    { id: "home", accessKey: "H", label: shortcutLabel("Home", "Alt+Home") },
-    { id: "desktop", label: "Desktop", disabled: !desktopFolder },
-    { id: "templates", accessKey: "e", label: "Templates", disabled: !templateFolder },
-    { id: "trash", accessKey: "T", label: "Trash", disabled: !hasTrash() },
-    {
-      id: "recent",
-      accessKey: "R",
-      label: "Recent",
-      disabled: !desktopCapabilities().recent
-    },
-    {
-      id: "network",
-      accessKey: "N",
-      label: "Browse Network",
-      disabled: !desktopCapabilities().network
-    },
-    { id: "computer", accessKey: "C", label: "Computer" },
-    { id: "fileSystem", accessKey: "i", label: "File System" },
-    sep(),
-    {
-      id: "connect",
-      label: "Connect to Server…",
-      disabled: !desktopCapabilities().devices || deviceBusy.value
-    },
-    { id: "location", accessKey: "o", label: shortcutLabel("Location", "Ctrl+L") },
-    { id: "search", accessKey: "S", label: shortcutLabel("Search", "Ctrl+F") },
-    sep(),
-    {
-      id: "previousTab",
-      label: shortcutLabel("Previous tab", "Ctrl+Shift+Tab"),
-      disabled: tabs.value.length < 2
-    },
-    {
-      id: "nextTab",
-      label: shortcutLabel("Next tab", "Ctrl+Tab"),
-      disabled: tabs.value.length < 2
-    }
-  ];
-}
-
-function bookmarkItems(): MenuItem[] {
-  const marks = bookmarks.value;
-  const index = bookmarkIndexAtCurrent();
-  const items: MenuItem[] = [];
-  for (let i = 0; i < marks.length; i++) {
-    items.push({ id: "bm" + marks[i], label: bookmarkLabel(marks[i], false) });
-  }
-  items.push(sep());
-  items.push({
-    id: "add",
-    accessKey: "A",
-    label: shortcutLabel("Add bookmark", "Ctrl+D")
-  });
-  if (canImportBookmarks()) items.push({ id: "import", label: "Import GTK bookmarks" });
-  items.push({ id: "renameMark", label: "Rename bookmark", disabled: index < 0 });
-  items.push({ id: "removeMark", label: "Remove bookmark", disabled: index < 0 });
-  items.push({ id: "upMark", label: "Move bookmark up", disabled: index <= 0 });
-  items.push({
-    id: "downMark",
-    label: "Move bookmark down",
-    disabled: index < 0 || index >= marks.length - 1
-  });
-  return items;
-}
-
-function helpItems(): MenuItem[] {
-  return [
-    { id: "contents", accessKey: "C", label: shortcutLabel("Contents", "F1") },
-    { id: "shortcuts", label: "Keyboard shortcuts…" },
-    { id: "about", accessKey: "A", label: "About Explorer" }
-  ];
-}
-
-function fileAction(id: string): void {
-  if (remoteCommand(activePane.value, id)) return;
-  if (id === "open") activate(currentTab().focus);
-  else if (id === "detach") detachTab();
-  else if (id === "delete") askDelete();
-  else if (id === "run") askRun(currentTab().focus);
-  else if (id === "parent") {
-    const entries = targets();
-    if (entries.length === 1) openItemLocation(entryPath(currentTab(), entries[0]));
-  } else if (id === "sendDesktop" || id === "sendShortcuts")
-    sendSelectedFoldersOrLinks(id === "sendDesktop");
-  else if (id === "openTab") openSelectedFolders(false);
-  else if (id === "openWindow") newWindow(true);
-  else if (id === "properties") {
-    showProperties();
-  } else if (id === "newWindow") {
-    newWindow(false);
-  } else if (id === "moveToTrash") {
-    if (!isTrash() && hasTrash()) trashSelected();
-  } else if (id === "removeRecent") {
-    removeFromRecent();
-  } else if (id === "restoreTo") {
-    restoreToFolder();
-  } else if (id === "restoreShow") {
-    restoreSelected(true);
-  } else if (id === "restore") {
-    restoreSelected();
-  } else if (id === "emptyTrash") {
-    emptyTrash();
-  } else if (id === "template") {
-    chooseTemplate();
-  } else if (id === "defaultApp") {
-    openWith(true);
-  } else if (id === "openWith") {
-    openWith();
-  } else if (id === "terminal") {
-    openTerminalHere();
-  } else if (id === "newFolder") {
-    newFolderHere();
-  } else if (id === "newFile") {
-    newFileHere();
-  } else if (id === "newTab") {
-    newTab();
-  } else if (id === "reopen") {
-    reopenTab();
-  } else if (id === "closeOthers") {
-    closeOtherTabs();
-  } else if (id === "closeWindow" || id === "closeWindows") {
-    closeWindows(id === "closeWindows");
-  } else if (id === "closeTab") {
-    closePaneTab();
-  } else if (id === "rename" || id === "bulk") {
-    renameSelected(id === "bulk");
-  } else if (id === "sendTo") {
-    showExtensions("sendTo");
-  } else if (id === "renamers") {
-    showExtensions("renamers");
-  } else if (id === "marks") {
-    openMarks();
-  } else if (id === "preview") {
-    previewSelection();
-  }
-}
-
-function editAction(id: string): void {
-  if (remoteCommand(activePane.value, id)) return;
-  if (id === "undo") {
-    undo();
-  } else if (id === "redo") {
-    redo();
-  } else if (id === "makeLink") {
-    makeLink();
-  } else if (id === "cut") {
-    copySelection(true);
-  } else if (id === "copy") {
-    copySelection(false);
-  } else if (id === "paste") {
-    pasteHere();
-  } else if (id === "copyPane" || id === "moveFiles") {
-    transferToOtherPane(id === "moveFiles");
-  } else if (id === "unselect") {
-    clearSelection();
-  } else if (id === "selectAll") {
-    selectAll();
-  } else if (id === "duplicate") {
-    duplicateSelection();
-  } else if (id === "pattern") {
-    openPrompt("pattern", "");
-  } else if (id === "extensionSettings") {
-    showExtensions("extensionSettings");
-  } else if (id === "actions") {
-    openActions();
-  } else if (id === "operations") {
-    showOperations();
-  } else if (id === "shortcuts") {
-    openShortcuts();
-  } else if (id === "preferences") {
-    openPreferences();
-  } else if (id === "invert") {
-    invertSelection();
-  }
-}
-
-function viewAction(id: string): void {
-  if (id === "zoomIn") return changeZoom(1);
-  if (id === "zoomOut") return changeZoom(-1);
-  if (id === "normal") return changeZoom(0);
-  if (id === "highlights") return toggleHighlights();
-  if (id === "expandable") return toggleExpandable();
-  if (id === "split") {
-    requestSplit();
-  } else if (id === "otherPane") {
-    otherPane();
-  } else if (id === "movePane") {
-    moveTabToOtherPane();
-  } else if (id === "toolbar") {
-    openToolbar();
-  } else if (id === "clearView") {
-    clearFolderSettings();
-  } else if (id === "sort") {
-    openDialog(makeDialog("sort"));
-  } else if (id === "menubar") {
-    toggleMenubar();
-  } else if (id === "statusbar") {
-    statusbarVisible.value = !statusbarVisible.value;
-  } else if (id === "columns") {
-    configureColumns();
-  } else if (id === "previewPane") {
-    togglePreview();
-  } else if (id === "tree") {
-    toggleSidePane(true);
-  } else if (id === "icons") {
-    setViewMode("icons");
-  } else if (id === "list") {
-    setViewMode("list");
-  } else if (id === "compact") {
-    setViewMode("compact");
-  } else if (id === "hidden") {
-    toggleHidden();
-  } else if (id === "places") {
-    toggleSidePane(false);
-  } else if (id === "reload") {
-    reload();
-  } else if (id === "pathbar") {
-    toggleLocationBar("buttons");
-  } else if (id === "entry") {
-    toggleLocationBar("entry");
-  }
-}
-
-function goAction(id: string): void {
-  if (id === "previousTab" || id === "nextTab") {
-    switchTab(id === "previousTab" ? -1 : 1);
-    focusFiles();
-  } else if (id === "back") {
-    goBack();
-  } else if (id === "forward") {
-    goForward();
-  } else if (id === "parent") {
-    goUp();
-  } else if (id === "home") {
-    goHome();
-  } else if (id === "desktop") navigateTracked(desktopFolder);
-  else if (id === "templates") visitTemplates();
-  else if (id === "trash") showTrash();
-  else if (id === "recent") {
-    navigateTracked(RECENT);
-  } else if (id === "network") {
-    navigateTracked(NETWORK);
-  } else if (id === "computer") {
-    navigateTracked(COMPUTER);
-  } else if (id === "fileSystem") {
-    navigateTracked("/");
-  } else if (id === "connect") {
-    connectServer();
-  } else if (id === "location") {
-    editLocation();
-  } else if (id === "search") {
-    openPrompt("search", "");
-  }
-}
-
-function bookmarkAction(id: string): void {
-  if (id === "import") {
-    importBookmarks();
-    return;
-  }
-  if (id === "add") {
-    if (!remoteCommand(activePane.value, "bookmark")) addBookmarks();
-    return;
-  }
-  const marks = bookmarks.value;
-  if (id.length > 2 && id.slice(0, 2) === "bm") {
-    const path = id.slice(2);
-    if (marks.indexOf(path) >= 0) enterLocation(path);
-    return;
-  }
-  const index = bookmarkIndexAtCurrent();
-  if (id === "renameMark") {
-    openBookmarkRename(index);
-  } else if (id === "removeMark") {
-    removeBookmark(index);
-  } else if (id === "upMark") {
-    moveBookmark(index, -1);
-  } else if (id === "downMark") {
-    moveBookmark(index, 1);
-  }
-}
-
-function bookmarkIndexAtCurrent(): number {
-  const cwd = currentTab().cwd;
-  for (let i = 0; i < bookmarks.value.length; i++) {
-    if (bookmarks.value[i] === cwd) {
-      return i;
-    }
-  }
-  return -1;
-}
-
-function helpAction(id: string): void {
-  if (id === "contents") openHelp();
-  else if (id === "shortcuts") openShortcuts();
-  else if (id === "about") {
-    aboutExplorer();
-  }
-}
-
-export function aboutExplorer(): void {
-  openInfo(
-    "Explorer",
-    hostLimitations([
-      "A portable file manager built with Ziran.",
-      "Browse with tabs, independent split panes and the folder tree.",
-      "Press F1 for file operations and your current keyboard shortcuts."
-    ])
-  );
-}
-
-export function menuItems(index: number): MenuItem[] {
-  const items =
-    index === 1
-      ? fileItems()
-      : index === 2
-        ? editItems()
-        : index === 3
-          ? viewItems()
-          : index === 4
-            ? goItems()
-            : index === 5
-              ? bookmarkItems()
-              : helpItems();
-  for (const item of items) {
-    if (item.checked !== undefined && !item.kind) item.kind = "checkbox";
-    item.label = shortcutLabel(item.label, "menu." + index + "." + item.id);
-  }
-  return items;
-}
-
-// Use the same eligibility checks for keyboard and menu activation.
-export function runMenuShortcut(command: string): boolean {
-  if (command === "menu.application") {
-    openApplicationMenu();
-    return true;
-  }
-  const parts = command.split(".");
-  const index = Number(parts[1]);
-  const id = parts.slice(2).join(".");
-  if (parts[1] === "sort") {
-    sortCommand(id);
-    return true;
-  }
-  if (parts[1] === "status") {
-    toggleStatusField(Number(id));
-    return true;
-  }
-  const item = menuItems(index).find((row) => row.id === id);
-  if (!item || item.kind === "separator" || item.disabled) return true;
-  if (index === 1) fileAction(id);
-  else if (index === 2) editAction(id);
-  else if (index === 3) viewAction(id);
-  else if (index === 4) goAction(id);
-  else if (index === 5) bookmarkAction(id);
-  else if (index === 6) helpAction(id);
-  return true;
-}
-
-export function openMenu(index: number): void {
-  const names = ["file", "edit", "view", "go", "bookmarks", "help"];
-  const items = menuItems(index);
-  setMenuIndex(index);
-  for (const item of items) {
-    if (item.kind !== "separator" && !item.disabled) {
-      focus("explorer-menu-" + names[index - 1] + "-item-" + item.id);
-      return;
-    }
-  }
-}
-
-export function MenuBar(): Element {
-  return (
-    <div
-      className="explorer-menubar"
-      when={
-        menubarVisible.value || (menuIndex.value > 0 && menuIndex.value < applicationMenu)
-      }
-    >
-      <Menu
-        id="explorer-menu-file"
-        label={() => "File"}
-        open={() => menuIndex.value === 1}
-        onOpenChange={(value) => setMenuIndex(value ? 1 : 0)}
-        items={() => menuItems(1)}
-        onSelect={fileAction}
-      />
-      <Menu
-        id="explorer-menu-edit"
-        width={() => Math.min(376, viewport().width - 16)}
-        label={() => "Edit"}
-        open={() => menuIndex.value === 2}
-        onOpenChange={(value) => setMenuIndex(value ? 2 : 0)}
-        items={() => menuItems(2)}
-        onSelect={editAction}
-      />
-      <Menu
-        id="explorer-menu-view"
-        label={() => "View"}
-        open={() => menuIndex.value === 3}
-        onOpenChange={(value) => setMenuIndex(value ? 3 : 0)}
-        items={() => menuItems(3)}
-        onSelect={viewAction}
-      />
-      <Menu
-        id="explorer-menu-go"
-        label={() => "Go"}
-        open={() => menuIndex.value === 4}
-        onOpenChange={(value) => setMenuIndex(value ? 4 : 0)}
-        items={() => menuItems(4)}
-        onSelect={goAction}
-      />
-      <Menu
-        id="explorer-menu-bookmarks"
-        label={() => "Bookmarks"}
-        open={() => menuIndex.value === 5}
-        onOpenChange={(value) => setMenuIndex(value ? 5 : 0)}
-        items={() => menuItems(5)}
-        onSelect={bookmarkAction}
-      />
-      <Menu
-        id="explorer-menu-help"
-        label={() => "Help"}
-        open={() => menuIndex.value === 6}
-        onOpenChange={(value) => setMenuIndex(value ? 6 : 0)}
-        items={() => menuItems(6)}
-        onSelect={helpAction}
-      />
-    </div>
-  );
-}
+export {
+  menuItems,
+  runMenuShortcut,
+  openMenu,
+  aboutExplorer,
+  MenuBar,
+} from "./menus.c";
+import { viewSwitcherMenu } from "./menus.c";
 
 function toolIcon(id: string): number {
   const found = iconNamed(id);
@@ -1071,7 +191,8 @@ function actionButton(key: string): Element | null {
 }
 
 function toolbarButton(id: string): Element | null {
-  if (id.startsWith(actionTool)) return actionButton(id.slice(actionTool.length));
+  if (id.startsWith(actionTool))
+    return actionButton(id.slice(actionTool.length));
 
   const tab = currentTab();
   const themed = desktopCapabilities().icons;
@@ -1171,7 +292,9 @@ function toolbarButton(id: string): Element | null {
     return (
       <button
         className={
-          tab.viewMode === "icons" ? "explorer-tool mode active" : "explorer-tool mode"
+          tab.viewMode === "icons"
+            ? "explorer-tool mode active"
+            : "explorer-tool mode"
         }
         aria-label="Icons"
         title={shortcutLabel("Icons", "Ctrl+1")}
@@ -1184,7 +307,9 @@ function toolbarButton(id: string): Element | null {
     return (
       <button
         className={
-          tab.viewMode === "list" ? "explorer-tool mode active" : "explorer-tool mode"
+          tab.viewMode === "list"
+            ? "explorer-tool mode active"
+            : "explorer-tool mode"
         }
         aria-label="Detailed list"
         title={shortcutLabel("Detailed list", "Ctrl+2")}
@@ -1305,36 +430,22 @@ function toolbarButton(id: string): Element | null {
       </button>
     );
   if (id === "View switcher")
-    return (
-      <Menu
-        id="explorer-switcher"
-        label={() => "Switch view"}
-        triggerClassName="explorer-tool mode"
-        trigger={() => (
-          <span className="explorer-switch-icon">
-            {themed
-              ? themePicture(
-                  tab.viewMode === "icons"
-                    ? "view-grid"
-                    : tab.viewMode === "list"
-                      ? "view-list"
-                      : "view-list-bullet",
-                  size - 4,
-                  symbolic
-                )
-              : tab.viewMode === "icons"
-                ? "⊞"
-                : tab.viewMode === "list"
-                  ? "☰"
-                  : "▤"}
-            ▾
-          </span>
-        )}
-        open={() => menuIndex.value === viewSwitcher}
-        onOpenChange={(value) => setMenuIndex(value ? viewSwitcher : 0)}
-        items={viewModeItems}
-        onSelect={viewAction}
-      />
+    return viewSwitcherMenu(
+      themed
+        ? themePicture(
+            tab.viewMode === "icons"
+              ? "view-grid"
+              : tab.viewMode === "list"
+                ? "view-list"
+                : "view-list-bullet",
+            size - 4,
+            symbolic,
+          )
+        : tab.viewMode === "icons"
+          ? "⊞"
+          : tab.viewMode === "list"
+            ? "☰"
+            : "▤",
     );
   if (id === "Menu")
     return (
@@ -1358,7 +469,7 @@ function toolbarButton(id: string): Element | null {
         aria-label={id}
         title={shortcutLabel(
           id,
-          direction === 1 ? "Ctrl+=" : direction === -1 ? "Ctrl+-" : "Ctrl+0"
+          direction === 1 ? "Ctrl+=" : direction === -1 ? "Ctrl+-" : "Ctrl+0",
         )}
         disabled={
           (direction === 1 && tab.zoom === ZOOM_LEVELS.length - 1) ||
@@ -1372,7 +483,7 @@ function toolbarButton(id: string): Element | null {
                 ? "zoom-in"
                 : direction === -1
                   ? "zoom-out"
-                  : "zoom-original"
+                  : "zoom-original",
             )
           : direction === 1
             ? "+"
@@ -1418,7 +529,9 @@ export function ToolBar(): Element {
   }
   return (
     <div
-      className={smallToolbar.value ? "explorer-toolbar small" : "explorer-toolbar"}
+      className={
+        smallToolbar.value ? "explorer-toolbar small" : "explorer-toolbar"
+      }
       role="toolbar"
       aria-label="Navigation"
       when={locationBar.value !== "hidden" || editingLocation.value}
@@ -1504,7 +617,7 @@ function crumbs(cwd: string): Element[] {
         onClick={() => navigateTracked(target)}
       >
         {virtualName(target) || (target === "/" ? "/" : baseName(target))}
-      </button>
+      </button>,
     );
   }
   return parts;

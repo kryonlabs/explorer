@@ -1,0 +1,24 @@
+#include <zx.h>
+#define store(name) zx_import("./store", name)
+#define pref(name) zx_import("./preferences", name)
+#define nav(name) zx_import("./navigation", name)
+#define network(name) zx_import("./network", name)
+#define read(signal) zx_get(signal, "value")
+#define state(name) read(store(name))
+#define flag(name) zx_truth(state(name))
+#define eq(value, text) zxv_equal(value, zx(text))
+#define number(obj, key) zx_number(zx_get(obj, key))
+#define shortcut(label, key)                                                   \
+  zx_call(zx_import("./shortcuts", "shortcutLabel"), label, key)
+#define current() zx_call(store("currentTab"))
+#define capabilities()                                                         \
+  zx_call(zx_import("ziran/desktop/desktop", "desktopCapabilities"))
+#define available(name) zx_truth(zx_call(zx_import("./capabilities", name)))
+#define push(list, item) zx_method(list, "push", item)
+static Value category(int index) {
+  return zx_get(zx_list("File", "Edit", "View", "Go", "Bookmarks", "Help"),
+                index - 1);
+}
+static Value commandId(int index, Value id) {
+  return zx_join("menu.", zx_text(index), ".", id);
+}
