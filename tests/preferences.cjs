@@ -445,43 +445,7 @@ assert(Math.abs(automatic.reduce((sum, item) => sum + item.width, 0) - 100) < 0.
 assert(!sizing.columns.fitColumns(0, tab, 0, 1, 16));
 fit.props.onClick();
 assert.deepEqual(widths(boot().columns), [32, 26, 18, 24]);
-const share = boot();
-const rootUri = "dav://example.test/";
-const child = { name: "Folder", uri: rootUri + "Folder/", browse: true };
-share.store.visitMounted(rootUri, "Share");
-share.load("./network").networkListing = () => ({ locations: [child] });
-function clickRemote(options = {}) {
-  const network = share.load("./network-view").Network({ pane: 0 });
-  function findList(node) {
-    if (node?.props?.id === "explorer-network-0") return node;
-    for (const child of node?.children || []) {
-      const list = findList(child);
-      if (list) return list;
-    }
-  }
-  const row = findList(network).props.render(0).children[0];
-  const name = row.type(row.props).children[1];
-  const event = { button: 0, detail: 1, clientX: 12, clientY: 10, ...options };
-  if (name.props.onPointerDown(event)) {
-    if (options.cancel) name.props.onPointerCancel();
-    else name.props.onPointerUp(event);
-  }
-  name.props.onClick(event);
-}
-share.prefs.singleClick.value = false;
-clickRemote({ cancel: true });
-assert.equal(share.store.currentTab().cwd, rootUri);
-clickRemote();
-assert.equal(share.store.currentTab().cwd, rootUri);
-assert.equal(share.store.currentTab().remote.selected[child.uri], true);
-clickRemote();
-assert.equal(share.store.currentTab().cwd, child.uri);
-share.store.goBack();
-share.prefs.singleClick.value = true;
-clickRemote({ ctrlKey: true });
-assert.equal(share.store.currentTab().cwd, rootUri);
-clickRemote();
-assert.equal(share.store.currentTab().cwd, child.uri);
+// Mounted click preferences run against the compiled view in remote-click-native.sh.
 const browse = boot();
 const picker = browse.load("./bulk-picker");
 let selected = [];
