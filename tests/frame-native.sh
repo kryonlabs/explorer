@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-app -s "-screen 0 1280x1024x24" timeout 50 
   trap "kill $wm || true" EXIT
   until xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id"; do sleep .1; done
   launch() {
-    build/explorer & pid=$!
+    "${EXPLORER_TEST_BINARY:-build/explorer}" & pid=$!
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
     xdotool windowactivate --sync "$win" sleep 1
   }

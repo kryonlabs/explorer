@@ -1,3 +1,4 @@
+import { restoreSize, resizeWindow, restoredSidebar, sidebarLimit } from "../src/window-size.c";
 import { extension, entryType, isTextEntry } from "../src/file-type.c";
 import { networkIcon, serverEntry } from "../src/network-entry.c";
 import { columnDefaults, columnLayout, decodeColumns, detailText, dragColumns, editColumn } from "../src/column-model.c";
@@ -17,6 +18,10 @@ export function main(): void {
   const input = parseJson(argv()[1]).value as any;
   const a = input.args;
   switch (input.op) {
+    case "restoreSize": print(JSON.stringify(restoreSize(a[0], a[1]))); return;
+    case "resizeWindow": print(JSON.stringify(resizeWindow(a[0], a[1], a[2], a[3]))); return;
+    case "restoredSidebar": print(JSON.stringify(restoredSidebar(a[0]))); return;
+    case "sidebarLimit": print(JSON.stringify(sidebarLimit(a[0]))); return;
     case "extension": print(JSON.stringify(extension(a[0]))); return;
     case "entryType": print(JSON.stringify(entryType(a[0]))); return;
     case "isTextEntry": print(JSON.stringify(isTextEntry(a[0]))); return;

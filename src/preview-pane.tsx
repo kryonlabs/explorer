@@ -26,7 +26,7 @@ function PreviewControls(): Element {
   return (
     <div className="inspector-controls">
       <button
-        when={sidebarVisible.value && viewport().width > 650}
+        when={sidebarVisible.value && viewport().width > 586}
         onClick={togglePlacement}
       >
         {embeddedPreview.value ? "Move to right" : "Move to sidebar"}

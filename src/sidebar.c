@@ -364,7 +364,7 @@ Value SideBar(void) {
                            minimum(zx_number(read(pref("treeSize"))))),
                   zx_list(zx_call(zx_import("./tree", "DirectoryTree")))));
   push(body, volumes(cwd, style, caps));
-  Value width = number(zxv_viewport(), "width") > 650
+  Value width = number(zxv_viewport(), "width") > 586
                     ? zx_join("width:",
                               zx_text(zx_number(zx_call(zx_import(
                                           "./geometry", "displayedWidth"))) -

@@ -829,7 +829,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 650px) {
+@media (max-width: 586px) {
   .explorer-panes {
     flex-direction: column;
   }
@@ -967,7 +967,7 @@
   color: var(--mui-text-secondary);
 }
 
-@media (max-width: 650px) {
+@media (max-width: 586px) {
   .explorer-free-space {
     display: none;
   }

@@ -6,7 +6,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   mkdir -p "$root/alpha/Apple" "$root/alpha/Bravo" "$root/alpha/Delta" "$root/Desktop" "$root/Documents"
   launch() {
-    build/explorer /alpha/Apple & pid=$!
+    "${EXPLORER_TEST_BINARY:-build/explorer}" /alpha/Apple & pid=$!
     trap "kill $pid" EXIT
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
     xdotool windowfocus "$win" sleep 1 key ctrl+e sleep .7

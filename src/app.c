@@ -93,7 +93,7 @@ static Value frame(double time) {
 }
 static double sidebarStart = -1, splitStart = -1, pressPosition;
 static int movedSplit;
-static int wide(void) { return num(host("screen"), "width") > 650; }
+static int wide(void) { return num(host("screen"), "width") > 586; }
 static int horizontal(void) { return flag(pref("stackPanes")) || !wide(); }
 static double position(Value e) {
   return horizontal() ? num(e, "clientY") : num(e, "clientX");

@@ -69,6 +69,7 @@ function factory(name) {
 }
 function boot() {
   const modules = {
+    "./window-size.c": require("./band-loader.js"),
     "./bulk.c": require("./bulk-loader.js")(),
     "./preferences.c": require("./preferences-loader.js")(),
     "./toolbar-editor": { toolbarEditing: host.signal(false) },
@@ -510,6 +511,22 @@ assert.deepEqual(
 );
 assert.equal(picker.pickingFiles(), false);
 
+// Stored dimensions use the same inclusive GDK limits as live resizes.
+{
+  const { restoreSize, resizeWindow } = require("./band-loader.js");
+  for (const width of [319, 320.5, 16385, "640", null])
+    assert.equal(restoreSize({ width, height: 481 }, false).width, 640);
+  for (const height of [239, 240.1, 16385, "480", null])
+    assert.equal(restoreSize({ width: 641, height }, false).height, 480);
+  const normal = restoreSize({ width: 320, height: 16384 }, false);
+  assert.deepEqual(normal, { width: 320, height: 16384, maximized: false, remember: true });
+  const size = { width: 1920, height: 1080 };
+  const pending = resizeWindow({ normal, current: normal }, size, 20, false);
+  assert.equal(pending.save, undefined);
+  const maximized = resizeWindow(pending, { ...size, maximized: true }, 50, true);
+  assert.deepEqual(maximized.current, { ...normal, maximized: true });
+  assert.equal(maximized.save, true);
+}
 // Debounce intermediate sizes and discard stored geometry when disabled.
 {
   const app = boot();
@@ -542,9 +559,9 @@ assert.equal(picker.pickingFiles(), false);
   host.viewport = () => ({ width: 840, height: 600 });
   const disabled = boot().load("./geometry");
   assert.equal(disabled.rememberSize.value, false);
-  assert.equal(disabled.initialWindow.width, 960);
+  assert.equal(disabled.initialWindow.width, 640);
   data["window-size"] = '{"width":-1,"height":500}';
-  assert.equal(boot().load("./geometry").initialWindow.height, 640);
+  assert.equal(boot().load("./geometry").initialWindow.height, 480);
 }
 const layout = boot();
 for (const label of [
