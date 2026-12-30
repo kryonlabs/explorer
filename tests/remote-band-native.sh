@@ -12,7 +12,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null
   }
   drag() {
-    xdotool mousemove --window "$win" 615 467 mousedown 1 sleep .15 mousemove_relative -- -20 -20 sleep .15 mousemove --window "$win" 249 244 sleep .4
+    xdotool mousemove --window "$win" 600 405 mousedown 1 sleep .15 mousemove_relative -- -20 -20 sleep .15 mousemove --window "$win" 249 244 sleep .4
   }
   xdotool key Home sleep .3
   drag

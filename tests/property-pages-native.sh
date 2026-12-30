@@ -11,7 +11,7 @@ mkdir "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CONFIG_HOME" "$HOME/files"
   convert -size 4x4 xc:green "$root/photo.png"
   build/explorer "$root" & pid=$!
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep 1
+  xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1
   choose() {
     sleep .6
     words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 11 tsv 2>/dev/null | grep "^5" | cut -f7,8,12)

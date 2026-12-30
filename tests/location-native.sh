@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-app timeout 55 sh -ec '
   build/explorer & pid=$!
   sleep 1
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus --sync "$win"
+  xdotool windowsize "$win" 960 640 windowfocus --sync "$win"
   location() {
     xdotool key ctrl+l
     sleep .2

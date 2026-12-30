@@ -12,7 +12,7 @@ touch "$HOME/source/z file.txt"
   build/explorer "$HOME" & pid=$!
   sleep 1
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" sleep .4
+  xdotool windowsize "$win" 960 640 windowfocus "$win" sleep .4
   name=org.freedesktop.FileManager1
   gdbus wait --session --timeout 5 "$name"
   send() {

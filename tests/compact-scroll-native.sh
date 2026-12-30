@@ -28,6 +28,6 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
   visible "#FF00FF" "#008080"
   xdotool key Home
   visible "#008080" "#FF00FF"
-  xdotool mousemove --window "$win" 456 286 click --repeat 48 --delay 50 5
+  xdotool mousemove --window "$win" 456 286 click --repeat 96 --delay 50 5
   visible "#FF00FF" "#008080"
 '
