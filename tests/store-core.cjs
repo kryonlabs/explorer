@@ -1,9 +1,10 @@
 const assert = require("node:assert/strict");
-const store = require("./store-loader.js")();
+const providers = {};
+const store = require("./store-loader.js")(providers);
 const host = {};
 for (const key of ["busy", "paused", "secondPaused", "context", "menuIndex", "editingLocation", "serverHistoryPending", "verifyCopies", "copyMode", "error", "status", "progress", "secondProgress", "undoLabel", "redoLabel", "revealPaths"]) host[key] = { value: false };
 for (const key of ["queued", "operations", "tabs"]) host[key] = { value: [] };
-const jobs = [], transfers = [], focus = [];
+const jobs = [], focus = [];
 const job = () => ({ status: "running", inverse: [], results: [], committed: 0, completed: 0, total: 1, bytes: 0 });
 Object.assign(host, {
   undoLimit: { value: 64 }, dialog: { value: store.makeDialog("") },
@@ -12,13 +13,18 @@ Object.assign(host, {
   stepFileJob(j, n) { j.steps = n; }, formatSize: n => `${n} B`,
   directCopy: () => false, allowParallelCopy: () => true,
   filesystem: ({ path }) => path.startsWith("/source") ? { ok: true, entry: { revision: "r1" } } : { ok: false },
-  beginTransfer: (...args) => transfers.push(args), localFilesChanged() {},
-  clearTransfer() {}, stopProperties() {}, focus: id => focus.push(id)
+  focus: id => focus.push(id)
 });
 function thisReverse(previous) {
   return { ...job(), status: "done", inverse: previous.tasks, tasks: previous.inverse, committed: 1 };
 }
+Object.assign(host, { bookmarks: { value: ["/docs"] }, hiddenBookmarks: { value: [] },
+  bookmarkLabels: { value: {} }, stringify: JSON.stringify, writeData: undefined });
 store.bindStore(host);
+let saved;
+providers.writeData = (_, key, text) => { saved = JSON.parse(text); };
+store.toggleBookmark("/docs");
+assert.deepEqual(saved.hidden, ["/docs"]);
 store.openDialog(store.makeDialog("rename"));
 assert.deepEqual(focus, ["explorer-dialog-input"]);
 store.closeDialog();
@@ -45,7 +51,10 @@ store.showOperations();
 assert.equal(store.tickOperations(), false);
 store.closeDialog();
 assert.equal(store.tickOperations(), true);
-assert.equal(transfers.length, 1);
+assert.equal(jobs.length, 3);
+assert.equal(jobs[2].tasks[0].expected, "r1");
+jobs[2].status = "done";
+store.tickOperations();
 store.undo();
 assert.equal(host.redoLabel.value, "Redo Copy (1 item)");
 store.redo();

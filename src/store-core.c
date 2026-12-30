@@ -1,5 +1,6 @@
 // Store bindings hold live signals, namespace jobs and server replay callbacks.
 #ifndef STORE_TEST
+#include <math.h>
 #include <zx.h>
 #define str(s) zx(s)
 #define num(n) zx(n)
@@ -31,6 +32,222 @@
 #define state(k) get(privateState, k)
 #define save(k, v) set(privateState, k, v)
 static Value provider, privateState;
+static Value optional(Value owner, Value key) {
+  return truth(owner) ? get(owner, key) : missing;
+}
+Value serverPath(Value path);
+Value searchSubfolders(void);
+void toggleSearchSubfolders(void);
+void localFilesChanged(void);
+void editLocation(void);
+Value currentTab(void);
+static void commit(Value next, Value message, Value failure);
+Value bookmarkLabel(Value path, Value compact);
+void toggleBookmark(Value path);
+static void saveBookmarks(void);
+static Value withFields(Value tab, Value fields);
+void disposeTab(Value tab);
+static Value selectionKey(Value entry);
+static Value applyDirectory(Value tab, Value directory);
+void visitMounted(Value uri, Value name, Value parent);
+Value isNetwork(Value path);
+Value virtualName(Value path);
+Value breadcrumbPaths(Value cwd);
+static Value requireFolder(Value path);
+Value isRecent(void);
+Value refreshTab(Value tab);
+static Value refreshAfterJob(Value tab);
+Value tickTab(Value tab, Value time);
+Value tickFilesystem(Value time);
+Value selectionCount(Value selected);
+void toggleStatusField(Value index);
+Value listingMessage(Value tab);
+Value listingTotals(void);
+static void countEntry(Value totals, Value entry);
+void countItem(Value totals, Value folder, Value file, Value size);
+Value describeItems(Value totals, Value selected, Value scope, Value hidden,
+                    Value single);
+void reload(void);
+Value resolvePath(Value base, Value input);
+static Value childOf(Value cwd, Value child);
+static Value movedTab(Value tab, Value cwd, Value back, Value forward);
+void navigate(Value path, Value track);
+void navigateTracked(Value path);
+void jumpHistory(Value previous, Value distance);
+void goBack(void);
+void goForward(void);
+void goUp(void);
+void goHome(void);
+void rememberClosed(Value tab);
+Value canReopen(void);
+void reopenTab(void);
+void closeOtherTabs(void);
+void moveTab(Value delta);
+void openFolderTab(Value path);
+Value prepareFolderTab(Value path);
+void newTab(Value path, Value foreground);
+static void appendTab(Value fresh, Value foreground);
+void closeTab(Value index);
+void switchTab(Value delta);
+void selectTab(Value index);
+static Value selectionTab(Value tab, Value selected, Value focusRow,
+                          Value anchor);
+void selectRemote(Value remote);
+static void updateSelection(Value mode, Value index, Value ctrl, Value shift);
+void selectAll(void);
+void invertSelection(void);
+void clearSelection(void);
+void selectPattern(Value pattern, Value accents, Value sensitive);
+void clickRow(Value index, Value ctrl, Value shift);
+void moveFocus(Value delta, Value extend, Value ctrl);
+void spaceToggle(void);
+Value firstSelected(void);
+Value selectedNames(void);
+Value targetIndex(void);
+Value selectedEntry(void);
+Value entryPath(Value tab, Value entry);
+void activate(Value index);
+static Value followLink(Value entry, Value path);
+void openPath(Value path);
+void openSelectedFolders(Value windows);
+Value canOpenWindow(Value path);
+Value launchFolderWindow(Value path);
+void openFolderBatch(Value paths, Value windows, Value confirmed);
+static void openItems(Value items, Value handler);
+static void offerOpen(Value request);
+Value isLauncher(Value item);
+void editLauncher(Value index);
+static void editLauncherAt(Value path, Value item);
+void chooseLauncherRename(Value edit);
+static void askLauncher(Value item);
+static Value executable(Value item);
+Value canRun(Value index);
+void askRun(Value index);
+void confirmRun(Value inTerminal, Value trust);
+void confirmOpen(void);
+static void launchItems(Value request);
+static void previewEntry(Value entry, Value path);
+void previewFocused(void);
+static Value digits(Value mode);
+void editGroup(Value explicitItems);
+static void changeGroup(Value current, Value value);
+void editPermissions(Value explicitItems, Value remote);
+void resetPermissionChanges(void);
+Value mixedPermissions(void);
+Value permissionMixed(Value bit);
+static Value patchedMode(Value mode);
+static Value correctedMode(Value mode);
+Value permissionShortcut(void);
+static Value adjustedMode(Value mode);
+void adjustPermissions(void);
+Value permissionSet(Value bit);
+void togglePermission(Value bit);
+static Value permissionMode(Value value);
+Value permissionPreview(void);
+Value permissionChanges(Value current, Value value);
+static void stopProperties(void);
+static Value tickProperties(void);
+static Value linkDestination(Value entry, Value path);
+void propertyPage(Value index);
+static Value selectionParent(Value item, Value remoteItems);
+static Value selectionKind(Value item);
+void showSelectionProperties(Value selection, Value details, Value remoteItems);
+void addApplicationDetails(Value lines, Value location);
+void editPropertyName(Value entry, Value remote);
+void showProperties(Value explicitItems);
+Value iconSize(Value tab);
+Value canExpand(Value tab, Value entry);
+void toggleExpanded(Value index);
+Value modeIndex(Value mode);
+void setViewMode(Value mode);
+Value canSortBy(Value mode);
+void sortCommand(Value id);
+void setSortMode(Value mode, Value descending);
+void toggleHidden(void);
+void changeZoom(Value direction);
+Value targets(void);
+Value validName(Value name);
+Value createFolder(Value name, Value parent);
+void createFile(Value name);
+Value renamePreview(void);
+static Value submitRename(Value pattern);
+Value submitRenameNames(Value items, Value paths, Value names);
+Value isTrashPath(Value path);
+Value isTrash(void);
+Value resolveTrash(void);
+void showTrash(void);
+static Value selectedTasks(Value action);
+void removeFromRecent(void);
+void trashSelected(void);
+void restoreSelected(Value show);
+void restoreToFolder(void);
+static void submitRestoreTo(Value request, Value value);
+void confirmTrashDrop(Value paths);
+void askDelete(void);
+void emptyTrash(void);
+void copySelection(Value cut, Value branch);
+static void beginTransfer(Value tasks, Value move, Value reveal);
+static Value availableCopy(Value batch, Value path, Value link,
+                           Value directory);
+void applyConflicts(Value keep);
+void replaceConflict(Value all);
+void mergeConflict(Value all);
+static Value expandMerge(Value batch, Value prompt);
+static Value conflictDetails(Value label, Value entry);
+static void continueTransfer(void);
+void confirmRestoreParents(void);
+static void submitTransfer(Value batch);
+void skipConflict(void);
+void pastePaths(Value paths, Value cut, Value destination, Value link);
+void sendSelection(Value items, Value paths, Value destination, Value link);
+void transferSelection(Value destination, Value move);
+static void duplicateOrLink(Value link);
+void duplicateSelection(void);
+void makeLink(void);
+void toggleTemplateHelp(void);
+void visitTemplates(void);
+void confirmTemplates(void);
+void chooseTemplate(void);
+static void browseTemplates(Value path, Value offset);
+void templatePage(Value direction);
+void nameDocument(Value index);
+Value canChooseApplication(void);
+void selectGuestApplication(Value app);
+static void askDefault(Value path, Value app);
+void openWith(Value changeDefault, Value explicitItems);
+void confirmDefault(void);
+Value openTerminalHere(Value index);
+static void openTerminalAt(Value path);
+Value duplicateName(Value name, Value number);
+static Value beginSearch(Value tab, Value query);
+Value orderResults(Value tab);
+static Value tickSearch(Value tab);
+Value runSearch(Value query, Value recursive);
+Value canImportBookmarks(void);
+void importBookmarks(void);
+void addBookmarks(void);
+void addFolderBookmarks(Value folders);
+void removeBookmark(Value index);
+void moveBookmark(Value index, Value delta);
+void renameBookmark(Value index, Value value);
+Value insideTrash(Value path);
+void openTreeMenu(Value x, Value y, Value path);
+Value inspectFolder(Value path);
+void sidebarFolderAction(Value id, Value branch);
+void openContextMenu(Value x, Value y, Value index, Value scope,
+                     Value remoteDocument);
+void openWithApplication(Value path, Value handler);
+void closeContextMenu(void);
+void setMenuIndex(Value index);
+void toggleSidebar(void);
+void toggleMenubar(void);
+void toggleLocationBar(Value mode);
+void openPrompt(Value kind, Value initial, Value branch);
+void openBookmarkRename(Value index);
+void commitPrompt(Value value);
+Value canSearchWithCatfish(void);
+void searchWithCatfish(Value query);
+Value pendingCapabilities(void);
 static Value copyFields(Value dest, Value src) {
   Value keys = zxv_keys(src);
   for (int i = 0; i < length(keys); i++) {
@@ -43,6 +260,12 @@ void bindStore(Value bindings) {
   provider = bindings;
   privateState = props("undo", array(), "redo", array(), "primary", array(),
                        "confirmed", array(), "direction", str(""));
+  save("fileChanges", num(0));
+  save("refreshFailure", str(""));
+  save("trashFolder", str(""));
+  save("commonBits", num(0));
+  save("varyingBits", num(0));
+  save("renameSources", array());
 }
 Value makeDialog(Value kind) {
   return props("kind", kind, "value", str(""), "index", num(0), "names",
@@ -58,8 +281,8 @@ void openDialog(Value next) {
     call(host("focus"), str("explorer-dialog-input"));
 }
 void closeDialog(void) {
-  call(host("clearTransfer"));
-  call(host("stopProperties"));
+  save("pendingTransfer", missing);
+  stopProperties();
   write("dialog", makeDialog(str("")));
 }
 void openInfo(Value title, Value lines) {
@@ -160,10 +383,10 @@ static void finishOperation(Value job, Value description) {
     save("redo", array());
   updateHistory();
   if (numberOf(committed) > 0) {
-    call(host("localFilesChanged"));
+    localFilesChanged();
     Value tabs = read("tabs"), next = array();
     for (int i = 0; i < length(tabs); i++)
-      push(next, call(host("refreshAfterJob"), at(tabs, i)));
+      push(next, refreshAfterJob(at(tabs, i)));
     for (int i = 0; i < length(next); i++) {
       Value dir = get(at(next, i), "directory");
       if (truth(dir) && !field(dir, "closed") && !eq(get(dir, "error"), ""))
@@ -365,7 +588,7 @@ void quitWindow(void) {
   if (truth(state("running")))
     call(host("cancelFileJob"), state("running"));
   for (int i = 0; i < length(read("tabs")); i++)
-    call(host("disposeTab"), at(read("tabs"), i));
+    disposeTab(at(read("tabs"), i));
   call(host("close"));
 }
 void removeQueued(Value index) {
@@ -379,7 +602,7 @@ void prepareTransfer(Value tasks, Value move) {
   if (field(read("dialog"), "kind") || !length(tasks))
     return;
   if (!flag("busy") && !length(read("queued"))) {
-    call(host("beginTransfer"), tasks, move);
+    beginTransfer(tasks, move, yes(0));
     return;
   }
   // Freeze revisions now. Resolve conflicts only at the head of the queue.
@@ -428,7 +651,7 @@ Value tickOperations(void) {
              !flag("menuIndex") && !flag("context")) {
     Value next = at(read("queued"), 0);
     removeQueued(num(0));
-    call(host("beginTransfer"), get(next, "tasks"), get(next, "move"));
+    beginTransfer(get(next, "tasks"), get(next, "move"), yes(0));
     changed = 1;
   }
   return yes(changed);
@@ -458,4 +681,26 @@ void confirmDelete(Value names) {
                          ? "Move to Trash"
                          : "Delete permanently"),
                  yes(0));
+}
+
+#include "store-applications.h"
+#include "store-bookmarks.h"
+#include "store-files.h"
+#include "store-launch.h"
+#include "store-listing.h"
+#include "store-menus.h"
+#include "store-navigation.h"
+#include "store-permissions.h"
+#include "store-prompts.h"
+#include "store-properties.h"
+#include "store-search.h"
+#include "store-selection.h"
+#include "store-status.h"
+#include "store-tabs.h"
+#include "store-templates.h"
+#include "store-transfer.h"
+#include "store-views.h"
+
+Value changeCount(void) {
+  return truth(privateState) ? state("fileChanges") : num(0);
 }

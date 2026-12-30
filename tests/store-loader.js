@@ -3,7 +3,7 @@
 const { execFileSync } = require("node:child_process");
 const { join } = require("node:path");
 let compiled;
-module.exports = function store() {
+module.exports = function store(host) {
   if (!compiled) {
     const clang = require("node:fs").existsSync("/usr/lib/llvm-19/bin/clang")
       ? "/usr/lib/llvm-19/bin/clang" : "clang";
@@ -39,6 +39,8 @@ module.exports = function store() {
     throw new Error(value(op));
   }
   const api = new WebAssembly.Instance(compiled, { env: {
+    fmin: Math.min, fmax: Math.max,
+    zxv_null: () => ref(null), zxv_is_string: v => typeof value(v) === "string",
     invoke, num: ref, zx_bool: b => ref(!!b), zx_text: v => ref(String(value(v))),
     zx_truth: v => !!value(v), zx_number: v => Number(value(v)), zx_length: v => value(v).length,
     zxv_equal: (a,b) => value(a) === value(b), zxv_keys: o => ref(Object.keys(value(o))),
@@ -52,6 +54,12 @@ module.exports = function store() {
   function invokeC(fn, args) {
     depth++;
     try {
+      // Workflow tests replace providers after the store has initialized.
+      if (fn === api.bindStore && host) {
+        args[0] = new Proxy(args[0], {
+          get: (bindings, key) => Object.hasOwn(host, key) ? host[key] : bindings[key]
+        });
+      }
       const result = fn(...args.map(ref));
       if (fn === api.bindStore) retained = refs.length;
       return result === undefined ? undefined : value(result);
