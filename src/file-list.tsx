@@ -8,5 +8,5 @@ export function cancelHover(row = -1): boolean { return list.cancelHover(row); }
 export {
   FileList, CompactList, tickFileList, revealFocus, startBand, moveBand, finishBand,
   scheduleHover, compactName, compactWheel, fileTarget, detailHeader, detailColumns,
-  fileColumns, iconColumnWidth, paneWidth, rowHeight, displayedIcon, mountedHeight
+  gridRow, fileColumns, iconColumnWidth, paneWidth, rowHeight, displayedIcon, mountedHeight
 } from "./file-list.c";

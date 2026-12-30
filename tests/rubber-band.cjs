@@ -91,7 +91,7 @@ assert.equal(compactEvents({ action: "name", event: prefix + "abc" }).results[0]
 // keeping the remaining cells at their zoom width instead of stretching them.
 const { listMetrics, compactMetrics } = require("./band-loader.js");
 assert.deepEqual(listMetrics("icons", 416, 64, false), {
-  width: 136, columns: 3, icon: 64, height: 97, mounted: 80
+  width: 136, columns: 3, icon: 64, height: 97, mounted: 80, inset: 0
 });
 assert.equal(listMetrics("icons", 415, 64, false).columns, 2);
 assert.equal(listMetrics("icons", 415, 64, false).width, 136);
@@ -105,6 +105,10 @@ for (const [size, width] of [[16,56], [24,72], [32,80], [48,120], [64,136],
   assert.equal(m.icon, size);
   assert.equal(m.height, size + 33);
 }
+assert.equal(listMetrics("icons", 80, 1024, false).inset, 0);
+assert.equal(listMetrics("icons", 564, 256, false).columns, 1);
+assert.equal(listMetrics("icons", 578, 256, false).columns, 2);
+assert.equal(listMetrics("icons", 578, 256, false).inset, 15);
 assert.equal(listMetrics("list", 396, 24, false).height, 28);
 const compact = listMetrics("compact", 396, 20, false);
 assert.deepEqual(compactMetrics({ x: 100, width: 396, height: 100 }, { x: -110 }, 20, compact), {

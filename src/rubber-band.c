@@ -15,6 +15,7 @@ Value bandSelection(Value grid, Value start, Value end, Value initial,
          bottom = fmax(number_at(start, "y"), y) + 1;
   double width = number_at(grid, "width"), height = number_at(grid, "height");
   int rows = zx_truth(zx_get(grid, "rows")) ? number_at(grid, "rows") : 0;
+  double inset = zx_truth(zx_get(grid, "inset")) ? number_at(grid, "inset") : 0;
   int per_line = rows ? rows : number_at(grid, "columns");
   int first = floor(rows ? left / width : top / height) * per_line;
   int limit = ceil(rows ? right / width : bottom / height) * per_line;
@@ -33,7 +34,7 @@ Value bandSelection(Value grid, Value start, Value end, Value initial,
     if (!touched) {
       continue;
     }
-    double cx = ((rows ? i / per_line : i % per_line) + 0.5) * width;
+    double cx = inset + ((rows ? i / per_line : i % per_line) + 0.5) * width;
     double cy = ((rows ? i % per_line : i / per_line) + 0.5) * height;
     double distance = fabs(cx - x) + fabs(cy - y);
     if (focus < 0 || distance < nearest) {

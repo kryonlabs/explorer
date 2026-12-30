@@ -55,6 +55,13 @@ static Value metrics(int p) {
   return zx_call(layout("listMetrics"), zx_get(t, "viewMode"), paneWidth(p),
                  zx_call(store("iconSize"), t), pref("beside"));
 }
+Value gridRow(int p, Value cells) {
+  Value attrs = zx_props("className", "explorer-grid-row");
+  int inset = num(metrics(p), "inset");
+  if (inset)
+    zx_set(attrs, "style", zx_join("padding-left:", zx_text(inset), "px;"));
+  return zx_element("div", attrs, cells);
+}
 int fileColumns(int p) { return num(metrics(p), "columns"); }
 double iconColumnWidth(int p) { return num(metrics(p), "width"); }
 int rowHeight(int p) { return num(metrics(p), "height"); }
@@ -231,7 +238,8 @@ Value moveBand(Value e) {
           "width"),
       "rows", mode(t, "compact") ? num(c, "rows") : 0, "height",
       num(m, serverBand(mounted) && mode(t, "list") ? "mounted" : "height"),
-      "columns", zx_get(m, "columns"), "hit", zx_bind(bandHit, allocation));
+      "columns", zx_get(m, "columns"), "inset", zx_get(m, "inset"), "hit",
+      zx_bind(bandHit, allocation));
   Value result =
       zx_call(rubber("bandSelection"), grid, start, end,
               remote ? zx_get(mounted, "initial") : zx_get(t, "selected"),
@@ -623,7 +631,7 @@ static Value renderRow(Value ctx, double row) {
   for (int i = row * columns; i < zx_length(entries) && i < (row + 1) * columns;
        i++)
     zx_method(cells, "push", cell(pane, i));
-  return zx_element("div", zx_props("className", "explorer-grid-row"), cells);
+  return gridRow(num(ctx, "pane"), cells);
 }
 static Value listing(int p, Value t) {
   Value id = listId(p, 0);

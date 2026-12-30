@@ -27,8 +27,11 @@ Value listMetrics(Value mode, double available, int size, Value beside) {
             : size <= 512 ? 17
                           : 37;
   }
-  if (available > 0)
+  if (available > 0) {
     width = fmin(width, available);
+    // A single oversized cell still needs all available space.
+    inset = fmin(inset, floor((available - width) / 2));
+  }
   /* Leave the trailing gutter free of cells. The default grid advances by
    * 136 px, with four columns at 723 px including the Places pane. */
   double usable = horizontal ? available : fmax(0, available - 8 - 2 * inset);
@@ -43,7 +46,7 @@ Value listMetrics(Value mode, double available, int size, Value beside) {
                : zx_equal(mode, "list") ? fmax(22, icon + 4)
                                         : fmax(24, icon + 8);
   return zx_props("width", width, "columns", columns, "icon", icon, "height",
-                  height, "mounted", fmax(48, size + 16));
+                  height, "mounted", fmax(48, size + 16), "inset", inset);
 }
 
 Value compactMetrics(Value area, Value list, int chars, Value metrics) {

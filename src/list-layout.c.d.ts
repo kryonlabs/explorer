@@ -1,4 +1,4 @@
-type Metrics = { width: number; columns: number; icon: number; height: number; mounted: number };
+type Metrics = { width: number; columns: number; icon: number; height: number; mounted: number; inset: number };
 export function listMetrics(mode: string, available: number, size: number, beside: boolean): Metrics;
 export function compactMetrics(
   area: { width: number; height: number; x: number },

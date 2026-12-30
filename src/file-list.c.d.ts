@@ -21,6 +21,7 @@ export function compactWheel(pane: number, remote: boolean, event: WheelEvent): 
 export function fileTarget(pane: number, key: string, index: number, count: number, columns: number, height: number, compact: boolean): number;
 export function detailHeader(pane: number, mounted?: boolean): Element;
 export function detailColumns(pane: number, mounted?: boolean): { id: number; width: number; visible: boolean }[];
+export function gridRow(pane: number, cells: Element[]): Element;
 export function fileColumns(pane: number): number;
 export function iconColumnWidth(pane: number): number;
 export function paneWidth(pane: number): number;

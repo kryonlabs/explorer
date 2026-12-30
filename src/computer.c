@@ -234,8 +234,7 @@ static Value listing(Value ctx) {
     Value cells = zx_array();
     for (int j = 0; j < columns && i < count; j++, i++)
       push(cells, cell(ctx, i));
-    push(lines,
-         zx_element("div", zx_props("className", "explorer-grid-row"), cells));
+    push(lines, zx_call(files("gridRow"), pane(ctx), cells));
   }
   return zx_element("div", zx_props("id", id), lines);
 }

@@ -522,7 +522,7 @@ static Value renderRow(Value ctx, double row) {
   Value cells = zx_array();
   for (int i = start; i < start + cols && i < zx_length(rowsOf(ctx)); i++)
     push(cells, renderItem(ctx, i));
-  return zx_element("div", zx_props("className", "explorer-grid-row"), cells);
+  return zx_call(files("gridRow"), paneOf(ctx), cells);
 }
 static Value wheel(Value pane, Value event) {
   return zx_call(files("compactWheel"), pane, zx_bool(1), event);

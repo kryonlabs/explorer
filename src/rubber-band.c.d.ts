@@ -4,6 +4,7 @@ export type Grid = {
   height: number;
   columns: number;
   rows?: number;
+  inset?: number;
   hit: (index: number, x: number, y: number, w: number, h: number) => boolean;
 };
 
