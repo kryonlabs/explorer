@@ -2,7 +2,7 @@ import { networkIcon } from "./network-entry.c";
 import { FileGlyph, mountedCells } from "./file-row.c";
 import { listKeyAction } from "./list-input.c";
 import { file_art, file_label, file_hit } from "./file-view.c";
-import { themePicture } from "./sidebar-icon";
+import { themePicture } from "./sidebar-icon.c";
 import { typeahead, resetPrefix } from "./typeahead";
 import { routeDrop } from "./drag";
 import { repeatedClick, resetClick } from "./click";
@@ -486,7 +486,7 @@ function NetworkRow(props: {
         }
       />
     ) : desktopCapabilities().icons ? (
-      themePicture(networkIcon(item, mounted), size)
+      themePicture(networkIcon(item, mounted), size, false)
     ) : null;
   const details = mounted && !props.grid
     ? mountedCells(props, label, picture, size, paneWidth(props.pane))

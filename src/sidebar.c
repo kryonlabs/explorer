@@ -36,7 +36,7 @@ static Value refreshPlaces(double time) {
   return zx_bool(changed || zx_truth(badges));
 }
 static Value picture(Value icon) {
-  return zx_call(zx_import("./sidebar-icon", "sidebarPicture"), icon,
+  return zx_call(zx_import("./sidebar-icon.c", "sidebarPicture"), icon,
                  read(pref("placeSize")), read(pref("symbolicSidebar")));
 }
 // Large artwork can exceed the pane width. Let the sidebar scroll to the label.

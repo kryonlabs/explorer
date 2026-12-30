@@ -1,6 +1,6 @@
 import { emblemText, treeMark } from "./marks";
 import { symbolicSidebar, treeEmblems, treeLines, treeSize } from "./preferences";
-import { sidebarPicture } from "./sidebar-icon";
+import { sidebarPicture } from "./sidebar-icon.c";
 import { placeIcon } from "./places";
 import { bounds, focus, signal } from "ziran";
 import type { Element } from "ziran";

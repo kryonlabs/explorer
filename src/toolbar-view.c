@@ -1,7 +1,7 @@
 #include "menu-ui.h"
 #define location(name) zx_import("./location", name)
 #define theme(name, size)                                                      \
-  zx_call(zx_import("./sidebar-icon", "themePicture"), name, size,             \
+  zx_call(zx_import("./sidebar-icon.c", "themePicture"), name, size,           \
           read(pref("symbolicToolbar")))
 
 static void runCustom(Value action) {
@@ -46,17 +46,6 @@ static Value history(Value side, Value event) {
   zx_call(store("openContextMenu"), zx_get(event, "clientX"),
           zx_get(event, "clientY"), -1, side);
   return zx_bool(1);
-}
-static Value constant(Value value) { return value; }
-static Value builtin(Value label, int size) {
-  int home = eq(label, "Home");
-  Value icon = zx_call(zx_import("ziran/icons/catalog", "iconNamed"),
-                       home ? "home" : "trash");
-  Value id = zx_truth(icon) ? zx_get(icon, "id") : zx(0);
-  return zx_call(zx_import("ziran/icons/icon", "Icon"),
-                 zx_props("id", zx_bind(constant, id), "size",
-                          size + (home ? 2 : 0), "label",
-                          zx_bind(constant, label)));
 }
 static void activateTool(Value id) {
   if (eq(id, "Back"))
@@ -214,7 +203,8 @@ static Value toolbarButton(Value id, Value tab, Value caps, int size) {
   if (themed)
     content = theme(tool->icon, size);
   else if (eq(id, "Home") || eq(id, "Trash"))
-    content = builtin(id, size);
+    content = zx_call(zx_import("./sidebar-icon.c", "builtinPicture"), id,
+                      size + (eq(id, "Home") ? 2 : 0));
   else if (eq(id, "Search"))
     content =
         zx_element("span", zx_props("className", "explorer-search-symbol"),
@@ -359,14 +349,14 @@ Value ToolBar(void) {
                                     "explorer-location", "when",
                                     zx_bool(eq(bar, "buttons") && !editing)),
                            crumbs(cwd));
-  Value icon =
-      zx_truth(zx_get(caps, "icons"))
-          ? zx_call(zx_import("./sidebar-icon", "themePicture"),
-                    zx_call(zx_import("./artwork", "locationIcon")), 16)
-          : zx_element("span",
-                       zx_props("className", "explorer-folder-small",
-                                "aria-hidden", "true"),
-                       zx_array());
+  Value icon = zx_truth(zx_get(caps, "icons"))
+                   ? zx_call(zx_import("./sidebar-icon.c", "themePicture"),
+                             zx_call(zx_import("./artwork", "locationIcon")),
+                             16, zx_bool(0))
+                   : zx_element("span",
+                                zx_props("className", "explorer-folder-small",
+                                         "aria-hidden", "true"),
+                                zx_array());
   Value address = zx_element(
       "span", zx_props("className", "explorer-address-text"), zx_list(cwd));
   Value flat =
