@@ -1,6 +1,6 @@
 import type { Element } from "ziran";
-export function initializePreferences(host: object, text: string, ratio: number): void;
-export function encodePreferences(): string;
+export function loadPreferences(host: object): void;
+export function saveSplitRatio(): void;
 export function tickPreferences(): boolean;
 export function hasFolderSettings(): boolean;
 export function clearFolderSettings(): void;

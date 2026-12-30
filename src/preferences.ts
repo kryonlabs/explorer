@@ -54,7 +54,6 @@ import {
   toggleHidden,
   changeZoom
 } from "./store";
-import type { Tab } from "./store";
 import {
   activatePane,
   activePane,
@@ -228,60 +227,33 @@ function bindings() {
     ToolbarEditor,
     ActionManager,
     savedDeviceKeys,
-    save,
-    reorder,
-    restoreView,
-    selectedHidden
+    active,
+    tabs,
+    activePane,
+    split,
+    activatePane,
+    orderResults,
+    reload,
+    hiddenNames,
+    isHidden,
+    loadActions,
+    actions,
+    loadShortcuts,
+    loadToolbar,
+    read: (key: string, fallback: string) => readData("explorer", key, fallback),
+    write: (key: string, text: string) => writeData("explorer", key, text)
   };
 }
 
-function save(): void {
-  writeData("explorer", "preferences", core.encodePreferences());
-}
-function selectedHidden(): boolean {
-  const tab = currentTab();
-  const names = tab.cwd.startsWith("/") ? hiddenNames(tab.cwd) : undefined;
-  return tab.entries.some(
-    (entry, i) => tab.selected[i] && isHidden(entry.name, entry.kind === "file", names)
-  );
-}
-function restoreView(view: Partial<Tab>, refresh: boolean): void {
-  const tab = currentTab();
-  const list = tabs.value.slice();
-  list[active.value] = { ...tab, ...view };
-  tabs.value = list;
-  if (view.viewMode && view.viewMode !== "list" && tab.branches?.length)
-    setViewMode(view.viewMode);
-  if (refresh) reload();
-}
-function reorder(): void {
-  // Reorder snapshots without replacing open directory or search cursors.
-  const pane = activePane.value;
-  tabs.value = tabs.value.map((tab) => orderResults(tab));
-  if (split.value) {
-    activatePane(1 - pane);
-    tabs.value = tabs.value.map((tab) => orderResults(tab));
-    activatePane(pane);
-  }
-}
 export function loadPreferences(): void {
-  loadActions();
-  loadShortcuts(actions.value);
-  loadToolbar();
-  core.initializePreferences(
-    bindings(),
-    readData("explorer", "preferences", "{}"),
-    Number(readData("explorer", "split-ratio", "50"))
-  );
-}
-export function saveSplitRatio(): void {
-  writeData("explorer", "split-ratio", String(splitRatio.value));
+  core.loadPreferences(bindings());
 }
 // Embedded windows mount the shell before the first frame binds the store.
 export function Preferences(): Element | null {
   return preferencesOpen.value ? core.Preferences() : null;
 }
 export {
+  saveSplitRatio,
   tickPreferences,
   hasFolderSettings,
   clearFolderSettings,

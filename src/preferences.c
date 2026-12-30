@@ -12,7 +12,6 @@
 #define same(a, b, key) zxv_equal(zx_get(a, key), zx_get(b, key))
 #define push(list, item) zx_method(list, "push", item)
 #define tabNow() zx_call(host("currentTab"))
-#define save() zx_call(host("save"))
 #define FOLDER_LIMIT 128
 
 static Value provider, settings, history;
@@ -90,6 +89,61 @@ Value encodePreferences(void) {
   remember("chrome", chromeKey());
   return zxv_json_stringify(saved);
 }
+static void save(void) {
+  zx_call(host("write"), "preferences", encodePreferences());
+}
+void saveSplitRatio(void) {
+  zx_call(host("write"), "split-ratio", zx_text(read(host("splitRatio"))));
+}
+static int selectedHidden(Value tab) {
+  Value path = zx_get(tab, "cwd"), entries = zx_get(tab, "entries"),
+        selected = zx_get(tab, "selected"), names = zxv_undefined();
+  if (zx_truth(zx_method(path, "startsWith", "/")))
+    names = zx_call(host("hiddenNames"), path);
+  for (int i = 0; i < zx_length(entries); i++) {
+    if (!zx_truth(zx_get(selected, i)))
+      continue;
+    Value item = zx_get(entries, i);
+    if (zx_truth(zx_call(host("isHidden"), zx_get(item, "name"),
+                         zx_bool(eq(zx_get(item, "kind"), "file")), names)))
+      return 1;
+  }
+  return 0;
+}
+static void restoreView(Value tab, Value view, int refresh) {
+  Value list = zx_method(read(host("tabs")), "slice", 0), next = zx_object();
+  // Only replace the view fields. Directory cursors and selections stay live.
+  for (int source = 0; source < 2; source++) {
+    Value obj = source ? view : tab, keys = zxv_keys(obj);
+    for (int i = 0; i < zx_length(keys); i++) {
+      Value key = zx_get(keys, i);
+      zx_set(next, key, zx_get(obj, key));
+    }
+  }
+  zx_set(list, read(host("active")), next);
+  write(host("tabs"), list);
+  Value mode = zx_get(view, "viewMode"), branches = zx_get(tab, "branches");
+  if (zx_truth(mode) && !eq(mode, "list") && zx_truth(branches) &&
+      zx_length(branches))
+    zx_call(host("setViewMode"), mode);
+  if (refresh)
+    zx_call(host("reload"));
+}
+static void reorderPane(void) {
+  Value list = read(host("tabs")), next = zx_array();
+  for (int i = 0; i < zx_length(list); i++)
+    push(next, zx_call(host("orderResults"), zx_get(list, i)));
+  write(host("tabs"), next);
+}
+static void reorder(void) {
+  Value pane = read(host("activePane"));
+  reorderPane();
+  if (zx_truth(read(host("split")))) {
+    zx_call(host("activatePane"), 1 - zx_number(pane));
+    reorderPane();
+    zx_call(host("activatePane"), pane);
+  }
+}
 static int folderIndex(Value path) {
   Value folders = state("folders");
   for (int i = 0; i < zx_length(folders); i++)
@@ -129,8 +183,7 @@ static int restore(Value tab, int boot) {
   if (index >= 0)
     view = zx_get(zx_get(state("folders"), index), "view");
   if (!zx_truth(zx_get(view, "showHidden")) &&
-      zx_truth(zx_get(tab, "showHidden")) &&
-      zx_truth(zx_call(host("selectedHidden")))) {
+      zx_truth(zx_get(tab, "showHidden")) && selectedHidden(tab)) {
     view = snapshot(view);
     zx_set(view, "showHidden", zx_bool(1));
   }
@@ -146,7 +199,7 @@ static int restore(Value tab, int boot) {
     if (match)
       return 0;
   }
-  zx_call(host("restoreView"), view, zx_bool(refresh && !boot));
+  restoreView(tab, view, refresh && !boot);
   return 1;
 }
 Value tickPreferences(void) {
@@ -172,7 +225,8 @@ Value tickPreferences(void) {
   return zx_bool(0);
 }
 Value hasFolderSettings(void) {
-  if (!initialized) return zx_bool(0);
+  if (!initialized)
+    return zx_bool(0);
   Value tab = tabNow();
   return zx_bool(flag("remember") && !zx_truth(zx_get(tab, "searching")) &&
                  folderIndex(zx_get(tab, "cwd")) >= 0);
@@ -280,8 +334,13 @@ static void decode(Value saved) {
       push(state("folders"), zx_props("path", path, "view", snapshot(view)));
   }
 }
-void initializePreferences(Value bindings, Value text, double ratio) {
+void loadPreferences(Value bindings) {
   provider = bindings;
+  zx_call(host("loadActions"));
+  zx_call(host("loadShortcuts"), read(host("actions")));
+  zx_call(host("loadToolbar"));
+  Value text = zx_call(host("read"), "preferences", "{}");
+  double ratio = zx_number(zx_call(host("read"), "split-ratio", "50"));
   initialized = 1;
   settings = host("settings");
   history = zx_props("folders", zx_array(), "defaults", snapshot(tabNow()));

@@ -41,7 +41,7 @@ static void saveIcons(Value value) {
 static void toggle(Value key) {
   put(key, zx_bool(!flag(key)));
   if (eq(key, "foldersFirst") || eq(key, "sensitive") || eq(key, "expandable"))
-    zx_call(host("reorder"));
+    reorder();
   if (eq(key, "remember") && !flag(key))
     remember("defaults", snapshot(tabNow()));
   save();

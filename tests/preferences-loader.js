@@ -36,7 +36,10 @@ module.exports = function preferences() {
       sortMode,
       sortReverse
     } = host.currentTab();
+    const current = host.currentTab();
     const tab = {
+      branches: current.branches?.length ? [true] : [],
+      entries: showHidden ? current.entries.filter((_, i) => current.selected[i]) : [],
       id,
       cwd,
       searching,
@@ -47,22 +50,22 @@ module.exports = function preferences() {
       sortMode,
       sortReverse
     };
+    tab.selected = tab.entries.map(() => true);
     const input = {
       op,
-      host,
+      host: { ...host, tabs: undefined, active: undefined },
       methods,
       history,
       tab,
       caps: host.desktopCapabilities(),
-      selectedHidden: showHidden && host.selectedHidden(),
+      names: showHidden && cwd.startsWith("/") ? host.hiddenNames(cwd) : {},
       ...extra
     };
-    if (op === "encodePreferences")
-      input.devices = host.savedDeviceKeys(host.hiddenDevices.value);
-    if (op === "initializePreferences") {
+    input.devices = host.savedDeviceKeys(host.hiddenDevices.value);
+    if (op === "loadPreferences") {
       let saved;
       try {
-        saved = JSON.parse(extra.text);
+        saved = JSON.parse(extra.data.preferences);
       } catch {}
       if (Array.isArray(saved?.hiddenDevices))
         input.devices = host.savedDeviceKeys(saved.hiddenDevices);
@@ -71,20 +74,33 @@ module.exports = function preferences() {
     history = out.history;
     update(host.settings, out.host.settings);
     update(host, out.host);
-    for (const [method, args] of out.effects) host[method](...args);
+    for (const [method, args] of out.effects) {
+      if (method === "applyView") {
+        const tabs = host.tabs.value.slice();
+        tabs[host.active.value] = { ...current, ...args[0] };
+        host.tabs.value = tabs;
+      } else if (method === "orderPane") {
+        host.tabs.value = host.tabs.value.map(host.orderResults);
+      } else host[method](...args);
+    }
     if (op === "Preferences") bind(out.result);
     return out.result;
   }
   const core = {
-    initializePreferences(bindings, text, ratio) {
+    loadPreferences(bindings) {
       host = bindings;
       methods = Object.keys(host).filter((key) => typeof host[key] === "function");
-      invoke("initializePreferences", { text, ratio });
+      invoke("loadPreferences", {
+        data: {
+          preferences: host.read("preferences", "{}"),
+          "split-ratio": host.read("split-ratio", "50")
+        }
+      });
     }
   };
   for (const name of [
     "Preferences",
-    "encodePreferences",
+    "saveSplitRatio",
     "tickPreferences",
     "hasFolderSettings",
     "clearFolderSettings",

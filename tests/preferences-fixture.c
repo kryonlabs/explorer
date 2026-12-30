@@ -25,11 +25,10 @@ Value fixture(Value bindings, Value input) {
   settings = host("settings");
   history = zx_get(input, "history");
   Value op = zx_get(input, "op"), result = zx_null();
-  if (eq(op, "initializePreferences"))
-    initializePreferences(provider, zx_get(input, "text"),
-                          zx_number(zx_get(input, "ratio")));
-  else if (eq(op, "encodePreferences"))
-    result = encodePreferences();
+  if (eq(op, "loadPreferences"))
+    loadPreferences(provider);
+  else if (eq(op, "saveSplitRatio"))
+    saveSplitRatio();
   else if (eq(op, "tickPreferences"))
     result = tickPreferences();
   else if (eq(op, "hasFolderSettings"))
