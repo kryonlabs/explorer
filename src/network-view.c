@@ -194,13 +194,9 @@ static void applyBand(Value ctx, Value marks, double index, Value shift) {
           zx_props("selected", selection, "focus", focus, "anchor",
                    zx_truth(shift) ? zx_get(before, "anchor") : focus));
 }
-static Value startBand(Value ctx, Value event) {
-  if (!has(ctx, "mounted") || zx_truth(pressed) ||
-      number(event, "button") != 0 || eq(zx_get(event, "pointerType"), "touch"))
-    return zx_bool(0);
-  Value pane = paneOf(ctx), list = zxv_bounds(listId(pane));
-  if (!zx_truth(list) || number(event, "clientY") < number(list, "y"))
-    return zx_bool(0);
+// Computer and mounted folders use URI-keyed selection with different layouts.
+Value locationBand(Value ctx, Value event, Value valid, Value localLayout) {
+  Value pane = paneOf(ctx);
   activate(ctx);
   zx_call(files("cancelHover"));
   zx_call(zx_import("./typeahead", "resetPrefix"));
@@ -211,13 +207,23 @@ static Value startBand(Value ctx, Value event) {
   for (int i = 0; i < zx_length(rows); i++)
     push(initial, zx_bool(selected(tab, zx_get(rows, i))));
   Value band =
-      zx_props("initial", initial, "valid", zx_bind(validBand, ctx), "restore",
+      zx_props("initial", initial, "valid", valid, "restore",
                zx_bind(restoreBand, before), "apply",
                zx_bind(applyBand, zx_props("before", before, "rows", rows)));
+  zx_set(band, "localLayout", localLayout);
   Value captured = zx_call(files("startBand"), pane, -1, event, band);
   if (zx_truth(captured) && !has(event, "ctrlKey") && !has(event, "shiftKey"))
     zx_call(mark, rows, "none");
   return captured;
+}
+static Value startBand(Value ctx, Value event) {
+  if (!has(ctx, "mounted") || zx_truth(pressed) ||
+      number(event, "button") != 0 || eq(zx_get(event, "pointerType"), "touch"))
+    return zx_bool(0);
+  Value pane = paneOf(ctx), list = zxv_bounds(listId(pane));
+  if (!zx_truth(list) || number(event, "clientY") < number(list, "y"))
+    return zx_bool(0);
+  return locationBand(ctx, event, zx_bind(validBand, ctx), zx_bool(0));
 }
 static Value cancelBand(void) {
   return zx_call(files("finishBand"), zx_bool(1));

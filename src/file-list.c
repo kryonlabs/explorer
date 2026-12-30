@@ -121,10 +121,13 @@ static int fileHit(int p, int i, Value e) {
   return zx_truth(zx_call(view("file_hit"), p, i, zx_get(e, "clientX"),
                           zx_get(e, "clientY"), 1, 1));
 }
+static int serverBand(Value model) {
+  return zx_truth(model) && !has(model, "localLayout");
+}
 Value startBand(int p, int index, Value e, Value mounted) {
   if (num(e, "button") != 0 || zx_equal(zx_get(e, "pointerType"), "touch"))
     return zx_bool(0);
-  Value list = bounds(listId(p, zx_truth(mounted))), tab = current(),
+  Value list = bounds(listId(p, serverBand(mounted))), tab = current(),
         entries = zx_get(tab, "entries");
   if (!zx_truth(list) ||
       !zx_length(zx_truth(mounted) ? zx_get(mounted, "initial") : entries) ||
@@ -192,15 +195,16 @@ static Value bandHit(Value allocation, double i, double x, double y, double w,
                  allocation);
 }
 static Value bandArea(Value b) {
-  return areaId(num(b, "pane"),
-                has(b, "mounted") && mode(zx_get(b, "tab"), "compact"));
+  return areaId(num(b, "pane"), serverBand(zx_get(b, "mounted")) &&
+                                    mode(zx_get(b, "tab"), "compact"));
 }
 Value moveBand(Value e) {
   Value b = band;
   if (!zx_truth(b))
     return zx_bool(0);
   int p = num(b, "pane"), remote = has(b, "mounted");
-  Value area = bounds(bandArea(b)), list = bounds(listId(p, remote));
+  Value area = bounds(bandArea(b)),
+        list = bounds(listId(p, serverBand(zx_get(b, "mounted"))));
   if (!validBand(b) || !zx_truth(area) || !zx_truth(list)) {
     finishBand(zx_bool(0));
     zx_call(drag("endDrag"));
@@ -226,8 +230,8 @@ Value moveBand(Value e) {
                              : list,
           "width"),
       "rows", mode(t, "compact") ? num(c, "rows") : 0, "height",
-      num(m, remote && mode(t, "list") ? "mounted" : "height"), "columns",
-      zx_get(m, "columns"), "hit", zx_bind(bandHit, allocation));
+      num(m, serverBand(mounted) && mode(t, "list") ? "mounted" : "height"),
+      "columns", zx_get(m, "columns"), "hit", zx_bind(bandHit, allocation));
   Value result =
       zx_call(rubber("bandSelection"), grid, start, end,
               remote ? zx_get(mounted, "initial") : zx_get(t, "selected"),
@@ -254,7 +258,8 @@ static int scrollBand(int p) {
   if (time < num(b, "nextScroll"))
     return 0;
   Value id = bandArea(b), area = bounds(id),
-        list = bounds(listId(p, has(b, "mounted"))), e = zx_get(b, "pointer");
+        list = bounds(listId(p, serverBand(zx_get(b, "mounted")))),
+        e = zx_get(b, "pointer");
   if (!zx_truth(area) || !zx_truth(list) || !validBand(b))
     return zx_truth(finishBand(zx_bool(0)));
   int horizontal = mode(zx_get(b, "tab"), "compact");

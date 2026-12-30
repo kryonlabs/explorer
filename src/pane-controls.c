@@ -204,6 +204,10 @@ static Value statusText(Value cwd, Value hint, Value fields, int visible) {
   if (zx_truth(hint))
     return hint;
   Value text = state("status");
+  if (zxv_equal(cwd, store("COMPUTER")) &&
+      (!zx_truth(text) || eq(text, "Computer")))
+    return zx_call(zx_import("./computer.c", "computerStatus"), current(),
+                   fields);
   if (field(store("mountedParents"), cwd))
     return zx_truth(text) ? text
                           : zx_call(network("mountedListingMessage"),

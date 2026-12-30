@@ -28,6 +28,31 @@ static Value drives(void) {
   }
   return result;
 }
+// Count mountable items, not the contents or capacity of the mounted volumes.
+Value computerStatus(Value tab, Value fields) {
+  Value list = drives(), selection = zx_get(tab, "remote"), names = zx_array();
+  if (zx_truth(selection)) {
+    Value marks = zx_get(selection, "selected");
+    for (int i = 0; i < zx_length(list); i++) {
+      Value row = zx_get(list, i);
+      if (field(marks, zx_get(row, "uri")))
+        push(names, zx_get(zx_get(row, "device"), "name"));
+    }
+  }
+  int n = zx_length(names);
+  if (n == 1 && (field(fields, 0) || field(fields, 1))) {
+    Value label =
+        field(fields, 0) ? zx_join("\"", zx_get(names, 0), "\"") : zx("");
+    return field(fields, 1)
+               ? zx_join(label, zx_truth(label) ? " | " : "", "mountable")
+               : label;
+  }
+  if (n)
+    return zx_join(zx_text(n), " selected");
+  n = zx_length(list);
+  return zx_join(zx_text(n), n == 1 ? " file" : " files",
+                 field(fields, 2) || field(fields, 3) ? ": 0 bytes" : "");
+}
 static void selectDrive(Value ctx, Value mode, int i, int ctrl, int shift) {
   zx_call(nav("activatePane"), pane(ctx));
   zx_call(network("markLocations"), rows(ctx), mode, i, zx_bool(ctrl),
@@ -52,6 +77,8 @@ static Value keyDown(Value ctx, Value e) {
                          zx_get(ctx, "mode"));
   int ctrl = field(e, "ctrlKey"), shift = field(e, "shiftKey"),
       i = number(ctx, "focus");
+  if (eq(key, "Escape") && zx_truth(zx_call(files("finishBand"), zx_bool(1))))
+    return zx_bool(1);
   if (ctrl && (eq(key, "a") || eq(key, "A")) && !field(e, "altKey"))
     selectDrive(ctx, zx(shift ? "none" : "all"), -1, 0, 0);
   else if (eq(key, "Escape") && !flag("busy"))
@@ -72,7 +99,29 @@ static Value keyDown(Value ctx, Value e) {
   }
   return zx_bool(1);
 }
-static Value press(Value e) { return zx_bool(1); }
+static Value sameDrives(Value ctx) {
+  Value list = drives();
+  if (zx_length(list) != zx_length(rows(ctx)))
+    return zx_bool(0);
+  for (int i = 0; i < zx_length(list); i++)
+    if (!zxv_equal(zx_get(zx_get(list, i), "uri"), identity(ctx, i)))
+      return zx_bool(0);
+  return zx_bool(1);
+}
+static Value press(Value pos, Value e) {
+  Value ctx = zx_get(pos, "ctx");
+  int i = number(pos, "index");
+  if (number(e, "button") != 0 || eq(zx_get(e, "pointerType"), "touch") ||
+      (i >= 0 &&
+       zx_truth(zx_call(view("file_hit"), pane(ctx), i, zx_get(e, "clientX"),
+                        zx_get(e, "clientY"), 1, 1))))
+    return zx_bool(1);
+  return zx_call(zx_import("./network-view.c", "locationBand"), ctx, e,
+                 zx_bind(sameDrives, ctx), zx_bool(1));
+}
+static Value cancelBand(void) {
+  return zx_call(files("finishBand"), zx_bool(1));
+}
 static Value clear(Value ctx, Value e) {
   zx_call(zx_import("./click", "resetClick"));
   selectDrive(ctx, zx("none"), -1, 0, 0);
@@ -81,6 +130,9 @@ static Value clear(Value ctx, Value e) {
 static Value release(Value pos, Value e) {
   Value ctx = zx_get(pos, "ctx");
   int i = number(pos, "index"), button = number(e, "button");
+  zx_call(files("moveBand"), e);
+  if (zx_truth(zx_call(files("finishBand"), zx_bool(0))) || i < 0)
+    return zx_bool(1);
   if (!zx_truth(zx_call(view("file_hit"), pane(ctx), i, zx_get(e, "clientX"),
                         zx_get(e, "clientY"), 1, 1)))
     return clear(ctx, e);
@@ -160,12 +212,13 @@ static Value cell(Value ctx, double index) {
                       marked ? " selected" : "",
                       number(ctx, "focus") == i ? " focused" : "");
   Value pos = zx_props("ctx", ctx, "index", i);
-  Value attrs =
-      zx_props("id", rowId(p, i), "key", key, "className", cls, "style", style,
-               "role", "option", "aria-selected", zx_bool(marked), "aria-label",
-               name, "title", location, "tabIndex", -1, "pointerMiddle",
-               zx_bool(1), "onPointerDown", zxv_callback(press), "onPointerUp",
-               zx_bind(release, pos), "onContextMenu", zx_bind(options, pos));
+  Value attrs = zx_props(
+      "id", rowId(p, i), "key", key, "className", cls, "style", style, "role",
+      "option", "aria-selected", zx_bool(marked), "aria-label", name, "title",
+      location, "tabIndex", -1, "pointerMiddle", zx_bool(1), "onPointerDown",
+      zx_bind(press, pos), "onPointerMove", files("moveBand"),
+      "onPointerCancel", zxv_callback(cancelBand), "onPointerUp",
+      zx_bind(release, pos), "onContextMenu", zx_bind(options, pos));
   return zx_element("div", attrs, children);
 }
 static Value listing(Value ctx) {
@@ -219,12 +272,15 @@ Value Computer(Value props) {
                        zx_call(files("fileColumns"), p), "size",
                        zx_call(files("displayedIcon"), p), "width",
                        zx_call(files("iconColumnWidth"), p));
+  Value background = zx_props("ctx", ctx, "index", -1);
   Value attrs = zx_props(
       "id", zx_join("explorer-files-", zx_text(p)), "className",
       "explorer-rows explorer-drives", "tabIndex", 0, "role", "listbox",
       "aria-label", "Computer", "aria-multiselectable", "true", "onKeyDown",
       zx_bind(keyDown, ctx), "onWheel", zx_bind(wheel, p), "onPointerDown",
-      zxv_callback(press), "onPointerUp", zx_bind(clear, ctx));
+      zx_bind(press, background), "onPointerMove", files("moveBand"),
+      "onPointerCancel", zxv_callback(cancelBand), "onPointerUp",
+      zx_bind(release, background));
   Value body = zx_array();
   if (eq(mode, "list"))
     push(body, zx_element(
@@ -233,7 +289,14 @@ Value Computer(Value props) {
                            detail(zx("Size"), zx("width:35%")),
                            detail(zx("Type"), zx("width:14%")),
                            detail(zx("Date Modified"), zx("width:13%")))));
-  push(body, zx_element("div", attrs, zx_list(listing(ctx))));
+  Value line = read(files("outline"));
+  Value border = zx_element(
+      "div",
+      zx_props("className", "explorer-rubber-band", "aria-hidden", "true",
+               "when", zx_bool(zxv_equal(zx_get(line, "pane"), p)), "style",
+               zx_get(line, "style")),
+      zx_array());
+  push(body, zx_element("div", attrs, zx_list(listing(ctx), border)));
   if (focus >= 0 && field(selected, identity(ctx, focus))) {
     Value d = item(ctx, focus), buttons = zx_array();
     if (field(d, "canMount"))

@@ -27,6 +27,10 @@ exec ../../ziran/ziran/tools/private-app timeout 90 sh -ec '
   check() {
     xdotool windowsize "$win" 960 640 windowfocus "$win" mousemove --window "$win" 800 500 sleep .8
     capture icons
+    xdotool mousemove --window "$win" 458 230 mousedown 1 sleep .15 mousemove --window "$win" 358 184 sleep .15 mousemove --window "$win" 223 93 sleep .25 mouseup 1
+    capture band
+    xdotool mousemove --window "$win" 458 230 click 1 sleep .25
+    capture cleared
     xdotool mousemove --window "$win" 239 108 click 1 mousemove --window "$win" 800 500
     expect_folder Computer
     capture selected
@@ -92,6 +96,10 @@ def selection(image):
     assert bounds, "No selection"
     return bounds
 
+for app in ("reference", "actual"):
+    assert selection(shot(app, "band")) == selection(shot(app, "selected"))
+    region = (188, 74, 290, 170)
+    assert ImageStat.Stat(ImageChops.difference(shot(app, "icons").crop(region), shot(app, "cleared").crop(region))).mean[0] < 4
 for mode in ("selected", "details", "compact"):
     expected = selection(shot("reference", mode))
     observed = selection(shot("actual", mode))
