@@ -69,6 +69,24 @@ row([down(350, 115), move(145, 142), up(145, 142)], [1, 2]);
 assert.deepEqual(gesture("list", 1, [down(140, 115), move(240, 140)]).effects,
   [["resetPrefix"], ["moveDrag"]]);
 
+// Keep the hover timer alive across frames and cancel it on leave or refresh.
+function compactEvents(...steps) {
+  const area = { x: 0, y: 0, width: 396, height: 200 };
+  const tab = { id: "one", cwd: "/", viewMode: "compact", focus: 0, anchor: 0,
+    entries: [{ name: "a" }, { name: "b" }], selected: [true, false] };
+  return dispatch({ tab, area, list: area, index: 1, delay: 250, single: true,
+    icon: 20, chars: 32, time: 100, steps });
+}
+const enter = pointer("Enter", 100, 44);
+const almost = { action: "tick", elapsed: 249 };
+const due = { action: "tick", elapsed: 1 };
+assert.deepEqual(compactEvents(enter, almost).effects, []);
+assert.deepEqual(compactEvents(enter, almost, due, due).effects, [["clickRow", 1, false, false]]);
+assert.deepEqual(compactEvents(enter, almost, pointer("Leave"), due).effects, []);
+assert.deepEqual(compactEvents(enter, almost, { action: "refresh", event: {} }, due).effects, []);
+const prefix = "x".repeat(31) + "🌿";
+assert.equal(compactEvents({ action: "name", event: prefix + "abc" }).results[0], prefix + "…");
+
 // Three icon columns and the trailing gutter fit exactly. Losing a pixel drops the last column,
 // keeping the remaining cells at their zoom width instead of stretching them.
 const { listMetrics, compactMetrics } = require("./band-loader.js");
