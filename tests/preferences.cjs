@@ -47,6 +47,26 @@ const host = {
     return { ok: true };
   }
 };
+// Reuse compiled code across simulated restarts. Each boot still creates its
+// own exports, signals, provider bindings and clock.
+const factories = new Map();
+function factory(name) {
+  if (!factories.has(name)) {
+    const path = `${__dirname}/../src/${name}.ts`;
+    const source = fs.readFileSync(fs.existsSync(path) ? path : path + "x", "utf8");
+    const js = ts.transpileModule(source, {
+      fileName: name + ".tsx",
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.React,
+        jsxFactory: "node"
+      }
+    }).outputText;
+    factories.set(name, new Function("require", "exports", "node", "Date", js));
+  }
+  return factories.get(name);
+}
 function boot() {
   const modules = {
     "./preferences.c": require("./preferences-loader.js")(),
@@ -87,19 +107,8 @@ function boot() {
     if (name.endsWith(".css")) return {};
     if (name.startsWith("ziran")) return host;
     if (modules[name]) return modules[name];
-    const path = `${__dirname}/../src/${name}.ts`;
-    const source = fs.readFileSync(fs.existsSync(path) ? path : path + "x", "utf8");
-    const js = ts.transpileModule(source, {
-      fileName: name + ".tsx",
-      compilerOptions: {
-        module: ts.ModuleKind.CommonJS,
-        target: ts.ScriptTarget.ES2022,
-        jsx: ts.JsxEmit.React,
-        jsxFactory: "node"
-      }
-    }).outputText;
     const exports = (modules[name] = {});
-    new Function("require", "exports", "node", "Date", js)(
+    factory(name)(
       load,
       exports,
       (type, props, ...children) => ({ type, props, children: children.flat() }),
