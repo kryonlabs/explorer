@@ -589,7 +589,7 @@ visual.button("Count folder items on mounted servers").onClick();
 visual.button("Show folder tree lines").onClick();
 assert.equal(visual.button("Show emblems in the folder tree")["aria-pressed"], true);
 visual.button("Show emblems in the folder tree").onClick();
-assert.equal(visual.prefs.placeSize.value, 20);
+assert.equal(visual.prefs.placeSize.value, 24);
 assert.equal(visual.prefs.treeSize.value, 16);
 visual.button("Places icons · ").onClick();
 visual.button("Folder tree icons · ").onClick();
@@ -618,10 +618,10 @@ assert.equal(reopened.prefs.folderCounts.value, true);
 assert.equal(reopened.prefs.serverFolderCounts.value, true);
 assert.equal(reopened.prefs.treeLines.value, true);
 assert.equal(reopened.prefs.treeEmblems.value, false);
-assert.equal(reopened.prefs.placeSize.value, 24);
+assert.equal(reopened.prefs.placeSize.value, 32);
 assert.equal(reopened.prefs.treeSize.value, 20);
 const largeSizes = [64, 96, 128, 160, 192, 256, 512, 1024];
-for (const size of [32, 40, 48, ...largeSizes, 16]) {
+for (const size of [40, 48, ...largeSizes, 16]) {
   reopened.button("Places icons · ").onClick();
   assert.equal(reopened.prefs.placeSize.value, size);
   assert.equal(reopened.prefs.treeSize.value, 20);

@@ -88,6 +88,22 @@ for box in [(188, 74, 290, 140), (188, 141, 290, 170)]:
         assert actual.size == ref.size
         assert max(ImageStat.Stat(ImageChops.difference(ref, actual)).mean) < 3
 
+# The selected Places row starts just below the heading. Compare its height
+# and the theme artwork separately from the background and label.
+def places(image):
+    strip = image.crop((0, 86, 160, 132))
+    red, _, blue = strip.split()
+    bounds = ImageChops.subtract(blue, red).point(lambda n: 255 if n > 70 else 0).getbbox()
+    assert bounds
+    top, bottom = bounds[1] + 86, bounds[3] + 86
+    icon, rect = ink(image, (9, top + 1, 42, bottom - 1))
+    return top, bottom, icon
+rt, rb, reference = places(shot("reference", "icons"))
+at, ab, actual = places(shot("actual", "icons"))
+print("Places", (rt, rb, reference.size), (at, ab, actual.size), flush=True)
+assert abs(rt - at) <= 3 and abs((rb - rt) - (ab - at)) <= 1
+assert actual.size == reference.size
+
 # Compare the selected area in each mode, allowing for font and theme differences.
 def selection(image):
     area = image.crop((171, 70, 951, 190))

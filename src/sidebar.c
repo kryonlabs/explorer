@@ -167,7 +167,7 @@ static void appendPlaces(Value body, Value cwd, Value style, Value caps) {
     zx_set(props, "id", zx_join("explorer-place-", zx_text(i)));
     zx_set(props, "onContextMenu", context("place", i));
     push(body,
-         place(props, i ? zx_call(places("placeIcon"), path) : zx("user-home"),
+         place(props, i ? zx_call(places("placeIcon"), path) : zx("go-home"),
                zx_get(item, "name"), zx_call(marks("shortcutBadge"), path)));
   }
   if (field(caps, "recent") && field(visible, count + 1)) {

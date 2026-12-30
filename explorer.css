@@ -188,7 +188,7 @@
 
 .explorer-place-header {
   flex-shrink: 0;
-  margin: 9px 8px 4px;
+  margin: 5px 8px 3px;
   font-size: 13px;
   font-weight: 700;
   color: var(--mui-text);
@@ -201,9 +201,9 @@
   align-items: center;
   justify-content: flex-start;
   width: 100%;
-  min-height: 28px;
-  gap: 8px;
-  padding: 2px 8px 2px 17px;
+  min-height: 26px;
+  gap: 4px;
+  padding: 1px 8px 1px 16px;
   text-align: left;
   border-radius: 0;
   white-space: nowrap;
