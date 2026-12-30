@@ -54,7 +54,8 @@ const host = {
 };
 const modules = {};
 function load(name) {
-  if (name === "./shortcuts.c" || name === "./menu-navigation.c") return require("./shortcut-loader.js");
+  if (["./bindings.c", "./shortcuts.c", "./menu-navigation.c"].includes(name))
+    return require("./shortcut-loader.js");
   if (name.startsWith("ziran")) return host;
   if (modules[name]) return modules[name];
   const source = fs.readFileSync(`${__dirname}/../src/${name}.ts`, "utf8");
@@ -1014,6 +1015,12 @@ for (const value of ["Alt+1", "Alt+9", "Ctrl+F0", "Alt+F01", "Ctrl+F1.5", "Shift
 }
 assert.equal(shortcuts.activeOwner("Ctrl+Shift+N"), "New folder");
 const savedKeys = host.readData;
+for (const invalid of ["{", "null", "42", "[]", '"wrong"']) {
+  host.readData = () => invalid;
+  shortcuts.loadShortcuts([{ shortcut: "Ctrl+N" }]);
+  assert.equal(shortcuts.resolveShortcut("Ctrl+N"), "");
+  assert.equal(shortcuts.resolveShortcut("F2"), "F2");
+}
 host.readData = () => JSON.stringify({ "Alt+ArrowUp": "Ctrl+F7", "Alt+Home": "Alt+J", "menu.4.desktop": "Shift+F8" });
 shortcuts.loadShortcuts();
 assert.equal(shortcuts.resolveShortcut("Ctrl+F7"), "Alt+ArrowUp");

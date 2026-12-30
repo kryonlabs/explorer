@@ -6,7 +6,6 @@ export function keyCombination(value: string): boolean;
 export function assigned(map: Bindings, id: string): string;
 export function bookmarkCommand(path: string): string;
 export function copyBindings(map: Bindings, omit: string): Bindings;
-export function persistedBindings(map: Bindings): Bindings;
 export function commandList(
   sort: { mode: string; label: string }[],
   status: string[]

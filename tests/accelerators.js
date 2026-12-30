@@ -98,7 +98,7 @@ const host = {
 const operations = [...new Set(Object.values(expected).map(([name]) => name)),
   "runShortcut", "acceptLocation", "setMenuIndex", "stepPreview", "selectTab"];
 const modules = {};
-modules["./shortcuts.c"] = require("./shortcut-loader.js");
+modules["./bindings.c"] = modules["./shortcuts.c"] = require("./shortcut-loader.js");
 for (const name of ["bindings", "shortcuts"]) {
   const source = fs.readFileSync(`${__dirname}/../src/${name}.ts`, "utf8");
   const output = ts.transpileModule(source, {

@@ -47,11 +47,6 @@ Value copyBindings(Value map, Value omit) {
   }
   return next;
 }
-Value persistedBindings(Value map) {
-  Value next = copyBindings(map, zx(""));
-  zx_set(next, "Ctrl+Q", assigned(map, zx("Ctrl+Q")));
-  return next;
-}
 // Stable command identifiers also serve as defaults. Menu commands without
 // a physical accelerator start unassigned. Keep alternate keys independent.
 Value commandList(Value sort, Value status) {

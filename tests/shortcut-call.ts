@@ -1,3 +1,4 @@
+import { encodeBindings, decodeBindings, withoutBookmark } from "../src/bindings.c";
 import { dispatchFixture } from "./keys-fixture.c";
 import { menuTarget, menuAccess } from "../src/menu-navigation.c";
 import { argv } from "ziran/process/command";
@@ -7,7 +8,6 @@ import {
   assigned,
   bookmarkCommand,
   copyBindings,
-  persistedBindings,
   commandList,
   appendBookmarks,
   displayBinding,
@@ -43,7 +43,9 @@ export function main(): void {
   if (args[1] === "assigned") print(JSON.stringify(assigned(a[0], a[1])));
   if (args[1] === "bookmarkCommand") print(JSON.stringify(bookmarkCommand(a[0])));
   if (args[1] === "copyBindings") print(JSON.stringify(copyBindings(a[0], a[1])));
-  if (args[1] === "persistedBindings") print(JSON.stringify(persistedBindings(a[0])));
+  if (args[1] === "encodeBindings") print(JSON.stringify(encodeBindings(a[0])));
+  if (args[1] === "decodeBindings") print(JSON.stringify(decodeBindings(a[0], a[1], a[2])));
+  if (args[1] === "withoutBookmark") print(JSON.stringify(withoutBookmark(a[0], a[1])));
   if (args[1] === "commandList") print(JSON.stringify(commandList(a[0], a[1])));
   if (args[1] === "appendBookmarks")
     print(JSON.stringify(appendBookmarks(a[0], a[1], a[2])));

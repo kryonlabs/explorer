@@ -1,5 +1,6 @@
 import { bookmarkLabel, bookmarks, sortOptions, statusOptions } from "./store";
-import { parseJson, readData } from "ziran";
+import { decodeBindings } from "./bindings.c";
+import { readData } from "ziran";
 import { assigned, bindings } from "./bindings";
 import type { Bindings } from "./bindings";
 import {
@@ -10,8 +11,7 @@ import {
   copyBindings,
   ownerOf,
   removeConflicts,
-  resolveKey,
-  restoreBindings
+  resolveKey
 } from "./shortcuts.c";
 export { chord, displayBinding, editorKey } from "./shortcuts.c";
 
@@ -45,12 +45,9 @@ export function withoutConflicts(map: Bindings, actions: Actions): Bindings {
   return removeConflicts(shortcutCommands(), map, actions);
 }
 export function loadShortcuts(actions: Actions = []): void {
-  const result = parseJson(readData("explorer", "shortcuts", "{}"));
-  const saved =
-    result.ok && result.value && typeof result.value === "object"
-      ? (result.value as Bindings)
-      : {};
-  bindings.value = restoreBindings(shortcutCommands(), saved, actions);
+  bindings.value = decodeBindings(
+    shortcutCommands(), readData("explorer", "shortcuts", "{}"), actions
+  );
 }
 export function draftBindings(): Bindings {
   return copyBindings(bindings.value, "");
