@@ -1,4 +1,5 @@
 #include <zx.h>
+#define gtk(name) zx_import("ziran/gtk3/view.c", name)
 #define eq(value, name) zxv_equal(value, zx(name))
 static Value constant(Value value) { return value; }
 Value builtinPicture(Value label, int size) {
@@ -14,16 +15,25 @@ static Value picture(Value name, int size, int symbolic, int sidebar) {
     name = zx("user-bookmarks");
   Value key = symbolic ? zx_join(name, "-symbolic") : name;
   Value image = zx_call(zx_import("./artwork", "sidebarImage"), key, size);
-  Value props = zx_props("aria-hidden", "true");
   if (!zxv_equal(image, zxv_undefined())) {
-    zx_set(props, "src", image);
+    Value widget = zx_call(gtk("gtk_image_new_from_pixbuf"), image);
+    zx_call(gtk("gtk_widget_show"), widget);
+    zx_call(gtk("gtk_widget_size_allocate"), widget,
+            zx_call(gtk("gtk3_rectangle"), 0, 0, size, size));
+    Value rendered = zx_call(gtk("gtk3_render_widget"), widget);
+    // Keep GTK's painted image in the toolbar's flex layout.
+    Value node = zx_get(zx_get(rendered, "children"), 0),
+          props = zx_get(node, "props");
+    zx_set(props, "aria-hidden", "true");
+    zx_set(props, "style", "object-fit:contain;pointer-events:none;");
     zx_set(props, "width", size);
     zx_set(props, "height", size);
     // Symbolic artwork is an alpha mask and follows the control's text color.
     if (symbolic)
       zx_set(props, "imageColor", "currentColor");
-    return zx_element("img", props, zx_array());
+    return node;
   }
+  Value props = zx_props("aria-hidden", "true");
   int width = size, height = size;
   if (sidebar && !symbolic) {
     if (eq(name, "user-home") || eq(name, "user-trash"))
