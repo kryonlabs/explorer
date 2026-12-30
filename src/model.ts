@@ -1,3 +1,4 @@
+import { extension as suffix, entryType as describeEntry, isTextEntry as textFile } from "./file-type.c";
 import { zoneDate } from "ziran/lua/os";
 import { offset } from "./rename";
 import { transform } from "ziran/text/standards";
@@ -59,13 +60,6 @@ export type ListResult = {
   entries: Entry[];
   error: string;
 };
-
-const TEXT_TYPES =
-  ".txt .md .log .json .ts .tsx .js .jsx .c .h .css .html .xml .yaml .yml .toml .ini .conf .sh .lua .py .rs .go .java .sql .csv";
-const IMAGE_TYPES = ".png .jpg .jpeg .gif .webp .bmp .svg .tiff .avif .ico";
-const AUDIO_TYPES = ".mp3 .ogg .wav .flac .opus .m4a";
-const VIDEO_TYPES = ".mp4 .mkv .webm .avi .mov";
-const ARCHIVE_TYPES = ".zip .tar .gz .xz .bz2 .7z .rar";
 
 export function joinPath(base: string, name: string): string {
   if (base === "/") {
@@ -339,57 +333,13 @@ export function searchMatches(
 }
 
 export function extension(name: string): string {
-  const cut = lastOf(name, ".");
-  if (cut <= 0) {
-    return "";
-  }
-  return toLower(name.slice(cut));
+  return suffix(name);
 }
-
-function inTypeList(entry: Entry, list: string): boolean {
-  if (entry.kind !== "file") {
-    return false;
-  }
-  const ext = extension(entry.name);
-  if (ext.length === 0) {
-    return false;
-  }
-  const padded = list + " ";
-  return padded.indexOf(ext + " ") >= 0;
-}
-
 export function entryType(entry: Entry): string {
-  if (entry.link && entry.kind === "other") return "Symbolic link";
-  if (entry.kind === "dir") {
-    return "Folder";
-  }
-  if (entry.kind === "other") {
-    return "Special";
-  }
-  if (inTypeList(entry, IMAGE_TYPES)) {
-    return "Image";
-  }
-  if (inTypeList(entry, AUDIO_TYPES)) {
-    return "Audio";
-  }
-  if (inTypeList(entry, VIDEO_TYPES)) {
-    return "Video";
-  }
-  if (inTypeList(entry, ARCHIVE_TYPES)) {
-    return "Archive";
-  }
-  if (extension(entry.name) === ".pdf") {
-    return "PDF document";
-  }
-  if (inTypeList(entry, TEXT_TYPES)) {
-    return "Text document";
-  }
-  const ext = extension(entry.name);
-  return ext.length > 0 ? ext.slice(1) + " file" : "File";
+  return describeEntry(entry);
 }
-
 export function isTextEntry(entry: Entry): boolean {
-  return entry.kind === "file" && inTypeList(entry, TEXT_TYPES);
+  return textFile(entry);
 }
 
 export const binarySizes = signal(false);

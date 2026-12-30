@@ -46,3 +46,12 @@ assert.deepEqual(serverEntry({ ...metadata, file: true }), { ...metadata, kind: 
 assert.equal(serverEntry(directory).kind, "dir");
 assert.equal(serverEntry({ ...directory, link: true }).kind, "other");
 console.log("Mounted file metadata and discovery versus folder icons passed");
+const { extension, entryType, isTextEntry } = require("./band-loader.js");
+assert.equal(extension(".bashrc"), "");
+assert.equal(extension("🌷.tar.GZ"), ".gz");
+assert.equal(entryType({ ...file, name: "🌷.tar.GZ" }), "Archive");
+assert.equal(entryType({ ...file, name: "sound.FlAc" }), "Audio");
+assert.equal(entryType({ ...file, name: "unknown.abc" }), "abc file");
+assert.equal(entryType({ ...file, kind: "dir" }), "Folder");
+assert.equal(isTextEntry(file), true);
+assert.equal(isTextEntry({ ...file, kind: "other", link: true }), false);

@@ -132,7 +132,7 @@ Value detailText(Value entry, int id, Value path, Value type) {
     return type;
   if (id == 4 && !folder) {
     Value ext =
-        zx_call(zx_import("./model", "extension"), zx_get(entry, "name"));
+        zx_call(zx_import("./file-type.c", "extension"), zx_get(entry, "name"));
     return zx_method(ext, "slice", 1);
   }
   if (id == 5)

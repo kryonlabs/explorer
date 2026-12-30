@@ -1,6 +1,9 @@
 const run = require("./compiled-fixture.js")("band");
 const call = (input) => run(JSON.stringify(input));
 module.exports = {
+  extension: (...args) => call({ op: "extension", args }),
+  entryType: (...args) => call({ op: "entryType", args }),
+  isTextEntry: (...args) => call({ op: "isTextEntry", args }),
   networkIcon: (...args) => call({ op: "networkIcon", args }),
   serverEntry: (...args) => call({ op: "serverEntry", args }),
   detailText: (...args) => call({ op: "detailText", args }),

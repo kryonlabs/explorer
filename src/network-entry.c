@@ -25,7 +25,7 @@ Value networkIcon(Value item, Value mounted) {
     return zx("emblem-symbolic-link");
   if (!zx_truth(zx_get(item, "file")))
     return zx("folder");
-  Value type = zx_call(zx_import("./model", "entryType"), serverEntry(item));
+  Value type = zx_call(zx_import("./file-type.c", "entryType"), serverEntry(item));
   if (zx_equal(type, "Image"))
     return zx("image-x-generic");
   if (zx_equal(type, "Audio"))
