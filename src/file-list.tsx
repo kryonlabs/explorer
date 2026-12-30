@@ -71,6 +71,7 @@ import {
   file_art,
   file_label,
   file_hit,
+  file_band_hit,
   file_target,
   file_column_width
 } from "./file-view.c";
@@ -225,6 +226,9 @@ type Band = {
   entries: Entry[];
   start: Point;
   dragging: boolean;
+  pointer?: PointerEvent;
+  nextScroll: number;
+  cells: unknown[];
 };
 let band: Band | undefined;
 export const outline = signal({ pane: -1, style: "" });
@@ -249,6 +253,8 @@ export function startBand(
     tab,
     entries: tab.entries,
     dragging: false,
+    nextScroll: 0,
+    cells: [],
     start: { x: event.clientX - list.x, y: event.clientY - list.y }
   };
   return true;
@@ -326,10 +332,12 @@ export function moveBand(event: PointerEvent): boolean {
     return false;
   resetClick();
   b.dragging = true;
+  b.pointer = event;
   endDrag();
   const compact =
     b.tab.viewMode === "compact" ? compactLayout.value[b.pane] : undefined;
   const columns = fileColumns(b.pane);
+  const drag = { cells: b.cells, x: list.x, y: list.y };
   const result = bandSelection(
     {
       width: compact
@@ -344,7 +352,7 @@ export function moveBand(event: PointerEvent): boolean {
           : rowHeight(b.pane),
       columns,
       hit: (i: number, x: number, y: number, w: number, h: number) =>
-        !!file_hit(b.pane, i, list.x + x, list.y + y, w, h)
+        !!file_band_hit(b.pane, i, list.x + x, list.y + y, w, h, drag)
     },
     b.start,
     end,
@@ -369,6 +377,29 @@ export function moveBand(event: PointerEvent): boolean {
       "px;"
   };
   return true;
+}
+
+function scrollBand(pane: number): boolean {
+  const b = band;
+  if (!b || b.pane !== pane || !b.pointer || !b.dragging) return false;
+  const now = Date.now();
+  if (now < b.nextScroll) return false;
+  const compact = b.tab.viewMode === "compact";
+  const id = (compact && b.mounted ? "explorer-server-columns-" : "explorer-files-") + pane;
+  const area = bounds(id);
+  const list = bounds((b.mounted ? "explorer-network-" : "explorer-list-") + pane);
+  if (!area || !list || !validBand(b)) return finishBand(false);
+  const position = compact ? b.pointer.clientX - area.x : b.pointer.clientY - area.y;
+  const size = compact ? area.width : area.height;
+  if (position >= 0 && position < size) return false;
+  const offset = compact ? area.x - list.x : area.y - list.y;
+  const limit = (compact ? list.width : list.height) - size;
+  const delta = position < 0 ? position - 4 : position - size + 4;
+  const target = Math.max(0, Math.min(limit, offset + Math.max(-32, Math.min(32, delta))));
+  b.nextScroll = now + 30;
+  if (offset === target) return false;
+  moveBand(b.pointer);
+  return scrollTo(id, compact ? target : null, compact ? null : target);
 }
 
 function cancelPointer(): void {
@@ -610,7 +641,7 @@ export function tickFileList(pane: number): boolean {
     clearCounts(pane);
     return false;
   }
-  const hovered = selectHovered(pane);
+  const hovered = scrollBand(pane) || selectHovered(pane);
   let resized = paneWidths.value[pane] !== area.width;
   if (resized) {
     const widths = paneWidths.value.map((value) => value);

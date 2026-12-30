@@ -21,6 +21,15 @@ export function file_hit(
   width: number,
   height: number
 ): number;
+export function file_band_hit(
+  pane: number,
+  index: number,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  drag: { x: number; y: number; cells: unknown[] }
+): number;
 export function file_target(
   key: string,
   index: number,

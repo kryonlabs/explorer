@@ -32,10 +32,25 @@ static double field(Value box, const char *name) {
   return zx_truth(box) ? zx_number(zx_get(box, name)) : 0;
 }
 
-int file_hit(int pane, int index, double x, double y, double width, double height) {
+int file_band_hit(int pane, int index, double x, double y, double width, double height,
+             Value drag) {
   Value art = zxv_bounds(cell_id(zx("file-art-"), pane, index));
   Value label = zxv_bounds(cell_id(zx("file-label-"), pane, index));
-  if (width == 1 && height == 1) {
+  if (zx_truth(drag)) {
+    /* Save renderer allocations relative to the content origin for the lifetime
+     * of this gesture. Virtual rows are unmounted as the viewport scrolls. */
+    Value cells = zx_get(drag, "cells");
+    if (zx_truth(art) && zx_truth(label)) {
+      zx_set(cells, index, zx_list(art, label, field(drag, "x"), field(drag, "y")));
+    } else {
+      Value saved = zx_get(cells, index);
+      if (!zx_truth(saved)) return 0;
+      art = zx_get(saved, 0);
+      label = zx_get(saved, 1);
+      x += zx_number(zx_get(saved, 2)) - field(drag, "x");
+      y += zx_number(zx_get(saved, 3)) - field(drag, "y");
+    }
+  } else if (width == 1 && height == 1) {
     /* The event dispatcher already picked a row. Query its two renderer
      * allocations in window coordinates, so padding remains background. */
     if (!zx_truth(art) || !zx_truth(label)) {
@@ -52,6 +67,10 @@ int file_hit(int pane, int index, double x, double y, double width, double heigh
                           field(art, "y"), field(art, "width"), field(art, "height"),
                           field(label, "x"), field(label, "y"), field(label, "width"),
                           field(label, "height")));
+}
+
+int file_hit(int pane, int index, double x, double y, double width, double height) {
+  return file_band_hit(pane, index, x, y, width, height, zxv_undefined());
 }
 
 /* Compact view fills columns, icon view fills rows. Preserve the original

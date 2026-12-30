@@ -77,6 +77,7 @@ function boot() {
       file_column_width: () => 136,
       file_art: () => null,
       file_label: () => null,
+      file_band_hit: (_, index, x, y) => x >= 0 && x < 100 && y >= 0 && y < 30,
       file_hit: (_, index, x, y) => x >= 0 && x < 100 && y >= 0 && y < 30
     },
     "./extensions": {}
