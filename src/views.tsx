@@ -3,7 +3,7 @@ import { typeaheadHint } from "./typeahead";
 import { scrollTo } from "ziran/scroll/index";
 import { placeIcon } from "./places";
 import { imageDimensions } from "./artwork";
-import { sidebarPicture, symbolicPicture } from "./sidebar-icon";
+import { sidebarPicture, themePicture } from "./sidebar-icon";
 import { displayedWidth } from "./geometry";
 import { openHelp } from "./help";
 import { closeWindows } from "./windows";
@@ -186,7 +186,7 @@ import {
   transferToOtherPane,
   treeVisible
 } from "./navigation";
-import { previewSelection, sidebarImage } from "./artwork";
+import { locationIcon, previewSelection, sidebarImage } from "./artwork";
 import { canCopyFiles, canPasteFiles, hasTrash, hostLimitations } from "./capabilities";
 import {
   busy,
@@ -1074,9 +1074,10 @@ function toolbarButton(id: string): Element | null {
   if (id.startsWith(actionTool)) return actionButton(id.slice(actionTool.length));
 
   const tab = currentTab();
+  const themed = desktopCapabilities().icons;
   const symbolic = symbolicToolbar.value;
   const size = smallToolbar.value ? 16 : 22;
-  const symbol = (name: string) => symbolicPicture(name, size);
+  const symbol = (name: string) => themePicture(name, size, symbolic);
   if (id === "Back")
     return (
       <button
@@ -1090,7 +1091,7 @@ function toolbarButton(id: string): Element | null {
         title={shortcutLabel("Back", "Alt+ArrowLeft")}
         onClick={() => goBack()}
       >
-        {symbolic ? symbol("go-previous") : "‹"}
+        {themed ? symbol("go-previous") : "‹"}
       </button>
     );
   if (id === "Forward")
@@ -1106,7 +1107,7 @@ function toolbarButton(id: string): Element | null {
         title={shortcutLabel("Forward", "Alt+ArrowRight")}
         onClick={() => goForward()}
       >
-        {symbolic ? symbol("go-next") : "›"}
+        {themed ? symbol("go-next") : "›"}
       </button>
     );
   if (id === "Up")
@@ -1118,7 +1119,7 @@ function toolbarButton(id: string): Element | null {
         title={shortcutLabel("Parent folder", "Alt+ArrowUp")}
         onClick={() => goUp()}
       >
-        {symbolic ? symbol("go-up") : "↑"}
+        {themed ? symbol("go-up") : "↑"}
       </button>
     );
   if (id === "Home")
@@ -1129,7 +1130,7 @@ function toolbarButton(id: string): Element | null {
         title={shortcutLabel("Home", "Alt+Home")}
         onClick={() => goHome()}
       >
-        {symbolic ? (
+        {themed ? (
           symbol("go-home")
         ) : (
           <Icon
@@ -1148,7 +1149,7 @@ function toolbarButton(id: string): Element | null {
         title={shortcutLabel("Reload", "F5")}
         onClick={() => reload()}
       >
-        {symbolic ? symbol("view-refresh") : "↻"}
+        {themed ? symbol("view-refresh") : "↻"}
       </button>
     );
   if (id === "Search")
@@ -1159,7 +1160,7 @@ function toolbarButton(id: string): Element | null {
         title={shortcutLabel("Search", "Ctrl+F")}
         onClick={() => openPrompt("search", "")}
       >
-        {symbolic ? (
+        {themed ? (
           symbol("system-search")
         ) : (
           <span className="explorer-search-symbol">⌕</span>
@@ -1176,7 +1177,7 @@ function toolbarButton(id: string): Element | null {
         title={shortcutLabel("Icons", "Ctrl+1")}
         onClick={() => setViewMode("icons")}
       >
-        {symbolic ? symbol("view-grid") : "⊞"}
+        {themed ? symbol("view-grid") : "⊞"}
       </button>
     );
   if (id === "Detailed list")
@@ -1189,7 +1190,7 @@ function toolbarButton(id: string): Element | null {
         title={shortcutLabel("Detailed list", "Ctrl+2")}
         onClick={() => setViewMode("list")}
       >
-        {symbolic ? symbol("view-list") : "☰"}
+        {themed ? symbol("view-list") : "☰"}
       </button>
     );
   if (id === "Compact")
@@ -1204,7 +1205,7 @@ function toolbarButton(id: string): Element | null {
         title={shortcutLabel(id, "Ctrl+3")}
         onClick={() => setViewMode("compact")}
       >
-        {symbolic ? symbol("view-list-bullet") : "▤"}
+        {themed ? symbol("view-list-bullet") : "▤"}
       </button>
     );
   if (id === "New tab")
@@ -1215,7 +1216,7 @@ function toolbarButton(id: string): Element | null {
         title={shortcutLabel(id, "Ctrl+T")}
         onClick={() => newTab()}
       >
-        {symbolic ? symbol("tab-new") : "+"}
+        {themed ? symbol("tab-new") : "+"}
       </button>
     );
   if (id === "New folder")
@@ -1227,7 +1228,7 @@ function toolbarButton(id: string): Element | null {
         disabled={isTrash()}
         onClick={() => newFolderHere()}
       >
-        {symbolic ? symbol("folder-new") : "⊕"}
+        {themed ? symbol("folder-new") : "⊕"}
       </button>
     );
   if (id === "Split view")
@@ -1239,7 +1240,7 @@ function toolbarButton(id: string): Element | null {
         aria-pressed={split.value}
         onClick={requestSplit}
       >
-        {symbolic ? symbol("view-dual") : "◫"}
+        {themed ? symbol("view-dual") : "◫"}
       </button>
     );
   if (id === "Hidden files")
@@ -1252,7 +1253,7 @@ function toolbarButton(id: string): Element | null {
         disabled={tab.searching}
         onClick={toggleHidden}
       >
-        {symbolic ? symbol("view-reveal") : "◉"}
+        {themed ? symbol("view-reveal") : "◉"}
       </button>
     );
   if (id === "Terminal")
@@ -1264,7 +1265,7 @@ function toolbarButton(id: string): Element | null {
         disabled={!desktopCapabilities().terminal}
         onClick={() => openTerminalHere(-1)}
       >
-        {symbolic ? symbol("utilities-terminal") : ">_"}
+        {themed ? symbol("utilities-terminal") : ">_"}
       </button>
     );
   if (id === "Undo")
@@ -1276,7 +1277,7 @@ function toolbarButton(id: string): Element | null {
         disabled={!undoLabel.value || busy.value || serverHistoryPending.value}
         onClick={undo}
       >
-        {symbolic ? symbol("edit-undo") : "↶"}
+        {themed ? symbol("edit-undo") : "↶"}
       </button>
     );
   if (id === "Redo")
@@ -1288,7 +1289,7 @@ function toolbarButton(id: string): Element | null {
         disabled={!redoLabel.value || busy.value || serverHistoryPending.value}
         onClick={redo}
       >
-        {symbolic ? symbol("edit-redo") : "↷"}
+        {themed ? symbol("edit-redo") : "↷"}
       </button>
     );
   if (id === "New window")
@@ -1300,7 +1301,7 @@ function toolbarButton(id: string): Element | null {
         disabled={!canOpenWindow(tab.cwd)}
         onClick={() => newWindow(false)}
       >
-        {symbolic ? symbol("window-new") : "▣"}
+        {themed ? symbol("window-new") : "▣"}
       </button>
     );
   if (id === "View switcher")
@@ -1311,14 +1312,15 @@ function toolbarButton(id: string): Element | null {
         triggerClassName="explorer-tool mode"
         trigger={() => (
           <span className="explorer-switch-icon">
-            {symbolic
-              ? symbolicPicture(
+            {themed
+              ? themePicture(
                   tab.viewMode === "icons"
                     ? "view-grid"
                     : tab.viewMode === "list"
                       ? "view-list"
                       : "view-list-bullet",
-                  size - 4
+                  size - 4,
+                  symbolic
                 )
               : tab.viewMode === "icons"
                 ? "⊞"
@@ -1345,7 +1347,7 @@ function toolbarButton(id: string): Element | null {
         title={shortcutLabel("Menu", "menu.application")}
         onClick={openApplicationMenu}
       >
-        {symbolic ? symbol("open-menu") : "≡"}
+        {themed ? symbol("open-menu") : "≡"}
       </button>
     );
   if (id === "Zoom in" || id === "Zoom out" || id === "Normal size") {
@@ -1364,7 +1366,7 @@ function toolbarButton(id: string): Element | null {
         }
         onClick={() => changeZoom(direction)}
       >
-        {symbolic
+        {themed
           ? symbol(
               direction === 1
                 ? "zoom-in"
@@ -1388,7 +1390,7 @@ function toolbarButton(id: string): Element | null {
       disabled={!hasTrash()}
       onClick={showTrash}
     >
-      {symbolic ? (
+      {themed ? (
         symbol("user-trash")
       ) : (
         <Icon
@@ -1440,7 +1442,11 @@ export function ToolBar(): Element {
         title={shortcutLabel("Edit location", "Ctrl+L")}
         onClick={editLocation}
       >
-        <span className="explorer-folder-small" aria-hidden="true" />
+        {desktopCapabilities().icons ? (
+          themePicture(locationIcon(), 16)
+        ) : (
+          <span className="explorer-folder-small" aria-hidden="true" />
+        )}
         <span className="explorer-address-text">{tab.cwd}</span>
       </button>
       <input
@@ -1842,7 +1848,7 @@ export function SideBar(): Element {
           }}
           onClick={() => enterLocation(mark)}
         >
-          {placePicture("folder-bookmarks")}
+          {placePicture(placeIcon(mark) || (mark.includes("://") ? "folder-remote" : "folder"))}
           <span>
             {shortcutBadge(mark)}
             {bookmarkLabel(mark, true)}

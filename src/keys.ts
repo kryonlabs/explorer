@@ -10,7 +10,7 @@ import { marksOpen } from "./marks";
 import { togglePreview } from "./preview-pane";
 import { bulkKey, bulkOpen, renameSelected } from "./bulk";
 import { preferencesOpen } from "./preferences";
-import { updateLocation } from "./location";
+import { acceptLocation, updateLocation } from "./location";
 import { focus, viewport } from "ziran";
 import type { KeyEvent } from "ziran";
 import { openHelp } from "./help";
@@ -83,10 +83,23 @@ export function handleKey(event: KeyEvent): boolean {
   return handled;
 }
 
+const locationCommands = [
+  "Ctrl+Tab", "Ctrl+Shift+Tab", "Ctrl+PageDown", "Ctrl+PageUp",
+  "Ctrl+T", "Ctrl+W", "Ctrl+Shift+T", "Ctrl+N", "Ctrl+Q", "Ctrl+Shift+W",
+  "Alt+ArrowUp", "Alt+Home", "Alt+D", "Ctrl+L", "Ctrl+F", "F5", "Ctrl+R",
+  "BrowserBack", "BrowserForward", "BrowserSearch", "BrowserRefresh"
+];
+
 function dispatchKey(event: KeyEvent): boolean {
   if (bulkOpen.value) return bulkKey(event);
-  if (marksOpen.value || preferencesOpen.value || editingLocation.value) {
+  if (marksOpen.value || preferencesOpen.value) {
     return false;
+  }
+  if (editingLocation.value) {
+    // Leave text editing and plain Tab completion to the address entry.
+    const target = resolveShortcut(chord(event));
+    if (!locationCommands.includes(target)) return false;
+    acceptLocation("");
   }
   if (imagePreview.value !== "") {
     if (event.key === "Escape") {

@@ -5,20 +5,24 @@ import { sidebarImage } from "./artwork";
 
 // Symbolic theme artwork is an alpha mask. Tint it with the control text so
 // it follows dark mode, active selection, hover and disabled states.
-export function symbolicPicture(name: string, size: number): Element {
-  const image = sidebarImage(name + "-symbolic", size);
+export function themePicture(name: string, size: number, symbolic = false): Element {
+  const image = sidebarImage(symbolic ? name + "-symbolic" : name, size);
+  if (image === undefined)
+    return <span aria-hidden="true" style={"width:" + size + "px;height:" + size + "px"} />;
   return (
-    <span aria-hidden="true" style={"width:" + size + "px;height:" + size + "px"}>
-      {image !== undefined ? (
-        <img src={image} width={size} height={size} imageColor="currentColor" />
-      ) : null}
-    </span>
+    <img
+      aria-hidden="true"
+      src={image}
+      width={size}
+      height={size}
+      imageColor={symbolic ? "currentColor" : undefined}
+    />
   );
 }
 
 export function sidebarPicture(name: string, size: number, symbolic: boolean): Element {
   if (symbolic)
-    return symbolicPicture(name === "folder-bookmarks" ? "user-bookmarks" : name, size);
+    return themePicture(name === "folder-bookmarks" ? "user-bookmarks" : name, size, true);
   const image = sidebarImage(name, size);
   if (image !== undefined)
     return <img src={image} width={size} height={size} aria-hidden="true" />;

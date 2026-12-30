@@ -11,6 +11,14 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
   xdotool windowfocus "$win" sleep 1 key ctrl+2 sleep .5 key KP_Home Return sleep .7
   xdotool getwindowname "$win" | grep "^Inside "
+  # Modified Tab should switch tabs even with path completions open.
+  xdotool key ctrl+t sleep .5 key alt+Up sleep .5 key ctrl+l sleep .3 key ctrl+a type /Br
+  xdotool sleep .4 key ctrl+Tab sleep .6
+  xdotool getwindowname "$win" | grep "^Inside "
+  xdotool key alt+d sleep .3 key ctrl+shift+Tab sleep .6
+  xdotool getwindowname "$win" | grep "^Browse "
+  xdotool key ctrl+w sleep .5
+  xdotool getwindowname "$win" | grep "^Inside "
   xdotool key XF86Back sleep .6
   xdotool getwindowname "$win" | grep "^Browse "
   xdotool key XF86Forward sleep .6

@@ -247,8 +247,12 @@ export function imageDimensions(): string {
 export const changeWindowIcon = signal(true);
 export function windowIcon(): ImageHandle | undefined {
   if (!changeWindowIcon.value) return undefined;
+  return sidebarImage(locationIcon(), 64);
+}
+
+export function locationIcon(): string {
   const path = currentTab().cwd;
-  const name = isTrash()
+  return isTrash()
     ? "user-trash"
     : path === COMPUTER
       ? "computer"
@@ -259,7 +263,6 @@ export function windowIcon(): ImageHandle | undefined {
           : mountedParents[path]
             ? "folder-remote"
             : placeIcon(path) || (path === "/" ? "drive-harddisk" : "folder");
-  return sidebarImage(name, 64);
 }
 
 export function sidebarImage(name: string, size = 20): ImageHandle | undefined {

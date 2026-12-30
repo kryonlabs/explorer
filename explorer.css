@@ -72,6 +72,7 @@
 }
 
 .explorer .explorer-toolbar button:disabled {
+  opacity: 0.5;
   color: var(--mui-text-disabled);
 }
 .explorer .explorer-toolbar .mode.active {

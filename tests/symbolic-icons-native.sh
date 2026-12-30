@@ -63,6 +63,16 @@ exec ../../ziran/ziran/tools/private-app timeout 100 sh -ec '
     picture "20x20+$(($1/2-23))+$(($2/2-5))"
   }
   launch
+  # Check both halves so a baseline offset cannot clip the navigation icons.
+  check_icons() {
+    for x in 11 47 83 119; do
+      for y in 38 49; do
+        icon=$(picture "22x11+$x+$y")
+        test "${icon%% *}" -gt 3
+      done
+    done
+  }
+  check_icons
   original=$(bar)
   regular=$(places)
   toolbar Symbolic Cancel
@@ -72,10 +82,7 @@ exec ../../ziran/ziran/tools/private-app timeout 100 sh -ec '
   symbolic=$(bar)
   test "$original" != "$symbolic"
   test "$regular" = "$(places)"
-  for x in 11 47 83 119; do
-    icon=$(picture "22x22+$x+37")
-    test "${icon%% *}" -gt 3
-  done
+  check_icons
   side
   settings "1|1"
   sidebar=$(places)

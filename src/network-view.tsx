@@ -1,3 +1,4 @@
+import { themePicture } from "./sidebar-icon";
 import { typeahead, resetPrefix } from "./typeahead";
 import { routeDrop } from "./drag";
 import { repeatedClick, resetClick } from "./click";
@@ -490,7 +491,7 @@ function NetworkRow(props: {
   const mounted = props.mounted;
   const image = mounted && item.file ? serverThumbnail(item) : undefined;
   const thumbSize = size;
-  const thumbnail =
+  const picture =
     image !== undefined ? (
       <img
         src={image}
@@ -502,6 +503,8 @@ function NetworkRow(props: {
             : ""
         }
       />
+    ) : desktopCapabilities().icons ? (
+      themePicture(networkIcon(item), size)
     ) : null;
   const details: Element[] = [];
   if (mounted && !props.grid) {
@@ -526,7 +529,7 @@ function NetworkRow(props: {
           style={"width:" + field.width + "%;"}
           title={text}
         >
-          {field.id === 0 ? thumbnail : null}
+          {field.id === 0 ? picture : null}
           {text}
         </span>
       );
@@ -721,7 +724,7 @@ function NetworkRow(props: {
             className="explorer-art"
             style={"width:" + size + "px;height:" + size + "px"}
           >
-            {thumbnail || <FileGlyph folder={!item.file && !item.link} />}
+            {picture || <FileGlyph folder={!item.file && !item.link} />}
           </span>
         ) : null}
         {mounted && !props.grid ? (
@@ -759,4 +762,17 @@ function resultLabel(pane: number, item: NetworkLocation): string {
     parent = results.parents[parent];
   }
   return name;
+}
+
+function networkIcon(item: NetworkLocation): string {
+  if (item.browse) return "network-server";
+  if (!item.file) return item.link ? "emblem-symbolic-link" : "folder";
+  const type = entryType(serverEntry(item));
+  if (type === "Image") return "image-x-generic";
+  if (type === "Audio") return "audio-x-generic";
+  if (type === "Video") return "video-x-generic";
+  if (type === "Archive") return "package-x-generic";
+  if (type === "PDF document") return "application-pdf";
+  if (type === "Text document") return "text-x-generic";
+  return "application-octet-stream";
 }

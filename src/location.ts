@@ -246,6 +246,7 @@ export function acceptLocation(text: string): void {
   focusFiles();
 }
 export function locationKey(event: KeyEvent): boolean {
+  if (event.ctrlKey || event.altKey) return false;
   const key = event.key;
   const text = locationText.value;
   if (key === "Escape" || key === "Enter") {
