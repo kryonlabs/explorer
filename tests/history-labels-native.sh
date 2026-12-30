@@ -48,6 +48,7 @@ exec ../../ziran/ziran/tools/private-app timeout 70 sh -ec '
   app=Thunar
   thunar "$docs" &
   win=$(xdotool search --sync --onlyvisible --name "Documents - Thunar" | head -1)
+  xdotool windowsize "$win" 900 640
   check_history "$root/Reference" Reference
   thunar -q
   app=Explorer
@@ -55,6 +56,7 @@ exec ../../ziran/ziran/tools/private-app timeout 70 sh -ec '
   trap "kill $pid 2>/dev/null || true" EXIT
   win=$(timeout 10 xdotool search --sync --onlyvisible --name Explorer | head -1)
   wait_folder Documents
+  xdotool windowsize "$win" 900 640
   check_history /Explorer Explorer
   xdotool key ctrl+z sleep .8
   test -z "$(ls -A "$root/Explorer")"
