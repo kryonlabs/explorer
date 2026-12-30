@@ -1,0 +1,10 @@
+import type { Action, ActionItem, Target } from "./actions";
+import type { Entry } from "./model";
+export function actionTarget(entry: Entry, path: string, types: string[]): Target;
+export function actionArgs(command: string, items: Target[]): string[];
+export function actionMatches(action: Action, items: Target[]): boolean;
+export function folderActions(actions: Action[]): Action[];
+export function actionMenu(actions: Action[], selection: Target[], group: string): ActionItem[];
+export function actionProblem(action: Action): string;
+export function identifyActions(list: Action[]): Action[];
+export function decodeActions(text: string): Action[];

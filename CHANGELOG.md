@@ -47,7 +47,7 @@
 - Run installed Thunar extensions, use their property pages and renamers, and send files to desktop handlers, bookmarks or devices.
 - Switch between path buttons and a text address, hide the toolbar, or type / or ~ to enter a path. Open all six menus with the menu bar hidden and use underlined letters to run commands.
 - Optionally mount newly connected removable drives, unmount and eject devices, connect to servers and see free disk space.
-- Filter and edit shortcuts for commands, bookmarks and custom actions. Use combinations such as Ctrl+F7, Shift+F8 and Alt+J. Group actions in submenus with icons, descriptions and selection filters. Add folder actions to the toolbar.
+- Filter and edit shortcuts for commands, bookmarks and custom actions. Assign F1 through F35, including combinations such as Ctrl+F7 and Shift+F15. Group actions in submenus with icons, descriptions and selection filters. Add folder actions to the toolbar.
 - Undo additions to merged copies, merge one or all folders during moves, compare file dates and sizes, replace with undo, skip conflicts or keep numbered copies in batches.
 - Choose a hover delay for local and mounted folders, text beside icons and use View to toggle highlighting, expandable folders and per-view zoom up to 1,024 px in Icons.
 - Inspect file and folder sizes in decimal or binary units alongside exact bytes. Recursive totals flag incomplete scans and count selected descendants once.

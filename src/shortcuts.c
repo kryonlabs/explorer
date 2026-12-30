@@ -19,10 +19,13 @@ Value keyCombination(Value value) {
   if (starts(key, "F") && length(key) > 1) {
     if (same(value, "Shift+F10"))
       return zx_bool(0);
-    for (int i = 1; i <= 12; i++)
-      if (zxv_equal(key, zx_join("F", zx_text(i))))
-        return zx_bool(1);
-    return zx_bool(0);
+    Value code =
+        zx_call(zx_import("ziran/gtk3/gdk.c", "gdk_keyval_from_name"), key);
+    // GDK_KEY_F1 through GDK_KEY_F35. Only store canonical accelerator names.
+    return zx_bool(
+        zx_number(code) >= 0xffbe && zx_number(code) <= 0xffe0 &&
+        zxv_equal(key, zx_call(zx_import("ziran/gtk3/gdk.c", "gdk_keyval_name"),
+                               code)));
   }
   if (length(key) != 1 || (!ctrl && !alt))
     return zx_bool(0);

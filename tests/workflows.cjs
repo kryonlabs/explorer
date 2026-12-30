@@ -1021,10 +1021,10 @@ assert.equal(shortcuts.shortcutOwner({}, "F10"), "Open File menu");
 assert.equal(shortcuts.allowed("Shift+F10"), false);
 assert.equal(shortcuts.allowed("Escape"), false);
 assert.equal(shortcuts.allowed("Ctrl+Alt+K"), true);
-for (const value of ["Ctrl+F7", "Alt+J", "Shift+F8", "Alt+Shift+F12", "Ctrl+Alt+Shift+F1", "Ctrl+Shift+F10"]) {
+for (const value of ["Shift+F13", "F35", "Ctrl+F7", "Alt+J", "Shift+F8", "Alt+Shift+F12", "Ctrl+Alt+Shift+F1", "Ctrl+Shift+F10"]) {
   assert.equal(shortcuts.allowed(value), true, value);
 }
-for (const value of ["Alt+1", "Alt+9", "Ctrl+F0", "Alt+F01", "Ctrl+F1.5", "Shift+F13", "F", "Shift+K", "Ctrl+Ctrl+K", "Alt+Ctrl+F7"]) {
+for (const value of ["Alt+1", "Alt+9", "Ctrl+F0", "Alt+F01", "Ctrl+F1.5", "Shift+F36", "F", "Shift+K", "Ctrl+Ctrl+K", "Alt+Ctrl+F7"]) {
   assert.equal(shortcuts.allowed(value), false, value);
 }
 assert.equal(shortcuts.activeOwner("Ctrl+Shift+N"), "New folder");

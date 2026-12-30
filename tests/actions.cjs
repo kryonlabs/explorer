@@ -11,7 +11,11 @@ const host = {
   },
   parseJson: (text) => ({ ok: true, value: JSON.parse(text) })
 };
+const runAction = require("./compiled-fixture.js")("action");
 function load(name) {
+  if (name === "./action-command.c") return new Proxy({}, {
+    get: (_, method) => (...args) => runAction(method, JSON.stringify(args))
+  });
   if (name === "./rename.c" || name === "./rename-plan.c")
     return require("./rename-loader.js");
   if (name === "./file-type.c") return require("./band-loader.js");
@@ -85,10 +89,10 @@ assert.deepEqual(a.actions.value, [{ ...action, id: "1" }]);
 data = "[null,{},12]";
 a.loadActions();
 assert.deepEqual(a.actions.value, []);
-for (const shortcut of ["Ctrl+Alt+N", "Ctrl+Shift+K", "Alt+Shift+K", "Ctrl+F7", "Shift+F8", "Alt+J"]) {
+for (const shortcut of ["Ctrl+F13", "Alt+F35", "Ctrl+Alt+N", "Ctrl+Shift+K", "Alt+Shift+K", "Ctrl+F7", "Shift+F8", "Alt+J"]) {
   assert.equal(a.actionProblem({ ...action, shortcut }), "", shortcut);
 }
-for (const shortcut of ["K", "Shift+K", "Shift+F10", "Alt+3", "Escape", "Ctrl+F13"]) {
+for (const shortcut of ["K", "Shift+K", "Shift+F10", "Alt+3", "Escape", "Ctrl+F36"]) {
   assert.ok(a.actionProblem({ ...action, shortcut }), shortcut);
 }
 a.saveActions([{ ...action, shortcut: "Ctrl+Shift+K" }]);

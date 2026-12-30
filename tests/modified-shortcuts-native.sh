@@ -2,13 +2,17 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1
-exec ../../ziran/ziran/tools/private-app timeout 80 sh -ec '
+for pair in F7:F8 F13:F15; do
+  export parent_key=${pair%:*} desktop_key=${pair#*:}
+  ../../ziran/ziran/tools/private-app timeout 80 sh -ec '
   . tests/desktop-waits.inc
+  # Give high function keys dedicated keycodes before either toolkit reads XKB.
+  if [ "$parent_key" = F13 ]; then xmodmap -e "keycode 191 = F13" -e "keycode 193 = F15"; fi
   mkdir -p "$HOME/Outer/Inside" "$HOME/Desktop" "$XDG_CONFIG_HOME/Thunar"
   cat > "$XDG_CONFIG_HOME/Thunar/accels.scm" <<EOF
-(gtk_accel_path "<Actions>/ThunarWindow/open-parent" "<Primary>F7")
+(gtk_accel_path "<Actions>/ThunarWindow/open-parent" "<Primary>${parent_key}")
 (gtk_accel_path "<Actions>/ThunarWindow/open-home" "<Alt>j")
-(gtk_accel_path "<Actions>/ThunarWindow/open-desktop" "<Shift>F8")
+(gtk_accel_path "<Actions>/ThunarWindow/open-desktop" "<Shift>${desktop_key}")
 EOF
   check_key() {
     xdotool key "$1" sleep .4
@@ -25,15 +29,16 @@ EOF
   compare() {
     xdotool windowfocus "$win" sleep .8
     check_key alt+Up Inside
-    check_key ctrl+F7 Outer
+    check_key ctrl+${parent_key} Outer
     check_key alt+j home
-    check_key shift+F8 Desktop
+    check_key shift+${desktop_key} Desktop
   }
-  thunar "$HOME/Outer/Inside" &
+  thunar "$HOME/Outer/Inside" & thunar_pid=$!
   win=$(timeout 15 xdotool search --sync --onlyvisible --name "Inside - Thunar" | head -1)
   test -n "$win"
   compare
   thunar -q
+  wait "$thunar_pid"
 
   export ZX_NAMESPACE_HOME=/home
   mkdir -p "$ZX_NAMESPACE_ROOT/home/Outer/Inside" "$ZX_NAMESPACE_ROOT/home/Desktop"
@@ -61,12 +66,12 @@ EOF
   xdotool key alt+e
   click_word Keyboard
   click_word Rename -36
-  assign "Open parent" ctrl+F7
+  assign "Open parent" ctrl+${parent_key}
   xdotool key shift+Tab sleep .25
   # Filtering by the old shortcut must keep the field focused after the edit.
   assign "Alt+Home" alt+j
   xdotool key shift+Tab sleep .25
-  assign Desktop shift+F8
+  assign Desktop shift+${desktop_key}
   click_word Save
   close
   sqlite3 "$XDG_DATA_HOME/ziran/explorer/data.db" "select text from app_state where key=\"shortcuts\""
@@ -74,3 +79,4 @@ EOF
   compare
   close
 '
+done
