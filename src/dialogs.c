@@ -770,7 +770,7 @@ static Value showPropertyPages(Value data) {
   Value items = zx_get(data, "items");
   {
     zx_call(store("closeDialog"));
-    zx_call(zx_import("./extensions", "showExtensions"), zx("propertyPages"),
+    zx_call(zx_import("./extensions.c", "showExtensions"), zx("propertyPages"),
             items);
   }
   return zxv_undefined();
@@ -1954,8 +1954,7 @@ static Value ConfirmationDialog(Value current) {
 
 static Value OtherDialogs(void) {
   if (eq(dialogKind(), "extensions"))
-    return zx_call(zx_import("./extensions", "ExtensionDialog"),
-                   zx_props("children", zx_array()));
+    return zx_call(zx_import("./extensions.c", "ExtensionDialog"));
   Value current = dialogState();
   if (eq(zx_get(current, "kind"), "launcherRename"))
     return LauncherRenameDialog(current);
