@@ -25,7 +25,7 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   # All three starts are inside populated cells, well away from their edges.
   xdotool key ctrl+1 sleep 1.2
   drag 283 100 375 215
-  check 102,108
+  check 102,107
   xdotool mousemove --window "$win" 235 107 click 1 sleep .25
   check 101
   xdotool key ctrl+2 sleep .6

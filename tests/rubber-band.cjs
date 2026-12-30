@@ -9,6 +9,7 @@ const area = { x: 100, y: 100, width: 360, height: 300 };
 let drags = 0;
 const host = {
   signal,
+  file_column_width: () => 120,
   file_art: () => null,
   file_label: () => null,
   // Physical renderer allocations in the scrolled fixture, in window coordinates.
@@ -19,7 +20,7 @@ const host = {
     const col = compact ? Math.floor(index / 3) : icons ? index % 3 : 0;
     const row = compact ? index % 3 : icons ? Math.floor(index / 3) : index;
     const left = 100 + col * (compact ? 204 : 120) + (icons ? 34 : 10);
-    const top = 72 + row * (icons ? 96 : 28) + (icons ? 8 : 4);
+    const top = 72 + row * (icons ? 93 : 28) + (icons ? 8 : 4);
     return (
       x < left + (icons ? 52 : 50) &&
       x + w > left &&

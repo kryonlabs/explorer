@@ -21,6 +21,7 @@ import {
   detailColumns,
   detailText,
   fileColumns,
+  iconColumnWidth,
   FileGlyph,
   rowHeight
 } from "./file-list";
@@ -404,7 +405,6 @@ export function Network(props: { pane: number }): Element {
                 index={index}
                 rows={rows}
                 grid={grid}
-                columns={columns}
                 height={height}
               />
             )}
@@ -431,7 +431,6 @@ export function Network(props: { pane: number }): Element {
                     index={i}
                     rows={rows}
                     grid={grid}
-                    columns={columns}
                     height={height}
                   />
                 );
@@ -479,7 +478,6 @@ function NetworkRow(props: {
   index: number;
   mounted: boolean;
   grid: boolean;
-  columns: number;
   height: number;
 }): Element {
   const item = props.item;
@@ -565,8 +563,9 @@ function NetworkRow(props: {
         "height:" +
         props.height +
         "px;box-sizing:border-box;width:" +
-        100 / props.columns +
-        "%;"
+        (props.grid && tab.viewMode === "icons"
+          ? iconColumnWidth(props.pane) + "px;"
+          : "100%;")
       }
       onContextMenu={(event) => {
         if (!mounted) return false;

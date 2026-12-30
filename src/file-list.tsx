@@ -42,8 +42,7 @@ import {
   moveFocus,
   openContextMenu,
   setSortMode,
-  spaceToggle,
-  ZOOM_LEVELS
+  spaceToggle
 } from "./store";
 import {
   activatePane,
@@ -67,7 +66,13 @@ import {
 import { artwork, requestArtwork } from "./artwork";
 import { beginDrag, endDrag, moveDrag } from "./drag";
 
-import { file_art, file_label, file_hit, file_target } from "./file-view.c";
+import {
+  file_art,
+  file_label,
+  file_hit,
+  file_target,
+  file_column_width
+} from "./file-view.c";
 import { bandSelection } from "./rubber-band.c";
 type Point = { x: number; y: number };
 import type { Tab } from "./store";
@@ -202,13 +207,17 @@ export function CompactList(props: {
   );
 }
 
+export function iconColumnWidth(pane: number): number {
+  return file_column_width(
+    paneWidths.value[pane],
+    iconSize(paneTab(pane)),
+    beside.value
+  );
+}
+
 export function fileColumns(pane: number): number {
-  const tab = paneTab(pane);
-  if (tab.viewMode !== "icons") return 1;
-  const itemWidth = beside.value
-    ? 160 + iconSize(tab)
-    : Math.max(104, ZOOM_LEVELS[tab.zoom] + 68);
-  return Math.max(1, Math.floor(paneWidths.value[pane] / itemWidth));
+  if (paneTab(pane).viewMode !== "icons") return 1;
+  return Math.max(1, Math.floor(paneWidths.value[pane] / iconColumnWidth(pane)));
 }
 
 export function mountedHeight(pane: number): number {
@@ -227,7 +236,7 @@ export function displayedIcon(pane: number): number {
 export function rowHeight(pane: number): number {
   const tab = paneTab(pane);
   return tab.viewMode === "icons" && !beside.value
-    ? displayedIcon(pane) + 44
+    ? displayedIcon(pane) + 41
     : Math.max(22, displayedIcon(pane) + 8);
 }
 
@@ -359,7 +368,11 @@ export function moveBand(event: PointerEvent): boolean {
   const columns = fileColumns(b.pane);
   const result = bandSelection(
     {
-      width: compact ? compact.width : list.width / columns,
+      width: compact
+        ? compact.width
+        : b.tab.viewMode === "icons"
+          ? iconColumnWidth(b.pane)
+          : list.width,
       rows: compact?.rows,
       height:
         b.mounted && b.tab.viewMode === "list"
@@ -875,7 +888,7 @@ function EntryCell(props: { pane: number; index: number }): Element {
         "height:" +
         rowHeight(props.pane) +
         "px;" +
-        (tab.viewMode === "list" ? "" : "width:" + 100 / fileColumns(props.pane) + "%;")
+        (tab.viewMode === "icons" ? "width:" + iconColumnWidth(props.pane) + "px;" : "")
       }
       onPointerEnter={(event) => scheduleHover(props.pane, props.index, event)}
       onPointerLeave={() => cancelHover(props.index)}

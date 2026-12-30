@@ -74,6 +74,7 @@ function boot() {
       }
     },
     "./file-view.c": {
+      file_column_width: () => 136,
       file_art: () => null,
       file_label: () => null,
       file_hit: (_, index, x, y) => x >= 0 && x < 100 && y >= 0 && y < 30
