@@ -189,7 +189,7 @@ static int dispatch(Value event) {
   if (zx_truth(state("editingLocation"))) {
     if (!fromLocation(command))
       return 0;
-    zx_call(get("./location", "acceptLocation"), "");
+    zx_call(get("./location.c", "acceptLocation"), "");
   }
   if (zx_truth(read("./artwork", "imagePreview"))) {
     if (eq(key, "Escape"))
@@ -223,7 +223,7 @@ static int dispatch(Value event) {
   if (!zx_truth(zx_get(event, "ctrlKey")) &&
       !zx_truth(zx_get(event, "altKey")) && (eq(key, "/") || eq(key, "~"))) {
     zx_set(store("editingLocation"), "value", zx_bool(1));
-    zx_call(get("./location", "updateLocation"), key);
+    zx_call(get("./location.c", "updateLocation"), key);
     zxv_focus_caret(zx("explorer-address"), 1);
     return 1;
   }

@@ -1,5 +1,5 @@
 #include "menu-ui.h"
-#define location(name) zx_import("./location", name)
+#define location(name) zx_import("./location.c", name)
 #define theme(name, size)                                                      \
   zx_call(zx_import("./sidebar-icon.c", "themePicture"), name, size,           \
           read(pref("symbolicToolbar")))
@@ -282,7 +282,7 @@ static void blur(void) {
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 static Value completionOpen(void) {
   return zx_bool(flag("editingLocation") &&
-                 zx_length(read(location("suggestions"))) > 0);
+                 zx_length(zx_call(location("suggestions"))) > 0);
 }
 static Value completionWidth(void) {
   Value box = zxv_bounds(zx("explorer-address"));
@@ -293,9 +293,9 @@ static Value acceptSuggestion(Value path, Value event) {
   return zx_bool(1);
 }
 static Value completionList(void) {
-  Value list = read(location("suggestions")), rows = zx_array();
+  Value list = zx_call(location("suggestions")), rows = zx_array();
   int count = zx_length(list),
-      selected = zx_number(read(location("highlighted")));
+      selected = zx_number(zx_call(location("highlighted")));
   // Center the current option while keeping the first and last pages full.
   Value range = zx_call(gtk("gtk_adjustment_new"), selected - 3, 0,
                         count < 7 ? 7 : count, 1, 7, 7);
@@ -377,9 +377,9 @@ Value ToolBar(void) {
   zx_set(entry, "aria-autocomplete", "list");
   zx_set(entry, "aria-controls", "explorer-options");
   zx_set(entry, "aria-expanded", completionOpen());
-  int selected = zx_number(read(location("highlighted")));
+  int selected = zx_number(zx_call(location("highlighted")));
   if (editing && selected >= 0 &&
-      selected < zx_length(read(location("suggestions"))))
+      selected < zx_length(zx_call(location("suggestions"))))
     zx_set(entry, "aria-activedescendant",
            zx_join("explorer-option-", zx_text(selected)));
   Value props = zx_props("className",
