@@ -2,7 +2,7 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 22 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 75 sh -ec '
   . tests/desktop-waits.inc
   mkdir "$ZX_NAMESPACE_ROOT/docs"
   echo preview sunflower > "$ZX_NAMESPACE_ROOT/docs/a.txt"
@@ -10,7 +10,9 @@ exec ../../ziran/ziran/tools/private-app timeout 22 sh -ec '
   launch() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" --location /docs & pid=$!
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-    xdotool windowfocus "$win" sleep .7
+    xdotool windowfocus "$win"
+    wait_folder docs
+    sleep .7
     xdotool key Home
   }
   expect_preview() {

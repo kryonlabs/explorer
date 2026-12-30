@@ -320,7 +320,7 @@ static Value body(void) {
                  flag(zx_import("./preview-pane", "embeddedPreview")) &&
                  flag(store("sidebarVisible")) && wide();
   Value sidebar = zx_call(zx_import("./views", "SideBar"));
-  Value preview = zx_call(zx_import("./preview-pane", "PreviewPane"));
+  Value preview = zx_call(zx_import("./preview.c", "PreviewPane"));
   if (embedded)
     sidebar =
         zx_element("div",

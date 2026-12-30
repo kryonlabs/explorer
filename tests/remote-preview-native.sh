@@ -19,7 +19,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     echo "$text" >&2
     return 1
   }
-  xdotool windowfocus "$win" sleep 1.5 key Home sleep .4 key F12 sleep 1
+  xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1.5 key Home sleep .4 key F12 sleep 1
   wait_preview "from WebDAV"
   xdotool key ctrl+p sleep .6
   wait_preview "from WebDAV" -crop 680x640+0+0

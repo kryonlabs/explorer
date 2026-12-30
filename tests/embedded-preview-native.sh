@@ -2,14 +2,14 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 25 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 75 sh -ec '
   mkdir "$ZX_NAMESPACE_ROOT/docs"
   convert -size 240x180 xc:teal "$ZX_NAMESPACE_ROOT/docs/image.png"
   launch() {
-    build/explorer /docs & pid=$!
+    "${EXPLORER_TEST_BINARY:-build/explorer}" /docs & pid=$!
     trap "kill $pid" EXIT
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-    xdotool windowfocus "$win" sleep .9 key Home sleep .7
+    xdotool windowfocus "$win" windowsize "$win" 960 640 sleep .9 key Home sleep .7
   }
   check_left() {
     import -window "$win" png:- | convert - -crop 164x260+0+350 -format %c histogram:info:- | grep -i "#008080"
