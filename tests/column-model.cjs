@@ -1,0 +1,22 @@
+const assert = require("node:assert/strict");
+const { columnDefaults, columnLayout, decodeColumns, dragColumns, editColumn } = require("./band-loader.js");
+const rows = columnDefaults();
+const decode = (value) => decodeColumns(JSON.stringify(value));
+assert.equal(rows.length, 16);
+assert.deepEqual(columnLayout(rows, null, 0).map((c) => c.width), [42, 16, 18, 24]);
+const moved = editColumn(rows, 0, 1, 0);
+for (const size of [9, 14, 15, 16]) assert.deepEqual(decode(moved.slice(0, size)), moved);
+for (const invalid of [null, { id: 0 }, { ...rows[0], visible: false }, { ...rows[0], id: 1.5 }, rows[1]])
+  assert.deepEqual(decode([moved[0], invalid, ...moved.slice(2)]), rows);
+assert.deepEqual(editColumn(rows, 0, 0, 0), rows);
+assert.equal(editColumn(rows, 1, 0, 0)[1].visible, false);
+assert.equal(editColumn(rows, 1, 0, 100)[1].width, 80);
+for (const [motion, left] of [[-900, 6], [-0.5, 42], [0.5, 43], [900, 52]]) {
+  const next = dragColumns(rows, 0, 1, motion);
+  assert.equal(next[0].width, left);
+  assert.equal(next[0].width + next[1].width, 58);
+  assert.deepEqual(next.slice(2), rows.slice(2));
+}
+const fit = columnLayout(moved, [20, 40, 20, 20], 220);
+assert.deepEqual(fit.map((c) => c.width), [20, 60, 10, 10]);
+console.log("Saved column layout, editing, drag constraints and automatic widths passed");

@@ -23,6 +23,12 @@ function call(input) {
   );
 }
 module.exports = {
+  columnDefaults: (...args) => call({ op: "columnDefaults", args }),
+  decodeColumns: (...args) => call({ op: "decodeColumns", args }),
+  columnLayout: (...args) => call({ op: "columnLayout", args }),
+  editColumn: (...args) => call({ op: "editColumn", args }),
+  dragColumns: (...args) => call({ op: "dragColumns", args }),
+
   compactWheelTarget: (...args) => call({ op: "wheel", args }),
   listMetrics: (...args) => call({ op: "metrics", args }),
   compactMetrics: (...args) => call({ op: "compact", args }),

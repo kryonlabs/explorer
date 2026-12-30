@@ -1,4 +1,6 @@
-import { bounds, parseJson, readData, signal, writeData } from "ziran";
+import { columnDefaults, columnLayout, decodeColumns, dragColumns, editColumn } from "./column-model.c";
+type Column = { id: number; visible: boolean; width: number };
+import { bounds, readData, signal, writeData } from "ziran";
 import type { Element } from "ziran";
 import { activePane, focusFiles } from "./navigation";
 import { measureTextWidth } from "ziran/ui/text-width";
@@ -23,50 +25,7 @@ const labels = [
   "Deleted",
   "Created"
 ];
-const widths = [42, 16, 18, 24, 15, 20, 18, 32, 32, 14, 14, 24, 24, 10, 24, 24];
-type Column = { id: number; visible: boolean; width: number };
-function defaults(): Column[] {
-  const rows: Column[] = [];
-  for (let id = 0; id < widths.length; id++) {
-    rows.push({ id, width: widths[id], visible: id < 4 });
-  }
-  return rows;
-}
-function loadColumns(): Column[] {
-  const parsed = parseJson(readData("explorer", "columns", "[]"));
-  if (
-    !parsed.ok ||
-    !Array.isArray(parsed.value) ||
-    (parsed.value.length !== 9 &&
-      parsed.value.length !== 14 &&
-      parsed.value.length !== 15 &&
-      parsed.value.length !== labels.length)
-  )
-    return defaults();
-  const rows = parsed.value as Column[];
-  const seen: number[] = [];
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    if (
-      !row ||
-      typeof row.id !== "number" ||
-      labels[row.id] === undefined ||
-      seen.indexOf(row.id) >= 0 ||
-      typeof row.visible !== "boolean" ||
-      (row.id === 0 && !row.visible) ||
-      typeof row.width !== "number" ||
-      row.width < 6 ||
-      row.width > 80
-    )
-      return defaults();
-    seen.push(row.id);
-  }
-  const initial = defaults();
-  for (let i = 0; i < initial.length; i++)
-    if (seen.indexOf(i) < 0) rows.push(initial[i]);
-  return rows;
-}
-const layout = signal(loadColumns());
+const layout = signal(decodeColumns(readData("explorer", "columns", "[]")));
 const editing = signal(-1);
 export function configureColumns(): void {
   setViewMode("list");
@@ -134,50 +93,14 @@ export function fitColumns(
   return changed;
 }
 export function visibleColumns(pane: number = 0, available: number = 0): Column[] {
-  const result: Column[] = [];
-  let total = 0;
-  const rows = layout.value;
-  if (autoColumns.value && available > 20) {
-    const measured = fitted.value[pane];
-    const space = available - 20;
-    for (const row of rows) {
-      if (!row.visible) continue;
-      const width = Math.min(space * 0.7, measured[row.id] || 96);
-      result.push({ ...row, width });
-      total += width;
-    }
-    for (const row of result) {
-      if (row.id === 0 && total < space) row.width += space - total;
-      row.width = (row.width * 100) / Math.max(space, total);
-    }
-    return result;
-  }
-  for (let i = 0; i < rows.length; i++) if (rows[i].visible) total += rows[i].width;
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    if (row.visible)
-      result.push({ id: row.id, visible: true, width: (row.width * 100) / total });
-  }
-  return result;
+  return columnLayout(layout.value, autoColumns.value ? fitted.value[pane] : null, available);
 }
 export function columnLabel(id: number): string {
   return labels[id];
 }
 function change(index: number, move: number, resize: number): void {
-  const rows = layout.value.map((row) => row);
-  const row = rows[index];
-  if (move !== 0) {
-    if (index + move < 0 || index + move >= rows.length) return;
-    rows[index] = rows[index + move];
-    rows[index + move] = row;
-  } else {
-    rows[index] = {
-      id: row.id,
-      visible: resize === 0 ? row.id === 0 || !row.visible : row.visible,
-      width: Math.max(6, Math.min(80, row.width + resize))
-    };
-  }
-  save(rows);
+  const next = editColumn(layout.value, index, move, resize);
+  if (next !== layout.value) save(next);
 }
 function closeEditor(): void {
   editing.value = -1;
@@ -250,7 +173,7 @@ export function ColumnEditor(props: { pane: number }): Element {
         <button
           onClick={() => {
             setAutomatic(false);
-            save(defaults());
+            save(columnDefaults());
           }}
         >
           Reset
@@ -276,18 +199,8 @@ let drag:
 function moveDivider(x: number): void {
   if (!drag) return;
   const { rows, start, scale, left, right } = drag;
-  const a = rows[left];
-  const b = rows[right];
-  const delta = Math.max(
-    6 - a.width,
-    b.width - 80,
-    Math.min(80 - a.width, b.width - 6, Math.round((x - start) * scale))
-  );
-  if (layout.value[left].width === a.width + delta) return;
-  const next = rows.map((row) => row);
-  next[left] = { ...a, width: a.width + delta };
-  next[right] = { ...b, width: b.width - delta };
-  layout.value = next;
+  const next = dragColumns(rows, left, right, (x - start) * scale);
+  if (layout.value[left].width !== next[left].width) layout.value = next;
 }
 export function Divider(props: {
   pane: number;
