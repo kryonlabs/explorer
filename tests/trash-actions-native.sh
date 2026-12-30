@@ -14,7 +14,7 @@ exec ../../ziran/ziran/tools/private-app timeout 74 sh -ec '
   echo keep > "$HOME/keep.txt"
   gio trash "$HOME/keep.txt"
   gio list trash:/// | grep -Fx keep.txt
-  thunar trash:/// &
+  thunar trash:/// & reference=$!
   win=$(timeout 10 xdotool search --sync --onlyvisible --name "Trash - Thunar" | head -1)
   test -n "$win"
   xdotool windowfocus "$win" sleep 1.2
@@ -46,6 +46,7 @@ exec ../../ziran/ziran/tools/private-app timeout 74 sh -ec '
   wait_absent "$XDG_DATA_HOME/Trash/files/keep.txt"
   grep -qx keep "$HOME/keep.txt"
   thunar -q
+  wait "$reference"
   echo "Thunar confirmed both shortcuts, cancelled Empty Trash and restored the selection"
 
   root="$ZX_NAMESPACE_ROOT"
@@ -56,6 +57,7 @@ exec ../../ziran/ziran/tools/private-app timeout 74 sh -ec '
   "${EXPLORER_TEST_BINARY:-build/explorer}" /Documents & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
   win=$(timeout 10 xdotool search --sync --onlyvisible --name Explorer | head -1)
+  test -n "$win"
   wait_folder Documents
   xdotool windowfocus "$win" sleep .6 key ctrl+a sleep .3 key Delete sleep .8
   grep -qx alpha "$trash/files/alpha.txt"
