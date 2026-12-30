@@ -11,7 +11,7 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
     "${EXPLORER_TEST_BINARY:-build/explorer}" /docs & pid=$!
     sleep 1
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-    xdotool windowfocus "$win" sleep .4 key ctrl+2 sleep .5
+    xdotool windowsize "$win" 960 640 windowfocus "$win" sleep .4 key ctrl+2 sleep .5
   }
   wait_size() {
     for n in 1 2 3 4 5 6; do

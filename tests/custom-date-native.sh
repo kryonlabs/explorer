@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   launch() {
     build/explorer & pid=$!
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-    xdotool windowfocus "$win" sleep .9 key ctrl+2 sleep .5
+    xdotool windowsize "$win" 960 640 windowfocus "$win" sleep .9 key ctrl+2 sleep .5
   }
   choose() {
     words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null)
@@ -36,7 +36,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   touch -d "yesterday 12:00" "$ZX_NAMESPACE_ROOT/Dates/old.txt"
   build/explorer /Dates & pid=$!
   win=$(xdotool search --sync --onlyvisible --name "^/Dates$" | head -1)
-  xdotool windowfocus "$win" sleep .7 key ctrl+2 sleep .6
+  xdotool windowsize "$win" 960 640 windowfocus "$win" sleep .7 key ctrl+2 sleep .6
   days=$(import -window "$win" png:- | convert - -crop 194x80+764+102 +repage -resize 300% png:- | tesseract stdin stdout --psm 6 2>/dev/null)
   echo "$days"
   echo "$days" | grep -iq Today
