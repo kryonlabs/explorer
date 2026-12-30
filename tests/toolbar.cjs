@@ -56,6 +56,12 @@ new Function(
   }).outputText
 )((name) => (name === "./toolbar.c" ? model : host), t);
 const original = t.toolbarDefaults();
+assert.deepEqual(original.filter(tool => tool.visible).map(tool => tool.id),
+  ["Back", "Forward", "Up", "Home", "Location", "Search"]);
+for (const id of ["Reload", "Icons", "Detailed list"]) {
+  const saved = model.decodeToolbar(JSON.stringify([{ id, visible: true }]));
+  assert.deepEqual(saved[0], { id, visible: true });
+}
 let next = t.changeTool(original, 0, 0);
 next = t.changeTool(next, 4, -1);
 next = t.changeTool(next, 9, 0);

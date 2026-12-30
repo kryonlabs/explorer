@@ -11,15 +11,13 @@ static void append(Value order, Value names, int visible) {
 }
 Value toolbarDefaults(void) {
   Value order = zx_array();
-  append(order,
-         zx_list("Back", "Forward", "Up", "Home", "Location", "Reload",
-                 "Search", "Icons", "Detailed list"),
+  append(order, zx_list("Back", "Forward", "Up", "Home", "Location", "Search"),
          1);
   append(order,
-         zx_list("Compact", "New tab", "New folder", "Split view",
-                 "Hidden files", "Terminal", "Undo", "Redo", "Trash", "Menu",
-                 "New window", "Zoom out", "Normal size", "Zoom in",
-                 "View switcher"),
+         zx_list("Reload", "Icons", "Detailed list", "Compact", "New tab",
+                 "New folder", "Split view", "Hidden files", "Terminal", "Undo",
+                 "Redo", "Trash", "Menu", "New window", "Zoom out",
+                 "Normal size", "Zoom in", "View switcher"),
          0);
   return order;
 }
