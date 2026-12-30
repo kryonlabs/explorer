@@ -1,4 +1,3 @@
-#include <math.h>
 #include <zx.h>
 #define G zx_get
 #define S zx_set
@@ -55,11 +54,16 @@ static void editRows(Value op, int index) {
       n = zx_length(items), page = zx_number(get("page"));
   if (delta && (index + delta < 0 || index + delta >= n))
     return;
+  // Ctrl+A followed by Delete must stay linear even across many pages.
+  Value excluded = zx_object();
+  if (eq(op, "marked"))
+    for (int i = 0; i < zx_length(marked); i++)
+      S(excluded, G(marked, i), zx_bool(1));
   for (int i = 0; i < n; i++) {
     int j = i == index ? i + delta : i == index + delta ? index : i;
     Value path = G(paths, j);
     if (eq(op, "clear") || (eq(op, "exclude") && i == index) ||
-        (eq(op, "marked") && has(marked, path)))
+        yes(excluded, path))
       continue;
     push(next, G(items, j));
     push(sources, path);
@@ -70,10 +74,8 @@ static void editRows(Value op, int index) {
     marked = zx_array();
   if (delta || eq(op, "exclude"))
     page = (index + delta) / BATCH;
-  int last = (zx_length(next) - 1) / BATCH;
-  put("page", zx_length(next) && page < last ? page
-              : zx_length(next)              ? last
-                                             : 0);
+  int last = zx_length(next) ? (zx_length(next) - 1) / BATCH : 0;
+  put("page", page < last ? page : last);
   put("items", next);
   put("paths", sources);
   put("marked", marked);
@@ -187,7 +189,7 @@ static Value controls(void) {
   int number = mode("Number"), regex = yes(rule, "regex");
   Value until = field("until");
   Value first =
-      zx(number ? "Start at · number or letter (a–z, A–Z)"
+      zx(number            ? "Start at · number or letter (a–z, A–Z)"
          : mode("Pattern") ? "Pattern · {n} name · {N} upper · {l} lower · {#} "
                              "number · {e} extension"
          : mode("Replace") ? (regex ? "Find regular expression" : "Find text")
