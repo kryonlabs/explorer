@@ -3,16 +3,16 @@ set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
+  . tests/desktop-waits.inc
   root="$ZX_NAMESPACE_ROOT"
   mkdir "$root/source" "$root/alternate"
   echo old > "$root/source/a.txt"
-  "${EXPLORER_BIN:-build/explorer}" /source & pid=$!
+  "${EXPLORER_TEST_BINARY:-${EXPLORER_BIN:-build/explorer}}" /source & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
-  sleep 1
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win" key Home Delete
-  sleep .7
-  test ! -e "$root/source/a.txt"
+  win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+  wait_folder source
+  xdotool windowfocus "$win" sleep .8 key Home Delete
+  wait_absent "$root/source/a.txt"
   echo new > "$root/source/a.txt"
   enter() {
     xdotool key ctrl+a
