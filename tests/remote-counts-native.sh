@@ -11,7 +11,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     build/explorer "${ZX_DAV}Documents/" & pid=$!
     trap "kill $pid" EXIT
     win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
-    xdotool windowfocus "$win" sleep 1 key ctrl+2 sleep 1.2
+    xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1 key ctrl+2 sleep 1.2
   }
   inspect() {
     import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null

@@ -14,7 +14,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     set -- $point
     xdotool mousemove --window "$win" $(($1*5/8+6)) $(($2*5/8+5)) click 1 sleep .3
   }
-  xdotool windowfocus "$win" sleep 1.5 key Home sleep .3 key ctrl+shift+d sleep .2 key alt+e sleep .3
+  xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1.5 key Home sleep .3 key ctrl+shift+d sleep .2 key alt+e sleep .3
   choose operations
   choose pause
   count=$(ls "$HOME/Downloads/Batch" | wc -l)
