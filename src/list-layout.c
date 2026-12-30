@@ -9,7 +9,10 @@ Value listMetrics(Value mode, double available, int size, Value beside) {
   double width = fmax(104, size + (horizontal ? 160 : 80));
   if (available > 0)
     width = fmin(width, available);
-  int columns = icons ? fmax(1, floor(available / width)) : 1;
+  /* Leave the trailing gutter free of cells. The default grid advances by
+   * 136 px, with four columns at 723 px including the Places pane. */
+  double usable = horizontal ? available : fmax(0, available - 8);
+  int columns = icons ? fmax(1, floor(usable / width)) : 1;
   int icon = size;
   if (icons && available > 0) {
     int room = floor(available / columns) - (horizontal ? 160 : 48);

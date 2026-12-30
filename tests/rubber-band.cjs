@@ -192,6 +192,7 @@ check([0, 2]);
 box.onPointerCancel();
 check([0, 1]);
 area.height = 300;
+area.width = 404;
 box = reset("icons");
 box.onPointerDown(event(430, 300, false, true));
 box.onPointerMove(event(430, 120, false, true));
@@ -200,6 +201,7 @@ box.onPointerMove(event(240, 120, true));
 check([0, 2, 4]);
 box.onKeyDown({ key: "Escape" });
 check([0, 1]);
+area.width = 396;
 box = reset("list");
 const cell = box.children[1].render(1).children[0][0];
 const row = cell.type(cell);
@@ -223,14 +225,14 @@ row.onPointerDown(event(140, 115));
 row.onPointerMove(event(240, 140));
 assert.equal(drags, 1);
 
-// Three icon columns fit exactly. Losing a pixel drops the last column,
+// Three icon columns and the trailing gutter fit exactly. Losing a pixel drops the last column,
 // keeping the remaining cells at their zoom width instead of stretching them.
 const { listMetrics, compactMetrics } = modules["./list-layout.c"];
-assert.deepEqual(listMetrics("icons", 396, 52, false), {
+assert.deepEqual(listMetrics("icons", 404, 52, false), {
   width: 132, columns: 3, icon: 52, height: 93, mounted: 68
 });
-assert.equal(listMetrics("icons", 395, 52, false).columns, 2);
-assert.equal(listMetrics("icons", 395, 52, false).width, 132);
+assert.equal(listMetrics("icons", 403, 52, false).columns, 2);
+assert.equal(listMetrics("icons", 403, 52, false).width, 132);
 assert.equal(listMetrics("icons", 80, 1024, false).icon, 32);
 assert.equal(listMetrics("icons", 640, 52, true).columns, 3);
 const compact = listMetrics("compact", 396, 20, false);

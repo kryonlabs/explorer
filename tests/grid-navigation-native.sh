@@ -2,7 +2,7 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 75 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 100 sh -ec '
   folder="$ZX_NAMESPACE_ROOT/Grid"
   mkdir "$folder"
   (cd "$folder" && touch $(seq 101 203))
@@ -17,6 +17,17 @@ exec ../../ziran/ziran/tools/private-app timeout 75 sh -ec '
     actual=$(sample "$@")
     echo "$* selected $actual, expected $want"
     test "$actual" = "$want"
+  }
+  # Use the actual selected URI to measure row wrapping at equal window sizes.
+  # Both sides of each transition matter, including the one-pixel resize.
+  grid_widths() {
+    xdotool windowfocus "$win" sleep .8 key ctrl+1 sleep .4 key ctrl+0 sleep .4
+    for width in 722 723 858 859 994 995; do
+      xdotool windowsize "$win" "$width" 640 sleep .4
+      second=$(sample Down)
+      echo "$width $((second-101))"
+    done
+    xdotool windowsize "$win" 960 640 sleep .4
   }
   check() {
     xdotool windowfocus "$win" sleep .9 key ctrl+1 sleep .6
@@ -39,10 +50,13 @@ exec ../../ziran/ziran/tools/private-app timeout 75 sh -ec '
   }
   thunar "$folder" &
   win=$(xdotool search --sync --onlyvisible --class Thunar | head -1)
+  grid_widths > "$HOME/thunar-grid"
   check
   thunar -q
   "${EXPLORER_TEST_BINARY:-build/explorer}" /Grid & pid=$!
   win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  grid_widths > "$HOME/explorer-grid"
+  diff -u "$HOME/thunar-grid" "$HOME/explorer-grid"
   check
   xdotool key ctrl+q
   wait "$pid"
