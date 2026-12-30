@@ -27,10 +27,21 @@ export work HOME="$work" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/dat
     echo "Missing $1"
     exit 1
   }
-  "${EXPLORER_TEST_BINARY:-build/explorer}" "$work/docs" & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" computer:/// & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
   win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
-  xdotool windowfocus "$win"
+  xdotool windowsize "$win" 960 640 windowfocus "$win"
+  wait_row STICK
+  # Inspect the Computer pane separately from the duplicate sidebar labels.
+  for attempt in $(seq 1 12); do
+    pane=$(import -window "$win" png:- | convert - -crop 770x515+180+74 +repage -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null)
+    if echo "$pane" | grep -iwq STICK && echo "$pane" | grep -iwq DISC; then break; fi
+    sleep .25
+  done
+  echo "$pane"
+  for name in STICK DISC; do
+    test "$(echo "$pane" | grep -iow "$name" | wc -l)" = 1
+  done
   wait_row STICK
   xdotool mousemove --window "$win" 70 "$y" click 3 sleep .6
   wait_row Remove 128x530+36+75
