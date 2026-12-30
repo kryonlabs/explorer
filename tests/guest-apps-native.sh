@@ -4,11 +4,12 @@ unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-export HOME="$work" XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_STATE_HOME="$work/state" LC_ALL=C.UTF-8
 (cd ../../taijios/taiji && python3 -B tools/image.py --install "$work")
 export TAIJI_ROOT="$work/lib/taiji/root" SHELL="$work/lib/taiji/host/taiji"
 # Exercise this checkout through Taiji's shared Explorer entry point.
 ../../ziran/ziran/ziran build ../../taijios/taiji/desktop/explorer.tsx --target zx -o "$TAIJI_ROOT/bin/explorer.zx"
+# Build with the checkout’s installed package cache before isolating the guest.
+export HOME="$work" XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_STATE_HOME="$work/state" XDG_CACHE_HOME="$work/cache" LC_ALL=C.UTF-8
 export ZX_NAMESPACE_ROOT="$TAIJI_ROOT" ZX_NAMESPACE_HOME=/home
 apps="$TAIJI_ROOT/home/.local/share/applications"
 mkdir -p "$apps" "$TAIJI_ROOT/docs" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME/applications"
