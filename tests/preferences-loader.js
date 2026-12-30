@@ -25,6 +25,7 @@ module.exports = function preferences() {
     }
   }
   function invoke(op, extra = {}) {
+    const current = host.currentTab();
     const {
       id,
       cwd,
@@ -35,8 +36,7 @@ module.exports = function preferences() {
       showHidden,
       sortMode,
       sortReverse
-    } = host.currentTab();
-    const current = host.currentTab();
+    } = current;
     const tab = {
       branches: current.branches?.length ? [true] : [],
       entries: showHidden ? current.entries.filter((_, i) => current.selected[i]) : [],
@@ -74,6 +74,7 @@ module.exports = function preferences() {
     history = out.history;
     update(host.settings, out.host.settings);
     update(host, out.host);
+    let replayed = false;
     for (const [method, args] of out.effects) {
       if (method === "applyView") {
         const tabs = host.tabs.value.slice();
@@ -81,7 +82,12 @@ module.exports = function preferences() {
         host.tabs.value = tabs;
       } else if (method === "orderPane") {
         host.tabs.value = host.tabs.value.map(host.orderResults);
+      } else if (replayed && method === "write" && args[0] === "preferences") {
+        // Native callbacks run synchronously. Here a preceding service call
+        // (such as toggleSession) only changed the live signals during replay.
+        host.write(args[0], invoke("encodePreferences"));
       } else host[method](...args);
+      replayed = true;
     }
     if (op === "Preferences") bind(out.result);
     return out.result;

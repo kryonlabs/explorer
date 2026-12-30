@@ -27,6 +27,8 @@ Value fixture(Value bindings, Value input) {
   Value op = zx_get(input, "op"), result = zx_null();
   if (eq(op, "loadPreferences"))
     loadPreferences(provider);
+  else if (eq(op, "encodePreferences"))
+    result = encodePreferences();
   else if (eq(op, "saveSplitRatio"))
     saveSplitRatio();
   else if (eq(op, "tickPreferences"))

@@ -104,6 +104,7 @@ function boot() {
       file_hit: (_, index, x, y) => x >= 0 && x < 100 && y >= 0 && y < 30
     },
     "./shortcut-editor.c": {},
+    "./server-preview.c": { previewSignal: () => host.signal({ uri: "" }) },
     "./extensions.c": {}
   };
   // Running a ZX fixture in a subprocess must not count as time between clicks.
@@ -1082,4 +1083,26 @@ for (const pathbar of [false, true]) {
   s.navigateTracked("/middle");
   app.prefs.tickPreferences();
   assert.equal(s.currentTab().viewMode, "icons");
+}
+// Restoring another tab's view must keep a selected hidden file visible.
+{
+  data.preferences = JSON.stringify({ remember: true, defaultView: "list" });
+  const app = boot();
+  const s = app.store;
+  for (const name of [".secret", "draft~"]) {
+    const tab = {
+      ...s.currentTab(),
+      id: `hidden-${name}`,
+      viewMode: "compact",
+      showHidden: true,
+      entries: [{ kind: "file", name }],
+      selected: [true]
+    };
+    s.tabs.value = [tab];
+    app.prefs.tickPreferences();
+    assert.equal(s.currentTab().viewMode, "list");
+    assert.equal(s.currentTab().showHidden, true);
+    assert.equal(s.currentTab().entries, tab.entries);
+    assert.equal(s.currentTab().selected, tab.selected);
+  }
 }

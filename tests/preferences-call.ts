@@ -24,8 +24,12 @@ export function main(): void {
   host.savedDeviceKeys = () => input.devices;
   const result = fixture(host, input);
   if (host.currentTab() !== input.tab) {
-    const { viewMode, zoom, zoomLevels, showHidden, sortMode, sortReverse } = host.currentTab();
-    effects.unshift(["applyView", [{ viewMode, zoom, zoomLevels, showHidden, sortMode, sortReverse }]]);
+    const { viewMode, zoom, zoomLevels, showHidden, sortMode, sortReverse } =
+      host.currentTab();
+    effects.unshift([
+      "applyView",
+      [{ viewMode, zoom, zoomLevels, showHidden, sortMode, sortReverse }]
+    ]);
   }
   delete host.active;
   delete host.tabs;
