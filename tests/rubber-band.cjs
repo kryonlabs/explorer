@@ -94,7 +94,37 @@ function load(name) {
   return exports;
 }
 modules["./click"] = load("click.ts");
-modules["./rubber-band"] = load("rubber-band.ts");
+const { execFileSync } = require("node:child_process");
+const { join } = require("node:path");
+const ziran = join(__dirname, "../../../ziran/ziran/ziran");
+const fixture = fs.mkdtempSync(join(require("node:os").tmpdir(), "explorer-band-"));
+process.on("exit", () => fs.rmSync(fixture, { recursive: true, force: true }));
+const image = join(fixture, "band.zx");
+execFileSync(ziran, [
+  "build",
+  join(__dirname, "band-call.ts"),
+  "--target",
+  "zx",
+  "-o",
+  image
+]);
+modules["./rubber-band.c"] = {
+  bandSelection(grid, start, end, initial, ctrl, shift) {
+    const hits = initial.map((_, i) =>
+      grid.hit(
+        i,
+        Math.min(start.x, end.x),
+        Math.min(start.y, end.y),
+        Math.abs(end.x - start.x) + 1,
+        Math.abs(end.y - start.y) + 1
+      )
+    );
+    const data = JSON.stringify({ grid, start, end, initial, ctrl, shift, hits });
+    return JSON.parse(
+      execFileSync(ziran, ["run", image, "--", data], { encoding: "utf8" })
+    );
+  }
+};
 host.searchKey = load("model.ts").searchKey;
 const typing = load("typeahead.ts");
 modules["./typeahead"] = typing;

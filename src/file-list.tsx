@@ -68,8 +68,8 @@ import { artwork, requestArtwork } from "./artwork";
 import { beginDrag, endDrag, moveDrag } from "./drag";
 
 import { file_art, file_label, file_hit, file_target } from "./file-view.c";
-import { bandSelection } from "./rubber-band";
-import type { Point } from "./rubber-band";
+import { bandSelection } from "./rubber-band.c";
+type Point = { x: number; y: number };
 import type { Tab } from "./store";
 import "./rubber-band.css";
 import {
@@ -366,7 +366,8 @@ export function moveBand(event: PointerEvent): boolean {
           ? mountedHeight(b.pane)
           : rowHeight(b.pane),
       columns,
-      hit: (i, x, y, w, h) => !!file_hit(b.pane, i, list.x + x, list.y + y, w, h)
+      hit: (i: number, x: number, y: number, w: number, h: number) =>
+        !!file_hit(b.pane, i, list.x + x, list.y + y, w, h)
     },
     b.start,
     end,
