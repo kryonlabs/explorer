@@ -11,6 +11,9 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool windowfocus "$win" sleep 1.5 key ctrl+2 sleep .7
   wait_word Modified head 11
   wait_word Type head 11
+  xdotool windowsize "$win" 960 640 sleep .5
+  wait_word Modified head 11
+  wait_word Type head 11
   point=$(wait_word Size head 11)
   set -- $point
   xdotool mousemove --window "$win" $(($1/2+5)) $(($2/2+6)) click 1 sleep .6 key Home sleep .3 key ctrl+shift+d

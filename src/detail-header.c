@@ -10,12 +10,11 @@ Value detailFields(int pane, double width, Value remote) {
   if (!mounted)
     return fields;
   Value result = zx_array();
-  int narrow = width > 0 && width < 510;
   double total = 0;
   for (int i = 0; i < zx_length(fields); ++i) {
     Value column = zx_get(fields, i);
     int id = number(column, "id");
-    if (narrow ? id > 1 : (id == 8 || id == 13 || id == 14))
+    if (id == 8 || id == 13 || id == 14)
       continue;
     total += number(column, "width");
     push(result, column);
