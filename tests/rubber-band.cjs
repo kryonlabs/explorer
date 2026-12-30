@@ -9,7 +9,7 @@ const area = { x: 100, y: 100, width: 396, height: 300 };
 let drags = 0;
 const host = {
   signal,
-  file_art: () => null,
+  fileRow: (_, width, handlers) => handlers,
   file_label: () => null,
   // Physical renderer allocations in the scrolled fixture, in window coordinates.
   file_hit(pane, index, x, y, w, h) {

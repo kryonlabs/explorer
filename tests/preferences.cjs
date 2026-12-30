@@ -90,6 +90,7 @@ function boot() {
     "./network-entry.c": require("./band-loader.js"),
     "./detail-header.c": {},
     "./column-model.c": require("./band-loader.js"),
+    "./file-row.c": { fileRow: (_, width, props) => ({ props }) },
     "./file-view.c": {
       file_art: () => null,
       file_label: () => null,

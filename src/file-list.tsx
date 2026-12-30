@@ -1,26 +1,19 @@
-import { detailText } from "./column-model.c";
+import { fileRow } from "./file-row.c";
 import { DetailHeader, detailFields } from "./detail-header.c";
 import { listKeyAction } from "./list-input.c";
 import { typeahead, resetPrefix } from "./typeahead";
-import { clearCounts, tickCounts, folderLabel } from "./folder-counts";
+import { clearCounts, tickCounts } from "./folder-counts";
 import { offset } from "./rename";
 import { repeatedClick, resetClick } from "./click";
 import { bounds, focus, signal } from "ziran";
 import type { ClickEvent, Element, KeyEvent, PointerEvent, WheelEvent } from "ziran";
 import { scrollTo } from "ziran/scroll/index";
 import { VirtualList } from "ziran/ui/virtual-list";
-import {
-  showThumbnail,
-  showEmblems,
-  showHighlights,
-  entryType,
-  dateFormat
-} from "./model";
+import { showThumbnail } from "./model";
 import type { Entry } from "./model";
 import {
   canExpand,
   iconSize,
-  expandable,
   dialog,
   context,
   menuIndex,
@@ -48,25 +41,20 @@ import {
   focusFiles,
   paneTab
 } from "./navigation";
-import { emblemText, fileMark, markStyle } from "./marks";
 import {
   singleClick,
   compactChars,
   folderCounts,
   serverFolderCounts,
-  launcherNames,
-  frameThumbnails,
   beside,
   hoverDelay,
   preferencesOpen
 } from "./preferences";
-import { artwork, requestArtwork } from "./artwork";
+import { requestArtwork } from "./artwork";
 import { beginDrag, endDrag, moveDrag } from "./drag";
 
 import {
   compact_list,
-  file_art,
-  file_label,
   file_hit,
   file_band_hit,
   file_target
@@ -79,7 +67,6 @@ import "./rubber-band.css";
 import {
   autoColumns,
   fitColumns,
-  columnMeasure,
   ColumnEditor,
   visibleColumns
 } from "./columns";
@@ -644,192 +631,39 @@ export function compactName(name: string): string {
   return end < name.length ? name.slice(0, end) + "…" : name;
 }
 function EntryCell(props: { pane: number; index: number }): Element {
-  const tab = paneTab(props.pane);
-  const entry = tab.entries[props.index];
-  const path = entryPath(tab, entry);
-  const mark = fileMark(entry, path);
-  const emblems = showEmblems.value ? mark.emblems : 0;
-  const badges = emblemText(emblems, false);
-  const size = displayedIcon(props.pane);
-  const type = entryType(entry);
-  const thumbnail = showThumbnail(entry);
-  const revision = entry.revision === undefined ? "" + entry.modified : entry.revision;
-  const image = artwork(path, revision, iconSize(tab), thumbnail);
-  const label =
-    image?.launcherName && launcherNames.value ? image.launcherName : entry.name;
-  const mode =
-    tab.viewMode === "list"
-      ? ""
-      : tab.viewMode === "icons" && !beside.value
-        ? " icon"
-        : " compact";
-  const className =
-    "explorer-row" +
-    mode +
-    (tab.selected[props.index] ? " selected" : "") +
-    (tab.focus === props.index ? " focused" : "");
-  const details: Element[] = [];
-  const metrics: Element[] = [];
-  const fields =
-    tab.viewMode === "list"
-      ? visibleColumns(props.pane, paneWidths.value[props.pane])
-      : [{ id: 0, width: 100 }];
-  for (let i = 0; i < fields.length; i++) {
-    const id = fields[i].id;
-    const style = "width:" + fields[i].width + "%;";
-    if (id === 0) {
-      if (autoColumns.value && tab.viewMode === "list")
-        metrics.push(
-          columnMeasure(props.pane, props.index, id, label + (entry.link ? " ↗" : ""))
-        );
-      details.push(
-        <span
-          className="explorer-cell-name"
-          style={
-            style + (entry.depth ? "padding-left:" + entry.depth * 16 + "px;" : "")
-          }
-        >
-          {canExpand(tab, entry) ? (
-            <button
-              className="explorer-row-toggle"
-              aria-label={(entry.expanded ? "Collapse " : "Expand ") + entry.name}
-              aria-expanded={entry.expanded === true}
-              tabIndex={-1}
-              onPointerDown={() => true}
-              onPointerUp={(event) => {
-                if (event.button === 0) {
-                  activatePane(props.pane);
-                  toggleExpanded(props.index);
-                  focusFiles();
-                }
-                return true;
-              }}
-              onClick={(event) => {
-                if (event.detail > 0) return true;
-                activatePane(props.pane);
-                toggleExpanded(props.index);
-                focusFiles();
-                return true;
-              }}
-            >
-              {entry.expanded ? "▾" : "▸"}
-            </button>
-          ) : tab.viewMode === "list" && expandable.value ? (
-            <span className="explorer-indent" />
-          ) : null}
-          {file_art(
-            props.pane,
-            props.index,
-            Math.max(size, badges.length * 12),
-            size,
-            image?.image !== undefined ? (
-              <img
-                style={
-                  thumbnail && frameThumbnails.value
-                    ? "border:1px solid var(--mui-divider);box-sizing:border-box;"
-                    : ""
-                }
-                src={image.image}
-                width={size}
-                height={size}
-              />
-            ) : (
-              <FileGlyph folder={entry.kind === "dir"} />
-            ),
-            badges
-          )}
-          {file_label(
-            props.pane,
-            props.index,
-            (tab.viewMode === "compact" ? compactName(label) : label) +
-              (entry.link ? " ↗" : ""),
-            showHighlights.value ? markStyle(mark.foreground, mark.background) : ""
-          )}
-        </span>
-      );
-      continue;
+  return fileRow(props, paneWidths.value[props.pane], {
+    onPointerEnter: (event: PointerEvent) => scheduleHover(props.pane, props.index, event),
+    onPointerLeave: () => cancelHover(props.index),
+    onClick: (event: ClickEvent) => selectEntry(props.pane, props.index, event),
+    onPointerDown: (event: PointerEvent) => {
+      hover = undefined;
+      resetPrefix();
+      activatePane(props.pane);
+      if (startBand(props.pane, props.index, event)) {
+        if (!event.ctrlKey && !event.shiftKey) clearSelection();
+      } else beginDrag(props.pane, props.index, event);
+      return true;
+    },
+    onPointerMove: (event: PointerEvent) => band === undefined ? moveDrag(event) : moveBand(event),
+    onPointerUp: (event: PointerEvent) => releaseEntry(props.pane, props.index, event),
+    onPointerCancel: cancelPointer,
+    onContextMenu: (event: PointerEvent) => {
+      activatePane(props.pane);
+      if (!file_hit(props.pane, props.index, event.clientX, event.clientY, 1, 1)) {
+        clearSelection();
+        openContextMenu(event.clientX, event.clientY, -1);
+        return true;
+      }
+      if (!currentTab().selected[props.index]) clickRow(props.index, false, false);
+      openContextMenu(event.clientX, event.clientY, props.index);
+      return true;
     }
-    const text =
-      id === 1 &&
-      entry.kind === "dir" &&
-      (folderCounts.value || serverFolderCounts.value)
-        ? folderLabel(props.pane, path, revision)
-        : detailText(entry, id, path, type);
-    if (autoColumns.value)
-      metrics.push(columnMeasure(props.pane, props.index, id, text));
-    details.push(
-      <span className="explorer-detail" style={style} title={text}>
-        {dateFormat.value !== 3 &&
-        (id === 3 || id === 11 || id === 12 || id === 14 || id === 15) &&
-        paneWidths.value[props.pane] * fields[i].width < 13500
-          ? text.slice(0, 10)
-          : text}
-      </span>
-    );
-  }
-  return (
-    <div
-      id={rowId(props.pane, props.index)}
-      key={(entry.id === undefined ? "" : entry.id) + path}
-      className={className}
-      role="option"
-      tabIndex={-1}
-      aria-label={label + ", " + type + emblemText(emblems, true)}
-      aria-selected={tab.selected[props.index]}
-      aria-posinset={props.index + 1}
-      aria-setsize={tab.entries.length}
-      title={entry.name + (entry.link ? " (link)" : "")}
-      style={
-        "height:" +
-        rowHeight(props.pane) +
-        "px;" +
-        (tab.viewMode === "icons" ? "width:" + iconColumnWidth(props.pane) + "px;" : "")
-      }
-      onPointerEnter={(event) => scheduleHover(props.pane, props.index, event)}
-      onPointerLeave={() => cancelHover(props.index)}
-      onClick={(event) => selectEntry(props.pane, props.index, event)}
-      pointerMiddle={true}
-      onPointerDown={(event) => {
-        hover = undefined;
-        resetPrefix();
-        activatePane(props.pane);
-        if (startBand(props.pane, props.index, event)) {
-          if (!event.ctrlKey && !event.shiftKey) clearSelection();
-        } else beginDrag(props.pane, props.index, event);
-        return true;
-      }}
-      onPointerMove={(event) =>
-        band === undefined ? moveDrag(event) : moveBand(event)
-      }
-      onPointerUp={(event) => releaseEntry(props.pane, props.index, event)}
-      onPointerCancel={cancelPointer}
-      onContextMenu={(event) => {
-        activatePane(props.pane);
-        if (!file_hit(props.pane, props.index, event.clientX, event.clientY, 1, 1)) {
-          clearSelection();
-          openContextMenu(event.clientX, event.clientY, -1);
-          return true;
-        }
-        if (!currentTab().selected[props.index]) {
-          clickRow(props.index, false, false);
-        }
-        openContextMenu(event.clientX, event.clientY, props.index);
-        return true;
-      }}
-    >
-      {details}
-      {metrics.length ? (
-        <div
-          style="position:absolute;width:0;height:0;overflow:hidden"
-          aria-hidden="true"
-        >
-          {metrics}
-        </div>
-      ) : null}
-    </div>
-  );
+  }, metrics(props.pane), compactName);
 }
 
+export function paneWidth(pane: number): number {
+  return paneWidths.value[pane];
+}
 export function detailColumns(pane: number, mounted = false): { id: number; width: number; visible: boolean }[] {
   return detailFields(pane, paneWidths.value[pane], mounted);
 }
@@ -926,19 +760,5 @@ export function FileList(props: { pane: number }): Element {
         />
       </div>
     </div>
-  );
-}
-
-export function FileGlyph(props: { folder: boolean }): Element {
-  return props.folder ? (
-    <span className="explorer-folder-glyph">
-      <span className="explorer-folder-tab" />
-      <span className="explorer-folder-front" />
-    </span>
-  ) : (
-    <span className="explorer-file-glyph">
-      <span className="explorer-file-line" />
-      <span className="explorer-file-line" />
-    </span>
   );
 }

@@ -1,5 +1,5 @@
 import { networkIcon } from "./network-entry.c";
-import { detailText } from "./column-model.c";
+import { FileGlyph, mountedCells } from "./file-row.c";
 import { listKeyAction } from "./list-input.c";
 import { file_art, file_label, file_hit } from "./file-view.c";
 import { themePicture } from "./sidebar-icon";
@@ -24,7 +24,7 @@ import {
   detailColumns,
   fileColumns,
   iconColumnWidth,
-  FileGlyph,
+  paneWidth,
   rowHeight
 } from "./file-list";
 import {
@@ -48,9 +48,9 @@ import {
   middleWindow,
   openFolderWindow
 } from "./navigation";
-import { entryType, serverThumbnails, thumbnails, showThumbnail } from "./model";
-import { serverCount, serverEntry, serverThumbnail } from "./server-preview";
-import { autoColumns, ColumnEditor, columnMeasure } from "./columns";
+import { serverThumbnails, thumbnails, showThumbnail } from "./model";
+import { serverEntry, serverThumbnail } from "./server-preview";
+import { ColumnEditor } from "./columns";
 import { selectRemote, mountedParents, virtualName, reload, userFolder } from "./store";
 import { connectServer, deviceBusy } from "./devices";
 import {
@@ -488,46 +488,9 @@ function NetworkRow(props: {
     ) : desktopCapabilities().icons ? (
       themePicture(networkIcon(item, mounted), size)
     ) : null;
-  const details: Element[] = [];
-  if (mounted && !props.grid) {
-    const entry = serverEntry(item);
-    const path = item.uri.endsWith("/") ? item.uri.slice(0, -1) : item.uri;
-    const type = entryType(entry);
-    const metrics: Element[] = [];
-    for (const field of detailColumns(props.pane, true)) {
-      const text =
-        field.id === 0
-          ? label
-          : item.link && (field.id === 1 || field.id === 6)
-            ? ""
-            : field.id === 1 && !item.file && serverFolderCounts.value
-              ? serverCount(item)
-              : detailText(entry, field.id, path, type);
-      if (autoColumns.value)
-        metrics.push(columnMeasure(props.pane, props.index, field.id, text));
-      details.push(
-        <span
-          className={field.id === 0 ? "explorer-cell-name" : "explorer-detail"}
-          style={"width:" + field.width + "%;"}
-          title={text}
-        >
-          {field.id === 0
-            ? file_art(props.pane, props.index, size, size, picture, "")
-            : null}
-          {field.id === 0 ? file_label(props.pane, props.index, text, "") : text}
-        </span>
-      );
-    }
-    if (metrics.length)
-      details.push(
-        <div
-          style="position:absolute;width:0;height:0;overflow:hidden"
-          aria-hidden="true"
-        >
-          {metrics}
-        </div>
-      );
-  }
+  const details = mounted && !props.grid
+    ? mountedCells(props, label, picture, size, paneWidth(props.pane))
+    : [];
   const working = !!networkAction.value || !!discovery.value;
   return (
     <div
