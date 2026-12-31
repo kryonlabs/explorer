@@ -23,7 +23,7 @@ text/plain=Viewer.desktop;
 text/plain=Viewer.desktop;Editor.desktop;
 END
 ../../ziran/ziran/tools/private-display timeout 20 sh -ec '
-  build/explorer "$HOME/docs" & pid=$!
+  "${EXPLORER_TEST_BINARY:-build/explorer}" "$HOME/docs" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   # Fit the full menu and move the focus border off the default app for OCR.
@@ -38,4 +38,19 @@ END
   xdotool key ctrl+o sleep .8
   cmp "$HOME/docs/example file.txt" "$HOME/Viewer"
   grep -q example%20file.txt "$XDG_DATA_HOME/recently-used.xbel"
+  # Properties offers the registered alternatives inline. Nothing is saved
+  # until the existing default-application confirmation is accepted.
+  xdotool windowfocus "$win" key Home alt+Return sleep .5
+  click_handler() {
+    words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null)
+    point=$(echo "$words" | grep -iw "$1" | head -1 | cut -f7,8)
+    if [ -z "$point" ]; then echo "$words" | cut -f12; exit 1; fi
+    set -- $point
+    xdotool mousemove --window "$win" $(($1/2+6)) $(($2/2+6)) click 1 sleep .45
+  }
+  click_handler Viewer
+  click_handler Editor
+  grep -q "^text/plain=Viewer.desktop;" "$XDG_CONFIG_HOME/mimeapps.list"
+  xdotool key Tab Return sleep .7
+  grep -q "^text/plain=Editor.desktop" "$XDG_CONFIG_HOME/mimeapps.list"
 '

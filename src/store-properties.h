@@ -188,21 +188,21 @@ void showSelectionProperties(Value selection, Value details,
   propertyPage(num(0));
 }
 
-void addApplicationDetails(Value lines, Value location) {
+static Value applicationDetails(Value lines, Value location) {
   if (truth(host("restricted"))) {
     if (truth(host("guestApps")) &&
         (numberOf(method(zxv_keys(location), "indexOf", str("path"))) >= 0)) {
       guestDetails(lines, get(location, "path"));
     }
-    return;
+    return missing;
   }
   if (!field(call(host("desktopCapabilities")), "handlers")) {
-    return;
+    return missing;
   }
   Value apps = call(host("desktopHandlers"),
                     copyFields(props("op", str("handlers")), location));
   if (!field(apps, "ok")) {
-    return;
+    return missing;
   }
   // Desktop infers a remote type from the URI without opening the document.
   push(lines, join(zx_text((numberOf(method(zxv_keys(location), "indexOf",
@@ -215,11 +215,32 @@ void addApplicationDetails(Value lines, Value location) {
     for (int row = 0; row < length(sequence); row++) {
       Value app = at(sequence, row);
       if (same(get(app, "id"), get(apps, "defaultHandler"))) {
+        apps = props("defaultLine", num(length(lines)), "handlers", sequence,
+                     "defaultHandler", get(apps, "defaultHandler"));
         push(lines, join(str("Opens with: "), zx_text(get(app, "name"))));
         break;
       }
     }
   }
+  return apps;
+}
+
+void addApplicationDetails(Value lines, Value location) {
+  applicationDetails(lines, location);
+}
+
+// Only offer handlers from this dialog's own lookup. Preserve the normal
+// confirmation step and the inspected path even if selection changes.
+void choosePropertyHandler(Value choice) {
+  Value current = read("dialog"), apps = get(current, "propertyHandlers");
+  if (!eq(get(current, "kind"), "info") || !truth(apps) ||
+      !same(apps, get(choice, "apps")) || !field(current, "renameItem") ||
+      !same(read("promptValue"), get(get(current, "renameItem"), "name")))
+    return;
+  Value app = get(get(apps, "handlers"), get(choice, "index"));
+  if (!truth(app) || same(get(app, "id"), get(apps, "defaultHandler")))
+    return;
+  askDefault(get(get(current, "renameItem"), "path"), app);
 }
 
 // Keep the original path and revision even if a watch changes the selected row.
@@ -378,8 +399,9 @@ void showProperties(Value explicitItems) {
       if (!same(get(entry, "links"), missing)) {
         push(lines, join(str("Hard links: "), zx_text(get(entry, "links"))));
       }
+      Value apps = missing;
       if (eq(get(entry, "kind"), "file") && !field(entry, "link")) {
-        addApplicationDetails(lines, props("path", path));
+        apps = applicationDetails(lines, props("path", path));
       }
       if (field(entry, "created")) {
         push(lines,
@@ -428,6 +450,9 @@ void showProperties(Value explicitItems) {
                                    props("volumePath", path)));
       }
       if (truth(editable)) {
+        if (truth(apps) && !same(get(apps, "defaultLine"), missing) &&
+            length(get(apps, "handlers")) > 1 && truth(canChooseApplication()))
+          set(read("dialog"), "propertyHandlers", apps);
         editPropertyName(
             copyFields(copyFields(object(), entry), props("path", path)),
             missing);

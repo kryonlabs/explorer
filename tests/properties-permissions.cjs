@@ -140,3 +140,29 @@ assert.deepEqual(
   changes().map((t) => t.mode),
   [0o750],
 );
+
+// A stale handler or an unfinished rename must never change the default.
+host.desktopCapabilities = () => ({ handlers: true, choose: true });
+host.desktopHandlers = () => ({
+  ok: true,
+  mime: "text/plain",
+  defaultHandler: "view",
+  handlers: [{ id: "view", name: "Viewer" }, { id: "edit", name: "Editor" }],
+});
+store.showProperties([files[0]]);
+const first = host.dialog.value.propertyHandlers;
+assert.equal(lines()[first.defaultLine], "Opens with: Viewer");
+store.showProperties([files[1]]);
+store.choosePropertyHandler({ apps: first, index: 1 });
+assert.equal(host.dialog.value.kind, "info");
+const apps = host.dialog.value.propertyHandlers;
+host.promptValue.value = "draft.txt";
+store.choosePropertyHandler({ apps, index: 1 });
+assert.equal(host.dialog.value.kind, "info");
+host.promptValue.value = files[1].name;
+store.choosePropertyHandler({ apps, index: 0 });
+assert.equal(host.dialog.value.kind, "info");
+store.choosePropertyHandler({ apps, index: 1 });
+assert.equal(host.dialog.value.kind, "defaultApp");
+assert.equal(host.dialog.value.text, files[1].path);
+assert.equal(host.dialog.value.value, "edit");

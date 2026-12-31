@@ -818,6 +818,43 @@ static Value changeApplication(Value data) {
   }
   return zxv_undefined();
 }
+static void togglePropertyApps(void) {
+  Value current = dialogState();
+  zx_set(storeField("dialog"), "value",
+         updated(current, zx("showHandlers"),
+                 zx_bool(!zx_truth(zx_get(current, "showHandlers")))));
+}
+
+static void selectPropertyApp(Value choice) {
+  zx_call(store("choosePropertyHandler"), choice);
+}
+
+static Value propertyApplications(Value current, Value label, Value editing) {
+  Value apps = zx_get(current, "propertyHandlers"),
+        handlers = zx_get(apps, "handlers");
+  int expanded = zx_truth(zx_get(current, "showHandlers"));
+  Value choices = zx_list(
+      zx_element("button",
+                 zx_props("aria-expanded", zx_bool(expanded), "disabled",
+                          editing, "onClick", zx(togglePropertyApps)),
+                 zx_list(label, expanded ? " ▴" : " ▾")));
+  if (expanded) {
+    for (int i = 0; i < zx_length(handlers); i++) {
+      Value app = zx_get(handlers, i);
+      if (zxv_equal(zx_get(app, "id"), zx_get(apps, "defaultHandler")))
+        continue;
+      Value choice = zx_props("apps", apps, "index", i);
+      zx_method(choices, "push",
+                zx_element("button",
+                           zx_props("disabled", editing, "onClick",
+                                    zx_bind(selectPropertyApp, choice)),
+                           zx_list(zx_get(app, "name"))));
+    }
+  }
+  return zx_element("div", zx_props("className", "explorer-property-handlers"),
+                    choices);
+}
+
 static Value InfoDialog(void) {
   Value current = dialogState();
   Value items = (zx_truth(zx_get(current, "propertyItems"))
@@ -864,10 +901,13 @@ static Value InfoDialog(void) {
                            zx_props("className", zx("explorer-modal-line")),
                            zx_list(read(storeField("propertyError")))));
   }
-  for (int i = 0; (i < zx_length(lines)); i++) {
+  Value apps = zx_get(current, "propertyHandlers");
+  for (int i = 0; i < zx_length(lines); i++) {
+    Value line = zx_get(lines, i);
     zx_method(body, "push",
-              zx_element("p", zx_props("className", zx("explorer-modal-line")),
-                         zx_list(zx_get(lines, zx(i)))));
+              zx_truth(apps) && zxv_equal(zx_get(apps, "defaultLine"), zx(i))
+                  ? propertyApplications(current, line, editing)
+                  : modalLine(line));
   }
   if (zx_truth(zx_get(current, "volumePath")))
     zx_method(body, "push",
