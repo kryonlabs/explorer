@@ -17,10 +17,20 @@ exec ../../ziran/ziran/tools/private-app timeout 95 sh -ec '
     check_view ThunarIconView icons
   }
   menus() {
+    # Thunar puts New Tab first in File and Open Parent first in Go.
+    keys alt+f Home Return ctrl+w
+    folder Child
+    keys alt+g Home Return
+    folder Parent
+    keys alt+g b
+    folder Child
     keys alt+g p
     folder Parent
     keys alt+g b
     folder Child
+    keys Home alt+e r
+    dialog Rename Rename
+    keys Escape
     keys alt+e e
     dialog Preferences Preferences
     keys alt+h a

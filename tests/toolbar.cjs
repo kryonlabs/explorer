@@ -20,6 +20,7 @@ const model = {};
 for (const op of [
   "actionPrefix",
   "toolbarDefaults",
+  "toolLabel",
   "changeTool",
   "withActions",
   "decodeToolbar",
@@ -45,6 +46,11 @@ const host = {
 const state = require("./controller-loader.js")("toolbar-state", host, "toolbarSignal", () => model);
 const t = { ...model, ...state, toolbar: state.toolbarSignal() };
 const original = t.toolbarDefaults();
+for (const [id, label] of [["Up", "Open Parent"], ["Detailed list", "List View"],
+                           ["New tab", "New Tab"], ["Home", "Home"]]) {
+  assert.equal(t.toolLabel(id), label);
+  assert.equal(t.decodeToolbar(JSON.stringify([{ id, visible: true }]))[0].id, id);
+}
 assert.deepEqual(original.filter(tool => tool.visible).map(tool => tool.id),
   ["Back", "Forward", "Up", "Home", "Location", "Search"]);
 for (const id of ["Reload", "Icons", "Detailed list"]) {

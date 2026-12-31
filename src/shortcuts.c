@@ -216,6 +216,10 @@ Value appendBookmarks(Value commands, Value paths, Value labels) {
   return rows;
 }
 Value displayBinding(Value value) {
+  if (same(value, "Alt+Enter"))
+    return zx("Alt+Return");
+  if (starts(value, "Ctrl+Shift+"))
+    return zx_method(value, "replace", "Ctrl+Shift+", "Shift+Ctrl+");
   if (same(value, "Ctrl+="))
     return zx("Ctrl++");
   return zx_method(value, "replace", "Alt+Arrow", "Alt+");

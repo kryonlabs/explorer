@@ -3,6 +3,10 @@
 // without performing file actions or opening dialogs in the user's session.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const labels = require("./shortcut-loader.js");
+assert.equal(labels.displayBinding("Ctrl+Shift+N"), "Shift+Ctrl+N");
+assert.equal(labels.displayBinding("Alt+Enter"), "Alt+Return");
+assert.equal(labels.displayBinding("Alt+ArrowUp"), "Alt+Up");
 const expected = {
   back: ["goBack"],
   "cancel-search": ["reload"],

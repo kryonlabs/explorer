@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Use File Manager as the desktop and window name. Show command-line help and build information, open separate windows with -w and wait for desktop requests with --daemon.
+- Match Thunar’s File and Go menu navigation, show selection actions in Edit and use the same view names in menus and the toolbar. Use File Manager as the desktop and window name. Show command-line help and build information, open separate windows with -w and wait for desktop requests with --daemon.
 - Use desktop field colors and focus the filename in file views. Group Computer under Places and network connections under Network. Drag to select drives in all three Computer views and see their details, including the root.link filename, and device actions. Use desktop icons for toolbar actions, locations, bookmarks and mounted files. Show folder icons inside mounted servers. Keep tab and window shortcuts active while editing a path and identify the selected address suggestion for accessibility. Choose symbolic icons separately for the sidebar and toolbar, shrink toolbar icons, switch layouts from the toolbar and hide permanent deletion in file menus.
-- Choose relative dates, ISO timestamps or a custom format and optionally show local and mounted folder item counts in Details.
+- Set thumbnail limits and hover delays and open the shortcut editor from Advanced preferences. Choose relative dates, ISO timestamps or a custom format and optionally show local and mounted folder item counts in Details.
 - Open server folder links in tabs and windows, create and copy links, create documents from local templates and duplicate files, resolve conflicts inside folder copies and moves individually or in batches and browse large mounted folders and search results in icon, compact or detailed views.
 - Match Thunar’s toolbar, Places icon size, launcher icon, grid spacing and twelve zoom steps. Show folder shortcuts with their target icon and link emblem. Sort names by number, with fewer leading zeros first for equal names. Sort by extension, location or file attributes and customize Details columns in local and mounted folders. Resize columns manually or automatically as you scroll. Keep mounted columns visible and shorten dates in narrow windows.
 - Open new profiles at 640 × 480 with three icon columns. Remember size and maximization separately for file browsing and `-B` windows. Optionally use the File Manager title bar on X11.
@@ -14,12 +14,12 @@
 - Drag folders onto Places to bookmark them, drag bookmarks to reorder them, resize the sidebar, hide devices, bookmarks or shortcuts and middle-click Places, server bookmarks or devices to open a tab or window.
 - Restore or empty Trash directly in its pane. Delete asks before permanent removal there. Confirm drops into Trash and optionally confirm keyboard moves too.
 - Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.
-- Confirm before closing a pane or window with several tabs and reopen closed tabs with Ctrl+Shift+T. Set the history size and undo local and supported server changes in one history.
+- Ctrl+T opens a neighboring tab with its own copy of the browsing history. Keep forward history when revisiting the current or next folder. Confirm before closing a pane or window with several tabs and reopen closed tabs with Ctrl+Shift+T. Set the history size and undo local and supported server changes in one history.
 - Open local paths in an existing window with `--new-tab` or Preferences, and close idle windows with Ctrl+Shift+W or `--quit`.
 - Show totals for visible and selected items in local and mounted folders, counting folder links as folders. Ctrl+H reveals backup files and .hidden entries. Reset a folder’s view and open or create Templates from Go.
 - Open server documents in their default apps or choose another application, download copies with Ctrl+Shift+D and record local opens in Recent when enabled.
 - Remember separate local and server subfolder search settings, reveal matches in their folders and measure remote folders in Properties. View Unix owner and group IDs and change permissions recursively on supported servers.
-- Suggest applications when you right-click a file. Properties shows size on disk when available, volume capacity and rounded usage percentages, names, locations, link targets and MIME types, with actions for permissions, group, emblems, highlighting, extensions and default apps.
+- Suggest applications when you right-click a file. Properties shows parent paths, recursive file and folder totals, disk use, volume capacity, link targets and MIME types. Set groups, emblems, highlighting, extensions and default apps. Preview permission changes on mixed selections and check warnings about folder access and untrusted programs.
 - Switch between Places (Ctrl+B) and the folder tree (Ctrl+E), choose separate icon sizes up to 1,024 px and toggle emblems, show tree lines and manage folders from sidebar shortcuts.
 - Follow Linux user folder settings for Places, desktop links and document templates.
 - Expand folders with Left and Right in Details. Keep the same icon column when moving vertically and move focus with Ctrl without changing the selection. Use dedicated Back, Forward, Reload, Search and Menu keys.

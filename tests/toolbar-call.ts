@@ -6,6 +6,7 @@ import {
   decodeToolbar,
   encodeToolbar,
   toolbarDefaults,
+  toolLabel,
   withActions
 } from "../src/toolbar.c";
 
@@ -15,6 +16,9 @@ export function main(): void {
   switch (input.op) {
     case "actionPrefix":
       print(JSON.stringify(actionPrefix()));
+      break;
+    case "toolLabel":
+      print(JSON.stringify(toolLabel(a[0])));
       break;
     case "toolbarDefaults":
       print(JSON.stringify(toolbarDefaults()));

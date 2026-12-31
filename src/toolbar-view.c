@@ -101,7 +101,7 @@ static const Tool tools[] = {{"Back", "Alt+ArrowLeft", "go-previous", "‹"},
                              {"Forward", "Alt+ArrowRight", "go-next", "›"},
                              {"Up", "Alt+ArrowUp", "go-up", "↑"},
                              {"Home", "Alt+Home", "go-home", ""},
-                             {"Reload", "F5", "view-refresh", "↻"},
+                             {"Reload", "Ctrl+R", "view-refresh", "↻"},
                              {"Search", "Ctrl+F", "system-search", "⌕"},
                              {"Icons", "Ctrl+1", "view-grid", "⊞"},
                              {"Detailed list", "Ctrl+2", "view-list", "☰"},
@@ -144,7 +144,8 @@ static Value toolbarButton(Value id, Value tab, Value caps, int size) {
     }
   if (!tool)
     return zx_null();
-  Value props = zx_props("onClick", zx_bind(activateTool, id)), label = id;
+  Value props = zx_props("onClick", zx_bind(activateTool, id)),
+        label = zx_call(zx_import("./toolbar.c", "toolLabel"), id);
   const char *style = "explorer-tool extra";
   int disabled = 0;
   if (eq(id, "Back") || eq(id, "Forward")) {
@@ -197,8 +198,7 @@ static Value toolbarButton(Value id, Value tab, Value caps, int size) {
   else if (eq(id, "Trash"))
     disabled = !available("hasTrash");
   zx_set(props, "aria-label", label);
-  zx_set(props, "title",
-         shortcut(eq(id, "Up") ? zx("Parent folder") : label, tool->binding));
+  zx_set(props, "title", shortcut(label, tool->binding));
   zx_set(props, "disabled", zx_bool(disabled));
   zx_set(props, "className", style);
   Value content;

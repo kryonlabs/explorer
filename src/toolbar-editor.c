@@ -17,7 +17,7 @@ static Value orderWithActions(Value order) {
 }
 static Value toggle(Value active) {
   Value button =
-      zx_call(gtk("gtk_toggle_button_new_with_label"), "Symbolic icons");
+      zx_call(gtk("gtk_toggle_button_new_with_label"), "Symbolic Icons");
   zx_call(gtk("gtk_toggle_button_set_active"), button, active);
   return button;
 }
@@ -36,7 +36,7 @@ void editToolbar(Value symbolic) {
 static Value toolName(Value id) {
   Value prefix = zx_call(toolbar("actionPrefix"));
   if (!zx_truth(zx_method(id, "startsWith", prefix)))
-    return id;
+    return zx_call(toolbar("toolLabel"), id);
   Value key = zx_method(id, "slice", zx_length(prefix));
   for (int i = 0; i < zx_length(custom); i++) {
     Value action = zx_get(custom, i);
@@ -62,7 +62,7 @@ static Value body(void) {
   int count = zx_length(order);
   Value rows = zx_list(
       zx_element("h2", zx_props("className", "explorer-modal-title"),
-                 zx_list("Configure toolbar")),
+                 zx_list("Configure Toolbar")),
       zx_element(
           "p", zx_props("className", "explorer-modal-note"),
           zx_list("Choose buttons and arrange them from left to right. Custom "
@@ -120,7 +120,7 @@ static Value actions(Value props) {
                  zx_props("children", buttons));
 }
 static Value isOpen(void) { return valueOf(editing); }
-static Value label(void) { return zx("Configure toolbar"); }
+static Value label(void) { return zx("Configure Toolbar"); }
 static double width(void) { return 440; }
 Value ToolbarEditor(Value props) {
   return zx_call(

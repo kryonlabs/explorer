@@ -9,6 +9,38 @@ static void append(Value order, Value names, int visible) {
   for (int i = 0; i < zx_length(names); i++)
     zx_method(order, "push", tool(zx_get(names, i), visible));
 }
+// Toolbar IDs are persisted independently of their visible labels.
+Value toolLabel(Value id) {
+  if (same(id, "Up"))
+    return zx("Open Parent");
+  if (same(id, "New tab"))
+    return zx("New Tab");
+  if (same(id, "New window"))
+    return zx("New Window");
+  if (same(id, "New folder"))
+    return zx("Create Folder");
+  if (same(id, "Split view"))
+    return zx("Split View");
+  if (same(id, "Zoom out"))
+    return zx("Zoom Out");
+  if (same(id, "Zoom in"))
+    return zx("Zoom In");
+  if (same(id, "Normal size"))
+    return zx("Normal Size");
+  if (same(id, "Icons"))
+    return zx("Icon View");
+  if (same(id, "Detailed list"))
+    return zx("List View");
+  if (same(id, "Compact"))
+    return zx("Compact View");
+  if (same(id, "Hidden files"))
+    return zx("Show Hidden Files");
+  if (same(id, "Search"))
+    return zx("Search for Files");
+  if (same(id, "Terminal"))
+    return zx("Open Terminal Here");
+  return id;
+}
 Value toolbarDefaults(void) {
   Value order = zx_array();
   append(order, zx_list("Back", "Forward", "Up", "Home", "Location", "Search"),

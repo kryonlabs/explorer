@@ -46,13 +46,13 @@ EOF
   }
   xdotool key --delay 170 F8 Home Down Right Escape sleep .35
   name=from-file
-  create F10 Home Return
+  create F10 f
   xdotool windowsize "$win" 425 490 sleep .45
   name=from-compact-menu
-  create F8 Home Right Left Right Return
+  create F8 Home Right Left Right f
   close
   # Place Menu at the far right. Moving across the same row must reach
-  # New folder without shifting the categories away from the pointer.
+  # New Tab without shifting the categories away from the pointer.
   tools=""
   for id in Back Forward Up Home Reload Search Icons "Detailed list"; do
     tools="$tools,json_object(\"id\",\"$id\",\"visible\",json(\"false\"))"
@@ -64,7 +64,10 @@ EOF
   launch
   xdotool windowsize "$win" 960 640 sleep .5 mousemove --window "$win" 935 48 click 1 sleep .45
   xdotool mousemove --window "$win" 911 84 sleep .45 mousemove --window "$win" 560 84 click 1
+  # Close the new tab and confirm the original window still handles input.
+  xdotool key ctrl+w sleep .4
+  wait_folder Files
   name=from-pointer
-  create
+  create ctrl+shift+n
   close
 '
