@@ -138,11 +138,46 @@ static void sendItems(Value items, Value entries, int disabled) {
   }
   row("sendTo", "Send To…", "", disabled);
 }
-static Value applications;
+static Value applications, customRows, customTargets, customActions;
+static int selectionIndex(void) {
+  return zx_number(
+      zx_method(zx_get(current(), "selected"), "indexOf", zx_bool(1)));
+}
+static Value actionRows(Value group) {
+  Value rows = zx_call(zx_import("./action-command.c", "actionMenu"),
+                       customActions, customTargets, group);
+  for (int i = 0; i < zx_length(rows); i++) {
+    Value item = zx_get(rows, i), id = zx_get(item, "id");
+    if (eq(id, "submenu")) {
+      Value path = zx_get(item, "group");
+      zx_set(item, "id", zx_join("action-group-", path));
+      zx_set(
+          item, "label",
+          zx_method(path, "slice", zx_truth(group) ? zx_length(group) + 1 : 0));
+      zx_set(item, "submenu", zx_bind(actionRows, path));
+    } else {
+      Value action =
+          zx_get(customActions, zx_number(zx_method(id, "slice", 7)));
+      zx_set(item, "label", zx_get(action, "name"));
+      if (zx_truth(zx_get(action, "shortcut")))
+        zx_set(item, "accelerator", zx_get(action, "shortcut"));
+      zx_set(item, "hint", zx_get(item, "description"));
+    }
+  }
+  return rows;
+}
 static void prepareMenu(int index) {
   templateActions = sendActions = applications = zx_null();
-  if (index == 1 && !mountedAt(zx_get(current(), "cwd")))
-    applications = zx_call(store("fileApplications"));
+  customRows = customActions = customTargets = zx_null();
+  if (index != 1 || mountedAt(zx_get(current(), "cwd")))
+    return;
+  applications = zx_call(store("fileApplications"));
+  customActions = read(zx_call(zx_import("./actions.c", "actionSignal")));
+  if (zx_length(customActions)) {
+    customTargets = zx_call(zx_import("./run-action.c", "actionSelection"),
+                            selectionIndex());
+    customRows = actionRows(zx(""));
+  }
 }
 static Value applicationItems(int choose) {
   Value items = zx_array();
@@ -210,6 +245,7 @@ static void fileItems(Value items, Value tab, int nested) {
       zx_set(row("applications", "Open With", "",
                  !choose && !zx_truth(applications)),
              "submenu", applicationItems(choose));
+      separator();
       zx_set(row("destinations", "Send To", "S", trash || busy), "submenu",
              sendSubmenu);
     }
@@ -234,15 +270,12 @@ static void fileItems(Value items, Value tab, int nested) {
       row("run", "Run as program…", "", 0);
     if (mounted)
       keyed("download", "Download", "Ctrl+Shift+D", "", 0);
-    separator();
-    row("bulk", "Bulk Rename…", "", trash || busy);
+    if (permanent || recent)
+      separator();
     if (permanent)
       keyed("delete", "Delete Permanently...", "Delete", "", busy);
     if (recent)
       row("removeRecent", "Remove from Recent", "", none || busy);
-    if (!permanent &&
-        (zx_truth(read(pref("showDelete"))) || (!mounted && noTrash)))
-      keyed("delete", "Delete permanently…", "Shift+Delete", "", none);
   }
   if (trash) {
     row("restore", "Restore", "", none || noTrash);
@@ -250,18 +283,36 @@ static void fileItems(Value items, Value tab, int nested) {
     row("restoreTo", "Restore to Folder…", "", none || noTrash || busy);
     row("emptyTrash", "Empty Trash…", "", noTrash);
   }
+  if (nested && zx_truth(customRows) && zx_length(customRows)) {
+    if (!none)
+      separator();
+    for (int i = 0; i < zx_length(customRows); i++)
+      push(items, zx_get(customRows, i));
+  }
   if (!none) {
     if (!nested || mounted) {
       int choose = zx_truth(zx_call(store("canChooseApplication")));
       row("defaultApp", "Set default application…", "", !choose);
       row("openWith", "Open with…", "", !choose);
     }
+    Value parent = items;
+    if (nested && !mounted && !trash) {
+      separator();
+      Value more = row("additional", "Additional Actions", "", 0);
+      items = zx_array();
+      zx_set(more, "submenu", items);
+    }
+    row("bulk", "Bulk Rename…", "", trash || busy);
+    if (!permanent &&
+        (zx_truth(read(pref("showDelete"))) || (!mounted && noTrash)))
+      keyed("delete", "Delete permanently…", "Shift+Delete", "", none);
     row("marks", "Emblems and highlighting…", "", 0);
     keyed("preview", "Preview", "Ctrl+P", "", 0);
     if (!nested || mounted)
       sendItems(items, entries, trash || busy);
     row("renamers", "Rename with Extension…", "",
         !cap("extensions") || trash || busy);
+    items = parent;
   } else if (!virtualFolder) {
     keyed("terminal", "Open Terminal Here", "F4", "", !cap("terminal"));
   }
@@ -275,6 +326,29 @@ static void fileItems(Value items, Value tab, int nested) {
         !cap("windowGroup"));
   keyed("closeTab", "Close Tab", "Ctrl+W", "b", 0);
   keyed("closeWindow", "Close Window", "Ctrl+Q", "C", 0);
+}
+static Value pasteFolder(Value tab, int mounted) {
+  Value entries;
+  if (mounted) {
+    Value listing = zx_call(network("networkListing"), zx_get(tab, "cwd"));
+    Value rows = zx_call(network("networkRows"), read(navField("activePane")),
+                         tab, listing);
+    entries =
+        zx_call(zx_import("./network-rules.c", "selectedLocations"), tab, rows);
+  } else {
+    if (zx_truth(zx_call(store("isTrash"))) ||
+        zx_number(zx_method(zx_get(tab, "selected"), "indexOf", zx_bool(1))) <
+            0)
+      return zx_null();
+    entries = zx_call(store("targets"));
+  }
+  if (zx_length(entries) != 1)
+    return zx_null();
+  Value item = zx_get(entries, 0);
+  int folder = mounted ? zx_truth(zx_get(item, "browse")) &&
+                             !zx_truth(zx_get(item, "file"))
+                       : eq(zx_get(item, "kind"), "dir");
+  return folder ? item : zx_null();
 }
 static void editItems(Value items, Value tab) {
   Value cwd = zx_get(tab, "cwd"), caps = capabilities();
@@ -292,6 +366,8 @@ static void editItems(Value items, Value tab) {
   separator();
   keyed("cut", "Cut", "Ctrl+X", "t", !selected || !available("canCopyFiles"));
   keyed("copy", "Copy", "Ctrl+C", "C", !selected || !available("canCopyFiles"));
+  if (selected && zx_truth(pasteFolder(tab, mounted)))
+    row("into", "Paste Into Folder", "", busy || !available("canPasteFiles"));
   keyed("paste", "Paste", "Ctrl+V", "P",
         (!mounted && zx_truth(zx_call(store("virtualName"), cwd))) ||
             !available("canPasteFiles"));
@@ -299,12 +375,12 @@ static void editItems(Value items, Value tab) {
     row("copyPane", "Copy to Other Pane", "", !selected);
     row("moveFiles", "Move to Other Pane", "", !selected);
   }
-  separator();
   if (!zx_truth(zx_call(store("isTrash"))) &&
       (!mounted || zx_truth(zx_call(network("remoteTrashAvailable"),
                                     read(navField("activePane"))))))
     keyed("moveToTrash", "Move to Trash", "Delete", "M",
           !selected || busy || (!mounted && !available("hasTrash")));
+  separator();
   keyed("selectAll", "Select all Files", "Ctrl+A", "a", 0);
   keyed("pattern", "Select by Pattern...", "Ctrl+S", "b", 0);
   keyed("invert", "Invert Selection", "Ctrl+Shift+I", "I", 0);
@@ -633,6 +709,11 @@ static void editAction(Value id) {
     zx_call(store("copySelection"), zx_bool(1));
   } else if (eq(id, "copy")) {
     zx_call(store("copySelection"), zx_bool(0));
+  } else if (eq(id, "into")) {
+    Value tab = current(), folder = pasteFolder(tab, 0);
+    if (zx_truth(folder))
+      zx_call(network("pasteHere"), zx_call(store("entryPath"), tab, folder),
+              zxv_undefined());
   } else if (eq(id, "paste")) {
     zx_call(network("pasteHere"), zxv_undefined(), zxv_undefined());
   } else if (eq(id, "copyPane") || eq(id, "moveFiles")) {
@@ -795,6 +876,14 @@ static void helpAction(Value id) {
 void selectItem(double index, Value id) {
   switch ((int)index) {
   case 1:
+    if (zx_truth(customActions) &&
+        zx_truth(zx_method(id, "startsWith", "custom-"))) {
+      Value action =
+          zx_get(customActions, zx_number(zx_method(id, "slice", 7)));
+      zx_call(zx_import("./run-action.c", "runAction"), action,
+              selectionIndex());
+      return;
+    }
     if (zx_truth(applications) &&
         zx_truth(zx_method(id, "startsWith", "handler-"))) {
       zx_call(store("openWithApplication"), zx_get(applications, "path"),

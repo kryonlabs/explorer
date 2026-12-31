@@ -299,6 +299,8 @@ Drag from empty space to select server items. Ctrl toggles, Shift adds and Escap
 
 On servers that expose Unix permissions, Properties and the Details columns show the permission bits and numeric owner and group IDs. Select files or folders and press Ctrl+Shift+E to change permissions when the server supports it. The same editor is available from Properties and the context menu. Select only folders and choose **Apply to contents including hidden files** to set separate modes for folders and enclosed files. Explorer skips symbolic links. Undo restores the original mode of each changed item, including hidden files. Removing access can prevent undo.
 
+To paste into a folder without opening it, select that folder and choose Edit → Paste Into Folder.
+
 Ctrl+Z undoes the most recent recorded operation across local and mounted folders. Ctrl+Shift+Z redoes it. The Edit menu and toolbar tooltips show the next action and item count. On supported servers this covers renames, permission changes, new folders, files and links, copies, uploads, downloads and moves between server folders or between a server and local storage. Undoing a download asks before permanently removing the local copies and works while disconnected. Redo requires access to the original server item. For a copy merge, Undo removes only the new files and subfolders. Redo copies those same additions individually. Existing folders and skipped items stay in place. When a move merges folders or replaces files, Undo restores the source names and any saved originals. It checks for new children and changed files before starting. If the move stops partway through, Undo covers the changes already recorded. If Undo or Redo stops partway through, correct the problem and repeat the shortcut to finish the remaining steps. Transfers out of local Trash lack server undo.
 
 When a copy or move to, from or within a server replaces a regular file, Explorer can keep the previous contents in memory for Undo, including files replaced inside merged folders. Redo restores the copied bytes even if the source changes. Both operations check the destination and refuse to overwrite later edits. Download replacements work offline. Server replacements require access to the mount. The session keeps up to 128 versions, reserving the larger size of each pair, up to 32 MiB per file and 64 MiB total. Move history can hold up to 32,768 individual changes. Older versions expire first. Unreadable files, special permissions or missing server metadata can prevent recovery. This restores contents and ordinary permissions where available. It does not recreate hard links or all metadata. Choose Keep Both to retain both files on disk.
@@ -317,7 +319,7 @@ Open with… lists installed applications. Expand **Use a custom command** to ad
 
 With the Xfce launcher editor installed, press F2 on a local `.desktop` file and choose Rename launcher to edit its display name or Rename file to change its filename. Edit Launcher in the context menu opens the same editor directly.
 
-Edit → Configure Custom Actions creates commands for the context menu. Filter by file type, semicolon-separated patterns and selection count. Enter a desktop theme icon name such as `folder` or `document-open` to display it beside a command. Use a submenu such as `Tools/Images` to group matching commands. Right and Left move into and out of submenus. The optional description appears when you hover over a command. Enable **Startup notification** for graphical applications that support desktop launch feedback. `%f`, `%d` and `%n` insert the first path, parent and filename. `%F`, `%D` and `%N` insert each value as a separate argument. Only commands with a plural substitution are available for multiple selections. `%%` inserts a percent sign. The executable receives the arguments directly, without shell interpretation.
+Edit → Configure Custom Actions creates commands for File and the context menu. Filter by file type, semicolon-separated patterns and selection count. Enter a desktop theme icon name such as `folder` or `document-open` to display it beside a command. Use a submenu such as `Tools/Images` to group matching commands. Right and Left move into and out of submenus. The optional description appears when you hover over a command. Enable **Startup notification** for graphical applications that support desktop launch feedback. `%f`, `%d` and `%n` insert the first path, parent and filename. `%F`, `%D` and `%N` insert each value as a separate argument. Only commands with a plural substitution are available for multiple selections. `%%` inserts a percent sign. The executable receives the arguments directly, without shell interpretation.
 
 Actions that accept folders also appear at the end of View → Configure toolbar. Their buttons run on the current folder, even when something inside it is selected. A button shows the action’s theme icon, or its name when it has none.
 
@@ -326,12 +328,12 @@ In the Shortcut field press an available function key or combination such as Ctr
 ## Bulk rename
 
 In mounted folders and server search results, select several items and press F2.
-Use File → Bulk Rename for a single item. Explorer checks for conflicts in the
+Use File → Additional Actions → Bulk Rename for a single item. Explorer checks for conflicts in the
 listing and asks the server to rename each item without replacing existing files.
 If a later rename fails, Ctrl+Z can undo the completed renames as a batch.
 Start a separate batch for local files.
 
-Select multiple files and press F2, or choose File → Bulk Rename. Choose Number,
+Select multiple files and press F2, or choose File → Additional Actions → Bulk Rename. Choose Number,
 Case, Insert, Remove, Replace, Date or Pattern. You can target the name, extension or
 full filename. Switching tools keeps your draft settings until the dialog closes.
 Explorer remembers the last submitted tool without saving the text you entered.
@@ -355,7 +357,7 @@ rows from the batch.
 ## Extensions and Send To
 
 Right-click a file or folder for Extension actions and Additional properties.
-Edit → Extension Settings shows installed preferences providers. File → Rename
+Edit → Extension Settings shows installed preferences providers. File → Additional Actions → Rename
 with Extension runs an installed renamer and previews the results in Explorer.
 Linux uses the system Thunarx 3 library and installed plugins. They run with the
 same permissions as Explorer. The host must expose the full filesystem.
@@ -387,7 +389,7 @@ including numbered copies when several items share the same name.
 
 On a full Linux desktop, Places → Recent or `recent:///` opens the desktop’s
 recent local files. Successful opens update this list when desktop history is enabled. Choose Open Item Location in Recent, search results or expanded folders to reveal an item in its parent folder. In Recent, **Delete moves the original file to Trash** and Shift+Delete asks to delete it permanently. To clear only the history entry, choose **Remove from Recent** from File or the context menu. You can assign separate keys to Remove from Recent, Move to Trash and an alternate Cut command in Keyboard shortcuts.
-File → Emblems and highlighting applies colors and emblems to selected items.
+File → Additional Actions → Emblems and highlighting applies colors and emblems to selected items.
 Explorer stores these marks per namespace. Hard links with the same file ID
 share marks.
 
