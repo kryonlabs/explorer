@@ -10,7 +10,7 @@ void bindModel(Value bindings) { provider = bindings; }
 #define push(a, v) zx_method(a, "push", v)
 #define at(s, i) zx_method(s, "charAt", i)
 #define code(s, i) ((int)zx_number(zx_method(s, "charCodeAt", i)))
-#define character(n) zx_call(host("character"), n)
+#define character(n) zxv_char(n)
 #define slice(s, i, j) zx_method(s, "slice", i, j)
 #define indexOf(s, c) ((int)zx_number(zx_method(s, "indexOf", c)))
 #define transform(s, m)                                                        \
@@ -383,6 +383,14 @@ static Value sortText(Value e, Value mode, Value sensitive) {
     text = zx_get(e, "original");
   return zx_truth(text) ? naturalKey(text, sensitive) : zx("");
 }
+static int compareText(Value a, Value b) {
+  if (zxv_equal(a, b))
+    return 0;
+  return zx_truth(
+             zx_call(zx_import("ziran/javascript/operators", "less"), a, b))
+             ? -1
+             : 1;
+}
 static double compareRows(double direction, Value a, Value b) {
   double group = zx_number(zx_get(a, "group")) - zx_number(zx_get(b, "group"));
   if (group)
@@ -391,14 +399,12 @@ static double compareRows(double direction, Value a, Value b) {
       zx_number(zx_get(a, "amount")) - zx_number(zx_get(b, "amount"));
   if (amount)
     return amount < 0 ? -direction : direction;
-  Value compare = host("compare");
-  double result =
-      zx_number(zx_call(compare, zx_get(a, "type"), zx_get(b, "type")));
+  int result = compareText(zx_get(a, "type"), zx_get(b, "type"));
   if (!result)
-    result = zx_number(zx_call(compare, zx_get(a, "name"), zx_get(b, "name")));
+    result = compareText(zx_get(a, "name"), zx_get(b, "name"));
   if (!result)
-    result = zx_number(zx_call(compare, zx_get(zx_get(b, "entry"), "name"),
-                               zx_get(zx_get(a, "entry"), "name")));
+    result = compareText(zx_get(zx_get(b, "entry"), "name"),
+                         zx_get(zx_get(a, "entry"), "name"));
   return result * direction;
 }
 Value sortedEntries(Value entries, Value mode, Value reverse) {

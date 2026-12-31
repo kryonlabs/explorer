@@ -2,6 +2,7 @@ import { argv } from "ziran/process/command";
 import { parseJson, print } from "ziran";
 import {
   stemLength,
+  renameSelection,
   expandedName,
   renameRule,
   letterStart,
@@ -14,6 +15,9 @@ export function main(): void {
   const request = parseJson(argv()[1]).value as any;
   const a = request.args;
   switch (request.op) {
+    case "renameSelection":
+      print(JSON.stringify(renameSelection(a[0], a[1])));
+      return;
     case "stemLength":
       print(JSON.stringify(stemLength(a[0], a[1])));
       return;
@@ -37,7 +41,7 @@ export function main(): void {
       return;
     case "planRenames": {
       const queries: string[] = [];
-      const plan = planRenames(a[0], a[1], (path) => {
+      const plan = planRenames(a[0], a[1], (path: string) => {
         queries.push(path);
         return path === request.taken;
       });

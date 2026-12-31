@@ -15,8 +15,6 @@ export function main(): void {
   }
   model.bindModel({
     ...input.settings,
-    character: (code: number) => String.fromCharCode(code),
-    compare: (a: string, b: string) => a === b ? 0 : a < b ? -1 : 1,
     now: () => input.now,
     localTime: (seconds: number) => read("localTime", [seconds]),
     zoneDate: (pattern: string, seconds: number) => read("zoneDate", [pattern, seconds]),

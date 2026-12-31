@@ -14,14 +14,15 @@ export function offset(
   count: number,
   backwards: boolean
 ): number;
-export function ruleProblem(
-  rule: RenameRule,
-  valid: (rule: RenameRule) => boolean
-): string;
+export function renameSelection(name: string, folder: boolean): string;
+export function ruleProblem(rule: RenameRule): string;
 export function bulkName(
   name: string,
   folder: boolean,
   rule: RenameRule,
-  index: number,
-  replace: (text: string, rule: RenameRule) => string
+  index: number
 ): string;
+export function bindExpressions(
+  compile: (source: string, flags: string) => RegExp,
+  replace: (text: string, pattern: RegExp, replacement: string) => string
+): void;

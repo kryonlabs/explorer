@@ -15,8 +15,9 @@ static int invalid(Value name) {
 }
 // Compare decoded paths within a namespace. Indices refer to the original
 // provider entries, keeping revisions and encoded server URIs intact.
-Value planRenames(Value paths, Value names, Value occupied, Value parentPath,
-                  Value joinPath) {
+Value planRenames(Value paths, Value names, Value occupied) {
+  Value parentPath = zx_import("./model.c", "parentPath"),
+        joinPath = zx_import("./model.c", "joinPath");
   int n = zx_length(paths), changed = 0;
   if (!n || n != zx_length(names))
     return fail(zx("Select items to rename"));

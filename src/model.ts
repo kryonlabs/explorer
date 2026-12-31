@@ -2,11 +2,11 @@ import * as core from "./model.c";
 export { extension, entryType, isTextEntry } from "./file-type.c";
 import { zoneDate } from "ziran/lua/os";
 import { signal, localTime } from "ziran";
-import { filesystem, FileEntry } from "ziran/namespace/filesystem";
+import { filesystem } from "ziran/namespace/filesystem";
 import {
   openDirectory,
   closeDirectory,
-  tickDirectory, Directory
+  tickDirectory
 } from "ziran/namespace/directory";
 
 export type SortMode =
@@ -87,66 +87,45 @@ export const showHighlights = signal(true);
 export const foldersFirst = signal(true);
 
 core.bindModel({
-  filesystem, openDirectory, tickDirectory, closeDirectory, localTime, zoneDate,
+  filesystem,
+  openDirectory,
+  tickDirectory,
+  closeDirectory,
+  localTime,
+  zoneDate,
   now: () => Date.now(),
-  character: (code: number) => String.fromCharCode(code),
-  compare: (a: string, b: string) => a === b ? 0 : a < b ? -1 : 1,
-  binarySizes, caseSensitive, dateFormat, customDate, thumbnails, thumbnailLimit,
+  binarySizes,
+  caseSensitive,
+  dateFormat,
+  customDate,
+  thumbnails,
+  thumbnailLimit,
   foldersFirst
 });
 
-export const joinPath = core.joinPath;
-export const lastOf = core.lastOf;
-export const parentPath = core.parentPath;
-export const baseName = core.baseName;
-export const hiddenNames = core.hiddenNames;
-export function isHidden(
-  name: string,
-  file?: boolean,
-  names?: Record<string, boolean>
-): boolean {
-  return core.isHidden(name, file, names);
-}
-export function fileEntry(item: FileEntry, path?: string): Entry {
-  return core.fileEntry(item, path);
-}
-export function directoryEntries(
-  directory: Directory,
-  trash: boolean,
-  sort?: SortMode,
-  reverse?: boolean,
-  showHidden?: boolean
-): Entry[] {
-  return core.directoryEntries(directory, trash, sort, reverse, showHidden);
-}
-export function listDir(path: string, showHidden: boolean): ListResult {
-  return core.listDir(path, showHidden);
-}
-export const toLower = core.toLower;
-export const matchPattern = core.matchPattern;
-export const matchSelectionPattern = core.matchSelectionPattern;
-export const searchKey = core.searchKey;
-export const searchMatches = core.searchMatches;
-export const showThumbnail = core.showThumbnail;
-export const canReadImage = core.canReadImage;
-export const byteCount = core.byteCount;
-export const formatSize = core.formatSize;
-export const propertySize = core.propertySize;
-export const addAllocation = core.addAllocation;
-export function appendSizes(
-  lines: string[],
-  size: number | undefined,
-  allocated: number | undefined,
-  partial?: boolean
-): void {
-  core.appendSizes(lines, size, allocated, partial);
-}
-export function sortedEntries(
-  entries: Entry[],
-  mode: SortMode,
-  reverse: boolean
-): Entry[] {
-  return core.sortedEntries(entries, mode, reverse);
-}
-export const permissions = core.permissions;
-export const modifiedLabel = core.modifiedLabel;
+export {
+  joinPath,
+  lastOf,
+  parentPath,
+  baseName,
+  hiddenNames,
+  isHidden,
+  fileEntry,
+  directoryEntries,
+  listDir,
+  toLower,
+  matchPattern,
+  matchSelectionPattern,
+  searchKey,
+  searchMatches,
+  showThumbnail,
+  canReadImage,
+  byteCount,
+  formatSize,
+  propertySize,
+  addAllocation,
+  appendSizes,
+  sortedEntries,
+  permissions,
+  modifiedLabel
+} from "./model.c";

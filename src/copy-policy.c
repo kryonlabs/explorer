@@ -4,6 +4,15 @@
 #define present(o, k) zx_truth(get(o, k))
 #define contains(a, v) (zx_number(method(a, "indexOf", v)) >= 0)
 
+// Order is persisted in preferences and shared by both transfer providers.
+Value intermediateModes(void) {
+  return listOf("Always", "Server transfers only", "Never for new files");
+}
+Value copyModes(void) {
+  return listOf("One at a time", "Independent copies", "Local files only",
+                "Same local filesystem", "Idle local filesystems");
+}
+
 Value directCopy(Value mode, Value server) {
   return zx_bool(zx_number(mode) == 2 ||
                  (zx_number(mode) == 1 && !zx_truth(server)));

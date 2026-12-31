@@ -34,6 +34,13 @@ static int boundary(Value name, int folder, int single) {
 Value stemLength(Value name, Value folder) {
   return zx(boundary(name, zx_truth(folder), 1));
 }
+// ZX consumes each selection request once across redraws.
+static double selectionRequest;
+Value renameSelection(Value name, Value folder) {
+  selectionRequest += 1;
+  return zx_join(zx_text(zx(selectionRequest)), " 0 ",
+                 zx_text(stemLength(name, folder)), " 0");
+}
 Value expandedName(Value pattern, Value name, Value folder, Value ordinal) {
   int dot = boundary(name, zx_truth(folder), 0), start = 0;
   Value stem = slice(name, 0, dot), parts = zx_array();
@@ -111,7 +118,27 @@ static Value sequence(Value rule, int index) {
     number = zx_join("0", number);
   return number;
 }
-Value ruleProblem(Value rule, Value validExpression) {
+// Keep one compiled expression for the preview and the submitted batch.
+static Value pattern, patternText, compilePattern, replacePattern;
+void bindExpressions(Value compile, Value replace) {
+  compilePattern = compile;
+  replacePattern = replace;
+  pattern = zxv_undefined();
+}
+static int insensitive;
+static Value expression(Value rule) {
+  Value source = field("first");
+  int ignore = flag("ignoreCase");
+  if (!zx_truth(pattern) || !zxv_equal(patternText, source) ||
+      insensitive != ignore) {
+    Value compiled = zx_call(compilePattern, source, ignore ? "giu" : "gu");
+    pattern = compiled;
+    patternText = source;
+    insensitive = ignore;
+  }
+  return pattern;
+}
+Value ruleProblem(Value rule) {
   Value first = field("first"), second = field("second");
   if (mode("Date")) {
     if (natural(first) < 0)
@@ -132,7 +159,8 @@ Value ruleProblem(Value rule, Value validExpression) {
   if (mode("Replace")) {
     if (!zx_truth(first))
       return zx("Enter the text to find.");
-    if (flag("regex") && !zx_truth(zx_call(validExpression, rule)))
+    if (flag("regex") &&
+        !zx_truth(zx_get(zx_protect(zxv_callback(expression), rule), 0)))
       return zx("Invalid regular expression.");
   }
   if (mode("Number") || mode("Remove") || mode("Insert")) {
@@ -213,8 +241,7 @@ static Value replaceLiteral(Value text, Value first, Value second,
   zx_method(parts, "push", tail(text, start));
   return zx_method(parts, "join", "");
 }
-static Value transform(Value text, Value rule, int index,
-                       Value replaceExpression) {
+static Value transform(Value text, Value rule, int index) {
   if (mode("Number")) {
     Value number = sequence(rule, index), sep = field("separator");
     if (eq(sep, zxv_undefined()))
@@ -243,7 +270,7 @@ static Value transform(Value text, Value rule, int index,
     if (!zx_truth(first))
       return text;
     if (flag("regex"))
-      return zx_call(replaceExpression, text, rule);
+      return zx_call(replacePattern, text, expression(rule), second);
     return replaceLiteral(text, first, second, flag("ignoreCase"));
   }
   int back = flag("fromEnd"), n = zx_length(text),
@@ -270,20 +297,19 @@ static Value transform(Value text, Value rule, int index,
       end = advance(text, end, 1, 0);
   return zx_join(slice(text, 0, start), second, tail(text, end));
 }
-Value bulkName(Value name, Value folder, Value rule, Value index,
-               Value replaceExpression) {
+Value bulkName(Value name, Value folder, Value rule, Value index) {
   int i = zx_number(index);
   if (mode("Pattern"))
     return expandedName(field("first"), name, folder, zx(i + 1));
   if (eq(field("part"), "Full name"))
-    return transform(name, rule, i, replaceExpression);
+    return transform(name, rule, i);
   int dot = boundary(name, zx_truth(folder), 0);
   Value stem = slice(name, 0, dot);
   if (eq(field("part"), "Extension")) {
     if (dot == zx_length(name))
       return name;
-    Value ext = transform(tail(name, dot + 1), rule, i, replaceExpression);
+    Value ext = transform(tail(name, dot + 1), rule, i);
     return zx_truth(ext) ? zx_join(stem, ".", ext) : stem;
   }
-  return zx_join(transform(stem, rule, i, replaceExpression), tail(name, dot));
+  return zx_join(transform(stem, rule, i), tail(name, dot));
 }
