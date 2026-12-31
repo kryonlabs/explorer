@@ -584,7 +584,7 @@ void openMenu(int index) {
   Value items = menuItems(index);
   zx_call(store("setMenuIndex"), index);
   int first = zx_number(
-      zx_call(zx_import("./menu-navigation", "menuTarget"), "Home", items, -1));
+      zx_call(zx_import("./menu-navigation.c", "menuTarget"), "Home", items, -1));
   if (first >= 0)
     zxv_focus(
         zx_join(menuId(index), "-item-", zx_get(zx_get(items, first), "id")));

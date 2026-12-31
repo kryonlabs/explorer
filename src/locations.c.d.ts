@@ -7,3 +7,4 @@ export function mountedTrail(
 export function bookmarkAddress(path: string): boolean;
 export function gtkBookmarks(text: string): { path: string; label: string }[];
 export function userFolders(text: string, home: string): Record<string, string>;
+export function encodeSegment(value: string): string;

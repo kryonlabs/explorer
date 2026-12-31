@@ -2,7 +2,7 @@
 #define eq(a, b) zxv_equal(a, zx(b))
 #define starts(a, b) zx_truth(zx_method(a, "startsWith", b))
 #define ends(a, b) zx_truth(zx_method(a, "endsWith", b))
-#define address(fn, s) zx_call(zx_import("./locations", fn), s)
+#define address(fn, s) zx_call(zx_import("./locations.c", fn), s)
 #define slash(s)                                                               \
   ((int)zx_number(zx_call(zx_import("./model", "lastOf"), s, "/")))
 

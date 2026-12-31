@@ -80,7 +80,7 @@ static void openArguments(Value args, Value method) {
   Value folders = zx_array(), items = zx_array(), locations = zx_array(),
         failure = zx("");
   int bulk = !external &&
-             zx_truth(zx_call(binding("./launch-mode", "bulkArguments"), args));
+             zx_truth(zx_call(host("bulkArguments"), args));
   int properties = eq(method, "ShowItemProperties"),
       select = bulk || eq(method, "ShowItems") || properties;
   int reuse = active(binding("./preferences", "preferTabs")),
@@ -89,7 +89,7 @@ static void openArguments(Value args, Value method) {
     Value word = zx_get(args, i);
     if (eq(zx_call(model("toLower"), zx_method(word, "slice", 0, 5)),
            "file:")) {
-      word = zx_call(binding("./locations", "localFilePath"), word);
+      word = zx_call(binding("./locations.c", "localFilePath"), word);
       if (!zx_truth(word)) {
         failure = zx("Invalid local file address");
         continue;
@@ -130,7 +130,7 @@ static void openArguments(Value args, Value method) {
       }
     }
     if ((!external && eq(word, "trash:///")) ||
-        zx_truth(zx_call(binding("./locations", "serverAddress"), word))) {
+        zx_truth(zx_call(binding("./locations.c", "serverAddress"), word))) {
       Value issue =
           queueServer(word, select && !eq(word, "trash:///"), properties, bulk);
       if (zx_truth(issue))

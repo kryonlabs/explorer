@@ -70,6 +70,7 @@ function factory(name) {
 function boot() {
   const modules = {
     "./guest-apps": { restricted: false, guestApps: false, pollGuestApps: () => "" },
+    "./startup-host.c": require("./locations-loader.js"),
     "./window-size.c": require("./band-loader.js"),
     "./columns.c": require("./columns-loader.js")(),
     "./marks.c": require("./marks-loader.js"),
@@ -117,13 +118,13 @@ function boot() {
       return require("./rename-loader.js");
     if (["./bindings.c", "./shortcuts.c", "./menu-navigation.c"].includes(name))
       return require("./shortcut-loader.js");
-    if (name === "./store-core.c") return modules[name] ||= require("./store-loader.js")(host);
+    if (name === "./store-core.c") return modules[name] ||= require("./store-loader.js")(host, load);
     if (name === "./copy-policy.c") return modules[name] ||= require("./controller-loader.js")("copy-policy");
     if (name.endsWith(".css")) return {};
     if (name.startsWith("ziran")) return host;
     if (modules[name]) return modules[name];
     if (name === "./locations.c") return require("./locations-loader.js");
-    if (name === "./network-core.c") return modules[name] ||= require("./network-loader.js")(host);
+    if (name === "./network-core.c") return modules[name] ||= require("./network-loader.js")(host, load);
     if (name === "./network-rules.c") return require("./network-rules-loader.js");
     if (name === "./devices.c") return modules[name] = require("./devices-loader.js")(load, host);
     if (name === "./windows.c") return modules[name] = require("./windows-loader.js")(load, host);
@@ -796,7 +797,7 @@ for (const label of ["Show file highlighting", "Expandable folders in Details vi
 // A drop adds unique paths to the batch, never to the obscured folder.
 const dropped = boot();
 const batch = dropped.load("./bulk");
-const drag = dropped.load("./drag");
+const drag = dropped.load("./drag.c");
 const savedFs = host.filesystem;
 let inspected = [];
 host.fileCapabilities = () => ({ drag: true });

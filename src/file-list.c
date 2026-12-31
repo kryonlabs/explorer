@@ -16,7 +16,7 @@
 #define current() zx_call(store("currentTab"))
 #define paneTab(p) zx_call(nav("paneTab"), p)
 #define activePane() zx_number(read(nav("activePane")))
-#define drag(name) get("./drag", name)
+#define drag(name) get("./drag.c", name)
 #define columnsFn(name) get("./columns", name)
 #define view(name) get("./file-view.c", name)
 #define layout(name) get("./list-layout.c", name)

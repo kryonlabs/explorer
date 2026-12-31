@@ -85,7 +85,7 @@ export function openMarks(explicit?: Entry[]): void {
     marks.value.index,
     scope,
     items,
-    items.map((item) => entryPath(tab, item))
+    items.map((item: Entry) => entryPath(tab, item))
   );
   marksOpen.value = true;
 }

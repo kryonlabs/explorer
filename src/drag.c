@@ -16,7 +16,7 @@
 #define local(path) zx_truth(zx_method(path, "startsWith", "/"))
 #define trash(path) zx_truth(zx_call(store("isTrashPath"), path))
 #define server(path)                                                           \
-  zx_truth(zx_call(get("./locations", "serverAddress"), path))
+  zx_truth(zx_call(get("./locations.c", "serverAddress"), path))
 #define mounted(path) has(store("mountedParents"), path)
 #define current() zx_call(store("currentTab"))
 static int initialized, available, pressed, sourcePane, sourceIndex;

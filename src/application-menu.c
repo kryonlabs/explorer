@@ -39,12 +39,12 @@ static Value menuLabel(Value item) {
 }
 static int target(Value key, Value items, int index) {
   return zx_number(
-      zx_call(zx_import("./menu-navigation", "menuTarget"), key, items, index));
+      zx_call(zx_import("./menu-navigation.c", "menuTarget"), key, items, index));
 }
 static int accessKey(Value event, Value items) {
   if (zx_truth(zx_get(event, "ctrlKey")))
     return -1;
-  return zx_number(zx_call(zx_import("./menu-navigation", "menuAccess"),
+  return zx_number(zx_call(zx_import("./menu-navigation.c", "menuAccess"),
                            zx_get(event, "key"), items));
 }
 static void back(double group) {

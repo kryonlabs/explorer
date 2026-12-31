@@ -18,3 +18,6 @@ assert.deepEqual(locations.mountedTrail("smb://server/share/A%20B/", mounts), [
 assert.deepEqual(locations.mountedTrail("smb://server/share/%2e%2e/", mounts), []);
 assert.deepEqual(locations.userFolders('XDG_MUSIC_DIR="$HOME/音楽"\nXDG_VIDEOS_DIR="$(bad)"\nXDG_DESKTOP_DIR="/a\\"b" # custom', "/"), {XDG_MUSIC_DIR:"/音楽",XDG_DESKTOP_DIR:'/a"b'});
 console.log("URI parsing, mount boundaries and XDG folders passed");
+assert.equal(locations.encodeSegment("a/b c#é"), "a%2Fb%20c%23%C3%A9");
+assert.equal(locations.bulkArguments(["explorer", "--", "-B"]), false);
+assert.equal(locations.bulkArguments(["explorer", "--bulk-rename", "--"]), true);

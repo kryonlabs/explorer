@@ -41,17 +41,17 @@ static int execute(Value command) {
   else if (is("F9"))
     zx_call(store("toggleSidebar"));
   else if (is("F10") || is("Alt+F"))
-    zx_call(get("./views", "openMenu"), 1);
+    zx_call(get("./menus.c", "openMenu"), 1);
   else if (is("Alt+E"))
-    zx_call(get("./views", "openMenu"), 2);
+    zx_call(get("./menus.c", "openMenu"), 2);
   else if (is("Alt+V"))
-    zx_call(get("./views", "openMenu"), 3);
+    zx_call(get("./menus.c", "openMenu"), 3);
   else if (is("Alt+G"))
-    zx_call(get("./views", "openMenu"), 4);
+    zx_call(get("./menus.c", "openMenu"), 4);
   else if (is("Alt+B"))
-    zx_call(get("./views", "openMenu"), 5);
+    zx_call(get("./menus.c", "openMenu"), 5);
   else if (is("Alt+H"))
-    zx_call(get("./views", "openMenu"), 6);
+    zx_call(get("./menus.c", "openMenu"), 6);
   else if (is("F12"))
     zx_call(get("./preview-pane", "togglePreview"));
   else if (is("Shift+F10"))
@@ -212,7 +212,7 @@ static int dispatch(Value event) {
   if (menu > 0) {
     if (menu < zx_number(get("./application-menu", "applicationMenu")) &&
         (eq(key, "ArrowLeft") || eq(key, "ArrowRight")))
-      zx_call(get("./views", "openMenu"),
+      zx_call(get("./menus.c", "openMenu"),
               (menu + (eq(key, "ArrowLeft") ? 4 : 6)) % 6 + 1);
     else if (eq(key, "Escape") || is("F10"))
       zx_call(store("setMenuIndex"), 0);
@@ -231,14 +231,14 @@ static int dispatch(Value event) {
   if (!zx_truth(command) || zxv_equal(command, pressed)) {
     for (int i = 0; i < zx_length(actions); i++)
       if (zxv_equal(zx_get(zx_get(actions, i), "shortcut"), pressed)) {
-        zx_call(get("./dialogs", "runShortcut"), pressed);
+        zx_call(get("./dialogs.c", "runShortcut"), pressed);
         return 1;
       }
     if (!zx_truth(command))
       return 1;
   }
   if (zx_truth(zx_method(command, "startsWith", "menu.")))
-    return zx_truth(zx_call(get("./views", "runMenuShortcut"), command));
+    return zx_truth(zx_call(get("./menus.c", "runMenuShortcut"), command));
   return execute(command);
 }
 static Value handleExplorerKey(Value event) {

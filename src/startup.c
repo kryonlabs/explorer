@@ -6,7 +6,7 @@
 #define model(k) binding("./model", k)
 #define nav(k) binding("./navigation", k)
 #define device(k) binding("./devices", k)
-#define host(k) binding("./startup-host", k)
+#define host(k) binding("./startup-host.c", k)
 #define desktop(k) binding("ziran/desktop/desktop", k)
 #define read(s) zx_get(s, "value")
 #define write(s, v) zx_set(s, "value", v)

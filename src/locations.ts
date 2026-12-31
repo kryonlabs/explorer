@@ -1,7 +1,3 @@
 export {
-  localFilePath, serverAddress, mountedTrail, bookmarkAddress, gtkBookmarks, userFolders
+  localFilePath, serverAddress, mountedTrail, bookmarkAddress, gtkBookmarks, userFolders, encodeSegment
 } from "./locations.c";
-
-export function encodeSegment(value: string): string {
-  return encodeURIComponent(value);
-}

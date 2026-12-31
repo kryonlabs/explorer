@@ -489,7 +489,7 @@ static Value navigationItems(Value scope, Value index) {
                  zx_bool(!zx_truth(zx_call(store("canOpenWindow"), path)))));
     Value local = zx_bool(zxv_equal(zx_method(path, "charAt", zx(0)), zx("/")));
     Value server = zx_bool(
-        zx_truth(zx_call(zx_import("./locations", "serverAddress"), path)) &&
+        zx_truth(zx_call(zx_import("./locations.c", "serverAddress"), path)) &&
         zx_truth(zx_get(
             zx_call(zx_import("ziran/desktop/desktop", "desktopCapabilities")),
             "network")));
@@ -600,7 +600,7 @@ static Value navigationAction(Value scope, Value index, Value id,
       zx_call(navigation("openFolderWindow"), path);
     else if ((((eq(id, "folder") || eq(id, "into")) || eq(id, "terminal")) ||
               eq(id, "properties"))) {
-      if (zx_truth(zx_call(zx_import("./locations", "serverAddress"), path))) {
+      if (zx_truth(zx_call(zx_import("./locations.c", "serverAddress"), path))) {
         if (eq(id, "into"))
           zx_call(network("pasteHere"), path, zx_bool(1));
         else if (eq(id, "folder"))
@@ -698,7 +698,7 @@ static Value menuKey(Value data, Value event) {
       zx_call(changeGroup, zx_get(item, "group"));
       return zx_bool(1);
     }
-    Value next = zx_call(zx_import("./menu-navigation", "menuTarget"),
+    Value next = zx_call(zx_import("./menu-navigation.c", "menuTarget"),
                          zx_get(event, "key"), items, i);
     if ((zx_number(next) < 0))
       return zx_bool(0);

@@ -363,7 +363,7 @@ static Value up(Value ctx, Value event) {
     if (!has(entry, "browse") || has(entry, "file") || has(entry, "link"))
       folders = 0;
   }
-  return zx_call(zx_import("./drag", "routeDrop"),
+  return zx_call(zx_import("./drag.c", "routeDrop"),
                  zx_props("paths", paths, "selection", items, "serverFolders",
                           zx_bool(folders), "x", zx_get(event, "clientX"), "y",
                           zx_get(event, "clientY"), "action",

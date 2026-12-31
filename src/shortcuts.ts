@@ -23,7 +23,7 @@ export function shortcutCommands(): string[][] {
   return appendBookmarks(
     commands,
     paths,
-    paths.map((path) => bookmarkLabel(path, false))
+    paths.map((path: string) => bookmarkLabel(path, false))
   );
 }
 export function shortcut(id: string): string {

@@ -1,7 +1,7 @@
 #include <zx.h>
 #define eq(a, b) zxv_equal(a, zx(b))
 #define lower(s) zx_call(zx_import("./model", "toLower"), s)
-#define decode(s) zx_call(zx_import("./startup-host", "decodeName"), s)
+#define decode(s) zx_call(zx_import("./startup-host.c", "decodeName"), s)
 #define at(s, i) zx_method(s, "charAt", i)
 #define slice(s, a, b) zx_method(s, "slice", a, b)
 #define rest(s, a) zx_method(s, "slice", a)
@@ -157,3 +157,5 @@ Value userFolders(Value text, Value home) {
   }
   return folders;
 }
+
+Value encodeSegment(Value value) { return zxv_encode_component(value); }

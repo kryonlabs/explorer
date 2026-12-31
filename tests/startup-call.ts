@@ -1,9 +1,8 @@
 import { argv } from "ziran/process/command";
 import { parseJson, print } from "ziran";
-import { bulkArguments } from "../src/launch-mode";
 import { fileEntry, isHidden, joinPath, lastOf, toLower } from "../src/model";
 import { serverAddress } from "../src/locations";
-import { decodeName } from "../src/startup-host";
+import { bulkArguments, decodeName } from "../src/startup-host.c";
 import { fixture } from "./startup-fixture.c";
 
 export function main(): void {
