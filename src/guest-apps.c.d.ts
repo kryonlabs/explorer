@@ -1,10 +1,4 @@
 import type { HandlerResult } from "ziran/desktop/desktop";
-export function configureGuest(
-  root: string | null,
-  guest: string | null,
-  shell: string | null,
-  character: (code: number) => string
-): { restricted: boolean; guestApps: boolean };
 export function guestCommand(
   path: string,
   op: string,
@@ -17,3 +11,7 @@ export function guestCommand(
 export function parseHandlers(text: string, code: number): HandlerResult | null;
 export function launchDocument(path: string, id: string): string;
 export function pollGuestApps(): string;
+export function guestMode(): { restricted: boolean; guestApps: boolean };
+export function guestHandlers(path: string): Promise<HandlerResult>;
+export function saveGuestDefault(path: string, id: string): Promise<boolean>;
+export function launchGuest(path: string, id: string): void;

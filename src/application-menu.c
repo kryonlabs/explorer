@@ -1,3 +1,4 @@
+#include "menu-indices.h"
 #include "menu-ui.h"
 #include <math.h>
 
@@ -17,11 +18,11 @@ static Value groupId(int i) {
 static Value itemId(int i) { return zx_join("explorer-command-", zx_text(i)); }
 void openApplicationMenu(void) {
   expand(0);
-  zx_call(store("setMenuIndex"), 7);
+  zx_call(store("setMenuIndex"), APPLICATION_MENU);
   zxv_focus(groupId(1));
 }
 static Value isOpen(void) {
-  return zx_bool(zx_number(state("menuIndex")) == 7);
+  return zx_bool(zx_number(state("menuIndex")) == APPLICATION_MENU);
 }
 static void closeMenu(void) { zx_call(store("setMenuIndex"), 0); }
 static Value position(Value point) { return point; }

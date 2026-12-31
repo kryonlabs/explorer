@@ -174,6 +174,8 @@ def main():
     if native:
         ready = build('portable image', SOURCE, 'zx', IMAGE)
         if ready:
+            if not run('image modules', [sys.executable, TESTS / 'image_modules.py', IMAGE]):
+                failed.append('image modules')
             ready = build('Linux', IMAGE, 'native', BUILD / 'explorer', '--sdk-from', SOURCE)
             if full and build('web', IMAGE, 'web', BUILD / 'explorer-web', '--sdk-from', SOURCE):
                 if not run('same ZX', ['cmp', IMAGE, BUILD / 'explorer-web-web.zx']):

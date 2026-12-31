@@ -3,12 +3,10 @@
 #define eq(a, b) zxv_equal(a, zx(b))
 #define flag(o, k) zx_truth(zx_get(o, k))
 #define begins(s, c) zx_truth(zx_method(s, "startsWith", c))
-static Value shell, children, character;
+static Value shell, children;
 static int enabled;
-Value configureGuest(Value root, Value guest, Value executable,
-                     Value fromCode) {
+static Value configureGuest(Value root, Value guest, Value executable) {
   shell = executable;
-  character = fromCode;
   children = zx_array();
   enabled = zx_truth(guest) && begins(guest, "/") && !eq(guest, "/") &&
             zxv_equal(guest, root) && zx_truth(shell) && begins(shell, "/");
@@ -56,7 +54,7 @@ Value guestCommand(Value path, Value op, Value id) {
       }
       if (byte > 127)
         return fail(zx("Guest applications require UTF-8 names."));
-      raw = zx_join(raw, zx_call(character, byte));
+      raw = zx_join(raw, zxv_char(byte));
       i += 2;
     }
     start = i + 1;
@@ -115,4 +113,60 @@ Value pollGuestApps(void) {
       failure = zx_join("Guest application failed for ", zx_get(child, "path"));
   }
   return failure;
+}
+
+Value guestMode(void) {
+  static Value mode;
+  static int initialized;
+  if (!initialized) {
+    Value env = zx_import("ziran/process/command.c", "zx_command_env");
+    mode = configureGuest(zx_call(env, "ZX_NAMESPACE_ROOT"),
+                          zx_call(env, "TAIJI_ROOT"), zx_call(env, "SHELL"));
+    initialized = 1;
+  }
+  return mode;
+}
+
+static void captureFailed(Value promise, Value error) {
+  zxv_awaitable_settle(promise, error, 1);
+}
+static void savedDefault(Value promise, Value result) {
+  zxv_awaitable_settle(promise, zx_bool(eq(zx_get(result, "code"), 0)), 0);
+}
+static void receivedApps(Value promise, Value result) {
+  Value decoder = zx_call(zx_import("ziran/bytes/encoding.c", "TextDecoder"),
+                          zxv_undefined(), zxv_undefined());
+  Value text = zx_method(decoder, "decode", zx_get(result, "output"));
+  Value apps = parseHandlers(text, zx_number(zx_get(result, "code")));
+  if (zx_truth(apps))
+    zxv_awaitable_settle(promise, apps, 0);
+  else
+    captureFailed(promise, zx("Cannot read guest applications."));
+}
+static Value capture(Value path, Value op, Value id, Value done) {
+  guestMode();
+  Value promise = zxv_awaitable_new();
+  Value cmd = guestCommand(path, op, id);
+  if (flag(cmd, "error")) {
+    captureFailed(promise, zx_get(cmd, "error"));
+    return promise;
+  }
+  Value result = zx_protect(process("runCapture"), zx_get(cmd, "args"),
+                            zx_get(cmd, "options"));
+  if (zx_truth(zx_get(result, 0)))
+    zxv_awaitable_react(zx_get(result, 1), done, zxv_callback(captureFailed), promise);
+  else
+    captureFailed(promise, zx_get(result, 1));
+  return promise;
+}
+Value guestHandlers(Value path) {
+  return capture(path, zx("--handlers"), zx(""), zxv_callback(receivedApps));
+}
+Value saveGuestDefault(Value path, Value id) {
+  return capture(path, zx("--set-default"), id, zxv_callback(savedDefault));
+}
+void launchGuest(Value path, Value id) {
+  guestMode();
+  Value error = launchDocument(path, id);
+  if (zx_truth(error)) zxv_throw(error);
 }

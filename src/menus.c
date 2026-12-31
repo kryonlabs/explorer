@@ -1,3 +1,4 @@
+#include "menu-indices.h"
 #include "menu-ui.h"
 
 static Value add(Value items, Value id, Value label, Value access,
@@ -553,7 +554,7 @@ static void selectItem(double index, Value id) {
 // Shortcuts must obey the current menu state, including remote actions.
 Value runMenuShortcut(Value command) {
   if (eq(command, "menu.application")) {
-    zx_call(zx_import("./application-menu", "openApplicationMenu"));
+    zx_call(zx_import("./application-menu.c", "openApplicationMenu"));
     return zx_bool(1);
   }
   Value parts = zx_method(command, "split", "."), group = zx_get(parts, 1),
@@ -625,7 +626,7 @@ static Value trigger(Value icon) {
                     zx_list(icon, "▾"));
 }
 Value viewSwitcherMenu(Value icon) {
-  Value index = zx_import("./application-menu", "viewSwitcher");
+  Value index = zx(VIEW_SWITCHER);
   return zx_call(zx_import("ziran/mui/menu", "Menu"),
                  zx_props("id", "explorer-switcher", "label", switchLabel,
                           "triggerClassName", "explorer-tool mode", "trigger",

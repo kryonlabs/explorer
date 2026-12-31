@@ -1,3 +1,4 @@
+#include "menu-indices.h"
 #include "menu-ui.h"
 #define location(name) zx_import("./location.c", name)
 #define theme(name, size)                                                      \
@@ -83,7 +84,7 @@ static void activateTool(Value id) {
   else if (eq(id, "New window"))
     zx_call(nav("newWindow"), zx_bool(0));
   else if (eq(id, "Menu"))
-    zx_call(zx_import("./application-menu", "openApplicationMenu"));
+    zx_call(zx_import("./application-menu.c", "openApplicationMenu"));
   else if (eq(id, "Trash"))
     zx_call(store("showTrash"));
   else
@@ -186,7 +187,7 @@ static Value toolbarButton(Value id, Value tab, Value caps, int size) {
     zx_set(
         props, "aria-expanded",
         zx_bool(zxv_equal(state("menuIndex"),
-                          zx_import("./application-menu", "applicationMenu"))));
+                          zx(APPLICATION_MENU))));
     zx_set(props, "id", "explorer-menu-button");
   } else if (eq(id, "Zoom in"))
     disabled = number(tab, "zoom") == zx_length(store("ZOOM_LEVELS")) - 1;

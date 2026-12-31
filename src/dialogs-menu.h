@@ -223,7 +223,7 @@ static Value contextItems(Value index) {
           zx_props("id", zx("openWith"), "label", zx("Open with…"), "disabled",
                    zx_bool(!zx_truth(zx_call(store("canChooseApplication")))))),
       "concat",
-      (((zx_truth(zx_import("./guest-apps", "guestApps")) &&
+      (((zx_truth(zx_get(zx_call(zx_import("./guest-apps.c", "guestMode")), "guestApps")) &&
          eq(zx_get(entry, "kind"), "file")) &&
         (zxv_equal(zx_get(zx_call(store("targets")), "length"), zx(1))))
            ? zx_list(zx_props("id", zx("defaultApp"), "label",

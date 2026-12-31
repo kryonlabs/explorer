@@ -1,3 +1,4 @@
+#include "menu-indices.h"
 #include <math.h>
 #include <zx.h>
 
@@ -55,7 +56,7 @@ static Value frame(double time) {
     return zx_bool(1);
   // Every service must run even when an earlier one requested a redraw.
   changed |= started;
-  changed |= zxv_truth(zx_call(zx_import("./bulk-picker", "tickPicker"), time));
+  changed |= zxv_truth(zx_call(zx_import("./bulk.c", "tickPicker"), time));
   changed |= zxv_truth(zx_call(pref("tickPreferences")));
   changed |= zxv_truth(zx_call(store("tickFilesystem"), time));
   changed |= zxv_truth(zx_call(zx_import("./startup.c", "tickStartup")));
@@ -338,7 +339,7 @@ static Value body(void) {
 }
 static Value menu(void) {
   if (!zxv_equal(read(store("menuIndex")),
-                 zx_import("./application-menu", "applicationMenu")))
+                 zx(APPLICATION_MENU)))
     return zxv_undefined();
   return zx_call(zx_import("./application-menu.c", "ApplicationMenu"),
                  zx_props("items", zx_import("./menus.c", "menuItems"), "select",

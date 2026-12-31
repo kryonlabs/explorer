@@ -1,3 +1,4 @@
+#include "menu-indices.h"
 // The application links directly to its modules. The accelerator test supplies
 // the same signal and callback interface with a recorder for file operations.
 #define eq(a, b) zxv_equal(a, zx(b))
@@ -210,7 +211,7 @@ static int dispatch(Value event) {
   }
   int menu = zx_number(state("menuIndex"));
   if (menu > 0) {
-    if (menu < zx_number(get("./application-menu", "applicationMenu")) &&
+    if (menu < APPLICATION_MENU &&
         (eq(key, "ArrowLeft") || eq(key, "ArrowRight")))
       zx_call(get("./menus.c", "openMenu"),
               (menu + (eq(key, "ArrowLeft") ? 4 : 6)) % 6 + 1);
