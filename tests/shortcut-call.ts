@@ -27,6 +27,7 @@ export function main(): void {
     const [event, host, tab, map, operations] = a;
     const calls: unknown[][] = [];
     const commands = commandList([], []);
+    host.bulkSignal = () => host.bulkOpen;
     host.actionSignal = () => host.actions;
     host.currentTab = () => tab;
     host.remoteCommand = () => false;

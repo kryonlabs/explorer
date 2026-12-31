@@ -349,7 +349,7 @@ static void fileAction(Value id) {
   } else if (eq(id, "closeTab")) {
     zx_call(nav("closePaneTab"));
   } else if (eq(id, "rename") || eq(id, "bulk")) {
-    zx_call(zx_import("./bulk", "renameSelected"), zx_bool(eq(id, "bulk")));
+    zx_call(zx_import("./bulk.c", "renameSelected"), zx_bool(eq(id, "bulk")));
   } else if (eq(id, "sendTo")) {
     zx_call(zx_import("./extensions.c", "showExtensions"), "sendTo");
   } else if (eq(id, "renamers")) {
@@ -430,7 +430,7 @@ static void viewAction(Value id) {
     zx_set(pref("statusbarVisible"), "value",
            zx_bool(!zx_truth(read(pref("statusbarVisible")))));
   } else if (eq(id, "columns")) {
-    zx_call(zx_import("./columns", "configureColumns"));
+    zx_call(zx_import("./column-state.c", "configureColumns"));
   } else if (eq(id, "previewPane")) {
     zx_call(zx_import("./preview-pane.c", "togglePreview"));
   } else if (eq(id, "tree")) {

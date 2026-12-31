@@ -115,6 +115,16 @@ function boot() {
   // Running a ZX fixture in a subprocess must not count as time between clicks.
   let clickTime = 0;
   function load(name) {
+    if (name === "./expanded.c") return modules[name] ||= require("./controller-loader.js")("expanded", host, null, load);
+    if (name === "./interaction.c") return modules[name] ||= require("./interaction-loader.js")();
+    const initializer = { "./artwork.c": "initializeArtwork", "./folder-counts.c": "initializeFolderCounts", "./marks-controller.c": "initializeMarks" }[name];
+    if (initializer)
+      return modules[name] ||= require("./controller-loader.js")(name.slice(2, -2), host, initializer, load);
+    const init = { "./column-state.c": "columnState", "./preferences-state.c": "preferenceState", "./geometry.c": "geometryState", "./session.c": "reopenSignal" }[name];
+    if (init && !modules[name]) {
+      modules[name] = require("./controller-loader.js")(name.slice(2, -2), host, init, load);
+      modules[name][init]();
+    }
     if (name === "./rename.c" || name === "./rename-plan.c")
       return require("./rename-loader.js");
     if (["./bindings.c", "./shortcuts.c", "./menu-navigation.c"].includes(name))
@@ -174,7 +184,7 @@ function boot() {
     load,
     prefs,
     list,
-    columns: load("./columns"),
+    columns: { ...load("./columns.c"), ...load("./column-state.c") },
     model: load("./model"),
     session: load("./session"),
     nav: load("./navigation"),
@@ -385,7 +395,7 @@ assert.equal(
 }
 const columns = boot().columns;
 const divider = columns.Divider({ pane: 0, id: 0, rightId: 1, percent: 42, inset: 20 }).props;
-const widths = (view) => view.visibleColumns().map((item) => item.width);
+const widths = (view) => view.visibleColumns(0, 0).map((item) => item.width);
 divider.onPointerDown({ button: 0, clientX: 10 });
 divider.onPointerMove({ clientX: 60 });
 assert.deepEqual(widths(columns), [52, 6, 18, 24]);
@@ -433,7 +443,7 @@ const fit = sizing.columns
   .ColumnEditor({ pane: 0 })
   .children.find((child) => child?.type === "button");
 fit.props.onClick();
-assert.equal(boot().columns.autoColumns.value, true);
+assert.equal(boot().columns.columnState().value, true);
 const tab = { ...sizing.store.currentTab(), viewMode: "list" };
 assert(sizing.columns.fitColumns(0, tab, 0, 1, 16));
 const automatic = sizing.columns.visibleColumns(0, 800);
@@ -800,7 +810,7 @@ for (const label of ["Show file highlighting", "Expandable folders in Details vi
 
 // A drop adds unique paths to the batch, never to the obscured folder.
 const dropped = boot();
-const batch = dropped.load("./bulk");
+const batch = dropped.load("./bulk.c");
 const drag = dropped.load("./drag.c");
 const savedFs = host.filesystem;
 let inspected = [];
@@ -842,7 +852,7 @@ assert.deepEqual(inspected, ["/middle/a.txt", "/z2.txt"]);
 host.filesystem = savedFs;
 
 const renameDialog = boot();
-const renameTools = renameDialog.load("./bulk");
+const renameTools = renameDialog.load("./bulk.c");
 const exampleFile = [{ name: "a.txt", path: "/a.txt", kind: "file" }];
 const bodyOfRename = () => renameTools.BulkRenamer().children[0].children;
 function switchTool(label) {
@@ -992,7 +1002,7 @@ assert.equal(mountedStore.currentTab().cwd, baseAddress);
 {
   const app = boot();
   const startup = require("./startup-loader.js")(app.load, host);
-  const bulk = app.load("./bulk");
+  const bulk = app.load("./bulk.c");
   const folder = "dav://example.test/share/";
   host.argv = () => ["explorer", "-B", folder + "last.txt", folder + "first.txt"];
   const file = { kind: "file", size: 1, mode: 420, modified: 0, link: false, revision: "1" };
@@ -1007,11 +1017,11 @@ assert.equal(mountedStore.currentTab().cwd, baseAddress);
   const directory = app.store.currentTab().directory;
   directory.loading = true;
   assert.equal(startup.tickStartup(), false);
-  assert.equal(bulk.bulkOpen.value, false);
+  assert.equal(bulk.bulkSignal().value, false);
   directory.entries.push({ ...file, name: "last.txt", id: "b" });
   directory.loading = false;
   assert.equal(startup.tickStartup(), true);
-  assert.equal(bulk.bulkOpen.value, true);
+  assert.equal(bulk.bulkSignal().value, true);
   assert.match(JSON.stringify(bulk.BulkRenamer()), /last-1.txt.*first-2.txt/);
 }
 

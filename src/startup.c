@@ -164,7 +164,7 @@ static int blocked(void) {
          has(state("dialog"), "kind") || active(store("editingLocation")) ||
          active(store("context")) || active(store("menuIndex")) ||
          active(binding("./preferences", "preferencesOpen")) ||
-         active(binding("./bulk", "bulkOpen")) ||
+         active(zx_call(binding("./bulk.c", "bulkSignal"))) ||
          active(binding("./marks", "marksOpen")) ||
          active(binding("./artwork", "imagePreview"));
 }

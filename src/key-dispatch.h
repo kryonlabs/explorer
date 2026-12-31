@@ -30,7 +30,7 @@ static int execute(Value command) {
   if (is("F1"))
     zx_call(get("./help.c", "openHelp"));
   else if (is("F2"))
-    zx_call(get("./bulk", "renameSelected"));
+    zx_call(get("./bulk.c", "renameSelected"), zx_bool(0));
   else if (is("F3"))
     zx_call(nav("requestSplit"));
   else if (is("F4"))
@@ -179,8 +179,8 @@ static int fromLocation(Value command) {
          is("BrowserSearch") || is("BrowserRefresh");
 }
 static int dispatch(Value event) {
-  if (zx_truth(read("./bulk", "bulkOpen")))
-    return zx_truth(zx_call(get("./bulk", "bulkKey"), event));
+  if (zx_truth(zx_get(zx_call(get("./bulk.c", "bulkSignal")), "value")))
+    return zx_truth(zx_call(get("./bulk.c", "bulkKey"), event));
   if (zx_truth(read("./marks", "marksOpen")) ||
       zx_truth(read("./preferences", "preferencesOpen")))
     return 0;

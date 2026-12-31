@@ -8,7 +8,7 @@ export function main(): void {
   const error = { value: "" };
   const tab = input.tab;
   const results = fixture({
-    ...input.signals, error, boxes: input.boxes,
+    ...input.signals, bulkSignal: () => input.signals.bulkOpen, error, boxes: input.boxes,
     fileCapabilities: () => input.caps,
     acceptSaves: () => effects.push(["acceptSaves"]),
     readDrop: () => input.drop,

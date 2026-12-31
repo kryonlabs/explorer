@@ -38,7 +38,7 @@ static int working(void) {
 }
 static int editing(void) {
   return zx_truth(zx_get(read(store("dialog")), "kind")) ||
-         pref("preferencesOpen") || flag(binding("./bulk", "bulkOpen")) ||
+         pref("preferencesOpen") || flag(zx_call(binding("./bulk.c", "bulkSignal"))) ||
          flag(binding("./marks", "marksOpen")) ||
          flag(binding("./artwork", "imagePreview")) ||
          flag(store("editingLocation"));

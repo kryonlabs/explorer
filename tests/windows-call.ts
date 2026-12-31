@@ -22,7 +22,7 @@ export function main(): void {
     return {};
   }
   const host = {
-    ...state,
+    ...state, bulkSignal: () => state.bulkOpen,
     networkValue: (key: string) => state[key],
     currentTab: () => call("currentTab", []),
     isTrash: () => call("isTrash", []),

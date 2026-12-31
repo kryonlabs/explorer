@@ -346,7 +346,7 @@ static Value contextAction(Value id, Value index) {
   } else if (eq(id, "makeLink")) {
     zx_call(store("makeLink"));
   } else if (eq(id, "rename")) {
-    zx_call(zx_import("./bulk", "renameSelected"));
+    zx_call(zx_import("./bulk.c", "renameSelected"), zx_bool(0));
   } else if (eq(id, "restoreTo")) {
     zx_call(store("restoreToFolder"));
   } else if (eq(id, "restoreShow")) {

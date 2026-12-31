@@ -71,7 +71,7 @@ static void mountedBatch(Value dir, Value cwd, Value paths, Value wanted) {
     }
     push(items, zx_get(found, path));
   }
-  zx_call(binding("./bulk", "openBulkRenamer"), items);
+  zx_call(binding("./bulk.c", "openBulkRenamer"), items, zx_bool(0));
 }
 static int finishMounted(Value request, Value tab, Value names) {
   Value dir = zx_get(tab, "directory"), cwd = zx_get(tab, "cwd");
@@ -173,6 +173,6 @@ static int finishServer(Value request) {
   else if (has(request, "properties"))
     zx_call(binding("./network-core.c", "remoteCommand"), pane, "properties");
   else if (bulk)
-    zx_call(binding("./bulk", "openBulkRenamer"), batch, zx_bool(1));
+    zx_call(binding("./bulk.c", "openBulkRenamer"), batch, zx_bool(1));
   return 1;
 }

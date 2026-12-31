@@ -106,14 +106,14 @@ static Value cells(Value props, Value entry, Value path, Value rev, Value label,
   Value fields = list ? zx_call(zx_import("./detail-header.c", "detailFields"),
                                 pane, width, zx_bool(zx_truth(item)))
                       : zx_list(zx_props("id", 0, "width", 100));
-  int measure = list && zx_truth(read(zx_import("./columns", "autoColumns")));
+  int measure = list && zx_truth(read(zx_call(zx_import("./column-state.c", "columnState"))));
   Value contents = zx_array(), metrics = zx_array();
   for (int i = 0; i < zx_length(fields); ++i) {
     Value column = zx_get(fields, i);
     int id = number(column, "id");
     Value text = id ? detail(entry, item, path, rev, pane, id, type) : label;
     if (measure)
-      push(metrics, zx_call(zx_import("./columns", "columnMeasure"), pane,
+      push(metrics, zx_call(zx_import("./column-state.c", "columnMeasure"), pane,
                             index, id, text));
     Value style = zx_join("width:", zx_text(zx_get(column, "width")), "%;");
     if (!id && has(entry, "depth"))

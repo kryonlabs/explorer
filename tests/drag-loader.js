@@ -2,8 +2,8 @@ const run = require("./compiled-fixture.js")("drag");
 exports.dispatch = input => run(JSON.stringify(input));
 exports.controller = (load, host) => ({
   tickDrops() {
-    const store = load("./store"), batch = load("./bulk");
-    const signals = { dialog: store.dialog, bulkOpen: batch.bulkOpen,
+    const store = load("./store"), batch = load("./bulk.c");
+    const signals = { dialog: store.dialog, bulkOpen: batch.bulkSignal(),
       marksOpen: load("./marks").marksOpen, imagePreview: load("./artwork").imagePreview,
       preferencesOpen: load("./preferences").preferencesOpen };
     const out = exports.dispatch({ signals, steps: [{}], caps: host.fileCapabilities(), drop: host.readDrop() });

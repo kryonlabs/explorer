@@ -371,6 +371,8 @@ Value App(void) {
   zx_load("ziran/mui/surfaces.css");
   zx_load("ziran/mui/navigation.css");
   zx_load("./places.css");
+  zx_load("ziran/ui/text-width.css");
+  zx_call(zx_import("./column-state.c", "columnState"));
   zx_load("ziran/ui/dialog.css");
   zx_load("ziran/ui/popover.css");
   zx_load("./rubber-band.css");

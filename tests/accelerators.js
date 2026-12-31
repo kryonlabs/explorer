@@ -29,7 +29,7 @@ const expected = {
   properties: ["showProperties"],
   redo: ["redo"],
   reload: ["reload"],
-  rename: ["renameSelected"],
+  rename: ["renameSelected", false],
   search: ["openPrompt", "search", ""],
   "select-all-files": ["selectAll"],
   "select-by-pattern": ["openPrompt", "pattern", ""],

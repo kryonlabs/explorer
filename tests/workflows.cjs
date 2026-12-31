@@ -57,6 +57,16 @@ const host = {
 let inputTime = 10000;
 const modules = { "./guest-apps.c": { guestMode: () => ({ restricted: false, guestApps: false }), pollGuestApps: () => "" } };
 function load(name) {
+  if (name === "./expanded.c") return modules[name] ||= require("./controller-loader.js")("expanded", host, null, load);
+  if (name === "./interaction.c") return modules[name] ||= require("./interaction-loader.js")();
+  const initializer = { "./artwork.c": "initializeArtwork", "./folder-counts.c": "initializeFolderCounts", "./marks-controller.c": "initializeMarks" }[name];
+  if (initializer)
+    return modules[name] ||= require("./controller-loader.js")(name.slice(2, -2), host, initializer, load);
+  const init = { "./preferences-state.c": "preferenceState", "./geometry.c": "geometryState", "./session.c": "reopenSignal" }[name];
+  if (init && !modules[name]) {
+    modules[name] = require("./controller-loader.js")(name.slice(2, -2), host, init, load);
+    modules[name][init]();
+  }
   if (name === "./help.c" || name === "./capabilities.c")
     return modules[name] ||= require("./controller-loader.js")(name.slice(2, -2), host, null, load);
   if (name === "./shortcut-state.c" || name === "./binding-state.c")
@@ -64,7 +74,7 @@ function load(name) {
   if (name === "./resident.c") return modules[name] ||= require("./controller-loader.js")("resident", host, null, load);
   if (name === "./store-core.c") return modules[name] ||= require("./store-loader.js")(host, load);
   if (name === "./copy-policy.c") return modules[name] ||= require("./controller-loader.js")("copy-policy");
-  if (name === "./model.c") return require("./model-loader.js")(host);
+  if (name === "./model.c") return modules[name] ||= require("./model-loader.js")(host);
   if (name === "./tab-path.c") return require("./band-loader.js");
   if (name === "./rename.c" || name === "./rename-plan.c")
     return require("./rename-loader.js");
@@ -2131,7 +2141,7 @@ assert.deepEqual(decoded, ["/image.png"]);
 s.tabs.value[s.active.value] = savedTab;
 modelSearch.thumbnails.value = priorThumbs;
 // The window-group branch is disabled, so the three TSX dialogs stay closed.
-for (const name of ["./preferences", "./marks", "./bulk"]) modules[name] = {};
+for (const name of ["./preferences", "./marks", "./bulk.c"]) modules[name] = {};
 const windowEvents = load("./windows.c");
 const activeFolders = [];
 host.viewport = () => ({ width: 960, height: 640, maximized: false });

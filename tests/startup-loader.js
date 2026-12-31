@@ -20,7 +20,7 @@ module.exports = function startup(load, host) {
     for (const [name, ...args] of out.effects) {
       if (name === "reload") store.reload();
       if (name === "enterLocation") load("./devices").enterLocation(...args, opening);
-      if (name === "openBulkRenamer") load("./bulk").openBulkRenamer(...args);
+      if (name === "openBulkRenamer") load("./bulk.c").openBulkRenamer(...args);
     }
     if (out.error) store.error.value = out.error;
     return out.result;

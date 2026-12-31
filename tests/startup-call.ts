@@ -11,6 +11,7 @@ export function main(): void {
   const result = fixture(
     {
       bulkArguments,
+      bulkSignal: () => ({ value: false }),
       fileEntry,
       isHidden,
       joinPath,

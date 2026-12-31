@@ -671,7 +671,7 @@ Value Network(Value props) {
   if (mounted) {
     push(nodes,
          selectionBar(pane, zx_call(zx_import("./network-rules.c", "selectedLocations"), tab, rows)));
-    push(nodes, zx_call(zx_import("./columns", "ColumnEditor"), props));
+    push(nodes, zx_call(zx_import("./columns.c", "ColumnEditor"), props));
     if (!grid)
       push(nodes, zx_call(files("detailHeader"), pane, zx_bool(1)));
   }

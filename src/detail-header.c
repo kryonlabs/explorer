@@ -1,12 +1,12 @@
 #include "view-controls.h"
-#define columns(name) zx_import("./columns", name)
+#define columns(name) zx_import("./columns.c", name)
 
 /* Server rows reserve space for actions and have no trash or link-count
  * metadata. Normalize only the surviving widths, preserving user order. */
 Value detailFields(int pane, double width, Value remote) {
   int mounted = zx_truth(remote);
   Value fields =
-      zx_call(columns("visibleColumns"), pane, mounted ? width - 138 : width);
+      zx_call(zx_import("./column-state.c", "visibleColumns"), pane, mounted ? width - 138 : width);
   if (!mounted)
     return fields;
   Value result = zx_array();
@@ -47,7 +47,7 @@ static void clickColumn(Value column) {
 
 static Value configure(double pane) {
   zx_call(nav("activatePane"), pane);
-  zx_call(columns("configureColumns"));
+  zx_call(zx_import("./column-state.c", "configureColumns"));
   return zx_bool(1);
 }
 
@@ -89,7 +89,7 @@ Value DetailHeader(Value props) {
             field(tab, "sortReverse") ? 1 : 0);
     zx_call(
         gtk("gtk_tree_view_column_set_resizable"), column,
-        zx_bool(!enabled(columns("autoColumns")) && i + 1 < zx_length(fields)));
+        zx_bool(!enabled(zx_call(zx_import("./column-state.c", "columnState"))) && i + 1 < zx_length(fields)));
     zx_call(gtk("g_signal_connect"), column, "clicked",
             zxv_callback(sortColumn), pane);
     Value children = zx_list(heading(column));

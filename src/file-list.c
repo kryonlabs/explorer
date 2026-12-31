@@ -17,7 +17,7 @@
 #define paneTab(p) zx_call(nav("paneTab"), p)
 #define activePane() zx_number(read(nav("activePane")))
 #define drag(name) get("./drag.c", name)
-#define columnsFn(name) get("./columns", name)
+#define columnsFn(name) get("./columns.c", name)
 #define view(name) get("./file-view.c", name)
 #define layout(name) get("./list-layout.c", name)
 #define rubber(name) get("./rubber-band.c", name)
@@ -520,7 +520,7 @@ static Value handlers(int p, int i) {
 }
 #define counts(name) get("./folder-counts", name)
 static int countColumn(int p, double width) {
-  Value fields = zx_call(columnsFn("visibleColumns"), p, width);
+  Value fields = zx_call(get("./column-state.c", "visibleColumns"), p, width);
   for (int i = 0; i < zx_length(fields); i++)
     if (num(zx_get(fields, i), "id") == 1)
       return 1;
@@ -545,7 +545,7 @@ Value tickFileList(int p) {
     changed = 1;
   if (!count || num(area, "height") <= 0) {
     zx_call(counts("clearCounts"), p);
-    if (!count && details && zx_truth(read(columnsFn("autoColumns")))) {
+    if (!count && details && zx_truth(read(zx_call(get("./column-state.c", "columnState"))))) {
       Value remote = bounds(listId(p, 1));
       if (zx_truth(remote)) {
         int height = mountedHeight(p),

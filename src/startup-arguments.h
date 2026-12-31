@@ -221,5 +221,5 @@ static void openArguments(Value args, Value method) {
   if (zx_truth(failure))
     problem(failure);
   else if (bulk && !zx_truth(opening))
-    zx_call(binding("./bulk", "openBulkRenamer"), items);
+    zx_call(binding("./bulk.c", "openBulkRenamer"), items, zx_bool(0));
 }

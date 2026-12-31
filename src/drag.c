@@ -245,7 +245,7 @@ Value tickDrops(void) {
     return zx_bool(1);
   }
   // Modal windows shield the underlying pane. Always answer direct saves once.
-  int bulk = zx_truth(read(get("./bulk", "bulkOpen")));
+  int bulk = zx_truth(read(zx_call(get("./bulk.c", "bulkSignal"))));
   if (has(state("dialog"), "kind") ||
       zx_truth(read(get("./preferences", "preferencesOpen"))) ||
       zx_truth(read(get("./marks", "marksOpen"))) ||
@@ -256,7 +256,7 @@ Value tickDrops(void) {
     return zx_bool(0);
   }
   if (bulk) {
-    zx_call(get("./bulk", "addBatchPaths"), zx_get(drop, "paths"));
+    zx_call(get("./bulk.c", "addBatchPaths"), zx_get(drop, "paths"));
     return zx_bool(1);
   }
   return routeDrop(drop);
