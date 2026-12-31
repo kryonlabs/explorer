@@ -1,4 +1,4 @@
-import type { Tool } from "./toolbar";
+export type Tool = { id: string; visible: boolean };
 export function toolbarDefaults(): Tool[];
 export function actionPrefix(): string;
 export function decodeToolbar(text: string): Tool[];

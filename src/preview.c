@@ -1,5 +1,5 @@
 #include "view-controls.h"
-#define preview(key) zx_import("./preview-pane", key)
+#define preview(key) zx_import("./preview-pane.c", key)
 #define art(key) zx_import("./artwork", key)
 #define model(key) zx_import("./model", key)
 #define present(v) (!zxv_equal(v, zxv_undefined()))
@@ -14,7 +14,7 @@ static Value controls(void) {
   Value placement = zx_element(
       "button",
       zx_props("when", zx_bool(move), "onClick", preview("togglePlacement")),
-      zx_list(enabled(preview("embeddedPreview")) ? "Move to right"
+      zx_list(enabled(zx_call(preview("embeddedPreview"))) ? "Move to right"
                                                   : "Move to sidebar"));
   Value close =
       zx_element("button", zx_props("onClick", preview("togglePreview")),
@@ -71,7 +71,7 @@ static Value mounted(Value tab) {
   if (zx_length(selected) != 1)
     return empty(zx_length(selected));
   Value item = zx_get(selected, 0), uri = zx_get(item, "uri");
-  Value result = read(zx_import("./server-preview", "mountedPreview"));
+  Value result = read(zx_call(zx_import("./server-preview.c", "previewSignal")));
   if (!zxv_equal(zx_get(result, "uri"), uri))
     result = zx_object();
   Value entry = zx_call(zx_import("./network-entry.c", "serverEntry"), item);
@@ -129,7 +129,7 @@ static Value local(Value tab) {
                  text ? excerpt : zx_null());
 }
 Value PreviewPane(void) {
-  if (!enabled(preview("previewVisible")))
+  if (!enabled(zx_call(preview("previewVisible"))))
     return zx_element("div", zx_props("when", zx_bool(0)), zx_array());
   Value tab = current();
   int remote = zx_truth(zx_get(store("mountedParents"), zx_get(tab, "cwd")));

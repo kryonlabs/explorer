@@ -1,6 +1,6 @@
 #include <zx.h>
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
-#define toolbar(name) zx_import("./toolbar", name)
+#define toolbar(name) zx_import("./toolbar.c", name)
 #define valueOf(signal) zx_get(signal, "value")
 #define set(signal, value) zx_set(signal, "value", value)
 
@@ -20,14 +20,20 @@ static Value toggle(Value active) {
   zx_call(gtk("gtk_toggle_button_set_active"), button, active);
   return button;
 }
-void startToolbar(Value open, Value symbolic) {
-  editing = open;
-  draft = zx_signal(orderWithActions(valueOf(toolbar("toolbar"))));
+Value toolbarEditing(void) {
+  if (!zx_truth(editing)) {
+    zx_load("./toolbar.css");
+    editing = zx_signal(zx_bool(0));
+  }
+  return editing;
+}
+void editToolbar(Value symbolic) {
+  draft = zx_signal(orderWithActions(valueOf(zx_call(zx_import("./toolbar-state.c", "toolbarSignal")))));
   symbols = zx_signal(toggle(symbolic));
-  set(editing, zx_bool(1));
+  set(toolbarEditing(), zx_bool(1));
 }
 static Value toolName(Value id) {
-  Value prefix = toolbar("actionTool");
+  Value prefix = zx_call(toolbar("actionPrefix"));
   if (!zx_truth(zx_method(id, "startsWith", prefix)))
     return id;
   Value key = zx_method(id, "slice", zx_length(prefix));
@@ -90,7 +96,7 @@ static void reset(void) {
   set(symbols, toggle(zx_bool(0)));
 }
 static void save(Value props) {
-  zx_call(toolbar("saveToolbar"), valueOf(draft));
+  zx_call(zx_import("./toolbar-state.c", "saveToolbar"), valueOf(draft));
   zx_call(zx_get(props, "saveIcons"), symbolic());
   zx_call(zx_get(props, "close"));
 }

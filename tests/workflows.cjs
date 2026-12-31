@@ -824,7 +824,7 @@ assert.equal(s.canRun(0), false);
   assert.equal(request, undefined);
   s.linkedAddress.value = "";
 }
-const uris = load("./locations");
+const uris = load("./locations.c");
 assert.equal(
   uris.localFilePath("file://localhost/Users/a%20b/%23%C3%A9"),
   "/Users/a b/#é"
@@ -961,7 +961,7 @@ d.volumes.value = savedVolumes;
 host.filesystem = oldStat;
 assert.equal(policy.allowParallelCopy(firstDisk,sameDisk),false);
 policy.copyMode.value = 0;
-const { userFolders } = load("./locations");
+const { userFolders } = load("./locations.c");
 assert.deepEqual(
   userFolders(
     `
@@ -1413,7 +1413,7 @@ assert.deepEqual(attempts[1], {...attempts[0], name: "Alternate.txt", merge: und
 assert.equal(attempts[1].verify, true);
 assert.equal(attempts.length, 2);
 assert.match(s.operations.value[0], /Alternate.txt/);
-const mounted = load("./server-preview");
+const mounted = load("./server-preview.c");
 const savedRequest = host.desktopRequest;
 const previewCalls = [];
 host.desktopRequest = (r) => { previewCalls.push(r.op, r.image); return { ok: true }; };
@@ -1426,14 +1426,14 @@ const documentItem = { name: "test.txt", file: true, uri: remote + "test.txt", s
 mounted.tickPreview(documentItem, false, true);
 assert.equal(mounted.previewPending(), true);
 mounted.tickPreview({ ...documentItem, name: "image.png", uri: remote + "image.png" }, true, true);
-assert.equal(mounted.mountedPreview.value.dimensions, "768 × 192 px");
+assert.equal(mounted.previewSignal().value.dimensions, "768 × 192 px");
 mounted.tickPreview(undefined, false, true);
 assert.deepEqual(previewCalls, ["previewText", "cancelNetwork", "previewImage", "release", 7]);
 mounted.tickPreview(documentItem, false, true);
 mounted.tickPreview(documentItem, false, false);
-assert.equal(mounted.mountedPreview.value.text, "hello");
+assert.equal(mounted.previewSignal().value.text, "hello");
 mounted.tickPreview({ ...documentItem, size: 65537 }, true, true);
-assert.match(mounted.mountedPreview.value.error, /size limit/);
+assert.match(mounted.previewSignal().value.error, /size limit/);
 assert.equal(previewCalls.length, 7);
 mounted.cancelPreview();
 const photo = { ...documentItem, name: "photo.png", uri: remote + "photo.png" };

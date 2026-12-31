@@ -119,7 +119,7 @@ static const Tool tools[] = {{"Back", "Alt+ArrowLeft", "go-previous", "‹"},
                              {"Normal size", "Ctrl+0", "zoom-original", "↺"},
                              {"Trash", "menu.4.trash", "user-trash", ""}};
 static Value toolbarButton(Value id, Value tab, Value caps, int size) {
-  Value prefix = zx_import("./toolbar", "actionTool");
+  Value prefix = zx_call(zx_import("./toolbar.c", "actionPrefix"));
   if (zx_truth(zx_method(id, "startsWith", prefix)))
     return actionButton(zx_method(id, "slice", zx_length(prefix)), size);
   int themed = zx_truth(zx_get(caps, "icons"));
@@ -330,7 +330,7 @@ static Value completionList(void) {
 }
 Value ToolBar(void) {
   Value tab = current(), cwd = zx_get(tab, "cwd"), caps = capabilities(),
-        order = read(zx_import("./toolbar", "toolbar"));
+        order = read(zx_call(zx_import("./toolbar-state.c", "toolbarSignal")));
   int small = zx_truth(read(pref("smallToolbar"))),
       editing = flag("editingLocation");
   Value before = zx_array(), after = zx_array(), side = before;

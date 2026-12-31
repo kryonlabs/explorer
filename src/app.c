@@ -25,7 +25,7 @@ static int boot(void) {
   booted = 1;
   zx_call(pref("loadPreferences"));
   zx_call(geom("loadFrame"));
-  zx_call(zx_import("./preview-pane", "loadPreview"));
+  zx_call(zx_import("./preview-pane.c", "loadPreview"));
   if (!zxv_truth(zx_call(zx_import("./startup.c", "startExplorer")))) {
     closing = 1;
     return 0;
@@ -66,7 +66,7 @@ static Value frame(double time) {
       split() ? zx_get(zx_call(nav("paneTab"), 1 - active()), "cwd") : zx("");
   changed |= zxv_truth(
       zx_call(zx_import("./network", "tickNetwork"), other,
-              read(zx_import("./preview-pane", "previewVisible")), active(),
+              read(zx_call(zx_import("./preview-pane.c", "previewVisible"))), active(),
               zx_call(zx_import("./network-view.c", "visibleServerItems"))));
   Value before = zx_call(store("currentTab"));
   if (zxv_truth(zx_call(zx_import("./devices", "tickDevices"), time))) {
@@ -315,8 +315,8 @@ static Value resize(void) {
       zx_list("◢"));
 }
 static Value body(void) {
-  int embedded = flag(zx_import("./preview-pane", "previewVisible")) &&
-                 flag(zx_import("./preview-pane", "embeddedPreview")) &&
+  int embedded = flag(zx_call(zx_import("./preview-pane.c", "previewVisible"))) &&
+                 flag(zx_call(zx_import("./preview-pane.c", "embeddedPreview"))) &&
                  flag(store("sidebarVisible")) && wide();
   Value sidebar = zx_call(zx_import("./sidebar.c", "SideBar"));
   Value preview = zx_call(zx_import("./preview.c", "PreviewPane"));

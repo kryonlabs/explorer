@@ -1,5 +1,5 @@
 import { intermediateMode, intermediateModes, copyMode, copyModes } from "./copy-policy";
-import { embeddedPreview, togglePlacement } from "./preview-pane";
+import { embeddedPreview, togglePlacement } from "./preview-pane.c";
 import { shortcutEmblems } from "./marks";
 import { changeWindowIcon } from "./artwork";
 import {
@@ -17,8 +17,8 @@ import { visiblePlaces } from "./places";
 import { loadShortcuts } from "./shortcut-state.c";
 import { beginShortcuts, ShortcutEditor, editingSignal } from "./shortcut-editor.c";
 import { reopen, toggleSession } from "./session";
-import { editToolbar, ToolbarEditor, toolbarEditing } from "./toolbar-editor";
-import { loadToolbar } from "./toolbar";
+import { editToolbar, ToolbarEditor, toolbarEditing } from "./toolbar-editor.c";
+import { loadToolbar } from "./toolbar-state.c";
 import { ActionManager, managingSignal, manage } from "./actions-ui.c";
 import { actionSignal, loadActions } from "./actions.c";
 import { readData, signal, writeData } from "ziran";
@@ -197,10 +197,10 @@ function bindings() {
     clientFrame,
     canFrame,
     rememberSize,
-    embeddedPreview,
+    embeddedPreview: embeddedPreview(),
     explainTemplates,
     editingShortcuts: editingSignal(),
-    toolbarEditing,
+    toolbarEditing: toolbarEditing(),
     managing,
     copyModes,
     intermediateModes,

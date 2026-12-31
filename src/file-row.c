@@ -87,7 +87,7 @@ static Value detail(Value entry, Value item, Value path, Value rev, int pane,
     if (has(item, "link") && (id == 1 || id == 6))
       return zx("");
     if (id == 1 && !has(item, "file") && option("serverFolderCounts"))
-      return zx_call(zx_import("./server-preview", "serverCount"), item);
+      return zx_call(zx_import("./server-preview.c", "serverCount"), item);
   } else if (id == 1 && eq(zx_get(entry, "kind"), "dir") &&
              (option("folderCounts") || option("serverFolderCounts"))) {
     return zx_call(zx_import("./folder-counts", "folderLabel"), pane, path,

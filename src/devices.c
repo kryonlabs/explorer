@@ -13,7 +13,7 @@
 #define has(o, k) zx_truth(zx_get(o, k))
 #define enabled(name) has(devices(name), "value")
 #define server(uri)                                                            \
-  zx_truth(zx_call(binding("./locations", "serverAddress"), uri))
+  zx_truth(zx_call(binding("./locations.c", "serverAddress"), uri))
 #define current() zx_call(store("currentTab"))
 
 Value deviceKey(Value item) {
@@ -242,7 +242,7 @@ void enterLocation(Value path, Value destination, Value target) {
   if (zx_equal(zx_call(binding("./model", "toLower"),
                        zx_method(path, "slice", 0, 5)),
                "file:")) {
-    Value local = zx_call(binding("./locations", "localFilePath"), path);
+    Value local = zx_call(binding("./locations.c", "localFilePath"), path);
     if (!zx_truth(local))
       fail("Invalid local file address");
     else if (here)
@@ -397,7 +397,7 @@ Value tickDevices(double time) {
         names = store("networkNames");
   if (has(parents, cwd) && zx_equal(zx_get(names, cwd), cwd)) {
     Value parent = store("NETWORK"),
-          trail = zx_call(binding("./locations", "mountedTrail"), cwd,
+          trail = zx_call(binding("./locations.c", "mountedTrail"), cwd,
                           read("devices"));
     for (int i = 0; i < zx_length(trail); i++) {
       Value step = zx_get(trail, i), uri = zx_get(step, "uri");

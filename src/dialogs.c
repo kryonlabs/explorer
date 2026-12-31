@@ -1356,7 +1356,7 @@ static Value LauncherRenameDialog(Value current) {
 static Value ServerPreviewDialog(Value current) {
   Value preview =
       ((zxv_equal(
-           zx_get(read(zx_import("./server-preview", "mountedPreview")), "uri"),
+           zx_get(read(zx_call(zx_import("./server-preview.c", "previewSignal"))), "uri"),
            (zx_truth((zx_truth(zx_get(current, "remoteItems"))
                           ? zx_get(zx_get(current, "remoteItems"), zx(0))
                           : zxv_undefined()))
@@ -1365,7 +1365,7 @@ static Value ServerPreviewDialog(Value current) {
                               : zxv_undefined()),
                          "uri")
                 : zxv_undefined())))
-           ? read(zx_import("./server-preview", "mountedPreview"))
+           ? read(zx_call(zx_import("./server-preview.c", "previewSignal")))
            : zxv_undefined());
   Value content = zx_call(
       zx_import("ziran/ui/dialog", "DialogBody"),

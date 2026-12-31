@@ -22,6 +22,8 @@ static Value surfaceNode(Value name, Value props) {
 #define surface(t, p) surfaceNode(zx(t), p)
 static Value services;
 #define provider(module, name) zx_get(services, name)
+#define lastRenamer() zx_call(zx_get(services, "lastRenamer"))
+#define saveRenamer(mode) zx_call(zx_get(services, "saveRenamer"), mode)
 #include "../src/bulk.c"
 
 // Restore controller state between subprocess calls, including an open picker.

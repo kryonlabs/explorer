@@ -1,5 +1,5 @@
 import { argv } from "ziran/process/command";
-import { bulkArguments } from "./launch-mode";
+import { bulkArguments } from "./startup-host.c";
 import {
   native,
   parseJson,

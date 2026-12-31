@@ -1,6 +1,5 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const ts = require("../../../ziran/ziran/node_modules/typescript");
 const { execFileSync } = require("node:child_process");
 const { join } = require("node:path");
 const ziran = join(__dirname, "../../../ziran/ziran/ziran");
@@ -43,18 +42,8 @@ const host = {
     data = text;
   }
 };
-const source = fs.readFileSync(`${__dirname}/../src/toolbar.ts`, "utf8");
-const t = {};
-new Function(
-  "require",
-  "exports",
-  ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022
-    }
-  }).outputText
-)((name) => (name === "./toolbar.c" ? model : host), t);
+const state = require("./controller-loader.js")("toolbar-state", host, "toolbarSignal", () => model);
+const t = { ...model, ...state, toolbar: state.toolbarSignal() };
 const original = t.toolbarDefaults();
 assert.deepEqual(original.filter(tool => tool.visible).map(tool => tool.id),
   ["Back", "Forward", "Up", "Home", "Location", "Search"]);

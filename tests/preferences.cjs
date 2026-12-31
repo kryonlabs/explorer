@@ -76,9 +76,10 @@ function boot() {
     "./marks.c": require("./marks-loader.js"),
     "./bulk.c": require("./bulk-loader.js")(load, tree),
     "./preferences.c": require("./preferences-loader.js")(),
-    "./toolbar-editor": { toolbarEditing: host.signal(false) },
+    "./toolbar-editor.c": { toolbarEditing: () => host.signal(false) },
     "./actions-ui.c": { managingSignal: () => host.signal(false) },
-    "./toolbar": { loadToolbar() {} },
+    "./toolbar-state.c": { loadToolbar() {} },
+    "./preview-pane.c": require("./controller-loader.js")("preview-pane", host, "embeddedPreview"),
     "./actions.c": { actionSignal: () => host.signal([]), loadActions() {} },
     "./sidebar-icon.c": { sidebarPicture: () => null, themePicture: () => null },
     "./artwork": {
@@ -917,7 +918,7 @@ const snapshot = [
   { name: ".private", uri: baseAddress + ".private/", browse: true }
 ];
 mountedStore.visitMounted(baseAddress, "Share");
-mountedAddress.load("./network").networkListing = (uri) =>
+mountedAddress.load("./network-core.c").networkListing = (uri) =>
   uri === baseAddress ? { locations: snapshot, message: "" } : undefined;
 mountedStore.editingLocation.value = true;
 serverInput.updateLocation(baseAddress);

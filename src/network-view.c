@@ -2,7 +2,7 @@
 #include <math.h>
 #define files(name) zx_import("./file-list", name)
 #define device(name) zx_import("./devices", name)
-#define preview(name) zx_import("./server-preview", name)
+#define preview(name) zx_import("./server-preview.c", name)
 #define enabled(signal) zx_truth(read(signal))
 #define has(obj, key) zx_truth(zx_get(obj, key))
 #define uri(item) zx_get(item, "uri")
@@ -168,7 +168,7 @@ Value visibleServerItems(void) {
       if (has(item, "file")
               ? photos &&
                     zx_truth(zx_call(zx_import("./model", "showThumbnail"),
-                                     zx_call(preview("serverEntry"), item)))
+                                     zx_call(zx_import("./network-entry.c", "serverEntry"), item)))
               : count)
         push(visible, item);
     }

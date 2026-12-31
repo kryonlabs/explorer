@@ -170,7 +170,7 @@ static void viewItems(Value items, Value tab) {
          zx_truth(zx_get(tab, "showHidden")));
   option("places", shortcut("Places", "Ctrl+B"), "", sidebar && !tree);
   option("previewPane", shortcut("Preview pane", "F12"), "",
-         zx_truth(read(zx_import("./preview-pane", "previewVisible"))));
+         zx_truth(read(zx_call(zx_import("./preview-pane.c", "previewVisible")))));
   option("tree", shortcut("Folder tree", "Ctrl+E"), "", sidebar && tree);
   option("split", shortcut("Split view", "F3"), "p", split);
   row("otherPane", shortcut("Other pane", "F6"), "", !split);
@@ -432,7 +432,7 @@ static void viewAction(Value id) {
   } else if (eq(id, "columns")) {
     zx_call(zx_import("./columns", "configureColumns"));
   } else if (eq(id, "previewPane")) {
-    zx_call(zx_import("./preview-pane", "togglePreview"));
+    zx_call(zx_import("./preview-pane.c", "togglePreview"));
   } else if (eq(id, "tree")) {
     zx_call(nav("toggleSidePane"), zx_bool(1));
   } else if (eq(id, "icons")) {

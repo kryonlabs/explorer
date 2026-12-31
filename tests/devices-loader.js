@@ -18,7 +18,7 @@ module.exports = function devices(load, host, run = compiled) {
       const { output, calls, state, target, connection: completed } = run(JSON.stringify(input));
       const call = calls[input.responses.length];
       if (call) {
-        const fn = host[call.name] || store[call.name] || load("./locations")[call.name] || load("./model")[call.name];
+        const fn = host[call.name] || store[call.name] || load("./locations.c")[call.name] || load("./model")[call.name];
         input.responses.push(fn(...call.args));
         continue;
       }

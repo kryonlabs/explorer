@@ -54,7 +54,7 @@ static int execute(Value command) {
   else if (is("Alt+H"))
     zx_call(get("./menus.c", "openMenu"), 6);
   else if (is("F12"))
-    zx_call(get("./preview-pane", "togglePreview"));
+    zx_call(get("./preview-pane.c", "togglePreview"));
   else if (is("Shift+F10"))
     contextMenu();
   else if (is("Delete")) {

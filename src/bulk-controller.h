@@ -1,5 +1,11 @@
 #ifndef provider
 #define provider(module, name) zx_import(module, name)
+static Value lastRenamer(void) {
+  return zxv_read_data(zx("explorer"), zx("last-renamer"), zx("Number"));
+}
+static void saveRenamer(Value mode) {
+  zxv_write_data(zx("explorer"), zx("last-renamer"), mode);
+}
 #endif
 #define store(n) provider("./store", n)
 #define model(n) provider("./model", n)
@@ -145,7 +151,7 @@ void openBulkRenamer(Value initial, Value server) {
     return;
   Value items = eq(initial, zxv_undefined()) ? zx_call(store("targets"))
                                              : zx_method(initial, "slice");
-  Value last = zx_call(provider("./bulk-data", "lastRenamer"));
+  Value last = lastRenamer();
   int seconds = zxv_now() / 1000;
   batch = zx_props("server", zx_bool(zx_truth(server)), "listingRevision",
                    G(store("networkRevision"), "value"), "openedAt", seconds,
@@ -179,7 +185,7 @@ void renameSelected(Value forceBulk) {
     Value items = zx_array();
     for (int i = 0; i < zx_length(selection); i++) {
       Value source = G(selection, i),
-            item = zx_call(provider("./server-preview", "serverEntry"), source);
+            item = zx_call(provider("./network-entry.c", "serverEntry"), source);
       S(item, "path", G(source, "uri"));
       push(items, item);
     }
@@ -264,8 +270,7 @@ static void batchEffect(Value op, Value arg) {
     if (zx_truth(problem))
       failBatch(problem);
     else {
-      zx_call(provider("./bulk-data", "saveRenamer"),
-              G(G(batch, "rule"), "mode"));
+      saveRenamer(G(G(batch, "rule"), "mode"));
       closeBatch();
     }
   }
