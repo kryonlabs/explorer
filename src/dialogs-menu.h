@@ -1,4 +1,5 @@
 #include "desktop-client.h"
+#include "menu-selection.h"
 #include "state-access.h"
 #define contextText(key) zx_call(zx_import("./sidebar-labels.c", "sidebarLabel"), key)
 // File, remote and navigation context menus.
@@ -81,14 +82,10 @@ static Value remoteItems(void) {
     if ((!zx_truth(zx_method(items, "some", zx(cannotEnter))))) {
       zx_method(menu, "push",
                 zx_props("id", zx("openTab"), "label",
-                         ((zxv_equal(zx_get(items, "length"), zx(1)))
-                              ? contextText("Open in new tab")
-                              : contextText("Open in new tabs"))));
+                         folderCommandLabel(zx_length(items), 0)));
       zx_method(menu, "push",
                 zx_props("id", zx("openWindow"), "label",
-                         ((zxv_equal(zx_get(items, "length"), zx(1)))
-                              ? contextText("Open in new window")
-                              : contextText("Open in new windows")),
+                         folderCommandLabel(zx_length(items), 1),
                          "disabled", zx_method(items, "some", zx(cannotOpen))));
     }
     if ((!zx_truth(zx_method(items, "some", zx(notFolder))))) {
@@ -114,7 +111,9 @@ static Value remoteItems(void) {
     zx_method(menu, "push",
               zx_props("id", zx("makeLink"), "label",
                        zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
-                               contextText("Make link"), zx("menu.2.makeLink"))));
+                               contextText(zx_length(items) > 1 ? "Make Links"
+                                                                : "Make link"),
+                               zx("menu.2.makeLink"))));
     zx_method(menu, "push",
               zx_props("id", zx("download"), "label",
                        zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
@@ -176,20 +175,23 @@ static Value contextItems(Value index) {
   if ((zxv_equal(entry, zxv_undefined()))) {
     return zx_array();
   }
+  Value selection = zx_call(store("targets"));
+  int count = zx_length(selection), folders = onlyLocalFolders(selection);
+  int singleFolder = folders && count == 1;
   return zx_method(
       zx_list(
           zx_props("id", zx("open"), "label", contextText("Open")),
-          zx_props("id", zx("tab"), "label", contextText("Open in new tab"), "disabled",
-                   zx_bool(!eq(zx_get(entry, "kind"), "dir"))),
-          zx_props(
-              "id", zx("into"), "label", contextText("Paste into folder"), "disabled",
-              zx_bool((!eq(zx_get(entry, "kind"), "dir")) ||
-                      (!zx_truth(zx_call(capabilities("canPasteFiles")))))),
+          zx_props("id", zx("tab"), "label", folderCommandLabel(count, 0),
+                   "disabled", zx_bool(!folders)),
+          zx_props("id", zx("into"), "label", contextText("Paste into folder"),
+                   "disabled",
+                   zx_bool(!singleFolder || (!zx_truth(zx_call(capabilities(
+                                                "canPasteFiles")))))),
           zx_props("id", zx("terminal"), "label",
                    zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                            contextText("Open Terminal here"), zx("F4")),
                    "disabled",
-                   zx_bool((!eq(zx_get(entry, "kind"), "dir")) ||
+                   zx_bool(!singleFolder ||
                            (!zx_truth(zx_get(zx_call(desktopCapabilitiesFn()),
                                              "terminal"))))),
           zx_props("id", zx("cut"), "label", contextText("Cut"), "disabled",
@@ -206,15 +208,18 @@ static Value contextItems(Value index) {
                            zx_truth(zx_call(store("isTrash"))))),
           zx_props("id", zx("makeLink"), "label",
                    zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
-                           contextText("Make link"), zx("menu.2.makeLink")),
+                           contextText(count > 1 ? "Make Links" : "Make link"),
+                           zx("menu.2.makeLink")),
                    "disabled",
                    zx_bool((zx_truth(read(storeField("busy"))) ||
                             zx_truth(zx_call(store("isTrash")))) ||
                            (!zx_truth(zx_get(zx_call(desktopCapabilitiesFn()),
                                              "links"))))),
-          zx_props("id", zx("rename"), "label", contextText("Rename")),
+          zx_props("id", zx("rename"), "label",
+                   contextText(count > 1 ? "Bulk Rename..." : "Rename…")),
           zx_props("id", zx("preview"), "label", contextText("Preview")),
-          zx_props("id", zx("openWith"), "label", contextText("Open with…"), "disabled",
+          zx_props("id", zx("openWith"), "label", contextText("Open with…"),
+                   "disabled",
                    zx_bool(!zx_truth(zx_call(store("canChooseApplication")))))),
       "concat",
       (((zx_truth(zx_get(zx_call(zx_import("./guest-apps.c", "guestMode")),
@@ -225,9 +230,9 @@ static Value contextItems(Value index) {
                               contextText("Set default application…")))
            : zx_array()),
       zx_list(
-          zx_props("id", zx("window"), "label", contextText("Open in new window"),
+          zx_props("id", zx("window"), "label", folderCommandLabel(count, 1),
                    "disabled",
-                   zx_bool((!eq(zx_get(entry, "kind"), "dir")) ||
+                   zx_bool(!folders ||
                            (!zx_truth(zx_get(zx_call(desktopCapabilitiesFn()),
                                              "newWindow"))))),
           zx_props(
@@ -235,18 +240,20 @@ static Value contextItems(Value index) {
               (zx_truth(zx_call(store("isTrash")))
                    ? contextText("Restore")
                    : zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
-                             contextText("Move to Trash"), zx("menu.1.moveToTrash"))),
+                             contextText("Move to Trash"),
+                             zx("menu.1.moveToTrash"))),
               "disabled",
               zx_bool(!zx_truth(zx_call(capabilities("hasTrash")))))),
       (zx_truth(zx_call(store("isRecent")))
            ? zx_list(zx_props(
                  "id", zx("removeRecent"), "label",
                  zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
-                         contextText("Remove from Recent"), zx("menu.1.removeRecent"))))
+                         contextText("Remove from Recent"),
+                         zx("menu.1.removeRecent"))))
            : zx_array()),
       zx_list(
-          zx_props("id", zx("permissions"), "label", contextText("Change permissions…"),
-                   "disabled",
+          zx_props("id", zx("permissions"), "label",
+                   contextText("Change permissions…"), "disabled",
                    zx_bool(zx_truth(zx_get(entry, "link")) ||
                            zx_truth(zx_call(store("isTrash"))))),
           zx_props(
@@ -257,9 +264,12 @@ static Value contextItems(Value index) {
               zx_bool((zx_truth(zx_get(entry, "link")) ||
                        (zxv_equal(zx_get(entry, "gid"), zxv_undefined()))) ||
                       zx_truth(zx_call(store("isTrash"))))),
-          zx_props("id", zx("marks"), "label", contextText("Emblems and highlighting…")),
-          zx_props("id", zx("permanent"), "label", contextText("Delete permanently…")),
-          zx_props("id", zx("properties"), "label", contextText("Properties"))));
+          zx_props("id", zx("marks"), "label",
+                   contextText("Emblems and highlighting…")),
+          zx_props("id", zx("permanent"), "label",
+                   contextText("Delete permanently…")),
+          zx_props("id", zx("properties"), "label",
+                   contextText("Properties"))));
 }
 Value runShortcut(Value shortcut) {
   if ((!zx_truth(shortcut)))
@@ -857,9 +867,10 @@ Value ContextMenuPanel(void) {
       }
       zx_set(item, "label", contextText("Open with another application…"));
     }
-    if ((zx_truth(zx_get(item, "disabled")) &&
-         ((eq(zx_get(item, "id"), "tab") || eq(zx_get(item, "id"), "into")) ||
-          eq(zx_get(item, "id"), "terminal"))))
+    Value id = zx_get(item, "id");
+    if (zx_truth(zx_get(item, "disabled")) &&
+        (eq(id, "tab") || eq(id, "into") || eq(id, "terminal") ||
+         (eq(scope, "files") && eq(id, "window"))))
       continue;
     zx_method(items, "push", item);
   }

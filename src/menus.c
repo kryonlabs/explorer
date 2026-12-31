@@ -1,4 +1,5 @@
 #include "menu-indices.h"
+#include "menu-selection.h"
 #include "menu-ui.h"
 #include "state-access.h"
 
@@ -298,12 +299,16 @@ static void fileItems(Value items, Value tab, int nested) {
                       : menuText("Open");
     accelerator(add(items, zx("open"), label, zx(mnemonic("O", "A")), 0),
                 zx("Ctrl+O"));
-    if (!nested || folders ||
-        (localMenu && zx_length(entries) &&
-         eq(zx_get(zx_get(entries, 0), "kind"), "dir"))) {
-      keyed("openTab", "Open in new Tab", "Ctrl+Shift+P", "", 0);
-      keyed("openWindow", "Open in new Window", "Ctrl+Shift+O", "",
-            !cap("newWindow"));
+    // Flat commands also serve shortcuts that open just the folders in a
+    // mixed selection. Visible menus follow Thunar and require all folders.
+    if (!nested || (mounted ? folders : onlyLocalFolders(entries))) {
+      int count = zx_length(entries);
+      accelerator(
+          add(items, zx("openTab"), folderCommandLabel(count, 0), zx(""), 0),
+          zx("Ctrl+Shift+P"));
+      accelerator(add(items, zx("openWindow"), folderCommandLabel(count, 1),
+                      zx(""), !cap("newWindow")),
+                  zx("Ctrl+Shift+O"));
     }
     if (nested && mounted) {
       if (files)
@@ -426,17 +431,14 @@ static void fileItems(Value items, Value tab, int nested) {
   keyed("closeTab", "Close Tab", "Ctrl+W", mnemonic("b", "R"), 0);
   keyed("closeWindow", "Close Window", "Ctrl+Q", "C", 0);
 }
-static Value pasteFolder(Value tab, int mounted) {
-  Value entries;
-  if (mounted) {
-    entries = mountedSelection(tab);
-  } else {
-    if (zx_truth(zx_call(store("isTrash"))) ||
-        zx_number(zx_method(zx_get(tab, "selected"), "indexOf", zx_bool(1))) <
-            0)
-      return zx_null();
-    entries = zx_call(store("targets"));
-  }
+static Value menuSelection(Value tab, int mounted) {
+  if (mounted)
+    return mountedSelection(tab);
+  return selectionIndex() < 0 ? zx_array() : zx_call(store("targets"));
+}
+static Value pasteFolder(Value entries, int mounted) {
+  if (!mounted && zx_truth(zx_call(store("isTrash"))))
+    return zx_null();
   if (zx_length(entries) != 1)
     return zx_null();
   Value item = zx_get(entries, 0);
@@ -449,8 +451,8 @@ static void editItems(Value items, Value tab) {
   Value cwd = zx_get(tab, "cwd"), caps = capabilities();
   int mounted = mountedAt(cwd), busy = flag("busy"),
       blocked = busy || flag("serverHistoryPending");
-  int selected =
-      mounted ? zx_length(mountedSelection(tab)) != 0 : selectionIndex() >= 0;
+  Value entries = menuSelection(tab, mounted);
+  int selected = zx_length(entries);
   int local =
       !busy && !zx_truth(zx_call(store("isTrash"))) && !mounted && selected;
   Value undo = state("undoLabel"), redo = state("redoLabel");
@@ -469,7 +471,7 @@ static void editItems(Value items, Value tab) {
   separator();
   keyed("cut", "Cut", "Ctrl+X", "t", !selected || !available("canCopyFiles"));
   keyed("copy", "Copy", "Ctrl+C", "C", !selected || !available("canCopyFiles"));
-  if (selected && zx_truth(pasteFolder(tab, mounted)))
+  if (selected && zx_truth(pasteFolder(entries, mounted)))
     row("into", "Paste Into Folder", "", busy || !available("canPasteFiles"));
   keyed("paste", "Paste", "Ctrl+V", "P",
         (!mounted && zx_truth(zx_call(store("virtualName"), cwd))) ||
@@ -490,9 +492,10 @@ static void editItems(Value items, Value tab) {
   keyed("unselect", "Unselect all Files", "Escape", "n", !selected);
   separator();
   row("duplicate", "Duplicate", "", !selected || (!mounted && !local));
-  row("makeLink", "Make Link", "k",
+  row("makeLink", selected > 1 ? "Make Links" : "Make Link", mnemonic("k", "L"),
       !selected || (!mounted && (!local || !cap("links"))));
-  keyed("rename", "Rename...", "F2", "R", !selected || busy);
+  keyed("rename", selected > 1 ? "Bulk Rename..." : "Rename...", "F2", "R",
+        !selected || busy);
   separator();
   row("actions", "Configure custom actions...", mnemonic("u", "G"),
       !cap("actions"));
@@ -820,7 +823,7 @@ static void editAction(Value id) {
   } else if (eq(id, "copy")) {
     zx_call(store("copySelection"), zx_bool(0));
   } else if (eq(id, "into")) {
-    Value tab = current(), folder = pasteFolder(tab, 0);
+    Value tab = current(), folder = pasteFolder(menuSelection(tab, 0), 0);
     if (zx_truth(folder))
       zx_call(network("pasteHere"), zx_call(store("entryPath"), tab, folder),
               zxv_undefined());
