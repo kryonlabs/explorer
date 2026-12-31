@@ -2,9 +2,9 @@ const assert = require("node:assert/strict");
 let channel = false, visible = true, permitted = true;
 const host = {
   desktopCapabilities: () => ({ windowGroup: true }),
-  trayCapabilities: () => ({ window: true }),
+  tray_capabilities: () => ({ window: true }),
   pollWindows: ({ op }) => ({ ok: op === "pollWindows" && channel }),
-  setWindowVisible(show) {
+  tray_window(show) {
     if (permitted) visible = show;
     return { ok: permitted };
   }

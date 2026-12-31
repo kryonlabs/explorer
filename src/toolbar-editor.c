@@ -80,7 +80,7 @@ static Value body(void) {
                          zx_list(button, moveButton(i, -1, i == 0, name),
                                  moveButton(i, 1, i == count - 1, name))));
   }
-  return zx_call(zx_import("ziran/ui/dialog", "DialogBody"),
+  return zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
                  zx_props("children", rows));
 }
 static Value symbolic(void) {
@@ -116,7 +116,7 @@ static Value actions(Value props) {
                  zx_list("Cancel")),
       zx_element("button", zx_props("onClick", zx_bind(save, props)),
                  zx_list("Save")));
-  return zx_call(zx_import("ziran/ui/dialog", "DialogActions"),
+  return zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
                  zx_props("children", buttons));
 }
 static Value isOpen(void) { return valueOf(editing); }
@@ -124,7 +124,7 @@ static Value label(void) { return zx("Configure toolbar"); }
 static double width(void) { return 440; }
 Value ToolbarEditor(Value props) {
   return zx_call(
-      zx_import("ziran/ui/dialog", "Dialog"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog"),
       zx_props("id", "explorer-edit-toolbar", "open", isOpen, "label", label,
                "width", width, "scrollable", zx_bool(1), "onCancel",
                zx_get(props, "close"), "children",

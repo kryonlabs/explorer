@@ -206,7 +206,7 @@ Value ApplicationMenu(Value props) {
   Value content =
       zx_element("div", zx_props("className", "explorer-application-groups"),
                  zx_list(left ? list : groups, left ? groups : list));
-  return zx_call(zx_import("ziran/ui/popover", "Popover"),
+  return zx_call(zx_import("ziran/ui/surfaces.c", "ui_popover"),
                  zx_props("id", "explorer-application-menu", "position",
                           zx_bind(position, zx_props("x", x, "y", y)), "open",
                           isOpen, "onClose", closeMenu, "width", width,

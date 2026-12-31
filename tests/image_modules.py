@@ -30,7 +30,9 @@ def main():
                'src/actions.ts', 'src/resident.ts', 'src/shortcuts.ts',
                'src/bindings.ts', 'src/shortcut-editor.tsx', 'src/toolbar.ts',
                'src/toolbar-editor.tsx', 'src/bulk-data.ts', 'src/preview-pane.ts',
-               'src/launch-mode.ts', 'src/locations.ts', 'src/server-preview.ts'}
+               'src/launch-mode.ts', 'src/locations.ts', 'src/server-preview.ts',
+               'src/help.ts', 'src/capabilities.ts', 'src/network.ts',
+               'src/windows.ts', 'src/file-list.tsx'}
     unexpected = names & removed | {name for name in names if '/react/' in name}
     if unexpected:
         raise SystemExit(f'Unexpected runtime modules: {sorted(unexpected)}')

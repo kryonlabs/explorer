@@ -189,7 +189,7 @@ Value FileView(Value props) {
     return zx_call(zx_import("./network-view.c", "Network"), props);
   if (zxv_equal(cwd, store("COMPUTER")))
     return zx_call(zx_import("./computer.c", "Computer"), props);
-  return zx_call(zx_import("./file-list", "FileList"), props);
+  return zx_call(zx_import("./file-list.c", "FileList"), props);
 }
 
 static Value statusMenu(Value event) {

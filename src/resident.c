@@ -3,7 +3,7 @@
 static int resident, hidden;
 static int visible(int show) {
   return zx_truth(
-      get(call(zx_import("ziran/tray/tray", "setWindowVisible"), zx_bool(show)),
+      get(call(zx_import("ziran/tray/client.c", "tray_window"), zx_bool(show)),
           "ok"));
 }
 Value withdraw(void) {
@@ -17,7 +17,7 @@ Value beginResident(void) {
   if (!zx_truth(
           get(call(zx_import("ziran/desktop/desktop", "desktopCapabilities")),
               "windowGroup")) ||
-      !zx_truth(get(call(zx_import("ziran/tray/tray", "trayCapabilities")),
+      !zx_truth(get(call(zx_import("ziran/tray/client.c", "tray_capabilities")),
                     "window")) ||
       !zx_truth(get(call(zx_import("ziran/desktop/desktop", "pollWindows"),
                          props("op", "pollWindows")),

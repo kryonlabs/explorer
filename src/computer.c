@@ -1,6 +1,6 @@
 #include "file-row.h"
 #include "view-controls.h"
-#define files(name) zx_import("./file-list", name)
+#define files(name) zx_import("./file-list.c", name)
 #define view(name) zx_import("./file-view.c", name)
 #define pane(ctx) zx_get(ctx, "pane")
 #define rows(ctx) zx_get(ctx, "rows")
@@ -293,7 +293,7 @@ Value Computer(Value props) {
                            detail(zx("Size"), zx("width:35%")),
                            detail(zx("Type"), zx("width:14%")),
                            detail(zx("Date Modified"), zx("width:13%")))));
-  Value line = read(files("outline"));
+  Value line = read(zx_call(files("outlineSignal")));
   Value border = zx_element(
       "div",
       zx_props("className", "explorer-rubber-band", "aria-hidden", "true",

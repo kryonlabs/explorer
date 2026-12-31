@@ -2,7 +2,7 @@
 #define store(name) zx_import("./store", name)
 #define desktop(name) zx_import("ziran/desktop/desktop", name)
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
-#define surface(name, props) zx_call(zx_import("ziran/ui/dialog", name), props)
+#define surface(name, props) zx_call(zx_import("ziran/ui/surfaces.c", name), props)
 #define read(signal) zx_get(signal, "value")
 #define field(obj, key) zx_truth(zx_get(obj, key))
 #define eq(value, text) zxv_equal(value, zx(text))
@@ -267,9 +267,9 @@ Value ExtensionDialog(void) {
   if (preview)
     push(buttons, button(zx("Rename"), zxv_callback(confirmRename), 1));
   Value children =
-      zx_list(surface("DialogBody", zx_props("children", body)),
-              surface("DialogActions", zx_props("children", buttons)));
-  return surface("Dialog",
+      zx_list(surface("ui_dialog_body", zx_props("children", body)),
+              surface("ui_dialog_actions", zx_props("children", buttons)));
+  return surface("ui_dialog",
                  zx_props("id", "explorer-extensions", "open", opened, "label",
                           title, "width", width, "scrollable", zx_bool(1),
                           "onCancel", dismiss, "children", children));

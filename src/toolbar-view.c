@@ -231,7 +231,7 @@ static Value tickNavigation(double time) {
     return changed;
   shownPath = cwd;
   shownWidth = number(bar, "width");
-  return zx_bool(zx_truth(zx_call(zx_import("ziran/scroll/index", "scrollTo"),
+  return zx_bool(zx_truth(zx_call(zx_import("ziran/scroll/client.c", "scroll_to"),
                                   "explorer-crumbs", 10000000, zx_null())) ||
                  zx_truth(changed));
 }
@@ -322,7 +322,7 @@ static Value completionList(void) {
                                       "role", "listbox", "aria-label",
                                       "Locations", "id", "explorer-options"),
                              rows);
-  return zx_call(zx_import("ziran/ui/popover", "Popover"),
+  return zx_call(zx_import("ziran/ui/surfaces.c", "ui_popover"),
                  zx_props("id", "explorer-completions", "anchor",
                           "explorer-address", "persistent", zx_bool(1), "open",
                           completionOpen, "width", completionWidth, "className",

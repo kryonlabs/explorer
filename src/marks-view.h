@@ -1,6 +1,6 @@
 #ifndef markNode
 #define markNode(t, p, c) zx_element(t, p, c)
-#define surface(t, p) zx_call(zx_import("ziran/ui/dialog", t), p)
+#define surface(t, p) zx_call(zx_import("ziran/ui/surfaces.c", t), p)
 #endif
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 static Value bindings;
@@ -109,11 +109,11 @@ Value marksView(Value host) {
                                             "onClick", get(host, "apply")),
                                    zx_list("Apply")));
   return surface(
-      "Dialog",
+      "ui_dialog",
       zx_props(
           "id", "explorer-marks", "open", get(host, "open"), "label", zx(title),
           "width", zx(width), "onCancel", get(host, "close"), "scrollable",
           zx_bool(1), "children",
-          zx_list(surface("DialogBody", zx_props("children", body)),
-                  surface("DialogActions", zx_props("children", actions)))));
+          zx_list(surface("ui_dialog_body", zx_props("children", body)),
+                  surface("ui_dialog_actions", zx_props("children", actions)))));
 }

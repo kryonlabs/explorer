@@ -1,6 +1,6 @@
 #include "menu-ui.h"
 #include <math.h>
-#define files(name) zx_import("./file-list", name)
+#define files(name) zx_import("./file-list.c", name)
 #define device(name) zx_import("./devices", name)
 #define preview(name) zx_import("./server-preview.c", name)
 #define enabled(signal) zx_truth(read(signal))
@@ -55,7 +55,7 @@ static void matchRow(Value ctx, double index) {
   }
 }
 static Value navigate(Value ctx, Value event) {
-  zx_call(files("cancelHover"));
+  zx_call(files("cancelHover"), -1);
   Value key = zx_get(event, "key"), pane = paneOf(ctx), rows = rowsOf(ctx);
   if (eq(key, "Escape") && zx_truth(zx_call(files("finishBand"), zx_bool(1))))
     return zx_bool(1);
@@ -148,7 +148,7 @@ Value visibleServerItems(void) {
     Value rows = rowsAt(pane, tab, path);
     int first, end;
     if (eq(mode, "compact")) {
-      Value layout = zx_get(read(files("compactLayout")), pane);
+      Value layout = zx_get(read(zx_call(files("compactSignal"))), pane);
       first = number(layout, "first") * number(layout, "rows");
       end = number(layout, "end") * number(layout, "rows");
     } else {
@@ -198,7 +198,7 @@ static void applyBand(Value ctx, Value marks, double index, Value shift) {
 Value locationBand(Value ctx, Value event, Value valid, Value localLayout) {
   Value pane = paneOf(ctx);
   activate(ctx);
-  zx_call(files("cancelHover"));
+  zx_call(files("cancelHover"), -1);
   zx_call(zx_import("./typeahead", "resetPrefix"));
   Value rows = rowsOf(ctx), tab = tabAt(pane), before = zx_get(tab, "remote"),
         initial = zx_array();
@@ -287,7 +287,7 @@ static void leave(Value ctx) {
 }
 static void cancelPress(void) { pressed = zx(""); }
 static Value down(Value ctx, Value event) {
-  zx_call(files("cancelHover"));
+  zx_call(files("cancelHover"), -1);
   zx_call(zx_import("./typeahead", "resetPrefix"));
   dragged = 0;
   cancelPress();
@@ -546,10 +546,10 @@ static Value scrollingList(Value ctx) {
     zx_set(props, "retain", zx_bind(retain, ctx));
     zx_set(props, "rowKey", zx_bind(rowKey, ctx));
     zx_set(props, "render", zx_bind(renderRow, ctx));
-    list = zx_call(zx_import("ziran/ui/virtual-list", "VirtualList"), props);
+    list = zx_call(zx_import("ziran/ui/content.c", "ui_virtual_list"), props);
     zx_set(wrapper, "style", "position:relative;flex-shrink:0");
   }
-  Value outline = read(files("outline"));
+  Value outline = read(zx_call(files("outlineSignal")));
   Value band = zx_element("div",
                           zx_props("className", "explorer-rubber-band",
                                    "aria-hidden", "true", "when",

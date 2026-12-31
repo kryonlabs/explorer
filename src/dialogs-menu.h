@@ -952,7 +952,7 @@ Value ContextMenuPanel(void) {
                     zx_get(item, "label"))));
   }
   return zx_call(
-      zx_import("ziran/ui/popover", "Popover"),
+      zx_import("ziran/ui/surfaces.c", "ui_popover"),
       zx_props(
           "id", zx("explorer-context"), "position", position, "open",
           zx(menuOpen), "onClose", zx(closeMenu), "width", width, "className",

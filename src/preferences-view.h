@@ -2,7 +2,7 @@
 // handlers.
 #ifndef prefNode
 #define prefNode(tag, props, children) zx_element(tag, props, children)
-#define surface(name, props) zx_call(zx_import("ziran/ui/dialog", name), props)
+#define surface(name, props) zx_call(zx_import("ziran/ui/surfaces.c", name), props)
 #endif
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 #define external(key) read(host(key))
@@ -335,11 +335,11 @@ Value Preferences(void) {
               page(zx_get(names, 2), displayPage(caps)),
               page(zx_get(names, 3), behaviorPage()),
               page(zx_get(names, 4), advancedPage(caps)));
-  Value body = surface("DialogBody", zx_props("children", pages));
+  Value body = surface("ui_dialog_body", zx_props("children", pages));
   Value actions = surface(
-      "DialogActions",
+      "ui_dialog_actions",
       zx_props("children", zx_list(button(zx("Close"), zx(closePreferences)))));
-  return surface("Dialog",
+  return surface("ui_dialog",
                  zx_props("id", "explorer-preferences", "open", opened, "label",
                           title, "width", width, "scrollable", zx_bool(1),
                           "onCancel", closePreferences, "children",

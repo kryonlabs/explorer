@@ -363,7 +363,7 @@ static Value skipOne(void) {
 
 static Value PromptDialog(void) {
   Value content = zx_call(
-      zx_import("ziran/ui/dialog", "DialogBody"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
       zx_props(
           "children",
           zx_list(
@@ -553,7 +553,7 @@ static Value PromptDialog(void) {
                                               zx("")))),
                   zx_list(zx_get(dialogState(), "note"))))));
   Value buttons = zx_call(
-      zx_import("ziran/ui/dialog", "DialogActions"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
       zx_props(
           "children",
           zx_list(
@@ -571,7 +571,7 @@ static Value PromptDialog(void) {
                                   zx(submitPrompt)),
                          zx_list((eq(dialogKind(), "conflict") ? zx("Keep both")
                                                                : zx("OK")))))));
-  return zx_call(zx_import("ziran/ui/dialog", "Dialog"),
+  return zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog"),
                  zx_props("id", zx("explorer-dialog"), "open", zx(promptOpen),
                           "label", zx(dialogTitle), "width", zx(promptWidth),
                           "onCancel", zx(dismissDialog), "children",
@@ -617,7 +617,7 @@ static Value DeleteDialog(void) {
   }
   Value rest = zx(zx_length(names) - zx_number(shown));
   return zx_call(
-      zx_import("ziran/ui/dialog", "Dialog"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog"),
       zx_props(
           "id", zx("explorer-delete"), "open", zx(isOpen), "label",
           zx_bind(deleteTitle, zx_props("current", current)), "width",
@@ -936,10 +936,10 @@ static Value InfoDialog(void) {
                           zx_bind(nextPage, zx_props("current", current))),
                       zx_list("Next")))));
   }
-  Value content = zx_call(zx_import("ziran/ui/dialog", "DialogBody"),
+  Value content = zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
                           zx_props("children", zx_list(body)));
   return zx_call(
-      zx_import("ziran/ui/dialog", "Dialog"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog"),
       zx_props(
           "id", zx("explorer-info"), "open", zx(isOpen), "label",
           zx_bind(currentTitle, zx_props("current", current)), "scrollable",
@@ -1041,7 +1041,7 @@ static Value previewWidth(void) { return zx(700); }
 static Value PreviewDialog(void) {
   Value current = dialogState();
   return zx_call(
-      zx_import("ziran/ui/dialog", "Dialog"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog"),
       zx_props(
           "id", zx("explorer-preview"), "open", zx(isOpen), "label",
           zx_bind(currentTitle, zx_props("current", current)), "width",
@@ -1322,7 +1322,7 @@ static Value runInTerminal(void) {
 }
 static Value LauncherRenameDialog(Value current) {
   Value content = zx_call(
-      zx_import("ziran/ui/dialog", "DialogBody"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
       zx_props(
           "children",
           zx_list(zx_element("h2",
@@ -1333,7 +1333,7 @@ static Value LauncherRenameDialog(Value current) {
                              zx_list("Change the name shown for the launcher "
                                      "or rename the file itself?")))));
   Value buttons = zx_call(
-      zx_import("ziran/ui/dialog", "DialogActions"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
       zx_props("children",
                zx_list(zx_element("button",
                                   zx_props("className", zx("mui-filled"),
@@ -1346,7 +1346,7 @@ static Value LauncherRenameDialog(Value current) {
                                   zx_props("className", zx("mui-outlined"),
                                            "onClick", zx(dismissDialog)),
                                   zx_list("Cancel")))));
-  return zx_call(zx_import("ziran/ui/dialog", "Dialog"),
+  return zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog"),
                  zx_props("id", zx("explorer-launcher-rename"), "open",
                           zx(isOpen), "label", zx(launcherTitle), "width",
                           zx(launcherWidth), "onCancel", zx(dismissDialog),
@@ -1368,7 +1368,7 @@ static Value ServerPreviewDialog(Value current) {
            ? read(zx_call(zx_import("./server-preview.c", "previewSignal")))
            : zxv_undefined());
   Value content = zx_call(
-      zx_import("ziran/ui/dialog", "DialogBody"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
       zx_props(
           "children",
           zx_list(
@@ -1403,14 +1403,14 @@ static Value ServerPreviewDialog(Value current) {
                                 zx_list(zx_get(preview, "error")))
                    : zx_null()))));
   Value buttons = zx_call(
-      zx_import("ziran/ui/dialog", "DialogActions"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
       zx_props("children",
                zx_list(zx_element("button",
                                   zx_props("autoFocus", zx_bool(1), "onClick",
                                            zx(dismissDialog)),
                                   zx_list("Close")))));
   return zx_call(
-      zx_import("ziran/ui/dialog", "Dialog"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog"),
       zx_props("id", zx("explorer-server-preview"), "open", zx(isOpen), "label",
                zx_bind(currentTitle, zx_props("current", current)), "width",
                zx(remotePreviewWidth), "scrollable", zx_bool(1), "onCancel",
@@ -1422,7 +1422,7 @@ static Value ServerFailureDialog(Value current) {
                      ? zx("A file or folder already exists")
                      : zx("Server operation failed"));
   Value content = zx_call(
-      zx_import("ziran/ui/dialog", "DialogBody"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
       zx_props(
           "children",
           zx_list(
@@ -1498,7 +1498,7 @@ static Value ServerFailureDialog(Value current) {
                                : zx_join(zx_text(zx_get(current, "index")),
                                          " items remain.")))))));
   Value buttons = zx_call(
-      zx_import("ziran/ui/dialog", "DialogActions"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
       zx_props(
           "children",
           zx_list(
@@ -1537,7 +1537,7 @@ static Value ServerFailureDialog(Value current) {
                            "onClick", network("renameServerTransfer")),
                   zx_list("Keep both")))));
   return zx_call(
-      zx_import("ziran/ui/dialog", "Dialog"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog"),
       zx_props("id", zx("explorer-server-failure"), "open", zx(isOpen), "label",
                zx_bind(failureTitle, zx_props("title", title)), "scrollable",
                zx_bool(1), "width", zx(operationsWidth), "onCancel",
@@ -1546,7 +1546,7 @@ static Value ServerFailureDialog(Value current) {
 
 static Value OperationsDialog(void) {
   Value content = zx_call(
-      zx_import("ziran/ui/dialog", "DialogBody"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
       zx_props(
           "children",
           zx_list(
@@ -1665,7 +1665,7 @@ static Value OperationsDialog(void) {
                          zx_list("No file operations this session."))
                    : zx_null()))));
   Value buttons = zx_call(
-      zx_import("ziran/ui/dialog", "DialogActions"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
       zx_props("children",
                zx_list(zx_element(
                            "button",
@@ -1678,7 +1678,7 @@ static Value OperationsDialog(void) {
                                   zx_props("autoFocus", zx_bool(1), "onClick",
                                            zx(dismissDialog)),
                                   zx_list("Close")))));
-  return zx_call(zx_import("ziran/ui/dialog", "Dialog"),
+  return zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog"),
                  zx_props("id", zx("explorer-jobs"), "open", zx(isOpen),
                           "label", zx(jobsTitle), "scrollable", zx_bool(1),
                           "width", zx(operationsWidth), "onCancel",
@@ -1690,7 +1690,7 @@ static Value SortDialog(void) {
   Value tab = zx_call(store("currentTab"));
   Value fields = zx_method(store("sortOptions"), "filter", zx(sortable));
   Value content = zx_call(
-      zx_import("ziran/ui/dialog", "DialogBody"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
       zx_props(
           "children",
           zx_list(
@@ -1724,11 +1724,11 @@ static Value SortDialog(void) {
                                            : zx("Descending")),
                                       zx("menu.sort.descending")))))))));
   Value buttons = zx_call(
-      zx_import("ziran/ui/dialog", "DialogActions"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
       zx_props("children", zx_list(zx_element(
                                "button", zx_props("onClick", zx(dismissDialog)),
                                zx_list("Done")))));
-  return zx_call(zx_import("ziran/ui/dialog", "Dialog"),
+  return zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog"),
                  zx_props("id", zx("explorer-sort"), "scrollable", zx_bool(1),
                           "open", zx(isOpen), "label", zx(sortTitle), "width",
                           zx(sortWidth), "onCancel", zx(dismissDialog),
@@ -1737,7 +1737,7 @@ static Value SortDialog(void) {
 
 static Value AboutTemplatesDialog(Value current) {
   Value content = zx_call(
-      zx_import("ziran/ui/dialog", "DialogBody"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
       zx_props(
           "children",
           zx_list(
@@ -1760,7 +1760,7 @@ static Value AboutTemplatesDialog(Value current) {
                                : zx("✓ ")),
                           "Don’t show this explanation again")))));
   Value buttons = zx_call(
-      zx_import("ziran/ui/dialog", "DialogActions"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
       zx_props("children",
                zx_list(zx_element("button",
                                   zx_props("className", zx("mui-outlined"),
@@ -1775,7 +1775,7 @@ static Value AboutTemplatesDialog(Value current) {
                                     "onClick", zx(acceptTemplates)),
                            zx_list(zx_get(current, "text"))))));
   return zx_call(
-      zx_import("ziran/ui/dialog", "Dialog"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog"),
       zx_props("id", zx("explorer-about-templates"), "open", zx(isOpen),
                "label", zx_bind(currentTitle, zx_props("current", current)),
                "width", zx(aboutWidth), "scrollable", zx_bool(1), "onCancel",
@@ -1784,7 +1784,7 @@ static Value AboutTemplatesDialog(Value current) {
 
 static Value GuestChooserDialog(Value current) {
   Value content = zx_call(
-      zx_import("ziran/ui/dialog", "DialogBody"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
       zx_props(
           "children",
           zx_list(
@@ -1796,12 +1796,12 @@ static Value GuestChooserDialog(Value current) {
                   zx_get(current, "applications"), "map",
                   zx_bind(applicationRow, zx_props("current", current))))));
   Value buttons = zx_call(
-      zx_import("ziran/ui/dialog", "DialogActions"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
       zx_props("children", zx_list(zx_element(
                                "button", zx_props("onClick", zx(dismissDialog)),
                                zx_list("Cancel")))));
   return zx_call(
-      zx_import("ziran/ui/dialog", "Dialog"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog"),
       zx_props("id", zx("explorer-applications"), "open", zx(isOpen), "label",
                zx_bind(currentTitle, zx_props("current", current)), "width",
                zx(deleteWidth), "scrollable", zx_bool(1), "onCancel",
@@ -1810,7 +1810,7 @@ static Value GuestChooserDialog(Value current) {
 
 static Value TemplatesDialog(Value current) {
   Value content = zx_call(
-      zx_import("ziran/ui/dialog", "DialogBody"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
       zx_props(
           "children",
           zx_list(
@@ -1829,7 +1829,7 @@ static Value TemplatesDialog(Value current) {
                          zx_list(zx_get(current, "text"))),
               zx_method(zx_get(current, "names"), "map", zx(templateRow)))));
   Value buttons = zx_call(
-      zx_import("ziran/ui/dialog", "DialogActions"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
       zx_props(
           "children",
           zx_list(zx_element(
@@ -1848,7 +1848,7 @@ static Value TemplatesDialog(Value current) {
                              zx_props("className", zx("mui-outlined"),
                                       "onClick", zx(dismissDialog)),
                              zx_list("Cancel")))));
-  return zx_call(zx_import("ziran/ui/dialog", "Dialog"),
+  return zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog"),
                  zx_props("id", zx("explorer-templates"), "open", zx(isOpen),
                           "label", zx(templateTitle), "width", zx(deleteWidth),
                           "scrollable", zx_bool(1), "onCancel",
@@ -1858,7 +1858,7 @@ static Value TemplatesDialog(Value current) {
 
 static Value ConfirmationDialog(Value current) {
   Value content = zx_call(
-      zx_import("ziran/ui/dialog", "DialogBody"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
       zx_props(
           "children",
           zx_list(
@@ -1886,7 +1886,7 @@ static Value ConfirmationDialog(Value current) {
                                            "files."))))
                    : zx_null()))));
   Value buttons = zx_call(
-      zx_import("ziran/ui/dialog", "DialogActions"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
       zx_props(
           "children",
           zx_list(
@@ -1943,7 +1943,7 @@ static Value ConfirmationDialog(Value current) {
                                                    "terminal"))),
                            "onClick", zx(runInTerminal)),
                   zx_list("Run in Terminal")))));
-  return zx_call(zx_import("ziran/ui/dialog", "Dialog"),
+  return zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog"),
                  zx_props("id", zx("explorer-default-app"), "scrollable",
                           zx_bool(1), "open", zx(isOpen), "label",
                           zx_bind(currentTitle, zx_props("current", current)),
@@ -2036,7 +2036,7 @@ static Value ImagePreview(void) {
                         read(artwork("imageRevision")), artwork("PREVIEW_SIZE"),
                         zx_bool(1));
   Value content = zx_call(
-      zx_import("ziran/ui/dialog", "DialogBody"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
       zx_props(
           "children",
           zx_list(
@@ -2066,14 +2066,14 @@ static Value ImagePreview(void) {
                                        zx_list(zx_get(image, "error")))
                           : zxv_undefined())))));
   Value buttons =
-      zx_call(zx_import("ziran/ui/dialog", "DialogActions"),
+      zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
               zx_props("children",
                        zx_list(zx_element("button",
                                           zx_props("autoFocus", zx_bool(1),
                                                    "onClick", zx(closeImage)),
                                           zx_list("Close")))));
   return zx_call(
-      zx_import("ziran/ui/dialog", "Dialog"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog"),
       zx_props(
           "id", zx("explorer-image-preview"), "open", zx(imageOpen), "label",
           zx(imageTitle), "width", zx(imageWidth), "scrollable", zx_bool(1),

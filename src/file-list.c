@@ -93,7 +93,7 @@ static int measureCompact(int p, Value area) {
 }
 static int scroll(Value id, double target, int horizontal) {
   return target >= 0 &&
-         zx_truth(zx_call(get("ziran/scroll/index", "scrollTo"), id,
+         zx_truth(zx_call(get("ziran/scroll/client.c", "scroll_to"), id,
                           horizontal ? zx(target) : zx_null(),
                           horizontal ? zx_null() : zx(target)));
 }
@@ -639,7 +639,7 @@ static Value listing(int p, Value t) {
         zx_props("pane", p, "id", id, "count", zx_length(zx_get(t, "entries")),
                  "focused", zx_get(t, "focus"), "render", zx_bind(cell, p)));
   Value ctx = zx_props("pane", p, "columns", fileColumns(p));
-  return zx_call(get("ziran/ui/virtual-list", "VirtualList"),
+  return zx_call(get("ziran/ui/content.c", "ui_virtual_list"),
                  zx_props("id", id, "count", zx_bind(rowCount, ctx),
                           "rowHeight", rowHeight(p), "retain",
                           zx_bind(retain, ctx), "rowKey", zx_bind(rowKey, ctx),

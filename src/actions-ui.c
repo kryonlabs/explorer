@@ -1,7 +1,7 @@
 #include <zx.h>
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 #define actions(name) zx_import("./actions.c", name)
-#define surface(name, props) zx_call(zx_import("ziran/ui/dialog", name), props)
+#define surface(name, props) zx_call(zx_import("ziran/ui/surfaces.c", name), props)
 #define read(signal) zx_get(signal, "value")
 #define write(signal, value) zx_set(signal, "value", value)
 #define eq(value, text) zxv_equal(value, zx(text))
@@ -242,7 +242,7 @@ static Value body(void) {
                  zx_list("Launching commands requires a desktop with full "
                          "filesystem access."));
   return surface(
-      "DialogBody",
+      "ui_dialog_body",
       zx_props("children", zx_list(heading, warning,
                                    indexOfEdit() < 0 ? chooser() : editor())));
 }
@@ -261,14 +261,14 @@ static Value footer(Value close) {
   if (editingNow)
     push(buttons,
          zx_element("button", zx_props("onClick", save), zx_list("Save")));
-  return surface("DialogActions", zx_props("children", buttons));
+  return surface("ui_dialog_actions", zx_props("children", buttons));
 }
 static Value opened(void) { return read(managing); }
 static double width(void) { return 620; }
 Value ActionManager(Value props) {
   Value close = zx_get(props, "close");
   return surface(
-      "Dialog",
+      "ui_dialog",
       zx_props("id", "explorer-actions", "open", opened, "label", title,
                "width", width, "scrollable", zx_bool(1), "onCancel",
                zx_bind(cancel, close), "children",

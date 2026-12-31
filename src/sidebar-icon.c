@@ -3,12 +3,14 @@
 #define eq(value, name) zxv_equal(value, zx(name))
 static Value constant(Value value) { return value; }
 Value builtinPicture(Value label, int size) {
-  Value icon = zx_call(zx_import("ziran/icons/catalog", "iconNamed"),
-                       eq(label, "Home") ? "home" : "trash");
+  Value catalog = zx_import("ziran/icons/catalog", "icons");
+  Value icon = zx_call(zx_import("ziran/icons/icons.c", "zx_icons_by_name"),
+                       catalog, eq(label, "Home") ? "home" : "trash");
   Value id = zx_truth(icon) ? zx_get(icon, "id") : zx(0);
-  return zx_call(zx_import("ziran/icons/icon", "Icon"),
+  return zx_call(zx_import("ziran/icons/icons.c", "zx_icons_icon"),
                  zx_props("id", zx_bind(constant, id), "size", size, "label",
-                          zx_bind(constant, label)));
+                          zx_bind(constant, label)),
+                 catalog);
 }
 static Value picture(Value name, int size, int symbolic, int sidebar) {
   if (symbolic && eq(name, "folder-bookmarks"))

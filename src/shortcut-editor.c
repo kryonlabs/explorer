@@ -125,7 +125,7 @@ static Value body(void) {
   if (!matches)
     zx_method(children, "push",
               zx_element("p", zx_object(), zx_list("No matching shortcuts")));
-  return zx_call(zx_import("ziran/ui/dialog", "DialogBody"),
+  return zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
                  zx_props("children", children));
 }
 static Value buttons(Value close) {
@@ -138,7 +138,7 @@ static Value buttons(Value close) {
       zx_element("button", zx_props("onClick", close), zx_list("Cancel")),
       zx_element("button", zx_props("onClick", zx_bind(save, close)),
                  zx_list("Save")));
-  return zx_call(zx_import("ziran/ui/dialog", "DialogActions"),
+  return zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
                  zx_props("children", children));
 }
 static Value isOpen(void) { return valueOf(editing); }
@@ -147,7 +147,7 @@ static double width(void) { return 510; }
 Value ShortcutEditor(Value props) {
   Value close = zx_get(props, "close");
   return zx_call(
-      zx_import("ziran/ui/dialog", "Dialog"),
+      zx_import("ziran/ui/surfaces.c", "ui_dialog"),
       zx_props("id", "explorer-shortcuts", "open", isOpen, "label", label,
                "width", width, "scrollable", zx_bool(1), "onCancel", close,
                "children",

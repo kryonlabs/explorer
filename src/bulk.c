@@ -9,7 +9,7 @@
 #define call(n, ...) zx_call(G(host, n), __VA_ARGS__)
 #ifndef node
 #define node(t, p, c) zx_element(t, p, c)
-#define surface(t, p) zx_call(zx_import("ziran/ui/dialog", t), p)
+#define surface(t, p) zx_call(zx_import("ziran/ui/surfaces.c", t), p)
 #endif
 #define BATCH 5
 #define PAGE 6
@@ -260,9 +260,9 @@ static Value title(void) {
 }
 static Value width(void) { return zx(yes(state, "picker") ? 600 : 660); }
 static Value dialog(Value body, Value buttons) {
-  Value content = surface("DialogBody", zx_props("children", body));
-  Value footer = surface("DialogActions", zx_props("children", buttons));
-  return surface("Dialog",
+  Value content = surface("ui_dialog_body", zx_props("children", body));
+  Value footer = surface("ui_dialog_actions", zx_props("children", buttons));
+  return surface("ui_dialog",
                  zx_props("id",
                           yes(state, "picker") ? zx("explorer-batch-picker")
                                                : zx("explorer-bulk"),
