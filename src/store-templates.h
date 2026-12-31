@@ -83,7 +83,7 @@ static Value templateEntries(Value rows) {
   }
   return out;
 }
-static void browseTemplates(Value path, Value offset) {
+static Value templateListing(Value path, Value offset) {
   Value listing = call(host("listDir"), path, yes(0));
   Value next = makeDialog(str("templates"));
   set(next, "value", path);
@@ -93,14 +93,6 @@ static void browseTemplates(Value path, Value offset) {
   Value items =
       call(host("sortedEntries"), templateEntries(get(listing, "entries")),
            str("name"), yes(0));
-  if (same(path, host("templateFolder")) &&
-      (!field(listing, "ok") || !length(items))) {
-    openInfo(str("Document templates"),
-             listOf(join(str("Add a file to "), zx_text(path),
-                         str(" to use it as a template.")),
-                    get(listing, "error")));
-    return;
-  }
   Value size = read("templatePageSize");
   set(next, "index", (numberOf(offset) < length(items)) ? offset : num(0));
   if (!field(listing, "ok")) {
@@ -122,6 +114,24 @@ static void browseTemplates(Value path, Value offset) {
     push(get(next, "lines"),
          field(item, "revision") ? get(item, "revision") : str(""));
   }
+  return next;
+}
+
+Value menuTemplates(void) {
+  Value path = host("templateFolder");
+  return truth(path) ? templateListing(path, num(0))
+                     : makeDialog(str("templates"));
+}
+
+static void browseTemplates(Value path, Value offset) {
+  Value next = templateListing(path, offset);
+  if (same(path, host("templateFolder")) && !length(get(next, "names"))) {
+    openInfo(str("Document templates"),
+             listOf(join(str("Add a file to "), zx_text(path),
+                         str(" to use it as a template.")),
+                    get(next, "text")));
+    return;
+  }
   write("dialog", next);
 }
 
@@ -142,8 +152,7 @@ void templatePage(Value direction) {
                                    numberOf(read("templatePageSize"))))));
 }
 
-void nameDocument(Value index) {
-  Value templates = read("dialog");
+static void nameTemplate(Value templates, Value index) {
   if (!eq(get(templates, "kind"), "templates") ||
       same(get(get(templates, "names"), index), missing)) {
     return;
@@ -160,4 +169,11 @@ void nameDocument(Value index) {
   set(next, "text", get(get(templates, "lines"), index));
   write("promptValue", get(get(templates, "names"), index));
   openDialog(next);
+}
+
+void nameDocument(Value index) { nameTemplate(read("dialog"), index); }
+
+void chooseMenuTemplate(Value templates, Value index) {
+  if (truth(requireFolder(get(currentTab(), "cwd"))))
+    nameTemplate(templates, index);
 }

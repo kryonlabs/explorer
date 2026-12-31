@@ -156,6 +156,8 @@ export function makeLink(): void;
 export function toggleTemplateHelp(): void;
 export function visitTemplates(): void;
 export function confirmTemplates(): void;
+export function menuTemplates(): Dialog;
+export function chooseMenuTemplate(templates: Dialog, index: number): void;
 export function chooseTemplate(): void;
 export function templatePage(direction: number): void;
 export function nameDocument(index: number): void;

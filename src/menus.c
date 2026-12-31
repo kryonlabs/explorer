@@ -73,7 +73,52 @@ static void checkItem(Value item, int checked) {
 static int mountedAt(Value cwd) {
   return zx_truth(zx_get(storeField("mountedParents"), cwd));
 }
-static void fileItems(Value items, Value tab) {
+// Capture names and revisions together once per opening of File.
+static Value templates;
+static void prepareFileMenu(void) {
+  Value cwd = zx_get(current(), "cwd");
+  templates = mountedAt(cwd) || flag("busy") ||
+                      zx_truth(zx_call(store("virtualName"), cwd))
+                  ? zx_null()
+                  : zx_call(store("menuTemplates"));
+}
+static Value templateId(int index) {
+  return zx_join("template-", zx_text(zx(index)));
+}
+static Value documentItems(void) {
+  Value items = zx_array();
+  Value names = zx_truth(templates) ? zx_get(templates, "names") : zx_array();
+  int count = zx_length(names);
+  for (int i = 0; i < count && i < 10; i++)
+    add(items, templateId(i), zx_get(names, i), zx(""), 0);
+  if (count > 10 || (count && eq(zx_get(templates, "note"), "more")))
+    row("template", "More Templates...", "M", 0);
+  if (count)
+    separator();
+  row("newFile", "Empty File", "E", 0);
+  if (!count)
+    row("template", "Choose Template...", "T", 0);
+  return items;
+}
+static void sendItems(Value items, Value entries, int disabled, int nested) {
+  if (zx_length(entries) && !disabled) {
+    int folders = 1;
+    for (int i = 0; i < zx_length(entries); i++)
+      if (!eq(zx_get(zx_get(entries, i), "kind"), "dir")) {
+        folders = 0;
+        break;
+      }
+    if (folders)
+      row("sendShortcuts",
+          nested ? "Side Pane (Add Bookmark)" : "Add folders to Shortcuts", "",
+          0);
+    if (zx_truth(storeField("desktopFolder")))
+      row("sendDesktop",
+          nested ? "Desktop (Create Link)" : "Create links on Desktop", "", 0);
+  }
+  row("sendTo", nested ? "More Destinations..." : "Send To…", "", disabled);
+}
+static void fileItems(Value items, Value tab, int nested) {
   Value cwd = zx_get(tab, "cwd"), caps = capabilities(),
         pane = read(navField("activePane"));
   int mounted = mountedAt(cwd),
@@ -94,9 +139,15 @@ static void fileItems(Value items, Value tab) {
     keyed("reopen", "Reopen Closed Tab", "Ctrl+Shift+T", "", 0);
   separator();
   keyed("newFolder", "Create Folder...", "Ctrl+Shift+N", "F", virtualFolder);
-  row("template", "Create Document from Template...", "D",
-      trash || busy || virtualFolder);
-  row("newFile", "New File", "", virtualFolder);
+  if (nested && !mounted) {
+    zx_set(row("createDocument", "Create Document", "D",
+               trash || busy || virtualFolder),
+           "submenu", documentItems());
+  } else {
+    row("template", "Create Document from Template...", "D",
+        trash || busy || virtualFolder);
+    row("newFile", "New File", "", virtualFolder);
+  }
   separator();
   if (!none) {
     keyed("open", "Open", "Ctrl+O", "O", 0);
@@ -146,19 +197,14 @@ static void fileItems(Value items, Value tab) {
     row("openWith", "Open with…", "", !choose);
     row("marks", "Emblems and highlighting…", "", 0);
     keyed("preview", "Preview", "Ctrl+P", "", 0);
-    if (zx_length(entries) && !trash && !busy) {
-      int folders = 1;
-      for (int i = 0; i < zx_length(entries); i++)
-        if (!eq(zx_get(zx_get(entries, i), "kind"), "dir")) {
-          folders = 0;
-          break;
-        }
-      if (folders)
-        row("sendShortcuts", "Add folders to Shortcuts", "", 0);
-      if (zx_truth(storeField("desktopFolder")))
-        row("sendDesktop", "Create links on Desktop", "", 0);
+    if (nested && !mounted) {
+      Value destinations = zx_array();
+      sendItems(destinations, entries, trash || busy, 1);
+      zx_set(row("destinations", "Send To", "S", trash || busy), "submenu",
+             destinations);
+    } else {
+      sendItems(items, entries, trash || busy, 0);
     }
-    row("sendTo", "Send To…", "", trash || busy);
     row("renamers", "Rename with Extension…", "",
         !cap("extensions") || trash || busy);
   } else if (!virtualFolder) {
@@ -385,7 +431,7 @@ static Value buildItems(int index, int nested) {
   Value items = zx_array();
   switch (index) {
   case 1:
-    fileItems(items, current());
+    fileItems(items, current(), nested);
     break;
   case 2:
     editItems(items, current());
@@ -434,6 +480,14 @@ void aboutExplorer(void) {
               "shortcuts.")));
 }
 static void fileAction(Value id) {
+  if (zx_truth(templates) &&
+      zx_truth(zx_method(id, "startsWith", "template-"))) {
+    for (int i = 0; i < zx_length(zx_get(templates, "names")); i++)
+      if (zxv_equal(id, templateId(i))) {
+        zx_call(store("chooseMenuTemplate"), templates, i);
+        return;
+      }
+  }
   if (zx_truth(
           zx_call(network("remoteCommand"), read(navField("activePane")), id)))
     return;
@@ -743,6 +797,8 @@ static Value menuId(int index) {
   return zx_join("explorer-menu-", zx_method(category(index), "toLowerCase"));
 }
 void openMenu(int index) {
+  if (index == 1)
+    prepareFileMenu();
   Value items = buildItems(index, 1);
   showHint(zx(""));
   zx_call(store("setMenuIndex"), index);
@@ -758,6 +814,8 @@ static Value opened(double index) {
   return zx_bool(zx_number(state("menuIndex")) == index);
 }
 static void change(double index, Value open) {
+  if (index == 1 && zx_truth(open))
+    prepareFileMenu();
   zx_call(store("setMenuIndex"), zx_truth(open) ? index : 0);
 }
 static double commandWidth(void) {
