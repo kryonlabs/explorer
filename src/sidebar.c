@@ -1,5 +1,7 @@
 #include "state-access.h"
 #include "view-controls.h"
+#define labelFor(key)                                                          \
+  zx_call(zx_import("./sidebar-labels.c", "sidebarLabel"), key)
 #define marks(name) zx_import("./marks-controller.c", name)
 #define deviceVisible(path) zx_truth(zx_call(device("deviceVisible"), path))
 #define releasePlace(button, path)                                             \
@@ -35,9 +37,12 @@ static Value refreshPlaces(double time) {
     setValue(availability, next);
   return zx_bool(changed || zx_truth(badges));
 }
-static Value picture(Value icon) {
+static Value picture(Value icon, int shortcut) {
   return zx_call(zx_import("./sidebar-icon.c", "sidebarPicture"), icon,
-                 read(pref("placeSize")), read(pref("symbolicSidebar")));
+                 !shortcut && enabled(navField("treeVisible"))
+                     ? read(pref("treeSize"))
+                     : read(pref("placeSize")),
+                 read(pref("symbolicSidebar")));
 }
 // Large artwork can exceed the pane width. Let the sidebar scroll to the label.
 static Value minimum(double size) {
@@ -49,11 +54,11 @@ static Value menu(Value ctx, Value event) {
 #define context(kind, index)                                                   \
   zx_bind(menu, zx_props("kind", kind, "index", index))
 static Value heading(Value id, Value label, Value title, Value kind) {
-  Value props = zx_props("className", "explorer-place-header", "title", title,
-                         "onContextMenu", context(kind, -1));
+  Value props = zx_props("className", "explorer-place-header", "title",
+                         labelFor(title), "onContextMenu", context(kind, -1));
   if (zx_truth(id))
     zx_set(props, "id", id);
-  return zx_element("div", props, zx_list(label));
+  return zx_element("div", props, zx_list(labelFor(label)));
 }
 static Value press(void) { return zx_bool(1); }
 static Value release(Value path, Value event) {
@@ -67,10 +72,15 @@ static Value placeProps(Value path, int active) {
       "pointerMiddle", zx_bool(1), "onPointerDown", press, "onPointerUp",
       zx_bind(release, path), "onClick", zx_bind(navigate, path));
 }
+static Value placeButton(Value props, Value icon, Value name, Value badge,
+                         int shortcut) {
+  return zx_element(
+      "button", props,
+      zx_list(picture(icon, shortcut),
+              zx_element("span", zx_object(), zx_list(badge, name))));
+}
 static Value place(Value props, Value icon, Value name, Value badge) {
-  return zx_element("button", props,
-                    zx_list(picture(icon), zx_element("span", zx_object(),
-                                                      zx_list(badge, name))));
+  return placeButton(props, icon, name, badge, 0);
 }
 static Value bookmarkId(int i) {
   return zx_join("explorer-bookmark-", zx_text(i));
@@ -159,29 +169,31 @@ static void appendPlaces(Value body, Value cwd, Value style, Value caps) {
         props = placeProps(computer, zxv_equal(cwd, computer));
   zx_set(props, "style", style);
   zx_set(props, "when", zx_bool(deviceVisible(computer)));
-  push(body, place(props, zx("computer"), zx("Computer"), zx("")));
+  push(body, place(props, zx("computer"), labelFor("Computer"), zx("")));
   for (int i = 0; i < count; i++) {
     if (!field(visible, i) || !field(availableNow, i))
       continue;
     Value item = zx_get(list, i), path = zx_get(item, "path");
     props = placeProps(path, zxv_equal(cwd, path));
-    zx_set(props, "style", style);
+    zx_set(props, "style",
+           i ? minimum(zx_number(read(pref("placeSize")))) : style);
     zx_set(props, "id", zx_join("explorer-place-", zx_text(i)));
     zx_set(props, "onContextMenu", context("place", i));
-    push(body,
-         place(
-             props,
-             i ? zx_call(zx_import("./interaction-state.c", "sidebarPlaceIcon"),
-                         path)
-               : zx("go-home"),
-             zx_get(item, "name"), zx_call(marks("shortcutBadge"), path)));
+    push(body, placeButton(props,
+                           i ? zx_call(zx_import("./interaction-state.c",
+                                                 "sidebarPlaceIcon"),
+                                       path)
+                             : zx("go-home"),
+                           labelFor(zx_get(item, "name")),
+                           zx_call(marks("shortcutBadge"), path), i != 0));
   }
   if (field(caps, "recent") && field(visible, count + 1)) {
     props =
         placeProps(storeField("RECENT"), zx_truth(zx_call(store("isRecent"))));
     zx_set(props, "onContextMenu", context("place", count + 1));
     zx_set(props, "style", style);
-    push(body, place(props, zx("document-open-recent"), zx("Recent"), zx("")));
+    push(body,
+         place(props, zx("document-open-recent"), labelFor("Recent"), zx("")));
   }
   props = placeProps(zx("trash:///"), zx_truth(zx_call(store("isTrash"))));
   zx_set(props, "id", "explorer-trash");
@@ -190,7 +202,7 @@ static void appendPlaces(Value body, Value cwd, Value style, Value caps) {
   zx_set(props, "onClick", showTrash);
   zx_set(props, "when",
          zx_bool(available("hasTrash") && field(visible, count)));
-  push(body, place(props, zx("user-trash"), zx("Trash"), zx("")));
+  push(body, place(props, zx("user-trash"), labelFor("Trash"), zx("")));
 }
 static void openDevice(Value item) {
   zx_call(device("openDevice"), item, "current");
@@ -236,7 +248,7 @@ static void act(Value ctx) {
              zx_props("className", "explorer-place", "when", zx_bool(show),    \
                       "disabled", zx_bool(disabled), "onClick",                \
                       actionFor(item, action)),                                \
-             zx_list(label))
+             zx_list(labelFor(label)))
 static void appendDevice(Value body, Value item, int index, Value caps,
                          Value cwd) {
   Value id = zx_get(item, "id"), path = zx_get(item, "path"),
@@ -261,20 +273,20 @@ static void appendDevice(Value body, Value item, int index, Value caps,
   Value options =
       zx_element("button",
                  zx_props("className", "explorer-tool", "aria-label",
-                          zx_join("Options for ", name), "onClick",
-                          zx_bind(toggleMenu, id)),
+                          zx_join(labelFor("Options for"), " ", name),
+                          "onClick", zx_bind(toggleMenu, id)),
                  zx_list("…"));
   int canEject = field(item, "canEject");
   if (!canEject)
     eject = zx("Unmount");
-  Value ejectButton =
-      zx_element("button",
-                 zx_props("className", "explorer-tool", "title", eject,
-                          "aria-label", zx_join(eject, " ", name), "when",
-                          zx_bool(canEject || field(item, "canUnmount")),
-                          "disabled", zx_bool(blocked), "onClick",
-                          actionFor(item, canEject ? "eject" : "unmount")),
-                 zx_list("⏏"));
+  Value ejectButton = zx_element(
+      "button",
+      zx_props("className", "explorer-tool", "title", labelFor(eject),
+               "aria-label", zx_join(labelFor(eject), " ", name), "when",
+               zx_bool(canEject || field(item, "canUnmount")), "disabled",
+               zx_bool(blocked), "onClick",
+               actionFor(item, canEject ? "eject" : "unmount")),
+      zx_list("⏏"));
   push(body, zx_element("div", zx_props("className", "explorer-device"),
                         zx_list(button, options, ejectButton)));
   if (!zxv_equal(read(deviceField("deviceMenu")), id))
@@ -302,7 +314,8 @@ static Value volumes(Value cwd, Value style, Value caps, int tree) {
                                          !eq(storeField("homeDirectory"), "/"));
     zx_set(root, "id", "explorer-root");
     zx_set(root, "when", zx_bool(deviceVisible("/")));
-    push(body, place(root, zx("drive-harddisk"), zx("File System"), zx("")));
+    push(body,
+         place(root, zx("drive-harddisk"), labelFor("File System"), zx("")));
   }
   Value devices = read(deviceField("devices")),
         mounts = read(deviceField("volumes")), known = zx_list("/"),
@@ -336,7 +349,7 @@ static Value volumes(Value cwd, Value style, Value caps, int tree) {
   Value props = placeProps(networkPath, zxv_equal(cwd, networkPath));
   zx_set(props, "when", zx_bool(browse));
   push(body, place(props, zx("network-workgroup"),
-                   zx(tree ? "Network" : "Browse Network"), zx("")));
+                   labelFor(tree ? "Network" : "Browse Network"), zx("")));
   for (int i = 0; i < zx_length(servers); i++)
     push(body, zx_get(servers, i));
   push(body, zx_element("button",
@@ -344,7 +357,7 @@ static Value volumes(Value cwd, Value style, Value caps, int tree) {
                                  zx_bool(connect), "disabled",
                                  read(deviceField("deviceBusy")), "onClick",
                                  device("connectServer")),
-                        zx_list("Connect to Server…")));
+                        zx_list(labelFor("Connect to Server…"))));
   Value error = read(deviceField("deviceError"));
   push(body,
        zx_element("p",
@@ -361,9 +374,10 @@ Value SideBar(void) {
     initialized = 1;
   }
   Value cwd = zx_get(current(), "cwd"), caps = capabilities();
-  double size = zx_number(read(pref("placeSize")));
-  Value style = minimum(size);
   int tree = enabled(navField("treeVisible"));
+  double size =
+      zx_number(tree ? read(pref("treeSize")) : read(pref("placeSize")));
+  Value style = minimum(size);
   Value body = zx_array();
   if (!tree)
     push(body, heading(zx("explorer-places-heading"), zx("Places"),
@@ -390,9 +404,10 @@ Value SideBar(void) {
   return zx_element("div",
                     zx_props("id", "explorer-sidebar", "style", width,
                              "onFrame", refreshPlaces, "className",
-                             tree || size > 48 ? "explorer-sidebar expanded"
-                                               : "explorer-sidebar",
-                             "aria-label", "Places and folders", "when",
-                             state("sidebarVisible")),
+                             tree        ? "explorer-sidebar expanded tree-mode"
+                             : size > 48 ? "explorer-sidebar expanded"
+                                         : "explorer-sidebar",
+                             "aria-label", labelFor("Places and folders"),
+                             "when", state("sidebarVisible")),
                     body);
 }

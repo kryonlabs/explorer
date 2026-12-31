@@ -4,6 +4,8 @@
 #define treeImport(module, name) zx_import(module, name)
 #define treeNode(tag, props, children) zx_element(tag, props, children)
 #endif
+#define labelFor(key)                                                          \
+  zx_call(zx_import("./sidebar-labels.c", "sidebarLabel"), key)
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 #define store(name) treeImport("./store-core.c", name)
 #define nav(name) treeImport("./navigation.c", name)
@@ -221,7 +223,8 @@ static Value treeItem(Value row, Value cwd) {
       root ? zx("drive-harddisk")
            : zx_call(treeImport("./interaction-state.c", "sidebarPlaceIcon"),
                      path);
-  Value label = root ? zx("File System") : zx_call(model("baseName"), path);
+  Value label =
+      root ? labelFor("File System") : zx_call(model("baseName"), path);
   Value bits = zx_truth(pref("treeEmblems"))
                    ? zx_call(marks("treeMark"), path, zx_get(row, "id"))
                    : zx(0);
@@ -252,7 +255,7 @@ static Value treeItem(Value row, Value cwd) {
 Value DirectoryTree(void) {
   Value view = zx_call(gtk("gtk_tree_view_new"));
   zx_call(gtk("gtk_tree_view_set_enable_tree_lines"), view, pref("treeLines"));
-  zx_call(gtk("gtk_tree_view_set_level_indentation"), view, 14);
+  zx_call(gtk("gtk_tree_view_set_level_indentation"), view, 18);
   int lines =
           zx_truth(zx_call(gtk("gtk_tree_view_get_enable_tree_lines"), view)),
       width =
@@ -274,21 +277,25 @@ Value DirectoryTree(void) {
     }
     Value toggle = zx_props(
         "className", "explorer-tree-toggle", "aria-label",
-        zx_join(open ? "Collapse " : "Expand ", path), "style",
+        zx_join(labelFor(open ? "Collapse" : "Expand"), " ", path), "style",
         zx_join("margin-left:", zx_text(lines ? 0 : depth * width), "px"),
         "onClick", zx_bind(expand, path));
-    push(children, treeNode("button", toggle, zx_list(open ? "−" : "+")));
+    if (!depth && eq(path, "/"))
+      zx_set(toggle, "className", "explorer-tree-toggle filesystem-toggle");
+    push(children, treeNode("button", toggle, zx_list(open ? "⌄" : "›")));
     push(children, treeItem(row, cwd));
     Value status = zx_props("className", "explorer-tree-error", "role",
                             "status", "when", zx_bool(flag(row, "error")));
     push(children, treeNode("span", status, zx_list(zx_get(row, "error"))));
-    push(items,
-         treeNode("div",
-                  zx_props("className", "explorer-tree-row", "key", path),
-                  children));
+    push(items, treeNode("div",
+                         zx_props("className",
+                                  depth ? "explorer-tree-row branch"
+                                        : "explorer-tree-row",
+                                  "key", path),
+                         children));
   }
   return treeNode("div",
-                  zx_props("role", "tree", "aria-label", "Folders", "className",
-                           "explorer-tree"),
+                  zx_props("role", "tree", "aria-label", labelFor("Folders"),
+                           "className", "explorer-tree"),
                   items);
 }
