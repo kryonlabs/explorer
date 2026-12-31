@@ -36,10 +36,13 @@ function boot(root, rootId = "1:10", calls = []) {
     focusFiles() {}
   };
   const marks = {};
-  new Function("require", "exports", js)(
-    (name) => (name === "./marks.c" ? require("./marks-loader.js") : host),
-    marks
-  );
+  function load(name) {
+    if (name === "./marks.c") return require("./marks-loader.js");
+    if (name === "./marks-controller.c")
+      return require("./controller-loader.js")("marks-controller", host, "initializeMarks", load);
+    return host;
+  }
+  new Function("require", "exports", js)(load, marks);
   return marks;
 }
 let marks = boot("/one");

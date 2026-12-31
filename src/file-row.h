@@ -1,4 +1,5 @@
 #include <zx.h>
+#include "entry-revision.h"
 
 // Virtual rows and their cells must agree on identity, focus and artwork.
 static Value rowId(int pane, int index) {
@@ -15,8 +16,5 @@ static Value artworkPath(Value entry, Value path) {
 static Value artworkRevision(Value entry) {
   if (zx_truth(zx_get(entry, "targetRevision")))
     return zx_get(entry, "targetRevision");
-  Value revision = zx_get(entry, "revision");
-  return zxv_equal(revision, zxv_undefined())
-             ? zx_text(zx_get(entry, "modified"))
-             : revision;
+  return entryRevision(entry);
 }
