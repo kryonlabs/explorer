@@ -2,8 +2,11 @@
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 #define eq(value, name) zxv_equal(value, zx(name))
 static Value constant(Value value) { return value; }
+static Value catalog;
 Value builtinPicture(Value label, int size) {
-  Value catalog = zx_import("ziran/icons/catalog", "icons");
+  if (!zx_truth(catalog))
+    catalog = zx_call(zx_import("ziran/icons/icons.c", "zx_icons_catalog"),
+                      zx_import("ziran/icons/assets/ui.webp", "default"));
   Value icon = zx_call(zx_import("ziran/icons/icons.c", "zx_icons_by_name"),
                        catalog, eq(label, "Home") ? "home" : "trash");
   Value id = zx_truth(icon) ? zx_get(icon, "id") : zx(0);

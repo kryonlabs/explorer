@@ -1,5 +1,5 @@
 #include <zx.h>
-#define process(name) zx_import("ziran/process/process", name)
+#define process(name) zx_import("ziran/process/children.c", name)
 #define eq(a, b) zxv_equal(a, zx(b))
 #define flag(o, k) zx_truth(zx_get(o, k))
 #define begins(s, c) zx_truth(zx_method(s, "startsWith", c))

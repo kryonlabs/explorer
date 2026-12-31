@@ -20,6 +20,17 @@ def main():
     names = {m['id'] for m in modules}
     if 'explorer' not in names or not any('/gtk3/' in name for name in names):
         raise SystemExit('Expected the Explorer entry and GTK 3 modules')
+    if args.strict:
+        required = {
+            'package://ziran/mui/menu.c': {'Menu'},
+            'package://ziran/process/children.c': {'runCapture', 'spawn', 'poll'},
+            'package://ziran/icons/icons.c': {'zx_icons_catalog', 'zx_icons_by_name', 'zx_icons_icon'},
+        }
+        exports = {m['id']: {e['name'] for e in m['exports']} for m in modules if m['id'] in required}
+        for module, symbols in required.items():
+            missing = symbols - exports.get(module, set())
+            if missing:
+                raise SystemExit(f'{module} missing exports: {sorted(missing)}')
     remaining = sorted(name for name in names if name != 'explorer' and not name.endswith(('.c', '.css')))
     for group, shared in [('Application', False), ('Shared', True)]:
         paths = [name for name in remaining if name.startswith('package://') == shared]
