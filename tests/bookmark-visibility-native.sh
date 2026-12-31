@@ -10,7 +10,9 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
     xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1.5
   }
   position() {
-    import -window "$win" png:- | convert - -crop 169x510+0+72 +repage -resize 250% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -iw "$1" | head -1 | cut -f8
+    # Normalize light text on the active row using its clear right margin.
+    import -window "$win" png:- | convert - -crop 169x510+0+72 +repage -fx "p{140,j}.r<0.5?1-u.r:u.r" -resize 250% "$HOME/sidebar.png" >/dev/null
+    tesseract "$HOME/sidebar.png" stdout --psm 6 tsv 2>/dev/null | grep -iw "$1" | head -1 | cut -f8
   }
   menu() {
     y=$(position "$1")

@@ -118,10 +118,12 @@ static Value dropBookmark(Value path, Value event) {
   return zx_bool(1);
 }
 static void enter(Value path) { zx_call(device("enterLocation"), path); }
-static void appendBookmarks(Value body, Value style) {
+static void appendBookmarks(Value body, Value cwd, Value style) {
   Value list = state("bookmarks"), hidden = state("hiddenBookmarks");
   if (!zx_length(list))
     return;
+  Value target = read(destination);
+  Value active = zx_truth(target) ? target : cwd;
   push(body, heading(zx("explorer-bookmarks-heading"), zx("Bookmarks"),
                      zx("Drop folders to bookmark them. Right-click to choose "
                         "visible bookmarks"),
@@ -130,16 +132,15 @@ static void appendBookmarks(Value body, Value style) {
     Value path = zx_get(list, i);
     if (zx_number(zx_method(hidden, "indexOf", path)) >= 0)
       continue;
-    Value props =
-        zx_props("className",
-                 zxv_equal(read(destination), path) ? "explorer-place active"
-                                                    : "explorer-place",
-                 "id", bookmarkId(i), "style", style, "title", path,
-                 "onContextMenu", context("bookmark", i), "pointerMiddle",
-                 zx_bool(1), "onPointerDown", zx_bind(startBookmark, path),
-                 "onPointerMove", zx_bind(moveBookmark, path),
-                 "onPointerCancel", endBookmark, "onPointerUp",
-                 zx_bind(dropBookmark, path), "onClick", zx_bind(enter, path));
+    Value props = zx_props(
+        "className",
+        zxv_equal(active, path) ? "explorer-place active" : "explorer-place",
+        "id", bookmarkId(i), "style", style, "title", path, "onContextMenu",
+        context("bookmark", i), "pointerMiddle", zx_bool(1), "onPointerDown",
+        zx_bind(startBookmark, path), "onPointerMove",
+        zx_bind(moveBookmark, path), "onPointerCancel", endBookmark,
+        "onPointerUp", zx_bind(dropBookmark, path), "onClick",
+        zx_bind(enter, path));
     Value icon =
         zx_call(zx_import("./interaction-state.c", "sidebarPlaceIcon"), path);
     if (!zx_truth(icon))
@@ -354,7 +355,7 @@ Value SideBar(void) {
       zx("Drop folders to bookmark them. Right-click to choose visible places"),
       zx("places")));
   appendPlaces(body, cwd, style, caps);
-  appendBookmarks(body, style);
+  appendBookmarks(body, cwd, style);
   int tree = enabled(navField("treeVisible"));
   Value disclosure =
       zx_element("span", zx_props("className", "explorer-disclosure"),

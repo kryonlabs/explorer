@@ -557,14 +557,14 @@ static int bookmarkIndex(void) {
 static void bookmarkItems(Value items) {
   Value marks = state("bookmarks");
   int index = bookmarkIndex(), count = zx_length(marks);
-  for (int i = 0; i < count; i++) {
-    Value path = zx_get(marks, i);
-    row(zx_join("bm", path), zx_call(store("bookmarkLabel"), path, zx_bool(0)),
-        "", 0);
-  }
+  keyed("add", "Add Bookmark", "Ctrl+D", "A", 0);
   if (count)
     separator();
-  keyed("add", "Add Bookmark", "Ctrl+D", "A", 0);
+  for (int i = 0; i < count; i++) {
+    Value path = zx_get(marks, i);
+    row(zx_join("bm", path), zx_call(store("bookmarkLabel"), path, zx_bool(1)),
+        "", 0);
+  }
   if (zx_truth(zx_call(store("canImportBookmarks"))))
     row("import", "Import GTK bookmarks", "", 0);
   if (index < 0)
