@@ -69,48 +69,50 @@ void sidebarFolderAction(Value id, Value branch) {
   }
 }
 
+static Value applicationChoices(Value item, Value remote, int limit) {
+  if (truth(host("restricted")) ||
+      !field(call(host("desktopCapabilities")), "handlers"))
+    return missing;
+  if (!truth(optional(remote, str("file"))) &&
+      (!truth(item) || !eq(get(item, "kind"), "file") || field(item, "link") ||
+       truth(isTrash()) || truth(isLauncher(item)) || length(targets()) != 1))
+    return missing;
+  Value path =
+      truth(remote) ? get(remote, "uri") : entryPath(currentTab(), item);
+  Value apps = call(host("desktopHandlers"),
+                    truth(remote) ? props("op", str("handlers"), "uri", path)
+                                  : props("op", str("handlers"), "path", path));
+  if (!field(apps, "ok"))
+    return missing;
+  Value alternatives = array(), defaults = str(""),
+        sequence = get(apps, "handlers");
+  for (int row = 0; row < length(sequence); row++) {
+    Value app = at(sequence, row);
+    if (same(get(app, "id"), get(apps, "defaultHandler")))
+      defaults = get(app, "name");
+    else if (!limit || length(alternatives) < limit)
+      push(alternatives, app);
+  }
+  return props("path", path, "defaults", defaults, "alternatives", alternatives,
+               "remote", remote);
+}
+
+Value fileApplications(void) {
+  Value selected = targets();
+  return length(selected) == 1 ? applicationChoices(at(selected, 0), missing, 0)
+                               : missing;
+}
+
 void openContextMenu(Value x, Value y, Value index, Value scope,
                      Value remoteDocument) {
   if (same(scope, missing))
     scope = str("files");
   Value menu = props("x", x, "y", y, "index", index, "scope", scope);
-  Value tab = currentTab();
-  Value item = get(get(tab, "entries"), index);
-  if (((truth(optional(remoteDocument, str("file"))) ||
-        ((((((eq(scope, "files") && truth(item)) &&
-             eq(get(item, "kind"), "file")) &&
-            !field(item, "link")) &&
-           !truth(isTrash())) &&
-          !truth(isLauncher(item))) &&
-         same(num(length(targets())), num(1)))) &&
-       !truth(host("restricted"))) &&
-      field(call(host("desktopCapabilities")), "handlers")) {
-    Value path = (truth(remoteDocument) ? get(remoteDocument, "uri")
-                                        : entryPath(tab, item));
-    Value apps = (truth(remoteDocument)
-                      ? call(host("desktopHandlers"),
-                             props("op", str("handlers"), "uri", path))
-                      : call(host("desktopHandlers"),
-                             props("op", str("handlers"), "path", path)));
-    if (field(apps, "ok")) {
-      Value alternatives = array();
-      Value defaults = str("");
-      {
-        Value sequence = get(apps, "handlers");
-        for (int row = 0; row < length(sequence); row++) {
-          Value app = at(sequence, row);
-          if (same(get(app, "id"), get(apps, "defaultHandler"))) {
-            defaults = get(app, "name");
-          } else if (length(alternatives) < 3) {
-            push(alternatives, app);
-          }
-        }
-      }
-      set(menu, "applications",
-          props("path", path, "defaults", defaults, "alternatives",
-                alternatives, "remote", remoteDocument));
-    }
-  }
+  Value item =
+      eq(scope, "files") ? get(get(currentTab(), "entries"), index) : missing;
+  Value choices = applicationChoices(item, remoteDocument, 3);
+  if (truth(choices))
+    set(menu, "applications", choices);
   write("context", menu);
 }
 

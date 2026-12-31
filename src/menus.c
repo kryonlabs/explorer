@@ -138,6 +138,28 @@ static void sendItems(Value items, Value entries, int disabled) {
   }
   row("sendTo", "Send To…", "", disabled);
 }
+static Value applications;
+static void prepareMenu(int index) {
+  templateActions = sendActions = applications = zx_null();
+  if (index == 1 && !mountedAt(zx_get(current(), "cwd")))
+    applications = zx_call(store("fileApplications"));
+}
+static Value applicationItems(int choose) {
+  Value items = zx_array();
+  if (zx_truth(applications)) {
+    Value apps = zx_get(applications, "alternatives");
+    for (int i = 0; i < zx_length(apps); i++) {
+      Value app = zx_get(apps, i);
+      add(items, zx_join("handler-", zx_get(app, "id")), zx_get(app, "name"),
+          zx(""), 0);
+    }
+    if (zx_length(items))
+      separator();
+  }
+  row("openWith", "Open With Other Application...", "O", !choose);
+  row("defaultApp", "Set Default Application...", "a", !choose);
+  return items;
+}
 static void fileItems(Value items, Value tab, int nested) {
   Value cwd = zx_get(tab, "cwd"), caps = capabilities(),
         pane = read(navField("activePane"));
@@ -170,10 +192,27 @@ static void fileItems(Value items, Value tab, int nested) {
   }
   separator();
   if (!none) {
-    keyed("open", "Open", "Ctrl+O", "O", 0);
-    keyed("openTab", "Open in new tab", "Ctrl+Shift+P", "", 0);
-    keyed("openWindow", "Open in new window", "Ctrl+Shift+O", "",
-          !cap("newWindow"));
+    int localMenu = nested && !mounted;
+    Value defaults = localMenu && zx_truth(applications)
+                         ? zx_get(applications, "defaults")
+                         : zx("");
+    Value label = zx_truth(defaults) ? zx_join("Open With \"", defaults, "\"")
+                                     : zx("Open");
+    accelerator(add(items, zx("open"), label, zx("O"), 0), zx("Ctrl+O"));
+    if (!localMenu ||
+        (zx_length(entries) && eq(zx_get(zx_get(entries, 0), "kind"), "dir"))) {
+      keyed("openTab", "Open in new Tab", "Ctrl+Shift+P", "", 0);
+      keyed("openWindow", "Open in new Window", "Ctrl+Shift+O", "",
+            !cap("newWindow"));
+    }
+    if (localMenu) {
+      int choose = zx_truth(zx_call(store("canChooseApplication")));
+      zx_set(row("applications", "Open With", "",
+                 !choose && !zx_truth(applications)),
+             "submenu", applicationItems(choose));
+      zx_set(row("destinations", "Send To", "S", trash || busy), "submenu",
+             sendSubmenu);
+    }
     Value search = zx_get(tab, "search"),
           remote = zx_truth(search) ? zx_get(search, "remote") : zx_null();
     if (zx_truth(remote) ||
@@ -212,17 +251,15 @@ static void fileItems(Value items, Value tab, int nested) {
     row("emptyTrash", "Empty Trash…", "", noTrash);
   }
   if (!none) {
-    int choose = zx_truth(zx_call(store("canChooseApplication")));
-    row("defaultApp", "Set default application…", "", !choose);
-    row("openWith", "Open with…", "", !choose);
+    if (!nested || mounted) {
+      int choose = zx_truth(zx_call(store("canChooseApplication")));
+      row("defaultApp", "Set default application…", "", !choose);
+      row("openWith", "Open with…", "", !choose);
+    }
     row("marks", "Emblems and highlighting…", "", 0);
     keyed("preview", "Preview", "Ctrl+P", "", 0);
-    if (nested && !mounted) {
-      zx_set(row("destinations", "Send To", "S", trash || busy), "submenu",
-             sendSubmenu);
-    } else {
+    if (!nested || mounted)
       sendItems(items, entries, trash || busy);
-    }
     row("renamers", "Rename with Extension…", "",
         !cap("extensions") || trash || busy);
   } else if (!virtualFolder) {
@@ -756,6 +793,12 @@ static void helpAction(Value id) {
 static void selectItem(double index, Value id) {
   switch ((int)index) {
   case 1:
+    if (zx_truth(applications) &&
+        zx_truth(zx_method(id, "startsWith", "handler-"))) {
+      zx_call(store("openWithApplication"), zx_get(applications, "path"),
+              zx_method(id, "slice", 8));
+      return;
+    }
     if (zx_truth(sendActions) && zx_truth(zx_get(sendActions, id))) {
       zx_call(zx_get(sendActions, id));
       return;
@@ -807,7 +850,12 @@ Value runMenuShortcut(Value command) {
       if (zxv_equal(zx_get(item, "id"), id) &&
           !eq(zx_get(item, "kind"), "separator") &&
           !zx_truth(zx_get(item, "disabled"))) {
-        selectItem(index, id);
+        // A shortcut uses the current selection even after F10 closed a
+        // submenu.
+        if (index == 1)
+          fileAction(id);
+        else
+          selectItem(index, id);
         break;
       }
     }
@@ -818,7 +866,7 @@ static Value menuId(int index) {
   return zx_join("explorer-menu-", zx_method(category(index), "toLowerCase"));
 }
 void openMenu(int index) {
-  templateActions = sendActions = zx_null();
+  prepareMenu(index);
   Value items = buildItems(index, 1);
   showHint(zx(""));
   zx_call(store("setMenuIndex"), index);
@@ -834,7 +882,7 @@ static Value opened(double index) {
   return zx_bool(zx_number(state("menuIndex")) == index);
 }
 static void change(double index, Value open) {
-  templateActions = sendActions = zx_null();
+  prepareMenu(zx_truth(open) ? index : 0);
   zx_call(store("setMenuIndex"), zx_truth(open) ? index : 0);
 }
 static double commandWidth(void) {
