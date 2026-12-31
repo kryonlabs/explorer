@@ -6,7 +6,6 @@
 #define geom(name) zx_import("./geometry", name)
 #define pref(name) zx_import("./preferences", name)
 #define store(name) zx_import("./store", name)
-#define host(name) zx_call(zx_import("./app-host", name))
 #define flag(signal) zxv_truth(read(signal))
 #define num(obj, key) zx_number(zx_get(obj, key))
 #define eq(value, text) zxv_equal(value, zx(text))
@@ -33,8 +32,7 @@ static int boot(void) {
   // The restored right pane mounts after the first frame.
   restoreFocus = split() && active() == 1;
   if (!restoreFocus)
-    zx_call(zx_import("./app-host", "focusView"),
-            zx_join("explorer-files-", zx_text(active())));
+    zxv_focus(zx_join("explorer-files-", zx_text(active())));
   return 1;
 }
 static Value frame(double time) {
@@ -47,7 +45,7 @@ static Value frame(double time) {
     if (!modal())
       zx_call(nav("focusFiles"));
   }
-  Value windows = zx_import("./windows", "tickWindows");
+  Value windows = zx_import("./windows.c", "tickWindows");
   Value manager = zx_import("./startup.c", "tickManager");
   if (zxv_truth(zx_call(zx_import("./resident", "sleeping"))))
     return zx_bool(zxv_truth(zx_call(windows, time)) ||
@@ -88,12 +86,12 @@ static Value frame(double time) {
   else
     zx_call(zx_import("./folder-counts", "clearCounts"), 1);
   changed |= zxv_truth(zx_call(zx_import("./artwork", "tickArtwork")));
-  changed |= zxv_truth(zx_call(zx_import("./drag", "tickDrops")));
+  changed |= zxv_truth(zx_call(zx_import("./drag.c", "tickDrops")));
   return zx_bool(changed);
 }
 static double sidebarStart = -1, splitStart = -1, pressPosition;
 static int movedSplit;
-static int wide(void) { return num(host("screen"), "width") > 586; }
+static int wide(void) { return num(zxv_viewport(), "width") > 586; }
 static int horizontal(void) { return flag(pref("stackPanes")) || !wide(); }
 static double position(Value e) {
   return horizontal() ? num(e, "clientY") : num(e, "clientX");
@@ -170,7 +168,7 @@ static Value splitMove(Value e) {
   if (!movedSplit && fabs(p - pressPosition) < 3)
     return zx_bool(1);
   movedSplit = 1;
-  Value box = host("paneBounds");
+  Value box = zxv_bounds(zx("explorer-panes"));
   if (zxv_truth(box)) {
     double fraction = horizontal() ? (p - num(box, "y")) / num(box, "height")
                                    : (p - num(box, "x")) / num(box, "width");
@@ -247,9 +245,9 @@ static Value pane(double index) {
                "style", zx_join("flex-basis:", zx_text(basis), "%;"),
                "aria-label", zx_join("Pane ", zx_text(index + 1)),
                "onPointerDown", zx_bind(activate, index)),
-      zx_list(zx_call(zx_import("./views", "TabStrip"), props),
-              zx_call(zx_import("./views", "FileView"), props),
-              zx_call(zx_import("./views", "TrashActions"), props)));
+      zx_list(zx_call(zx_import("./pane-controls.c", "TabStrip"), props),
+              zx_call(zx_import("./pane-controls.c", "FileView"), props),
+              zx_call(zx_import("./pane-controls.c", "TrashActions"), props)));
 }
 static double lastWheel;
 static Value wheel(Value e) {
@@ -260,7 +258,7 @@ static Value wheel(Value e) {
   if (flag(pref("wheelHistory")) && !ctrl &&
       !zxv_truth(zx_get(e, "shiftKey")) && !zxv_truth(zx_get(e, "altKey")) &&
       fabs(x) > fabs(y)) {
-    double now = zx_number(host("now"));
+    double now = zxv_now();
     if (now - lastWheel > 250) {
       if (x < 0)
         zx_call(store("goBack"));
@@ -281,7 +279,7 @@ static Value drag(Value operation, Value e) {
 }
 static void control(Value op) { zx_call(geom("windowControl"), op); }
 static void closeFrame(void) {
-  zx_call(zx_import("./windows", "closeWindows"), zx_bool(0));
+  zx_call(zx_import("./windows.c", "closeWindows"), zx_bool(0), zx_bool(0));
 }
 static Value button(Value title, Value glyph, Value click) {
   return zx_element(
@@ -289,7 +287,7 @@ static Value button(Value title, Value glyph, Value click) {
       zx_list(glyph));
 }
 static int maximized(void) {
-  return zxv_truth(zx_get(host("screen"), "maximized"));
+  return zxv_truth(zx_get(zxv_viewport(), "maximized"));
 }
 static Value titlebar(void) {
   int max = maximized();
@@ -301,7 +299,7 @@ static Value titlebar(void) {
           zx_element("div",
                      zx_props("className", "explorer-title", "onPointerDown",
                               zx_bind(drag, "move")),
-                     zx_list(zx_call(zx_import("./windows", "explorerTitle")))),
+                     zx_list(zx_call(zx_import("./windows.c", "explorerTitle")))),
           button(zx("Minimize"), zx("−"), zx_bind(control, "minimize")),
           button(max ? zx("Restore") : zx("Maximize"), max ? zx("❐") : zx("□"),
                  zx_bind(control, "toggleMaximize")),
@@ -319,7 +317,7 @@ static Value body(void) {
   int embedded = flag(zx_import("./preview-pane", "previewVisible")) &&
                  flag(zx_import("./preview-pane", "embeddedPreview")) &&
                  flag(store("sidebarVisible")) && wide();
-  Value sidebar = zx_call(zx_import("./views", "SideBar"));
+  Value sidebar = zx_call(zx_import("./sidebar.c", "SideBar"));
   Value preview = zx_call(zx_import("./preview.c", "PreviewPane"));
   if (embedded)
     sidebar =
@@ -342,9 +340,9 @@ static Value menu(void) {
   if (!zxv_equal(read(store("menuIndex")),
                  zx_import("./application-menu", "applicationMenu")))
     return zxv_undefined();
-  return zx_call(zx_import("./application-menu", "ApplicationMenu"),
-                 zx_props("items", zx_import("./views", "menuItems"), "select",
-                          zx_import("./views", "runMenuShortcut")));
+  return zx_call(zx_import("./application-menu.c", "ApplicationMenu"),
+                 zx_props("items", zx_import("./menus.c", "menuItems"), "select",
+                          zx_import("./menus.c", "runMenuShortcut")));
 }
 static Value classes(void) {
   return zx_join(zx_method(appearance, "className"), " explorer");
@@ -373,13 +371,13 @@ Value App(void) {
       "div",
       zx_props("id", "explorer-view", "className", zx_binding(classes, 0),
                "style", zx_binding(style, 0), "tabIndex", -1, "onFrame", frame,
-               "onKeyDown", zx_import("./keys", "handleKey"), "onWheel", wheel),
-      zx_list(zx_binding(titlebar, 0), component("./views", "MenuBar"), warning,
-              component("./views", "ToolBar"), zx_binding(body, 0),
-              component("./views", "StatusBar"), zx_binding(resize, 0),
-              component("./dialogs", "Dialogs"),
+               "onKeyDown", zx_import("./keys.c", "handleKey"), "onWheel", wheel),
+      zx_list(zx_binding(titlebar, 0), component("./menus.c", "MenuBar"), warning,
+              component("./toolbar-view.c", "ToolBar"), zx_binding(body, 0),
+              component("./pane-controls.c", "StatusBar"), zx_binding(resize, 0),
+              component("./dialogs.c", "Dialogs"),
               component("./preferences", "Preferences"),
-              component("./bulk", "BulkRenamer"),
+              component("./bulk.c", "BulkRenamer"),
               component("./marks", "MarksDialog"),
-              component("./dialogs", "ContextMenuPanel"), zx_binding(menu, 0)));
+              component("./dialogs.c", "ContextMenuPanel"), zx_binding(menu, 0)));
 }

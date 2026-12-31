@@ -112,7 +112,7 @@ PY
   launch() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" --location "$HOME/files" & pid=$!
     trap "kill $pid 2>/dev/null || true" EXIT
-    win=$(timeout 15 xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(timeout 15 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     wait_folder files
     xdotool windowfocus "$win" sleep .6
   }

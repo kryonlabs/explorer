@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   printf "[Trash Info]\nPath=$HOME/report.txt\nDeletionDate=2026-01-01T12:00:00\n" > "$trash/info/report.txt.2.trashinfo"
   build/explorer "$HOME" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1
   visit() {
     xdotool key ctrl+l sleep .3 key ctrl+a

@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   printf first > "$folder/alpha.txt"
   build/explorer --select "${ZX_DAV}Documents/alpha.txt" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   check_changed() {
     import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 11 2>/dev/null | grep -i "server item changed"
   }

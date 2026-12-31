@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 55 sh -ec '
   mkdir "$root/alpha" "$root/alpine" "$root/two-words" "$root/space #100%"
   "${EXPLORER_TEST_BINARY:-build/explorer}" & pid=$!
   sleep 1
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus --sync "$win"
   location() {
     xdotool key ctrl+l

@@ -22,6 +22,6 @@ exec ../../ziran/ziran/tools/private-app timeout 45 sh -ec '
   thunar -q
   "${EXPLORER_TEST_BINARY:-build/explorer}" /docs & pid=$!
   trap "kill $pid" EXIT
-  capture Explorer actual
+  capture "File Manager" actual
   python3 tests/file-icons.py "$HOME"
 '

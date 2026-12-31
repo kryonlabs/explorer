@@ -5,7 +5,7 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   . tests/desktop-waits.inc
   folder="$HOME/send"
   app=${EXPLORER_TEST_BINARY:-build/explorer}
-  title=Explorer
+  title="File Manager"
   if [ "$0" = embedded ]; then
     # The SFTP fixture supplies a private HOME with desktop network access.
     # The restricted namespace is checked separately in embedded-tabs-native.sh.

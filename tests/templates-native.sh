@@ -6,7 +6,7 @@ exec ../../ziran/ziran/tools/private-app timeout 36 sh -ec '
   root="$ZX_NAMESPACE_ROOT"
   build/explorer & pid=$!
   trap "kill $pid || true" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus "$win" sleep .3 sleep .9 key alt+g
   . tests/desktop-waits.inc
   xdotool sleep .3 key e

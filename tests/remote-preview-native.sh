@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   convert -size 768x192 xc:teal "$HOME/share/Documents/zzz.png"
   "${EXPLORER_TEST_BINARY:-build/explorer}" "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   wait_preview() {
     pattern=$1
     shift

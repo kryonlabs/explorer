@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-app timeout 42 sh -ec '
   mkdir "$root/docs" "$root/Documents"
   launch() {
     build/explorer /docs & pid=$!
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowfocus "$win" sleep 2
   }
   position() {

@@ -34,7 +34,7 @@ mkdir -m 700 "$XDG_RUNTIME_DIR"
   launch() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" "$folder" & pid=$!
     trap "kill $pid 2>/dev/null || true" EXIT
-    win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowfocus "$win" windowsize "$win" 960 640 sleep 1
   }
   db="$XDG_DATA_HOME/ziran/explorer/data.db"

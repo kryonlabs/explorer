@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   launch() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" /alpha/Apple & pid=$!
     trap "kill $pid" EXIT
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowfocus "$win" windowsize "$win" 960 640 sleep 1 key ctrl+e sleep .7
     words=$(import -window "$win" png:- | convert - -crop 185x620+0+0 +repage -resize 250% -threshold 65% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null)
     echo "$words" | cut -f7,8,12 | grep -E "[a-z]"

@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   printf "from WebDAV" > "$HOME/share/Range/file name.txt"
   "${EXPLORER_TEST_BINARY:-build/explorer}" "${ZX_DAV}Range/" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1.7 key ctrl+2 sleep .5
   # Ctrl moves focus from b to d. The subsequent range still starts at b.
   xdotool key --delay 130 Home Down ctrl+Down ctrl+Down shift+Down Right ctrl+shift+d

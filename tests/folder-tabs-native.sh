@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   mkdir "$root/one" "$root/two"
   touch "$root/document.txt"
   build/explorer / & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1 key ctrl+a sleep .3 key ctrl+shift+p sleep .5
   check_tab() {
     xdotool key "$1" sleep .35 key ctrl+shift+n sleep .35 key ctrl+a

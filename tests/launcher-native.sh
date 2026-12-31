@@ -14,7 +14,7 @@ mkdir "$HOME/files"
   }
   write_launcher first
   build/explorer "$HOME/files" & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1 key Home Return sleep .5 key Escape sleep .4
   test ! -e "$HOME/first"
   xdotool key Home Return sleep .5

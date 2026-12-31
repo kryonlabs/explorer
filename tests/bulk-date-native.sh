@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 25 sh -ec '
   touch -t 202211031200 "$root/a.txt"
   touch -t 202309021200 "$root/b.txt"
   "${EXPLORER_TEST_BINARY:-build/explorer}" --bulk-rename /a.txt /b.txt & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep .8
   press() {
     point=$(wait_word "$1" tail)
@@ -25,7 +25,7 @@ exec ../../ziran/ziran/tools/private-app timeout 25 sh -ec '
   xdotool key ctrl+q
   wait "$pid"
   "${EXPLORER_TEST_BINARY:-build/explorer}" -B /a.txt /b.txt & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep .9
   press Date
   point=$(wait_word Format)

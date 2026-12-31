@@ -10,7 +10,7 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   printf "[Default Applications]\ntext/plain=viewer.desktop;\n" > "$HOME/settings/mimeapps.list"
   build/explorer --select "${ZX_SFTP}Portal" & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
-  win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   words() {
     import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 11 2>/dev/null
   }
@@ -36,7 +36,7 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   xdotool key Home sleep .2 type Portal
   xdotool key ctrl+shift+o
   for i in $(seq 1 50); do
-    other=$(xdotool search --onlyvisible --name Explorer | grep -vx "$win" | head -1)
+    other=$(xdotool search --onlyvisible --name "File Manager" | grep -vx "$win" | head -1)
     test -z "$other" || break
     sleep .2
   done

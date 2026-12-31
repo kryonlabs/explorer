@@ -27,7 +27,7 @@ exec ../../ziran/ziran/tools/private-app timeout 90 sh -ec '
   echo cleared | xclip -selection clipboard
   "${EXPLORER_TEST_BINARY:-build/explorer}" /Grid & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   . tests/desktop-waits.inc
   wait_folder Grid
   measure > "$HOME/actual"

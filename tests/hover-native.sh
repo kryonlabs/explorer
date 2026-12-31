@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-app timeout 26 sh -ec '
   "${EXPLORER_TEST_BINARY:-build/explorer}" /docs & pid=$!
   trap "kill $pid" EXIT
   sleep 1.5
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus "$win" key --delay 180 ctrl+2 alt+e
   sleep .3
   y=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i Preferences | head -1 | cut -f8)

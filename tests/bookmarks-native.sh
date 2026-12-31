@@ -15,7 +15,7 @@ mkdir "$ZX_NAMESPACE_ROOT"
   export ZX_NAMESPACE_ROOT=/
   build/explorer "file://$root" & pid=$!
   sleep 1.5
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" key alt+b
   sleep .4
   row() {

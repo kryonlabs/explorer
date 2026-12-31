@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   echo data > "$root/one/file.txt"
   "${EXPLORER_TEST_BINARY:-build/explorer}" /one /two /three & pid=$!
   sleep 1
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" key alt+3 sleep .3 key ctrl+d sleep .3 key alt+1 sleep .3 key ctrl+2
   sleep .5
   drag() {

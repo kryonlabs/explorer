@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   echo old > "$root/target/a.txt"
   build/explorer /source /target & pid=$!
   sleep 1
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" key Home ctrl+c
   sleep .4
   xdotool key ctrl+Tab

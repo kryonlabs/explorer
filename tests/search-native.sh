@@ -10,7 +10,7 @@ exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   echo combined > "$root/docs/sub/CAFÉ-Straße.txt"
   build/explorer /docs & pid=$!
   sleep 1.5
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" key ctrl+f sleep .4
   xdotool type "cafe-strasse.*"
   xdotool key Return sleep .7 key Home shift+F10 sleep .4 key --delay 120 Home Down Return sleep .7 key F2 sleep .4 key ctrl+a

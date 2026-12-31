@@ -14,7 +14,7 @@ mkdir "$ZX_NAMESPACE_ROOT"
   group=$(id -G | tr " " "\n" | grep -vx "$old" | head -1)
   test -n "$group" || { echo "Need a supplementary group"; exit 77; }
   build/explorer & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep .8 key ctrl+a ctrl+shift+g sleep .4 key ctrl+a
   xdotool type "$group"
   xdotool key Return sleep .8

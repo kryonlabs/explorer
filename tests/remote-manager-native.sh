@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   echo spare > "$HOME/share/Documents/spare.txt"
   build/explorer --select "${ZX_DAV}Documents/.hidden" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1.5 key F2 sleep .3
   xdotool type renamed.txt
   xdotool key Return sleep 1

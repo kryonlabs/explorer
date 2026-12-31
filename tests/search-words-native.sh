@@ -27,7 +27,7 @@ export HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOME="$temp/config" XD
   printf "alpha%%20beta.txt\nalpha-other-beta.txt\nalphabeta.txt\nbeta-alpha.txt\n" | diff -u - "$HOME/Thunar"
   thunar -q
   ZX_NAMESPACE_ROOT=/ build/explorer "$folder" & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   for query in "alpha beta" "beta   alpha"; do
     echo clear | xclip -selection clipboard
     results Explorer "$query" | diff -u "$HOME/Thunar" -

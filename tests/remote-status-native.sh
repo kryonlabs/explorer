@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   printf 123 > "$folder/.hidden-file"
   "${EXPLORER_TEST_BINARY:-build/explorer}" "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
-  win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   test -n "$win"
   xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1
   check_status "2 files.*1 hidden.*15 bytes"

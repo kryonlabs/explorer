@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
   convert -size 700x700 xc:teal "$ZX_NAMESPACE_ROOT/Preview/picture.png"
   "${EXPLORER_TEST_BINARY:-build/explorer}" --location /Preview & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   # The largest thumbnail must fit without clipping for the pixel count.
   xdotool windowfocus "$win" windowsize "$win" 960 640 sleep 1 key ctrl+1 sleep .4 key ctrl+0 sleep .4
   pixels() {

@@ -2,15 +2,15 @@
 
 ## Unreleased
 
-- Show command-line help and build information, open separate windows with -w and wait for desktop requests with --daemon.
+- Use File Manager as the desktop and window name. Show command-line help and build information, open separate windows with -w and wait for desktop requests with --daemon.
 - Use desktop field colors and focus the filename in file views. Group Computer under Places and network connections under Network. Drag to select drives in all three Computer views and see their details, including the root.link filename, and device actions. Use desktop icons for toolbar actions, locations, bookmarks and mounted files. Show folder icons inside mounted servers. Keep tab and window shortcuts active while editing a path and identify the selected address suggestion for accessibility. Choose symbolic icons separately for the sidebar and toolbar, shrink toolbar icons, switch layouts from the toolbar and hide permanent deletion in file menus.
 - Choose relative dates, ISO timestamps or a custom format and optionally show local and mounted folder item counts in Details.
 - Open server folder links in tabs and windows, create and copy links, create documents from local templates and duplicate files, resolve conflicts inside folder copies and moves individually or in batches and browse large mounted folders and search results in icon, compact or detailed views.
 - Match Thunar’s toolbar, Places icon size, launcher icon, grid spacing and twelve zoom steps. Show folder shortcuts with their target icon and link emblem. Sort names by number, with fewer leading zeros first for equal names. Sort by extension, location or file attributes and customize Details columns in local and mounted folders. Resize columns manually or automatically as you scroll. Keep mounted columns visible and shorten dates in narrow windows.
-- Open new profiles at 640 × 480 with three icon columns. Remember size and maximization separately for file browsing and `-B` windows. Optionally use Explorer’s title bar on X11.
+- Open new profiles at 640 × 480 with three icon columns. Remember size and maximization separately for file browsing and `-B` windows. Optionally use the File Manager title bar on X11.
 - Choose thumbnail frames, a size limit and whether to fetch visible thumbnails from mounted servers.
 - See the action and item count for Undo and Redo, undo server moves that merge or replace, and confirm download removal.
-- Show the folder name or full path with or without Explorer in the title, use its icon on X11 and protect running transfers when closing a window.
+- Show the folder name or full path with or without File Manager in the title, use its icon on X11 and protect running transfers when closing a window.
 - Drag folders onto Places to bookmark them, drag bookmarks to reorder them, resize the sidebar, hide devices, bookmarks or shortcuts and middle-click Places, server bookmarks or devices to open a tab or window.
 - Restore or empty Trash directly in its pane. Delete asks before permanent removal there. Confirm drops into Trash and optionally confirm keyboard moves too.
 - Open Help → Contents with F1 for file management tips and your current keyboard shortcuts.

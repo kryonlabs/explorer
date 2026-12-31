@@ -25,7 +25,7 @@ wait_word() {
 wait_folder() {
   for attempt in $(seq 1 40); do
     title=$(xdotool getwindowname "$win")
-    if [ "$title" = "$1 — Explorer" ]; then return 0; fi
+    if [ "$title" = "$1 — File Manager" ]; then return 0; fi
     sleep .1
   done
   printf 'Expected folder %s, saw %s\n' "$1" "$title" >&2

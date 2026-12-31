@@ -20,7 +20,7 @@ export HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOME="$temp/config" XD
     if test "$1" = Thunar; then
       win=$(xdotool search --sync --onlyvisible --class Thunar | head -1)
     else
-      win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+      win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     fi
     xdotool windowfocus "$win" sleep 1
     selection > "$HOME/$1-default"
@@ -45,7 +45,7 @@ export HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOME="$temp/config" XD
   wait "$pid"
   export ZX_NAMESPACE_HOME=/home
   build/explorer --select /home/docs/listed & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1 key F2 sleep .4 key ctrl+a type revealed
   xdotool key Return sleep .6
   test -f "$folder/revealed"

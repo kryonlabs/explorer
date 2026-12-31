@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   truncate -s 48M "$root/source/large"
   build/explorer /source /target & pid=$!
   trap "kill $pid || true" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1 key alt+e
   choose() {
     for attempt in 1 2 3; do

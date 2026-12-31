@@ -10,7 +10,7 @@ mkdir "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CONFIG_HOME" "$HOME/files"
   root="$HOME/files"
   convert -size 4x4 xc:green "$root/photo.png"
   build/explorer "$root" & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1
   choose() {
     sleep .6

@@ -24,7 +24,7 @@ export LC_ALL=en_US.UTF-8 HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOM
   head -10 "$HOME/Thunar" | paste -sd, | grep -qx "Folder2,Folder10,0,00,1,01,2,7,007,10"
   thunar -q
   "${EXPLORER_TEST_BINARY:-build/explorer}" "$folder" & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   order | diff -u "$HOME/Thunar" -
   xdotool key ctrl+q
   wait "$pid"

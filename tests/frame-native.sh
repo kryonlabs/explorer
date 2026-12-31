@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app -s "-screen 0 1280x1024x24" timeout 50 
   until xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id"; do sleep .1; done
   launch() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" & pid=$!
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowactivate --sync "$win" sleep 1
   }
   launch
@@ -25,7 +25,7 @@ exec ../../ziran/ziran/tools/private-app -s "-screen 0 1280x1024x24" timeout 50 
   }
   choose Preferences
   choose Windows
-  choose Explorer
+  choose Manager
   xdotool sleep .6 key Escape sleep .5
   frame() {
     xprop -id "$win" _MOTIF_WM_HINTS | tee /dev/stderr | grep -q "0x2, 0x0, 0x0"

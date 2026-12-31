@@ -35,7 +35,7 @@ export expected=$(python3 -c 'import json,os; print("Arguments: "+json.dumps([os
 ../../ziran/ziran/tools/private-display timeout 45 bash -eu <<'GUI'
 "$SHELL" -c "explorer /docs" > "$HOME/output" & pid=$!
 trap 'kill "$pid" || true' EXIT
-win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
 xdotool windowfocus "$win" sleep 1 key Home
 click_word() {
   sleep .6

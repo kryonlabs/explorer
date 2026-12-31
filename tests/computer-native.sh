@@ -59,7 +59,7 @@ exec ../../ziran/ziran/tools/private-app timeout 90 sh -ec '
   wait "$ref" || test "$?" = 143
   app=actual
   "${EXPLORER_TEST_BINARY:-build/explorer}" computer:/// & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   check
   xdotool key ctrl+q
   wait "$pid"

@@ -61,7 +61,7 @@ switch b,c
 EXPECTED
   thunar -q
   "${EXPLORER_TEST_BINARY:-build/explorer}" "$folder" & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   selections > "$HOME/Explorer"
   xdotool key ctrl+q
   wait "$pid"

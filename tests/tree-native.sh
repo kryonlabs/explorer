@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   mkdir -p "$root/alpha/beta"
   "${EXPLORER_TEST_BINARY:-build/explorer}" /alpha/beta & pid=$!
   sleep 1.5
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" key --delay 140 F9 ctrl+e ctrl+b ctrl+e
   sleep .6
   mkdir "$root/alpha/newbranch"

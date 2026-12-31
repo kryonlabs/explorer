@@ -41,7 +41,7 @@ export HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOME="$temp/config" XD
   grep -qx "%5Bab%5D.txt" "$HOME/Thunar"
   thunar -q
   ZX_NAMESPACE_ROOT=/ build/explorer "$folder" & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   compare Explorer > "$HOME/Explorer"
   diff -u "$HOME/Thunar" "$HOME/Explorer"
   xdotool key ctrl+q

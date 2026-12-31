@@ -25,7 +25,7 @@ END
 ../../ziran/ziran/tools/private-display timeout 20 sh -ec '
   build/explorer "$HOME/docs" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   # Fit the full menu and move the focus border off the default app for OCR.
   xdotool windowfocus "$win" windowsize "$win" 960 900 sleep 1 key Home shift+F10 sleep .3 key Down sleep .3
   words=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 11 tsv 2>/dev/null)

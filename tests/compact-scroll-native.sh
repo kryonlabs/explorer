@@ -10,7 +10,7 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
   convert -size 100x100 xc:magenta "$folder/303.png"
   "${EXPLORER_TEST_BINARY:-build/explorer}" /Columns & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   visible() {
     for attempt in $(seq 1 10); do
       sleep .2

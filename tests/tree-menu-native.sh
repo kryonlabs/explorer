@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   echo original > "$root/alpha/beta/example.txt"
   "${EXPLORER_TEST_BINARY:-build/explorer}" /alpha/beta & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1 key ctrl+e sleep .6
   menu() {
     y=$(import -window "$win" png:- | convert - -crop 175x600+0+0 -resize 250% -threshold 65% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep -i newbranch | head -1 | cut -f8)

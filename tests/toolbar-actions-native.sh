@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
   convert -size 600x600 xc:teal "$ZX_NAMESPACE_ROOT/Pictures/photo.png"
   launch() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" /Pictures & pid=$!
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowfocus "$win" sleep 1
   }
   launch
@@ -44,7 +44,7 @@ exec ../../ziran/ziran/tools/private-app timeout 32 sh -ec '
   test -d "$ZX_NAMESPACE_ROOT/Pictures/album"
   click 202
   sleep .8
-  test "$(xdotool search --onlyvisible --name Explorer | wc -l)" = 2
+  test "$(xdotool search --onlyvisible --name "File Manager" | wc -l)" = 2
   "${EXPLORER_TEST_BINARY:-build/explorer}" --quit
   wait "$pid"
 '

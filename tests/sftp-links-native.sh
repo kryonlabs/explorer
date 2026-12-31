@@ -15,7 +15,7 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   printf "[Default Applications]\ntext/plain=viewer.desktop;\n" > "$HOME/settings/mimeapps.list"
   build/explorer --select "${ZX_SFTP}document.txt" & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
-  win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1.6
   edit() {
     xdotool key alt+e sleep .5

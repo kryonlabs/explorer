@@ -62,7 +62,7 @@ exec ../../ziran/ziran/tools/private-app timeout 100 sh -ec '
   thunar -q
   wait "$reference_pid"
   "${EXPLORER_TEST_BINARY:-build/explorer}" /Grid & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   grid_widths > "$HOME/explorer-grid"
   diff -u "$HOME/thunar-grid" "$HOME/explorer-grid"
   check

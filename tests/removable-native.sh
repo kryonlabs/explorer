@@ -29,7 +29,7 @@ export work HOME="$work" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/dat
   }
   "${EXPLORER_TEST_BINARY:-build/explorer}" computer:/// & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
-  win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus "$win"
   wait_row STICK
   # Inspect the Computer pane separately from the duplicate sidebar labels.

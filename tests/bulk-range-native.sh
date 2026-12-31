@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 38 sh -ec '
   touch "$root/untouched.md"
   "${EXPLORER_TEST_BINARY:-build/explorer}" -B & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1
   press() {
     text=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 tsv 2>/dev/null | grep "^5" | cut -f7,8,12)

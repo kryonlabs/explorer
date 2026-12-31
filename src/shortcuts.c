@@ -188,7 +188,7 @@ Value commandList(Value sort, Value status) {
   zx_method(rows, "push", zx_list("menu.5.upMark", "Move bookmark up"));
   zx_method(rows, "push", zx_list("menu.5.downMark", "Move bookmark down"));
   zx_method(rows, "push", zx_list("menu.5.import", "Import GTK bookmarks"));
-  zx_method(rows, "push", zx_list("menu.6.about", "About Explorer"));
+  zx_method(rows, "push", zx_list("menu.6.about", "About File Manager"));
   zx_method(rows, "push", zx_list("menu.sort.ascending", "Sort ascending"));
   zx_method(rows, "push", zx_list("menu.sort.descending", "Sort descending"));
   zx_method(rows, "push", zx_list("menu.sort.reverse", "Reverse sort order"));

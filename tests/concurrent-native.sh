@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-app -s "-screen 0 1280x1024x24" timeout 40 
   echo independent > "$root/source/small"
   build/explorer /source /target & pid=$!
   trap "kill $pid || true" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" windowsize "$win" 960 940 sleep 1 key alt+e
   choose() {
     for attempt in 1 2 3; do

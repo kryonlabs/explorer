@@ -39,7 +39,7 @@ PY
   }
   for round in 1 2 3 4 5; do
     "${EXPLORER_TEST_BINARY:-build/explorer}" computer:/// & pid=$!
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     for size in "960 640" "800 600" "960 640"; do
       xdotool windowsize "$win" $size
       sleep .3

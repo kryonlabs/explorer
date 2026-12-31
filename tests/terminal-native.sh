@@ -13,7 +13,7 @@ export HOME="$work" XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XD
   chmod 700 "$file"
   cd - >/dev/null
   build/explorer "$HOME/files" & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep .8 key Home shift+F10 sleep .4 key --delay 100 Home Down Return sleep .4 key Tab Tab Return
   for i in 1 2 3 4 5; do
     sleep .5

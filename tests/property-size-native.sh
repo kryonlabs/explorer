@@ -33,7 +33,7 @@ trap 'rm -rf -- "$work"' EXIT
   thunar -q
   "${EXPLORER_TEST_BINARY:-build/explorer}" /docs & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus "$win" sleep .9 key Home sleep .3 key alt+Return sleep .5
   check_size "$win"
   xdotool key Escape sleep .2 key ctrl+shift+a sleep .3 key alt+Return sleep .6

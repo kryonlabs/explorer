@@ -146,7 +146,7 @@ void openBulkRenamer(Value initial, Value server) {
   Value items = eq(initial, zxv_undefined()) ? zx_call(store("targets"))
                                              : zx_method(initial, "slice");
   Value last = zx_call(provider("./bulk-data", "lastRenamer"));
-  int seconds = zx_number(zx_call(provider("./app-host", "now"))) / 1000;
+  int seconds = zxv_now() / 1000;
   batch = zx_props("server", zx_bool(zx_truth(server)), "listingRevision",
                    G(store("networkRevision"), "value"), "openedAt", seconds,
                    "marked", zx_array(), "drafts", zx_object(), "rule",

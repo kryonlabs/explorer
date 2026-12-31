@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   printf missing > "$HOME/share/Documents/name.md"
   build/explorer "$ZX_DAV" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   wait_for_text() {
     for attempt in 1 2 3 4 5 6; do
       sleep .5

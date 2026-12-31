@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   echo old > "$root/source/a.txt"
   "${EXPLORER_TEST_BINARY:-${EXPLORER_BIN:-build/explorer}}" /source & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
-  win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   wait_folder source
   xdotool windowfocus "$win" sleep .8 key Home Delete
   wait_absent "$root/source/a.txt"

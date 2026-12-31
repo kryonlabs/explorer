@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   echo report > "$HOME/source/Batch/Notes/report.txt"
   build/explorer "$HOME/source" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1.2 key --delay 180 ctrl+a ctrl+c
   visit() {
     xdotool key ctrl+l sleep .3 key ctrl+a

@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 36 sh -ec '
   echo hello > "$root/docs/nested/needle.txt"
   launch() {
     build/explorer /docs & pid=$!
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowfocus "$win" sleep 1
   }
   launch
@@ -29,7 +29,7 @@ exec ../../ziran/ziran/tools/private-app timeout 36 sh -ec '
   xdotool key ctrl+k sleep .5
   xdotool getwindowname "$win" | grep docs
   xdotool key ctrl+t sleep .5 key F11 sleep 1.2
-  test "$(xdotool search --onlyvisible --name Explorer | wc -l)" = 2
+  test "$(xdotool search --onlyvisible --name "File Manager" | wc -l)" = 2
   build/explorer --quit
   wait "$pid"
 '

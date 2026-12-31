@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   launch() {
     "$app" "$1" & pid=$!
     trap "kill $pid" EXIT
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowfocus "$win" sleep 1.3
   }
   launch "${ZX_DAV}Documents/"

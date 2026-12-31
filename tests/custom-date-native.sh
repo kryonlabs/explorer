@@ -6,7 +6,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   touch -t 202402291230.45 "$ZX_NAMESPACE_ROOT/leap.txt"
   launch() {
     build/explorer & pid=$!
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowsize "$win" 960 640 windowfocus "$win" sleep .9 key ctrl+2 sleep .5
   }
   choose() {

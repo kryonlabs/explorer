@@ -145,7 +145,7 @@ Value startExplorer(void) {
     if (zx_truth(zx_call(binding("./resident", "beginResident"))))
       return zx_bool(1);
     printLine(
-        "Explorer --daemon requires desktop window control and a session bus");
+        "File Manager --daemon requires desktop window control and a session bus");
     zx_call(store("quitWindow"));
     return zx_bool(0);
   }

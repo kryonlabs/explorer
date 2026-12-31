@@ -7,11 +7,11 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
   mkdir "$root/one" "$root/two words" "$root/three"
   touch "$root/three/keep" "$root/three/reveal"
   build/explorer --new-tab /one & first=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   sleep 1
   build/explorer --new-tab "/two words"
   sleep .5
-  test "$(xdotool search --onlyvisible --name Explorer)" = "$win"
+  test "$(xdotool search --onlyvisible --name "File Manager")" = "$win"
   create() {
     xdotool windowfocus "$win" key ctrl+shift+n sleep .4 key ctrl+a
     xdotool type created
@@ -30,7 +30,7 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
   test ! -e "$root/three/reveal"
   build/explorer --new-window --new-tab /three & second=$!
   sleep 1
-  test "$(xdotool search --onlyvisible --name Explorer | wc -l)" = 2
+  test "$(xdotool search --onlyvisible --name "File Manager" | wc -l)" = 2
   build/explorer --quit
   wait "$first"
   wait "$second"

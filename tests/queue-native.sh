@@ -10,7 +10,7 @@ exec ../../ziran/ziran/tools/private-app timeout 65 sh -ec '
   echo waiting > "$root/source/small"
   build/explorer /source /target & pid=$!
   sleep 2
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" key Home ctrl+c sleep .3 key ctrl+Tab sleep .3 key ctrl+v
   sleep .25
   locate() {
@@ -52,7 +52,7 @@ exec ../../ziran/ziran/tools/private-app timeout 65 sh -ec '
   sqlite3 "$db" "insert or replace into app_state values(\"main\",\"preferences\",1,0,json_object(\"copyMode\",3))"
   mkdir "$root/another"
   build/explorer /source /another & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1 key Home ctrl+c sleep .3 key ctrl+Tab sleep .3 key ctrl+v sleep .25
   eval "$(xdotool getwindowgeometry --shell "$win")"
   click Pause

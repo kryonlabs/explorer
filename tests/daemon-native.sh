@@ -16,7 +16,7 @@ export HOME="$work" XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XD
   hidden() {
     sleep .6
     kill -0 "$pid"
-    test -z "$(xdotool search --onlyvisible --name Explorer || true)"
+    test -z "$(xdotool search --onlyvisible --name "File Manager" || true)"
   }
   hidden
   gdbus call --session --dest "$name" --object-path /org/freedesktop/FileManager1 --method "$name.ShowFolders" "[\"file://$HOME/One\"]" ""

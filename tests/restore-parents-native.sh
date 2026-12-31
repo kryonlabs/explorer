@@ -11,7 +11,7 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
   build/explorer /outer/inner & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
   sleep 1
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" key ctrl+a sleep .3 key Delete sleep .9
   xdotool key ctrl+l sleep .3 key ctrl+a
   xdotool type trash:///

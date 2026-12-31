@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   echo download > "$HOME/share/incoming.txt"
   "${EXPLORER_TEST_BINARY:-build/explorer}" "$HOME/Downloads" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1 key --delay 200 ctrl+2 F3 F6 ctrl+l sleep .4 key ctrl+a
   xdotool type "$ZX_DAV"
   xdotool key Return sleep 2 key ctrl+2 sleep .4

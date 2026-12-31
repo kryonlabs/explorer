@@ -10,7 +10,7 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
   app="$PWD/build/explorer"
   launch() {
     "$app" "$@" & pid=$!
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowfocus --sync "$win" sleep 1
   }
   stop() { kill "$pid"; wait "$pid" || true; }

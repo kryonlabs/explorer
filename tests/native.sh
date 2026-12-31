@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 28 sh -ec '
   echo original > "$root/a.txt"
   "${EXPLORER_TEST_BINARY:-build/explorer}" & pid=$!
   sleep 2
-  xdotool search --onlyvisible --name Explorer windowfocus
+  xdotool search --onlyvisible --name "File Manager" windowfocus
   xdotool key ctrl+a F2
   sleep 1
   # A destination created after preview must block the entire batch.

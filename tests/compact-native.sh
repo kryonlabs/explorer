@@ -52,7 +52,7 @@ exec ../../ziran/ziran/tools/private-app timeout 60 sh -ec '
   check
   thunar -q
   "${EXPLORER_TEST_BINARY:-build/explorer}" /Columns & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   check
   xdotool key ctrl+q
   wait "$pid"

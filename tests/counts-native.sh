@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 45 sh -ec '
   for number in $(seq 1 128); do touch "$folder/$number"; done
   touch "$folder/.hidden"
   build/explorer /docs & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1 key ctrl+2 sleep .5 key alt+e
   choose() {
     for attempt in $(seq 1 14); do

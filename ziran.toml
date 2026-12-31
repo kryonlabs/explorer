@@ -5,32 +5,34 @@ api = 1
 sequence = 1
 ui = true
 
+[package]
+name = "File Manager"
+
 [desktop]
 icon = "system-file-manager"
 
 [dependencies]
 "ziran/bytes" = "e595aefbad501c9e89b75a71a11a1c70a6c44ef6"
-"ziran/clipboard" = "d6347b90e3caf48d9d8769cbb9e126c4e6b6c58e"
+"ziran/clipboard" = "cf8b8890f3d262caea1e05da8184ca044aad8bf5"
 "ziran/color" = "feefa1a39f1b20cbce4cf2668e7f13362c5e4c34"
-"ziran/desktop" = "9b7265b448f651b04e0079b83e35bb0654484f0c"
-"ziran/gtk3" = "491cb7f4d4b393446db7a57f2786530b908aae08"
-"ziran/host" = "503d8c0dae1ee8cb69874f8bcd951997ff1f28f5"
+"ziran/desktop" = "a2517a79ac3d997fffdd75cab3d3e5b9d6c1f4a9"
+"ziran/gtk3" = "72de6be967aad039ba6c8b290022a1d74910c5ef"
+"ziran/host" = "3c7ec4f4dc302d45aac59a59489455c87cd45ed0"
 "ziran/i18n" = "cf2a20b77a633bafd9c7f477d7247197b5eeb567"
-"ziran/icons" = "30a147f13e24cac3cb2dc1e0e3ec5e260bc76acf"
+"ziran/icons" = "0c9cdf59337b804c3c972afd57350259fb7b3511"
 "ziran/json" = "5ecbc7dc85cf8103499cfb85d057f824db80e771"
-"ziran/lua" = "09436e294d59e584d485300ca8da0ac754688390"
+"ziran/lua" = "a9ed290a195bc40c056835d4ee20d0703bb0bd4f"
 "ziran/math" = "9ab36370161d511d4400cc8d3ff391f614d20730"
-"ziran/mui" = "e8332e9be7ffe030393c3dab77d2a535bb24d1fc"
-"ziran/namespace" = "da03f8b1f6ca8b5bd8d631b01a4314b8e52a2dc9"
-"ziran/process" = "8ddd554e64790b781bf40bccbf540bd2d2987783"
-"ziran/react" = "a64e45f1f38b58e9b10c0cb675dde70e4a509936"
-"ziran/scroll" = "cee48f8fa79ff997c5fedf9771d4a6008984c7c4"
+"ziran/mui" = "ff6c0c0d82ea04fc5f1e62c5b35b22ad350e1e70"
+"ziran/namespace" = "165d7f2c6cf64f619a20cb0e71b00138837ba815"
+"ziran/process" = "ce60ac899f6dffe2b97676877b13d7b967c4faf4"
+"ziran/scroll" = "4539e56fc2c4e357ad6e5622ef202832b55f365d"
 "ziran/text" = "e5c77a173a5a6c02bd9ef217f4b972cad3242f13"
-"ziran/theme" = "8bc400cef3c8961a7b7a666dd30638263980c913"
-"ziran/time" = "57ba36ac7bebe68ef497690bfbae6999339b3954"
+"ziran/theme" = "4ed901803acbd4e0a168adca973f4577bc229510"
+"ziran/time" = "c97dfb8af1be9c3ed0e207680228e358a8348f53"
 "ziran/tray" = "f52703d56aa393fcec7c72e2a27ee43feea2c9fa"
-"ziran/ui" = "f8acbd60130aa4d05feb46f40f548c7c7deb761d"
-"ziran/websocket" = "1e5bcfca15004dabf62e13a406d7ac69c59bebce"
+"ziran/ui" = "55809d7fb0bc9028bd2b1f13b0d5ed4b582a762e"
+"ziran/websocket" = "329de35b8854f5316bfc96f9f3087a1013dd7aab"
 
 [sources]
 "ziran/audio" = "../../ziran/ziran/modules/audio"

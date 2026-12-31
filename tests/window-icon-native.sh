@@ -6,7 +6,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   mkdir -p "$ZX_NAMESPACE_ROOT/Downloads"
   "${EXPLORER_TEST_BINARY:-build/explorer}" / /Downloads & pid=$!
   trap "kill $pid || true" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win"
   # The title and themed artwork arrive on separate updates. Ignore empty
   # properties and transient icons while the active folder is changing.
@@ -15,7 +15,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
     for attempt in $(seq 1 45); do
       title=$(xdotool getwindowname "$win")
       value=$(xprop -id "$win" _NET_WM_ICON | cksum)
-      if [ "$title" = "$1 — Explorer" ] && [ "${value##* }" -gt 1000 ] &&
+      if [ "$title" = "$1 — File Manager" ] && [ "${value##* }" -gt 1000 ] &&
          [ "$value" != "${2-}" ] && [ "$value" = "${3-$value}" ] &&
          [ "$value" = "$previous" ]; then
         stable=$((stable + 1))
@@ -30,7 +30,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
     return 1
   }
   before=$(wait_icon "File System")
-  xprop -id "$win" _NET_WM_NAME | grep -F "_NET_WM_NAME(UTF8_STRING) = \"File System — Explorer\""
+  xprop -id "$win" _NET_WM_NAME | grep -F "_NET_WM_NAME(UTF8_STRING) = \"File System — File Manager\""
   xdotool key ctrl+Tab
   after=$(wait_icon Downloads "$before")
   xdotool key ctrl+Tab

@@ -26,7 +26,7 @@ static void usage(void) {
   printLine("  --new-tab                Open tabs in a running window when "
             "available");
   printLine("  --location PATH          Start at PATH in a separate window");
-  printLine("  -q, --quit               Ask all Explorer windows in this "
+  printLine("  -q, --quit               Ask all File Manager windows in this "
             "namespace to close");
   printLine("  -V, --version            Print version information");
   printLine("  -h, --help               Show these options");
@@ -110,7 +110,7 @@ static void openArguments(Value args, Value method) {
         return;
       }
       if (eq(word, "--version") || eq(word, "-V")) {
-        printLine("Kryon Explorer (development build, ZX API 1)");
+        printLine("File Manager (development build, ZX API 1)");
         forwarded = 1;
         return;
       }

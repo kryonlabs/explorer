@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
   chmod 754 "$root/b"
   build/explorer & pid=$!
   trap "kill $pid || true" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1 key ctrl+a ctrl+shift+e sleep .5
   xdotool key --delay 85 Tab Tab Tab Tab Tab space
   xdotool key --delay 85 shift+Tab shift+Tab shift+Tab shift+Tab shift+Tab Return sleep .7

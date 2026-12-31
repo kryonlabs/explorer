@@ -40,7 +40,7 @@ export LC_ALL=en_US.UTF-8 HOME="$temp" XDG_DATA_HOME="$temp/data" XDG_CONFIG_HOM
   compare
   thunar -q
   build/explorer "$folder/zebra/inside" & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   compare
   xdotool key ctrl+q
   wait "$pid"

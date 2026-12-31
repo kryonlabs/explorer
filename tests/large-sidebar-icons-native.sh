@@ -22,7 +22,7 @@ exec ../../ziran/ziran/tools/private-app timeout 75 sh -ec '
   launch() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" /Atlas & pid=$!
     trap "kill $pid 2>/dev/null || true" EXIT
-    win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     wait_folder Atlas
     xdotool windowfocus "$win" windowsize "$win" 1100 830 sleep 1.1
   }

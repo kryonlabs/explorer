@@ -68,7 +68,7 @@ DESKTOP
             install_file /dev/stdin "$entry" 644 <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=Explorer
+Name=File Manager
 Comment=Ziran file manager
 Exec="$bin/explorer" %f
 Terminal=false

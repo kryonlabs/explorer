@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 24 sh -ec '
   touch "$root/folder/child"
   chmod 600 "$root/folder/child"
   build/explorer /folder & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1
   inspect() {
     mode=$1

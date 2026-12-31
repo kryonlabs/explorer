@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
   mkdir "$root/source" "$root/destination"
   head -c 3145733 /dev/urandom > "$root/source/data"
   build/explorer /source /destination & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1 key alt+e
   choose() {
     for attempt in 1 2 3; do

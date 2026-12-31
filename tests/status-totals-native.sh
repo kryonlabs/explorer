@@ -27,7 +27,7 @@ exec ../../ziran/ziran/tools/private-app timeout 65 sh -ec '
   thunar -q
   "${EXPLORER_TEST_BINARY:-build/explorer}" /Reports & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
-  win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   wait_folder Reports
   compare "1 folder.*1 file.*6 bytes"
   xdotool key ctrl+h sleep .4 key ctrl+shift+a sleep .4

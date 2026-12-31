@@ -9,7 +9,7 @@ mkdir -p "$HOME/files"
 convert -size 4x4 xc:green "$HOME/files/a b.png"
 ../../ziran/ziran/tools/private-display timeout 20 sh -ec '
   "${EXPLORER_TEST_BINARY:-build/explorer}" --location "$HOME/files" & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   sleep .7
   xdotool windowsize "$win" 960 640 windowfocus "$win"
   xdotool key Home shift+F10

@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
   touch "$root/docs/.private"
   start() {
     build/explorer /docs & pid=$!
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowfocus "$win" sleep 1
     height=$(xdotool getwindowgeometry --shell "$win" | sed -n "s/^HEIGHT=//p")
   }

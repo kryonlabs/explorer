@@ -5,7 +5,7 @@ export HARMONY_DESKTOP_RECOVERY=0
 exec ../../ziran/ziran/tools/private-app timeout 22 sh -ec '
   launch() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" & pid=$!
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowfocus "$win" sleep .6
   }
   close() { xdotool key ctrl+q; wait "$pid"; }

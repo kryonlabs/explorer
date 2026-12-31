@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   mkdir "$HOME/local"
   build/explorer --select "${ZX_DAV}Documents/file%20name.txt" & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
-  win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1.6 key ctrl+shift+d sleep 1.2
   wait_copy "$folder/file name.txt" "$HOME/Downloads/file name.txt"
   xdotool key --delay 150 Home F2 sleep .5 type renamed

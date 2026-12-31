@@ -14,7 +14,7 @@ chmod 700 "$HOME/keep"
   launch() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" "$HOME/docs" & pid=$!
     trap "kill $pid 2>/dev/null || true" EXIT
-    win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     wait_folder docs
     explorer=$win
     xdotool windowfocus "$win" sleep .8

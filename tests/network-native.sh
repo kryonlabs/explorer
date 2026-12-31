@@ -9,7 +9,7 @@ export HOME="$work" XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XD
   . tests/desktop-waits.inc
   "${EXPLORER_TEST_BINARY:-build/explorer}" network:/// & pid=$!
   sleep 1
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" mousemove --window "$win" 10 10 sleep .4
   inspect() {
     wait_folder Network

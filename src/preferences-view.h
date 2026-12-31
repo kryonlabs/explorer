@@ -124,12 +124,12 @@ static Value indexedChoice(Value key, Value label, Value options, Value title) {
 static Value windowsPage(Value caps) {
   return zx_list(
       service("reopen", "Reopen folder tabs and split panes", "toggleSession"),
-      check(zx("Use Explorer title bar"), external("clientFrame"),
+      check(zx("Use File Manager title bar"), external("clientFrame"),
             host("toggleFrame"), zx_truth(external("canFrame")), 0),
       check(zx("Remember window size"), external("rememberSize"),
             host("toggleSize"), 1, 0),
       option("fullTitle", "Show full local path in the window title"),
-      option("titleSuffix", "Include Explorer in the window title"),
+      option("titleSuffix", "Include File Manager in the window title"),
       option("alwaysTabs", "Always show the tab bar"),
       option("startSplit", "Open new windows in split view"),
       option("stackPanes", "Stack split panes vertically"),

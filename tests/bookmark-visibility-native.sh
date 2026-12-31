@@ -6,7 +6,7 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   mkdir "$ZX_NAMESPACE_ROOT/Notebook"
   launch() {
     build/explorer /Notebook & pid=$!
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1.5
   }
   position() {

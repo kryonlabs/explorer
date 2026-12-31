@@ -21,7 +21,7 @@ export PATH="$temp:$PATH"
   export ZX_NAMESPACE_ROOT=/
   "${EXPLORER_TEST_BINARY:-build/explorer}" --location "$root" & pid=$!
   sleep 1
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus --sync "$win" sleep .4
   click() { xdotool mousemove --window "$win" "$1" "$2" click 1; sleep .2; }
   xdotool key alt+e
@@ -60,7 +60,7 @@ export PATH="$temp:$PATH"
   wait "$pid" || true
   "${EXPLORER_TEST_BINARY:-build/explorer}" --location "$root" & pid=$!
   sleep 1
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus --sync "$win" sleep .4
   xdotool key Home ctrl+shift+k
   sleep .6

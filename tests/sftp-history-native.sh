@@ -23,7 +23,7 @@ exec sh "$sdk/modules/desktop/tests/sftp.sh" "$sdk/tools/private-display" sh -ec
   }
   build/explorer --select "${ZX_SFTP}Batch" & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
-  win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1.7 key ctrl+shift+e sleep .5 key ctrl+a type 750
   xdotool key --delay 80 Tab Tab Tab Tab Tab Tab Tab Tab Tab Tab space
   xdotool sleep .4 key Tab ctrl+a type 640

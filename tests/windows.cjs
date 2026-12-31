@@ -28,7 +28,7 @@ new Function("require", "exports", ts.transpileModule(source, {
 }).outputText)(() => core, w);
 for (const [path, title] of [["/", "File System"], ["/trash", "Trash"], ["recent:", "Recent"], ["/docs", "docs"]]) {
   host.currentTab().cwd = path;
-  assert.equal(w.explorerTitle(), title + " — Explorer");
+  assert.equal(w.explorerTitle(), title + " — File Manager");
 }
 const layout = [["/", "/docs"], 1, 1, 0, 35];
 w.restoreLocalTabs(...layout);

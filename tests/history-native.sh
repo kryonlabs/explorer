@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 18 sh -ec '
   mkdir -p "$root/alpha/beta"
   build/explorer /alpha/beta & pid=$!
   sleep 1
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus --sync "$win"
   wait_folder beta
   xdotool key alt+Up

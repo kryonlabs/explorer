@@ -13,7 +13,7 @@ mkdir "$ZX_NAMESPACE_ROOT"
   printf "#!/bin/sh\npwd > launched\n" > "$file"
   chmod 700 "$file"
   build/explorer "$root" & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1.4
   ask() {
     xdotool key Home shift+F10

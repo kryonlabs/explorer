@@ -765,13 +765,13 @@ assert.equal(labelAt(29), "Yesterday at 23:59");
 assert.equal(labelAt(20), calendar.model.customDate.value);
 Date.now = originalClock;
 host.localTime = previousLocalTime;
-calendar.button("Include Explorer in the window title").onClick();
+calendar.button("Include File Manager in the window title").onClick();
 calendar.button("Show full local path in the window title").onClick();
 const titlePrefs = boot();
 assert.equal(titlePrefs.model.dateFormat.value, 8);
 assert.equal(titlePrefs.load("./windows").explorerTitle(), "/");
-titlePrefs.button("Include Explorer in the window title").onClick();
-assert.equal(titlePrefs.load("./windows").explorerTitle(), "/ — Explorer");
+titlePrefs.button("Include File Manager in the window title").onClick();
+assert.equal(titlePrefs.load("./windows").explorerTitle(), "/ — File Manager");
 
 data.preferences = JSON.stringify({ recursive: false });
 const searchDefaults = boot();

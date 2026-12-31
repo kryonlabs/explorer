@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 30 sh -ec '
   mkdir "$root/source"
   touch "$root/source/a" "$root/source/z"
   build/explorer /source & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   wait_folder source
   xdotool windowfocus "$win" sleep .8 key End Delete
   sleep 1

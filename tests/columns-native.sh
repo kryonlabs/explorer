@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   touch "$root/docs/example.txt"
   launch() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" /docs & pid=$!
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     wait_folder docs
     xdotool windowsize "$win" 960 640 windowfocus "$win" sleep .4 key ctrl+2 sleep .5
   }

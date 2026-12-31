@@ -30,7 +30,7 @@ exec ../../ziran/ziran/tools/private-app timeout 45 sh -ec '
   thunar -q
   mv "$docs/revised.txt" "$docs/alpha.txt"
   build/explorer & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   rename Explorer
   xdotool key ctrl+z sleep .6
   grep -qx original "$docs/alpha.txt"

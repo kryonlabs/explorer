@@ -11,7 +11,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   ln -s /usr/share/icons "$XDG_DATA_HOME/icons"
   build/explorer "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1.6 key ctrl+a sleep .3 key alt+Return sleep .6
   properties=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null)
   echo "$properties"

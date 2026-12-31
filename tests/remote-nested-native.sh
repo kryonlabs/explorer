@@ -15,7 +15,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   echo fresh > "$source/third.txt"
   build/explorer "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   choose() {
     # The explanation also contains the lowercase word “keep”.
     point=$(wait_word "$1" head 11 exact)

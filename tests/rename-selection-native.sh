@@ -47,7 +47,7 @@ exec ../../ziran/ziran/tools/private-app timeout 45 sh -ec '
   printf "alpha\nbravo.user\ncafé\ndir.test\necho.tar\nfoxtrot.\ngolf.a\n" | diff -u - "$HOME/thunar-stems"
   "${EXPLORER_TEST_BINARY:-build/explorer}" & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   wait_folder home
   read_stems Explorer > "$HOME/explorer-stems"
   diff -u "$HOME/thunar-stems" "$HOME/explorer-stems"

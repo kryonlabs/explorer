@@ -37,7 +37,7 @@ export source
   rm "$docs/report.txt"
   "${EXPLORER_TEST_BINARY:-build/explorer}" /docs & pid=$!
   trap "kill $pid" EXIT
-  win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   wait_folder docs
   xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1
   saved

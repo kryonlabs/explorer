@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   echo sample > "$HOME/share/Source/Batch/Notes/text"
   build/explorer "${ZX_DAV}Target/" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1.5 key --delay 200 F3 F6
   visit() {
     xdotool key ctrl+l sleep .3 key ctrl+a

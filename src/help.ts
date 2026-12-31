@@ -24,5 +24,5 @@ export function openHelp(): void {
     const key = shortcut(command[0]);
     lines.push(command[1] + "   " + (displayBinding(key) || "Unassigned"));
   }
-  openInfo("Explorer help", lines);
+  openInfo("File Manager help", lines);
 }

@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-app timeout 25 sh -ec '
   }
   build/explorer / & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep .8 key F3 sleep .6
   width=$(xdotool getwindowgeometry --shell "$win" | sed -n "s@^WIDTH=@@p")
   middle=$(((width+170)/2))

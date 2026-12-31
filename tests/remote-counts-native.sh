@@ -10,7 +10,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   launch() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" "${ZX_DAV}Documents/" & pid=$!
     trap "kill $pid" EXIT
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 1 key ctrl+2 sleep 1.2
   }
   inspect() {

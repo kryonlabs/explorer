@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   echo second > "$folder/second.txt"
   "${EXPLORER_TEST_BINARY:-build/explorer}" "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1.5
   # The folder has never been opened. Paste into it without leaving Documents.
   xdotool key --delay 200 ctrl+2 Home Down ctrl+shift+d sleep 1

@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   echo upload > "$HOME/Source/example.txt"
   "${EXPLORER_TEST_BINARY:-build/explorer}" "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1.5 key --delay 200 ctrl+d ctrl+2 Home ctrl+shift+d sleep 1
   cmp "$HOME/share/Documents/file name.txt" "$HOME/Downloads/file name.txt"
   visit() {

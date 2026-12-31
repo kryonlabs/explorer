@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 38 sh -ec '
   echo keep > "$root/Source/Cedar/keep"
   launch() {
     "${EXPLORER_BIN:-build/explorer}" /Source & pid=$!
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowfocus "$win" sleep 1 key ctrl+2 sleep .6
   }
   sidebar() {

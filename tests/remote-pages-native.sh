@@ -6,7 +6,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   for n in alpha bravo charlie delta echo foxtrot golf $(seq -f "sample%03g" 1 513); do echo x > "$HOME/share/Documents/$n.bin"; done
   "${EXPLORER_TEST_BINARY:-build/explorer}" "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus "$win" sleep 2
   check_count() {
     xdotool key ctrl+a sleep .4 key alt+Return sleep .6

@@ -33,7 +33,7 @@ exec ../../ziran/ziran/tools/private-app timeout 55 sh -ec '
   exercise
   thunar -q
   "${EXPLORER_TEST_BINARY:-build/explorer}" & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   exercise
   kill "$pid"
 '

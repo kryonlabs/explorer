@@ -258,7 +258,7 @@ Value menuItems(int index) {
   case 6:
     row("contents", shortcut("Contents", "F1"), "C", 0);
     row("shortcuts", "Keyboard shortcuts…", "", 0);
-    row("about", "About Explorer", "A", 0);
+    row("about", "About File Manager", "A", 0);
     break;
   }
   for (int i = 0; i < zx_length(items); i++) {
@@ -274,7 +274,7 @@ Value menuItems(int index) {
 }
 void aboutExplorer(void) {
   zx_call(
-      store("openInfo"), "Explorer",
+      store("openInfo"), "File Manager",
       zx_call(
           zx_import("./capabilities", "hostLimitations"),
           zx_list(

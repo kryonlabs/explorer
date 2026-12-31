@@ -19,7 +19,7 @@ EOF
     for attempt in $(seq 1 40); do
       title=$(xdotool getwindowname "$win")
       case "$title" in
-        "$2 - Thunar"|"$2 — Explorer") echo "$1 → $title"; return ;;
+        "$2 - Thunar"|"$2 — File Manager") echo "$1 → $title"; return ;;
       esac
       sleep .1
     done
@@ -45,7 +45,7 @@ EOF
   launch() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" /home/Outer/Inside & pid=$!
     trap "kill $pid 2>/dev/null || true" EXIT
-    win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     wait_folder Inside
     xdotool windowfocus "$win" sleep .6
   }

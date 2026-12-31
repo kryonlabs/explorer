@@ -11,7 +11,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   "${EXPLORER_TEST_BINARY:-build/explorer}" "$HOME/from" & pid=$!
   cleanup() { kill "$pid"; wait "$pid" || true; }
   trap cleanup EXIT
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1.3 key --delay 180 ctrl+a ctrl+c sleep .4 key ctrl+l sleep .3 key ctrl+a
   xdotool type "$ZX_DAV"
   xdotool key Return sleep .7 key ctrl+2
@@ -85,7 +85,7 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
     kill "$pid"
     wait "$pid" || true
     "${EXPLORER_TEST_BINARY:-build/explorer}" "$1" & pid=$!
-    win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     xdotool windowfocus "$win" sleep 1
   }
   restart "$HOME/from"

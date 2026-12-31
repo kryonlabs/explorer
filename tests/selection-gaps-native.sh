@@ -8,7 +8,7 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   (cd "$ZX_NAMESPACE_ROOT/Grid" && touch $(seq 101 180))
   "${EXPLORER_TEST_BINARY:-build/explorer}" /Grid & pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
-  win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" windowsize "$win" 960 640
   wait_folder Grid
   check() {

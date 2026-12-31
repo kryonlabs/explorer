@@ -25,7 +25,7 @@ PATH="$temp/bin:$PATH" ../../ziran/ziran/tools/private-display -s "-screen 0 128
   explorer() {
     "${EXPLORER_TEST_BINARY:-build/explorer}" "$HOME/Media" & pid=$!
     trap "kill $pid 2>/dev/null || true" EXIT
-    win=$(timeout 12 xdotool search --sync --onlyvisible --name Explorer | head -1)
+    win=$(timeout 12 xdotool search --sync --onlyvisible --name "File Manager" | head -1)
     wait_folder Media
     xdotool windowfocus "$win" windowsize "$win" 960 980 sleep .8
   }

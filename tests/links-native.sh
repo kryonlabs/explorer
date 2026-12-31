@@ -9,7 +9,7 @@ exec ../../ziran/ziran/tools/private-app timeout 16 sh -ec '
   ln -s ../target "$root/docs/link"
   "${EXPLORER_TEST_BINARY:-build/explorer}" --location /docs & pid=$!
   sleep 1
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus --sync "$win"
   check_status "1 folder"
   xdotool key Home Return

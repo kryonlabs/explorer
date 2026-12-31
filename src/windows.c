@@ -28,7 +28,7 @@ Value explorerTitle(void) {
                    ? zx("File System")
                    : zx_call(binding("./model", "baseName"), path);
   }
-  return pref("titleSuffix") ? zx_join(folder, " — Explorer") : folder;
+  return pref("titleSuffix") ? zx_join(folder, " — File Manager") : folder;
 }
 static int working(void) {
   return flag(store("busy")) || zx_length(read(store("queued"))) ||

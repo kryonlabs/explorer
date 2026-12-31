@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-app timeout 20 sh -ec '
   mkdir "$root/one" "$root/two" "$root/three"
   build/explorer /one /two /three & pid=$!
   sleep 1.5
-  win=$(xdotool search --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --onlyvisible --name "File Manager" | head -1)
   xdotool windowsize "$win" 960 640 windowfocus "$win" sleep .3
   drag() {
     xdotool mousemove --window "$win" 200 91 mousedown 1 sleep .1 mousemove --window "$win" 238 91 sleep .1 mousemove --window "$win" "$1" 91 sleep .3 mouseup 1 sleep .5

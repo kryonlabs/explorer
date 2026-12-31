@@ -16,7 +16,6 @@
 #define current() zx_call(store("currentTab"))
 #define paneTab(p) zx_call(nav("paneTab"), p)
 #define activePane() zx_number(read(nav("activePane")))
-#define now() zx_number(zx_call(get("./app-host", "now")))
 #define drag(name) get("./drag", name)
 #define columnsFn(name) get("./columns", name)
 #define view(name) get("./file-view.c", name)
@@ -262,7 +261,7 @@ static int scrollBand(int p) {
   Value b = band;
   if (!zx_truth(b) || num(b, "pane") != p || !has(b, "dragging"))
     return 0;
-  double time = now();
+  double time = zxv_now();
   if (time < num(b, "nextScroll"))
     return 0;
   Value id = bandArea(b), area = bounds(id),
@@ -295,7 +294,7 @@ Value scheduleHover(int p, int row, Value e, Value select) {
       p == activePane() && plain(e) &&
       !zx_equal(zx_get(e, "pointerType"), "touch"))
     hover = zx_props("tab", paneTab(p), "row", row, "due",
-                     now() + zx_number(pref("hoverDelay")), "select", select);
+                     zxv_now() + zx_number(pref("hoverDelay")), "select", select);
   return zx_bool(0);
 }
 Value cancelHover(int row) {
@@ -304,7 +303,7 @@ Value cancelHover(int row) {
   return zx_bool(0);
 }
 static int selectHovered(int p) {
-  if (!zx_truth(hover) || p != activePane() || now() < num(hover, "due"))
+  if (!zx_truth(hover) || p != activePane() || zxv_now() < num(hover, "due"))
     return 0;
   Value pending = hover, t = zx_get(pending, "tab");
   hover = zx_null();

@@ -7,7 +7,7 @@ exec ../../ziran/ziran/tools/private-app timeout 22 sh -ec '
   command -v terminal
   mkdir -p "$ZX_NAMESPACE_ROOT/home/selected"
   build/explorer & pid=$!
-  win=$(xdotool search --sync --onlyvisible --name Explorer | head -1)
+  win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
   xdotool windowfocus "$win" sleep 1 key Home sleep .3 key F4 sleep 1.5
   terminal=$(xdotool search --sync --onlyvisible --name Terminal | head -1)
   xdotool windowfocus "$terminal" type "pwd > checked"

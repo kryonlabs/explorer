@@ -1,7 +1,7 @@
 #include <zx.h>
 
 static Value title(void) {
-  return zx_call(zx_import("./src/windows", "explorerTitle"));
+  return zx_call(zx_import("./src/windows.c", "explorerTitle"));
 }
 
 static Value icon(void) {
@@ -15,7 +15,7 @@ Value zx_view(void) {
   return zx_element(
       "window",
       zx_props("title", zx_binding(title, 0), "windowIcon", zx_binding(icon, 0),
-               "onCloseRequest", zx_import("./src/windows", "mayCloseWindow"),
+               "onCloseRequest", zx_import("./src/windows.c", "mayCloseWindow"),
                "maximized", zx_bool(zxv_truth(zx_get(size, "maximized"))), "w",
                zx_get(size, "width"), "h", zx_get(size, "height")),
       zx_list(zx_call(app)));
