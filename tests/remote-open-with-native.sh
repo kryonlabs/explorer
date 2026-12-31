@@ -12,7 +12,11 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   build/explorer "${ZX_DAV}Documents/" & pid=$!
   trap "kill $pid" EXIT
   win=$(xdotool search --sync --onlyvisible --name "File Manager" | head -1)
-  xdotool windowfocus "$win" sleep 1.6 key ctrl+a sleep .3 key alt+Return sleep .6
+  xdotool windowfocus "$win" windowsize "$win" 960 640 mousemove --window "$win" 820 500 sleep 1.6 key alt+f sleep .5
+  # With no selection, Properties follows Create Document on the fifth row.
+  . tests/desktop-waits.inc
+  wait_word Properties head 6 exact 185x35+14+139
+  xdotool key --delay 200 Escape ctrl+a alt+Return sleep .6
   properties=$(import -window "$win" png:- | convert - -resize 200% png:- | tesseract stdin stdout --psm 6 2>/dev/null)
   echo "$properties"
   echo "$properties" | grep -i text/plain
@@ -26,6 +30,11 @@ exec ../../ziran/ziran/tools/private-display /usr/bin/python3 ../../ziran/ziran/
   xdotool key Down sleep .2 key Return sleep 1
   test "$(cat "$HOME/opened-urialternate")" = "${ZX_DAV}Documents/file%20name.txt"
   test ! -e "$HOME/opened-uri"
-  xdotool key ctrl+shift+d sleep 1
+  # File uses the same URI-only choices as the context menu.
+  rm "$HOME/opened-urialternate"
+  xdotool key --delay 200 alt+f n Home Return sleep 1
+  test "$(cat "$HOME/opened-urialternate")" = "${ZX_DAV}Documents/file%20name.txt"
+  test ! -e "$HOME/opened-uri"
+  xdotool key --delay 200 alt+f s d sleep 1
   test -f "$HOME/Downloads/file name.txt"
 '

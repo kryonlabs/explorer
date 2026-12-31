@@ -101,7 +101,9 @@ static Value applicationChoices(Value item, Value remote, int limit) {
                "remote", remote);
 }
 
-Value fileApplications(void) {
+Value fileApplications(Value remote) {
+  if (truth(remote))
+    return applicationChoices(missing, remote, 0);
   Value selected = targets();
   return length(selected) == 1 ? applicationChoices(at(selected, 0), missing, 0)
                                : missing;

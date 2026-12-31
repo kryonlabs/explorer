@@ -180,7 +180,7 @@ export function insideTrash(path: string): boolean;
 export function openTreeMenu(x: number, y: number, path: string): void;
 export function inspectFolder(path: string): Entry | undefined;
 export function sidebarFolderAction(id: string, branch: Entry): void;
-export function fileApplications(): NonNullable<import("./store").ContextMenu>["applications"];
+export function fileApplications(remote?: NetworkLocation): NonNullable<import("./store").ContextMenu>["applications"];
 export function openContextMenu(x: number, y: number, index: number, scope?: ContextScope, remoteDocument?: NetworkLocation): void;
 export function openWithApplication(path: string, handler: string): void;
 export function closeContextMenu(): void;
