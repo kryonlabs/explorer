@@ -1,7 +1,7 @@
-#include "toolbar-tools.h"
 #include "menu-indices.h"
 #include "menu-ui.h"
 #include "state-access.h"
+#include "toolbar-tools.h"
 #define location(name) zx_import("./location.c", name)
 #define theme(name, size)                                                      \
   zx_call(zx_import("./sidebar-icon.c", "themePicture"), name, size,           \
@@ -27,9 +27,10 @@ static Value actionButton(Value key, int size) {
     Value title = zx_truth(desc) ? desc : name;
     if (zx_truth(binding))
       title = zx_join(title, "  ", binding);
-    Value selection = zx_call(zx_import("./run-action.c", "actionSelection"), -1);
-    int enabled = zx_truth(
-        zx_call(zx_import("./action-command.c", "actionMatches"), action, selection));
+    Value selection =
+        zx_call(zx_import("./run-action.c", "actionSelection"), -1);
+    int enabled = zx_truth(zx_call(
+        zx_import("./action-command.c", "actionMatches"), action, selection));
     Value content =
         named ? name
               : zx_element("img",
@@ -157,10 +158,8 @@ static Value toolbarButton(Value id, Value tab, Value caps, int size) {
   else if (eq(id, "Menu")) {
     style = "explorer-tool";
     zx_set(props, "aria-haspopup", "menu");
-    zx_set(
-        props, "aria-expanded",
-        zx_bool(zxv_equal(state("menuIndex"),
-                          zx(APPLICATION_MENU))));
+    zx_set(props, "aria-expanded",
+           zx_bool(zxv_equal(state("menuIndex"), zx(APPLICATION_MENU))));
     zx_set(props, "id", "explorer-menu-button");
   } else if (eq(id, "Zoom in"))
     disabled = number(tab, "zoom") == zx_length(storeField("ZOOM_LEVELS")) - 1;
@@ -203,9 +202,10 @@ static Value tickNavigation(double time) {
     return changed;
   shownPath = cwd;
   shownWidth = number(bar, "width");
-  return zx_bool(zx_truth(zx_call(zx_import("ziran/scroll/client.c", "scroll_to"),
-                                  "explorer-crumbs", 10000000, zx_null())) ||
-                 zx_truth(changed));
+  return zx_bool(
+      zx_truth(zx_call(zx_import("ziran/scroll/client.c", "scroll_to"),
+                       "explorer-crumbs", 10000000, zx_null())) ||
+      zx_truth(changed));
 }
 Value releasePlace(int button, Value path) {
   if (button == 0) {
@@ -304,24 +304,26 @@ Value ToolBar(void) {
   Value tab = current(), cwd = zx_get(tab, "cwd"), caps = capabilities(),
         order = read(zx_call(zx_import("./toolbar-state.c", "toolbarSignal")));
   int small = zx_truth(read(pref("smallToolbar"))),
-      editing = flag("editingLocation");
+      editing = flag("editingLocation"), showLocation = 0;
   Value before = zx_array(), after = zx_array(), side = before;
   for (int i = 0; i < zx_length(order); i++) {
     Value tool = zx_get(order, i), id = zx_get(tool, "id");
-    if (eq(id, "Location"))
+    int visible = zx_truth(zx_get(tool, "visible"));
+    if (eq(id, "Location")) {
+      showLocation = visible && !editing;
       side = after;
-    else if (zx_truth(zx_get(tool, "visible"))) {
+    } else if (eq(id, "Menu") ? !flag("menubarVisible") : visible) {
       Value button = toolbarButton(id, tab, caps, small ? 16 : 22);
       if (zx_truth(button))
         push(side, button);
     }
   }
   Value bar = state("locationBar");
-  Value paths = zx_element("div",
-                           zx_props("id", "explorer-crumbs", "className",
-                                    "explorer-location", "when",
-                                    zx_bool(eq(bar, "buttons") && !editing)),
-                           crumbs(cwd));
+  Value paths = zx_element(
+      "div",
+      zx_props("id", "explorer-crumbs", "className", "explorer-location",
+               "when", zx_bool(eq(bar, "buttons") && showLocation)),
+      crumbs(cwd));
   Value icon = zx_truth(zx_get(caps, "icons"))
                    ? zx_call(zx_import("./sidebar-icon.c", "themePicture"),
                              zx_call(zx_import("./artwork.c", "locationIcon")),
@@ -335,7 +337,7 @@ Value ToolBar(void) {
   Value flat =
       zx_element("button",
                  zx_props("className", "explorer-location-flat", "when",
-                          zx_bool(eq(bar, "entry") && !editing), "title",
+                          zx_bool(eq(bar, "entry") && showLocation), "title",
                           shortcut("Edit location", "Ctrl+L"), "onClick",
                           store("editLocation")),
                  zx_list(icon, address));

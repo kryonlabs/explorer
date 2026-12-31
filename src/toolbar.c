@@ -2,8 +2,7 @@
 
 #define same(a, b) zxv_equal(a, zx(b))
 static Value tool(Value id, int visible) {
-  return zx_props("id", id, "visible",
-                  zx_bool(visible || same(id, "Location")));
+  return zx_props("id", id, "visible", zx_bool(visible));
 }
 static void append(Value order, Value names, int visible) {
   for (int i = 0; i < zx_length(names); i++)
@@ -118,6 +117,8 @@ Value changeTool(Value order, int index, int step) {
   if (index < 0 || index >= count || dest < 0 || dest >= count)
     return order;
   Value next = zx_method(order, "slice", 0), item = zx_get(order, index);
+  if (!step && same(zx_get(item, "id"), "Menu"))
+    return order;
   if (!step)
     zx_set(next, index,
            tool(zx_get(item, "id"), !zx_truth(zx_get(item, "visible"))));

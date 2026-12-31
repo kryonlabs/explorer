@@ -365,7 +365,7 @@ and matching desktop handlers from the XDG `Thunar/sendto` directories. Open the
 
 Use Tab to complete a path, then Up or Down to select a suggestion. In a mounted folder, type a relative name or server URL to complete it from previously read folders. Use `..` to go up within the mount and `~/` for local Home. Press Escape
 to dismiss it. Right-click the toolbar or choose View → Configure toolbar to hide,
-reorder or restore its buttons. Optional buttons include Menu, New window, View switcher and all three zoom controls. Select a row and use Move Up or Move Down to change its position. Changes apply immediately. Default Order preserves visibility choices. Symbolic Icons switches toolbar artwork independently of the sidebar.
+reorder or restore its buttons. The Menu button appears when the menubar is hidden. You can move it and hide the Location Bar independently. Optional buttons include New window, View switcher and all three zoom controls. Select a row and use Move Up or Move Down to change its position. Changes apply immediately. Default Order preserves visibility choices. Symbolic Icons switches toolbar artwork independently of the sidebar.
 The Menu button opens File, Edit, View, Go, Bookmarks and Help. Use Up or Down to choose a menu, Right to enter it and Left to go back. Assign **Open application menu** a shortcut to reach all six menus with both bars hidden. F10 opens File directly. Press an underlined letter in a menu to run that command. For example, Alt+F then F creates a folder, Alt+G then P goes to the parent folder, and Alt+E then B selects files by pattern. The View switcher offers just Icons, Detailed List and Compact List.
 
 After building `build/explorer`, run `sh tests/extensions-native.sh` on a Linux

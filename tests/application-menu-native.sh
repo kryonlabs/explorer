@@ -60,10 +60,10 @@ EOF
   for id in Location Menu; do
     tools="$tools,json_object(\"id\",\"$id\",\"visible\",json(\"true\"))"
   done
-  sqlite3 "$db" "insert or replace into app_state values(\"main\",\"toolbar\",1,0,json_array(${tools#,})); insert or replace into app_state values(\"main\",\"preferences\",1,0,json_object(\"locationBar\",\"entry\"))"
+  sqlite3 "$db" "insert or replace into app_state values(\"main\",\"toolbar\",1,0,json_array(${tools#,})); insert or replace into app_state values(\"main\",\"preferences\",1,0,json_object(\"menubar\",json(\"false\"),\"locationBar\",\"entry\"))"
   launch
-  xdotool windowsize "$win" 960 640 sleep .5 mousemove --window "$win" 935 48 click 1 sleep .45
-  xdotool mousemove --window "$win" 911 84 sleep .45 mousemove --window "$win" 560 84 click 1
+  xdotool windowsize "$win" 960 640 sleep .5 mousemove --window "$win" 935 21 click 1 sleep .45
+  xdotool mousemove --window "$win" 911 57 sleep .45 mousemove --window "$win" 560 57 click 1
   # Close the new tab and confirm the original window still handles input.
   xdotool key ctrl+w sleep .4
   wait_folder Files

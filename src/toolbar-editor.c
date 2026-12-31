@@ -130,13 +130,15 @@ static Value row(int i, Value item) {
   Value id = zx_get(item, "id"), visible = zx_get(item, "visible"),
         name = toolName(id);
   int active = i == indexNow();
-  Value check = zx_element(
-      "button",
-      zx_props("className", "tool-visibility", "aria-label",
-               zx_join("Show ", name), "aria-pressed", visible, "tabIndex", -1,
-               "disabled", zx_bool(zx_equal(id, "Location")), "onClick",
-               zx_bind(toggleTool, i)),
-      zx_list(box(visible)));
+  Value check =
+      zx_element("button",
+                 zx_props("className", "tool-visibility", "aria-label",
+                          zx_join("Show ", name), "aria-pressed", visible,
+                          "tabIndex", -1, "onClick", zx_bind(toggleTool, i)),
+                 zx_list(box(visible)));
+  if (zx_equal(id, "Menu"))
+    check = zx_element("span", zx_props("className", "tool-visibility"),
+                       zx_array());
   const Tool *tool = findTool(id);
   Value icon = tool                            ? zx(tool->icon)
                : zx_equal(id, "View switcher") ? zx("view-grid")

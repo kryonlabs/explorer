@@ -76,12 +76,12 @@ data = JSON.stringify([
   { id: "Location", visible: true }
 ]);
 t.loadToolbar();
-assert.deepEqual(t.toolbar.value[0], { id: "Location", visible: true });
+assert.deepEqual(t.toolbar.value[0], { id: "Location", visible: false });
 assert.equal(t.toolbar.value.length, original.length);
-assert.deepEqual(t.changeTool(t.toolbar.value, 0, 0), t.toolbar.value);
+assert.equal(t.changeTool(t.toolbar.value, 0, 0)[0].visible, true);
+assert.deepEqual(t.changeTool(original, 0, 0), original);
 
 for (const id of [
-  "Menu",
   "New window",
   "Zoom out",
   "Normal size",

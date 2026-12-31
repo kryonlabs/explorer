@@ -18,7 +18,7 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
     test "$actual" = "Menu0,Back0,Forward1,$1"
   }
   # Thunar selects Menu first. Space toggles the focused checkbox immediately.
-  xdotool key --delay 170 Down space sleep .4
+  xdotool key --delay 170 space Down space sleep .4
   check Up1,Home1
   # Select the label without toggling it. Both move controls follow Home.
   click 350 264
@@ -34,6 +34,10 @@ exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   check Up1,Home1
   click 620 165
   check Home1,Up1
+  # Location can be hidden independently of the other buttons.
+  click 350 264
+  xdotool key Home sleep .2 key --repeat 17 --delay 150 Down sleep .2 key space sleep .4
+  test "$(sqlite3 "$db" "select json_extract(text, \"\$[17].visible\") from app_state where key=\"toolbar\"")" = 0
   xdotool key Escape sleep .3
   kill "$pid"
   wait "$pid" || true
