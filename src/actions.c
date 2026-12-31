@@ -17,7 +17,7 @@ Value customActionMenu(Value selection, Value group) {
   return call(command("actionMenu"), get(actionSignal(), "value"), selection,
               group);
 }
-Value newActionId(void) { return join("n", num(zxv_now())); }
+Value newActionId(void) { return join("n", zx_text(num(zxv_now()))); }
 Value customFolderActions(void) {
   return call(command("folderActions"), get(actionSignal(), "value"));
 }

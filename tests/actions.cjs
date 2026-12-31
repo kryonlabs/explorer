@@ -116,5 +116,7 @@ assert.deepEqual(a.actions.value, [{ ...action, id: "1" }]);
   a.saveActions([{ ...folder, name: "Renamed" }, taken]);
   a.loadActions();
   assert.deepEqual(a.actions.value.map((item) => item.id), ["3", "1"]);
-  assert.notEqual(a.newActionId(), first.id);
+  const id = a.newActionId();
+  assert.match(id, /^n[0-9]+$/);
+  assert.notEqual(id, first.id);
 }

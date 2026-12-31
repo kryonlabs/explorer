@@ -34,7 +34,10 @@ module.exports = function controller(name, host, init, load) {
       }
       case "array": return ref([]);
       case "list": return ref(args);
-      case "join": return ref(args.join(""));
+      case "join": {
+        if (args.some(v => typeof v !== "string")) throw new TypeError("join requires strings");
+        return ref(args.join(""));
+      }
       case "call": return ref(args[0](...args.slice(1)));
       case "method": return ref(args[0][args[1]](...args.slice(2)));
     }
