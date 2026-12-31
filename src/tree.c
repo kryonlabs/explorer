@@ -8,8 +8,11 @@
 #define nav(name) treeImport("./navigation", name)
 #define model(name) treeImport("./model", name)
 #define directory(name) treeImport("ziran/namespace/directory", name)
-#define pref(name) zx_get(treeImport("./preferences", name), "value")
-#define marks(name) treeImport("./marks", name)
+#define pref(name)                                                             \
+  zx_get(                                                                      \
+      zx_call(treeImport("./preferences-state.c", "preferenceValue"), name),   \
+      "value")
+#define marks(name) treeImport("./marks-controller.c", name)
 #define eq(a, b) zxv_equal(a, zx(b))
 #define flag(obj, key) zx_truth(zx_get(obj, key))
 #define num(obj, key) zx_number(zx_get(obj, key))
@@ -222,7 +225,8 @@ static Value treeItem(Value row, Value cwd) {
       zx_props("id", rowId(path), "className",
                active ? "explorer-place active" : "explorer-place", "role",
                "treeitem", "aria-label",
-               zx_join(label, zx_call(marks("emblemText"), bits, zx_bool(1))));
+               zx_join(label, zx_call(treeImport("./marks.c", "emblemText"),
+                                      bits, zx_bool(1))));
   zx_set(props, "aria-level", num(row, "depth") + 1);
   zx_set(props, "aria-expanded", zx_get(row, "expanded"));
   zx_set(props, "aria-selected", zx_bool(active));
@@ -235,9 +239,10 @@ static Value treeItem(Value row, Value cwd) {
   Value image = zx_call(treeImport("./sidebar-icon.c", "sidebarPicture"),
                         zx_truth(icon) ? icon : zx("folder"), pref("treeSize"),
                         pref("symbolicSidebar"));
-  Value caption =
-      treeNode("span", zx_object(),
-               zx_list(zx_call(marks("emblemText"), bits, zx_bool(0)), label));
+  Value caption = treeNode(
+      "span", zx_object(),
+      zx_list(zx_call(treeImport("./marks.c", "emblemText"), bits, zx_bool(0)),
+              label));
   return treeNode("button", props, zx_list(image, caption));
 }
 Value DirectoryTree(void) {

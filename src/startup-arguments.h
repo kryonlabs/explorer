@@ -83,7 +83,8 @@ static void openArguments(Value args, Value method) {
              zx_truth(zx_call(host("bulkArguments"), args));
   int properties = eq(method, "ShowItemProperties"),
       select = bulk || eq(method, "ShowItems") || properties;
-  int reuse = active(binding("./preferences", "preferTabs")),
+  int reuse = active(zx_call(
+          binding("./preferences-state.c", "preferenceValue"), "preferTabs")),
       separate = external, literal = external;
   for (int i = external ? 0 : 1; i < zx_length(args); i++) {
     Value word = zx_get(args, i);
@@ -176,7 +177,7 @@ static void openArguments(Value args, Value method) {
     }
   }
   if (!external && zx_length(args) <= 1 &&
-      zx_truth(zx_call(binding("./session", "restoreSession")))) {
+      zx_truth(zx_call(binding("./session.c", "restoreSession")))) {
     restored = 1;
     return;
   }

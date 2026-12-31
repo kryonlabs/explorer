@@ -364,7 +364,7 @@ static Value contextAction(Value id, Value index) {
   } else if (eq(id, "permissions")) {
     zx_call(store("editPermissions"));
   } else if (eq(id, "marks")) {
-    zx_call(zx_import("./marks", "openMarks"));
+    zx_call(zx_import("./marks-controller.c", "openMarks"), zxv_undefined());
   } else if (eq(id, "permanent")) {
     zx_call(store("askDelete"));
   } else if (eq(id, "preview")) {

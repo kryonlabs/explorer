@@ -21,9 +21,14 @@ export function main(): void {
     if (name === "currentTab") return { cwd: "" };
     return {};
   }
+  const field = (key: string) => state[key];
   const host = {
-    ...state, bulkSignal: () => state.bulkOpen,
-    networkValue: (key: string) => state[key],
+    ...state,
+    preferenceValue: field,
+    artworkValue: field,
+    markValue: field,
+    bulkSignal: () => state.bulkOpen,
+    networkValue: field,
     currentTab: () => call("currentTab", []),
     isTrash: () => call("isTrash", []),
     virtualName: (path: string) => call("virtualName", [path]),

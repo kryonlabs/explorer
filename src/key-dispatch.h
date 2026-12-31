@@ -140,7 +140,7 @@ static int execute(Value command) {
       zx_call(store("addBookmarks"));
   } else if (is("Ctrl+P")) {
     if (!remote(zx("preview")))
-      zx_call(get("./artwork", "previewSelection"));
+      zx_call(get("./artwork.c", "previewSelection"));
   } else if (is("Ctrl+T"))
     zx_call(store("newTab"));
   else if (is("Ctrl+W"))
@@ -181,8 +181,12 @@ static int fromLocation(Value command) {
 static int dispatch(Value event) {
   if (zx_truth(zx_get(zx_call(get("./bulk.c", "bulkSignal")), "value")))
     return zx_truth(zx_call(get("./bulk.c", "bulkKey"), event));
-  if (zx_truth(read("./marks", "marksOpen")) ||
-      zx_truth(read("./preferences", "preferencesOpen")))
+  if (zx_truth(
+          zx_get(zx_call(get("./marks-controller.c", "markValue"), "marksOpen"),
+                 "value")) ||
+      zx_truth(zx_get(zx_call(get("./preferences-state.c", "preferenceValue"),
+                              "preferencesOpen"),
+                      "value")))
     return 0;
   Value key = zx_get(event, "key"),
         pressed = zx_call(get("./shortcuts.c", "chord"), event);
@@ -192,11 +196,14 @@ static int dispatch(Value event) {
       return 0;
     zx_call(get("./location.c", "acceptLocation"), "");
   }
-  if (zx_truth(read("./artwork", "imagePreview"))) {
+  if (zx_truth(
+          zx_get(zx_call(get("./artwork.c", "artworkValue"), "imagePreview"),
+                 "value"))) {
     if (eq(key, "Escape"))
-      zx_set(get("./artwork", "imagePreview"), "value", "");
+      zx_set(zx_call(get("./artwork.c", "artworkValue"), "imagePreview"),
+             "value", "");
     else if (eq(key, "ArrowLeft") || eq(key, "ArrowRight"))
-      zx_call(get("./artwork", "stepPreview"), eq(key, "ArrowLeft") ? -1 : 1);
+      zx_call(get("./artwork.c", "stepPreview"), eq(key, "ArrowLeft") ? -1 : 1);
     else
       return 0;
     return 1;

@@ -163,7 +163,7 @@ static void viewItems(Value items, Value tab) {
       sidebar = flag("sidebarVisible");
   row("sort", "Sort by…", "", 0);
   row("clearView", "Reset folder view", "",
-      !zx_truth(zx_call(pref("hasFolderSettings"))));
+      !zx_truth(zx_call(zx_import("./preferences.c", "hasFolderSettings"))));
   row("columns", "Configure columns…", "", 0);
   row("toolbar", "Configure toolbar…", "t", 0);
   option("hidden", shortcut("Show hidden files", "Ctrl+H"), "h",
@@ -355,9 +355,9 @@ static void fileAction(Value id) {
   } else if (eq(id, "renamers")) {
     zx_call(zx_import("./extensions.c", "showExtensions"), "renamers");
   } else if (eq(id, "marks")) {
-    zx_call(zx_import("./marks", "openMarks"));
+    zx_call(zx_import("./marks-controller.c", "openMarks"), zxv_undefined());
   } else if (eq(id, "preview")) {
-    zx_call(zx_import("./artwork", "previewSelection"));
+    zx_call(zx_import("./artwork.c", "previewSelection"));
   }
 }
 
@@ -389,13 +389,13 @@ static void editAction(Value id) {
   } else if (eq(id, "extensionSettings")) {
     zx_call(zx_import("./extensions.c", "showExtensions"), "extensionSettings");
   } else if (eq(id, "actions")) {
-    zx_call(pref("openActions"));
+    zx_call(zx_import("./preferences.c", "openActions"));
   } else if (eq(id, "operations")) {
     zx_call(store("showOperations"));
   } else if (eq(id, "shortcuts")) {
-    zx_call(pref("openShortcuts"));
+    zx_call(zx_import("./preferences.c", "openShortcuts"));
   } else if (eq(id, "preferences")) {
-    zx_call(pref("openPreferences"));
+    zx_call(zx_import("./preferences.c", "openPreferences"));
   } else if (eq(id, "invert")) {
     zx_call(store("invertSelection"));
   }
@@ -409,9 +409,9 @@ static void viewAction(Value id) {
   if (eq(id, "normal"))
     zx_call(store("changeZoom"), 0);
   if (eq(id, "highlights"))
-    zx_call(pref("toggleHighlights"));
+    zx_call(zx_import("./preferences.c", "toggleHighlights"));
   if (eq(id, "expandable"))
-    zx_call(pref("toggleExpandable"));
+    zx_call(zx_import("./preferences.c", "toggleExpandable"));
   if (eq(id, "split")) {
     zx_call(nav("requestSplit"));
   } else if (eq(id, "otherPane")) {
@@ -419,9 +419,9 @@ static void viewAction(Value id) {
   } else if (eq(id, "movePane")) {
     zx_call(nav("moveTabToOtherPane"));
   } else if (eq(id, "toolbar")) {
-    zx_call(pref("openToolbar"));
+    zx_call(zx_import("./preferences.c", "openToolbar"));
   } else if (eq(id, "clearView")) {
-    zx_call(pref("clearFolderSettings"));
+    zx_call(zx_import("./preferences.c", "clearFolderSettings"));
   } else if (eq(id, "sort")) {
     zx_call(store("openDialog"), zx_call(store("makeDialog"), "sort"));
   } else if (eq(id, "menubar")) {
@@ -523,7 +523,7 @@ static void helpAction(Value id) {
   if (eq(id, "contents"))
     zx_call(zx_import("./help.c", "openHelp"));
   else if (eq(id, "shortcuts"))
-    zx_call(pref("openShortcuts"));
+    zx_call(zx_import("./preferences.c", "openShortcuts"));
   else if (eq(id, "about")) {
     aboutExplorer();
   }

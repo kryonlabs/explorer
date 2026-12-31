@@ -1,6 +1,6 @@
 #include "view-controls.h"
 #define places(name) zx_import("./places", name)
-#define marks(name) zx_import("./marks", name)
+#define marks(name) zx_import("./marks-controller.c", name)
 #define deviceVisible(path) zx_truth(zx_call(device("deviceVisible"), path))
 #define releasePlace(button, path)                                             \
   zx_call(zx_import("./toolbar-view.c", "releasePlace"), button, path)
@@ -367,7 +367,7 @@ Value SideBar(void) {
   Value width = number(zxv_viewport(), "width") > 586
                     ? zx_join("width:",
                               zx_text(zx_number(zx_call(zx_import(
-                                          "./geometry", "displayedWidth"))) -
+                                          "./geometry.c", "displayedWidth"))) -
                                       6),
                               "px;")
                     : zx("");

@@ -1,6 +1,6 @@
 #include "view-controls.h"
 #define preview(key) zx_import("./preview-pane.c", key)
-#define art(key) zx_import("./artwork", key)
+#define art(key) zx_import("./artwork.c", key)
 #define model(key) zx_import("./model", key)
 #define present(v) (!zxv_equal(v, zxv_undefined()))
 
@@ -115,7 +115,7 @@ static Value local(Value tab) {
         excerpt = zx_method(zx_get(result, "text"), "slice", 0, 2048);
     }
   }
-  Value size = photo ? art("PREVIEW_SIZE") : zx(96);
+  Value size = photo ? zx_call(art("artworkValue"), "previewSize") : zx(96);
   zx_call(art("requestArtwork"), path, revision, size, zx_bool(photo));
   Value item = zx_call(art("artwork"), path, revision, size, zx_bool(photo));
   if (!zx_truth(item))

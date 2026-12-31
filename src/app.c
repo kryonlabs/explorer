@@ -4,8 +4,9 @@
 
 #define read(signal) zx_get(signal, "value")
 #define nav(name) zx_import("./navigation", name)
-#define geom(name) zx_import("./geometry", name)
-#define pref(name) zx_import("./preferences", name)
+#define geom(name) zx_import("./geometry.c", name)
+#define pref(name)                                                             \
+  zx_call(zx_import("./preferences-state.c", "preferenceValue"), name)
 #define store(name) zx_import("./store", name)
 #define flag(signal) zxv_truth(read(signal))
 #define num(obj, key) zx_number(zx_get(obj, key))
@@ -31,7 +32,7 @@ static int boot(void) {
   if (booted)
     return 0;
   booted = 1;
-  zx_call(pref("loadPreferences"));
+  zx_call(zx_import("./preferences-state.c", "initializePreferences"));
   zx_call(geom("loadFrame"));
   zx_call(zx_import("./preview-pane.c", "loadPreview"));
   if (!zxv_truth(zx_call(zx_import("./startup.c", "startExplorer")))) {
@@ -59,13 +60,14 @@ static Value frame(double time) {
   if (zxv_truth(zx_call(zx_import("./resident.c", "sleeping"))))
     return zx_bool(zxv_truth(zx_call(windows, time)) ||
                    zxv_truth(zx_call(manager, time)));
-  zx_call(zx_import("./session", "saveSession"), time);
+  zx_call(zx_import("./session.c", "saveSession"), time);
   if (zxv_truth(zx_call(windows, time)))
     return zx_bool(1);
   // Every service must run even when an earlier one requested a redraw.
   changed |= started;
   changed |= zxv_truth(zx_call(zx_import("./bulk.c", "tickPicker"), time));
-  changed |= zxv_truth(zx_call(pref("tickPreferences")));
+  changed |=
+      zxv_truth(zx_call(zx_import("./preferences.c", "tickPreferences")));
   changed |= zxv_truth(zx_call(store("tickFilesystem"), time));
   changed |= zxv_truth(zx_call(zx_import("./startup.c", "tickStartup")));
   changed |= zxv_truth(zx_call(manager, time));
@@ -93,8 +95,8 @@ static Value frame(double time) {
   if (split())
     changed |= zxv_truth(zx_call(files, 1));
   else
-    zx_call(zx_import("./folder-counts", "clearCounts"), 1);
-  changed |= zxv_truth(zx_call(zx_import("./artwork", "tickArtwork")));
+    zx_call(zx_import("./folder-counts.c", "clearCounts"), 1);
+  changed |= zxv_truth(zx_call(zx_import("./artwork.c", "tickArtwork")));
   changed |= zxv_truth(zx_call(zx_import("./drag.c", "tickDrops")));
   return zx_bool(changed);
 }
@@ -114,12 +116,13 @@ static double maximum(void) {
   return zx_number(zx_call(geom("sidebarMaximum")));
 }
 static void setWidth(double value) {
-  zx_set(geom("sidebarWidth"), "value", value);
+  zx_set(zx_call(geom("geometryValue"), "sidebarWidth"), "value", value);
 }
 static Value sideDown(Value e) {
   if (num(e, "button") != 0)
     return zx_bool(0);
-  sidebarStart = zx_number(read(geom("sidebarWidth")));
+  sidebarStart =
+      zx_number(read(zx_call(geom("geometryValue"), "sidebarWidth")));
   return zx_bool(1);
 }
 static Value sideMove(Value e) {
@@ -203,7 +206,7 @@ static Value splitUp(Value e) {
     setRatio(50);
   else
     return zx_bool(1);
-  zx_call(pref("saveSplitRatio"));
+  zx_call(zx_import("./preferences.c", "saveSplitRatio"));
   return zx_bool(1);
 }
 static Value splitKey(Value e) {
@@ -216,7 +219,7 @@ static Value splitKey(Value e) {
     setRatio(ratio() + 5);
   else
     return zx_bool(0);
-  zx_call(pref("saveSplitRatio"));
+  zx_call(zx_import("./preferences.c", "saveSplitRatio"));
   return zx_bool(1);
 }
 static Value hidden(void) {
@@ -303,21 +306,24 @@ static Value titlebar(void) {
   return zx_element(
       "div",
       zx_props("className", "explorer-titlebar", "when",
-               read(geom("clientFrame"))),
-      zx_list(
-          zx_element("div",
-                     zx_props("className", "explorer-title", "onPointerDown",
-                              zx_bind(drag, "move")),
-                     zx_list(zx_call(zx_import("./windows.c", "explorerTitle")))),
-          button(zx("Minimize"), zx("−"), zx_bind(control, "minimize")),
-          button(max ? zx("Restore") : zx("Maximize"), max ? zx("❐") : zx("□"),
-                 zx_bind(control, "toggleMaximize")),
-          button(zx("Close window"), zx("×"), zx(closeFrame))));
+               read(zx_call(geom("geometryValue"), "clientFrame"))),
+      zx_list(zx_element(
+                  "div",
+                  zx_props("className", "explorer-title", "onPointerDown",
+                           zx_bind(drag, "move")),
+                  zx_list(zx_call(zx_import("./windows.c", "explorerTitle")))),
+              button(zx("Minimize"), zx("−"), zx_bind(control, "minimize")),
+              button(max ? zx("Restore") : zx("Maximize"),
+                     max ? zx("❐") : zx("□"),
+                     zx_bind(control, "toggleMaximize")),
+              button(zx("Close window"), zx("×"), zx(closeFrame))));
 }
 static Value resize(void) {
   return zx_element(
       "div",
-      zx_props("when", zx_bool(flag(geom("clientFrame")) && !maximized()),
+      zx_props("when",
+               zx_bool(flag(zx_call(geom("geometryValue"), "clientFrame")) &&
+                       !maximized()),
                "className", "explorer-resize", "title", "Resize window",
                "onPointerDown", zx_bind(drag, "resize")),
       zx_list("◢"));
@@ -371,6 +377,10 @@ Value App(void) {
   zx_load("ziran/mui/surfaces.css");
   zx_load("ziran/mui/navigation.css");
   zx_load("./places.css");
+  zx_load("./marks.css");
+  zx_call(zx_import("./artwork.c", "initializeArtwork"));
+  zx_call(zx_import("./marks-controller.c", "initializeMarks"));
+  zx_call(zx_import("./folder-counts.c", "initializeFolderCounts"));
   zx_load("ziran/ui/text-width.css");
   zx_call(zx_import("./column-state.c", "columnState"));
   zx_load("ziran/ui/dialog.css");
@@ -392,13 +402,15 @@ Value App(void) {
       "div",
       zx_props("id", "explorer-view", "className", zx_binding(classes, 0),
                "style", zx_binding(style, 0), "tabIndex", -1, "onFrame", frame,
-               "onKeyDown", zx_import("./keys.c", "handleKey"), "onWheel", wheel),
-      zx_list(zx_binding(titlebar, 0), component("./menus.c", "MenuBar"), warning,
-              component("./toolbar-view.c", "ToolBar"), zx_binding(body, 0),
-              component("./pane-controls.c", "StatusBar"), zx_binding(resize, 0),
-              component("./dialogs.c", "Dialogs"),
-              component("./preferences", "Preferences"),
+               "onKeyDown", zx_import("./keys.c", "handleKey"), "onWheel",
+               wheel),
+      zx_list(zx_binding(titlebar, 0), component("./menus.c", "MenuBar"),
+              warning, component("./toolbar-view.c", "ToolBar"),
+              zx_binding(body, 0), component("./pane-controls.c", "StatusBar"),
+              zx_binding(resize, 0), component("./dialogs.c", "Dialogs"),
+              component("./preferences-state.c", "preferencesView"),
               component("./bulk.c", "BulkRenamer"),
-              component("./marks", "MarksDialog"),
-              component("./dialogs.c", "ContextMenuPanel"), zx_binding(menu, 0)));
+              component("./marks-controller.c", "MarksDialog"),
+              component("./dialogs.c", "ContextMenuPanel"),
+              zx_binding(menu, 0)));
 }

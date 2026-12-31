@@ -13,6 +13,8 @@
 static Value state;
 static double frame;
 Value initializeArtwork(void) {
+  if (zx_truth(state))
+    return state;
   state = props("imagePreview", zx_signal(str("")), "imageRevision",
                 zx_signal(str("")), "previewScale", zx_signal(num(100)),
                 "previewFit", zx_signal(zx_bool(1)), "changeWindowIcon",
@@ -22,6 +24,7 @@ Value initializeArtwork(void) {
   frame = 0;
   return state;
 }
+Value artworkValue(Value key) { return get(initializeArtwork(), key); }
 Value artworkKey(Value path, Value revision, Value size, Value thumbnail) {
   return join(zx_text(num(zx_length(path))), ":", path, ":", revision, ":",
               zx_text(size), ":", zx_text(thumbnail));

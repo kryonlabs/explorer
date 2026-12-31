@@ -8,9 +8,15 @@ import { fixture } from "./startup-fixture.c";
 export function main(): void {
   const input = parseJson(argv()[1]).value as any;
   const effects: unknown[] = [];
+  const settings: any = {
+    startSplit: { value: false }, preferTabs: { value: false },
+    preferencesOpen: { value: false }, marksOpen: { value: false }, imagePreview: { value: "" }
+  };
+  const field = (key: string) => settings[key];
   const result = fixture(
     {
       bulkArguments,
+      preferenceValue: field, artworkValue: field, markValue: field,
       bulkSignal: () => ({ value: false }),
       fileEntry,
       isHidden,
@@ -27,8 +33,6 @@ export function main(): void {
       },
       currentTab: () => input.tab,
       virtualName: () => false,
-      preferTabs: { value: false },
-      startSplit: { value: false },
       error: { value: "" },
       dialog: { value: { kind: "" } },
       deviceBusy: { value: false },

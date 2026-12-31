@@ -15,6 +15,8 @@ static Value readMarks(void) {
   return call(core("decodeMarks"), get(parsed, "value"));
 }
 Value initializeMarks(void) {
+  if (zx_truth(state))
+    return state;
   Value root = statEntry(str("/")),
         id = zx_truth(root) ? get(root, "id") : str(""),
         env = call(zx_import("ziran/process/command", "env"),
@@ -28,6 +30,7 @@ Value initializeMarks(void) {
   set(state, "badges", object());
   return state;
 }
+Value markValue(Value key) { return get(initializeMarks(), key); }
 static Value lookup(Value id, Value path) {
   return call(core("lookupMark"), get(read("marks"), "index"),
               get(state, "scope"), id, path);

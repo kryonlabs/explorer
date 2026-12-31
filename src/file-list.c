@@ -7,7 +7,8 @@
 #define store(name) get("./store", name)
 #define nav(name) get("./navigation", name)
 #define read(s) zx_get(s, "value")
-#define pref(name) read(get("./preferences", name))
+#define pref(name)                                                             \
+  read(zx_call(get("./preferences-state.c", "preferenceValue"), name))
 #define state(name) read(store(name))
 #define num(o, k) zx_number(zx_get(o, k))
 #define has(o, k) zx_truth(zx_get(o, k))
@@ -518,7 +519,7 @@ static Value handlers(int p, int i) {
   }
   return attrs;
 }
-#define counts(name) get("./folder-counts", name)
+#define counts(name) get("./folder-counts.c", name)
 static int countColumn(int p, double width) {
   Value fields = zx_call(get("./column-state.c", "visibleColumns"), p, width);
   for (int i = 0; i < zx_length(fields); i++)
@@ -571,7 +572,7 @@ Value tickFileList(int p) {
   Value size = zx_call(store("iconSize"), t);
   for (int i = first; i < end; i++) {
     Value entry = zx_get(entries, i);
-    zx_call(get("./artwork", "requestArtwork"),
+    zx_call(get("./artwork.c", "requestArtwork"),
             artworkPath(entry, zx_call(store("entryPath"), t, entry)),
             artworkRevision(entry), size,
             zx_call(get("./model", "showThumbnail"), entry));

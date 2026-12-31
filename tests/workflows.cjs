@@ -59,10 +59,9 @@ const modules = { "./guest-apps.c": { guestMode: () => ({ restricted: false, gue
 function load(name) {
   if (name === "./expanded.c") return modules[name] ||= require("./controller-loader.js")("expanded", host, null, load);
   if (name === "./interaction.c") return modules[name] ||= require("./interaction-loader.js")();
-  const initializer = { "./artwork.c": "initializeArtwork", "./folder-counts.c": "initializeFolderCounts", "./marks-controller.c": "initializeMarks" }[name];
-  if (initializer)
-    return modules[name] ||= require("./controller-loader.js")(name.slice(2, -2), host, initializer, load);
-  const init = { "./preferences-state.c": "preferenceState", "./geometry.c": "geometryState", "./session.c": "reopenSignal" }[name];
+  const init = {
+    "./artwork.c": "initializeArtwork", "./folder-counts.c": "initializeFolderCounts", "./marks-controller.c": "initializeMarks",
+    "./preferences-state.c": "preferenceState", "./geometry.c": "geometryState", "./session.c": "reopenSignal" }[name];
   if (init && !modules[name]) {
     modules[name] = require("./controller-loader.js")(name.slice(2, -2), host, init, load);
     modules[name][init]();

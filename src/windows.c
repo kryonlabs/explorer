@@ -7,11 +7,12 @@
 #define desktop(name) binding("ziran/desktop/desktop", name)
 #define read(s) zx_get(s, "value")
 #define flag(s) zx_truth(read(s))
-#define pref(name) flag(binding("./preferences", name))
+#define pref(name)                                                             \
+  flag(zx_call(binding("./preferences-state.c", "preferenceValue"), name))
 #define split() flag(nav("split"))
 #define sleeping() zx_truth(zx_call(binding("./resident.c", "sleeping")))
 #define withdraw() zx_truth(zx_call(binding("./resident.c", "withdraw")))
-#define trackSize binding("./geometry", "trackSize")
+#define trackSize binding("./geometry.c", "trackSize")
 
 static Value currentPath(void) {
   return zx_get(zx_call(store("currentTab")), "cwd");
@@ -38,9 +39,12 @@ static int working(void) {
 }
 static int editing(void) {
   return zx_truth(zx_get(read(store("dialog")), "kind")) ||
-         pref("preferencesOpen") || flag(zx_call(binding("./bulk.c", "bulkSignal"))) ||
-         flag(binding("./marks", "marksOpen")) ||
-         flag(binding("./artwork", "imagePreview")) ||
+         pref("preferencesOpen") ||
+         flag(zx_call(binding("./bulk.c", "bulkSignal"))) ||
+         flag(zx_call(binding("./marks-controller.c", "markValue"),
+                      "marksOpen")) ||
+         flag(
+             zx_call(binding("./artwork.c", "artworkValue"), "imagePreview")) ||
          flag(store("editingLocation"));
 }
 static int tabCount(void) {
@@ -203,7 +207,7 @@ static int pollWindowGroup(double time) {
     return 0;
   last = time;
   if (!sleeping())
-    zx_call(trackSize, time);
+    zx_call(trackSize, time, zx_bool(0));
   if (enabled < 0)
     enabled = zx_truth(
         zx_get(zx_call(desktop("desktopCapabilities")), "windowGroup"));

@@ -19,7 +19,7 @@ static Value actionButton(Value key, int size) {
           binding = zx_get(action, "shortcut");
     Value image =
         zx_truth(icon)
-            ? zx_call(zx_import("./artwork", "sidebarImage"), icon, size)
+            ? zx_call(zx_import("./artwork.c", "sidebarImage"), icon, size)
             : zxv_undefined();
     int named = zxv_equal(image, zxv_undefined());
     Value title = zx_truth(desc) ? desc : name;
@@ -273,7 +273,7 @@ static Value crumbs(Value cwd) {
   return parts;
 }
 static Value configure(void) {
-  zx_call(pref("openToolbar"));
+  zx_call(zx_import("./preferences.c", "openToolbar"));
   return zx_bool(1);
 }
 static void blur(void) {
@@ -352,7 +352,7 @@ Value ToolBar(void) {
                            crumbs(cwd));
   Value icon = zx_truth(zx_get(caps, "icons"))
                    ? zx_call(zx_import("./sidebar-icon.c", "themePicture"),
-                             zx_call(zx_import("./artwork", "locationIcon")),
+                             zx_call(zx_import("./artwork.c", "locationIcon")),
                              16, zx_bool(0))
                    : zx_element("span",
                                 zx_props("className", "explorer-folder-small",

@@ -213,7 +213,7 @@ static Value statusText(Value cwd, Value hint, Value fields, int visible) {
                           : zx_call(network("mountedListingMessage"),
                                     read(nav("activePane")));
   if (visible && field(fields, 8))
-    return zx_join(text, zx_call(zx_import("./artwork", "imageDimensions")));
+    return zx_join(text, zx_call(zx_import("./artwork.c", "imageDimensions")));
   return text;
 }
 #define statusButton(show, action, label)                                      \

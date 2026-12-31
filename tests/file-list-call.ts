@@ -21,6 +21,8 @@ export function main(): void {
   }
   const off = { value: false };
   const host = {
+    preferenceValue: (key: string): any => (host as any)[key],
+
     listMetrics, compactMetrics, compactWheelTarget, offset,
     bandEndpoint, bandSelection, bandScrollTarget, bandRowsMatch,
     tabs, currentTab, paneTab: currentTab, active: { value: 0 }, activePane: { value: 0 },

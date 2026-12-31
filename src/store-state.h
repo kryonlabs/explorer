@@ -26,10 +26,10 @@ Value initializeStore(void) {
   provide("./copy-policy", "copyMode");
   provide("./copy-policy", "directCopy");
   provide("./copy-policy", "mountedDevices");
-  provide("./expanded", "closeBranches");
-  provide("./expanded", "expandedRows");
-  provide("./expanded", "refreshBranches");
-  provide("./expanded", "tickBranches");
+  provide("./expanded.c", "closeBranches");
+  provide("./expanded.c", "expandedRows");
+  provide("./expanded.c", "refreshBranches");
+  provide("./expanded.c", "tickBranches");
   Value guest = call(zx_import("./guest-apps.c", "guestMode"));
   provide("./guest-apps.c", "guestHandlers");
   provide("./guest-apps.c", "saveGuestDefault");
@@ -65,7 +65,7 @@ Value initializeStore(void) {
   provide("./model", "toLower");
   provide("./rename", "expandedName");
   provide("./rename", "renameSelection");
-  provide("./rename-plan", "planRenames");
+  provide("./rename-plan.c", "planRenames");
   provide("./selection.c", "localSelection");
   set(provider, "decodeURIComponent", zxv_callback(decodeComponent));
   set(provider, "isList", zxv_callback(isList));

@@ -61,7 +61,8 @@ void initializePreferences(void) {
   set(settings, "serverThumbnails", zx_import("./model", "serverThumbnails"));
   set(settings, "thumbnails", zx_import("./model", "thumbnails"));
   set(settings, "thumbnailLimit", zx_import("./model", "thumbnailLimit"));
-  set(settings, "shortcutEmblems", zx_import("./marks", "shortcutEmblems"));
+  set(settings, "shortcutEmblems",
+      call(zx_import("./marks-controller.c", "markValue"), "shortcutEmblems"));
   set(settings, "emblems", zx_import("./model", "showEmblems"));
   set(settings, "highlights", zx_import("./model", "showHighlights"));
   set(settings, "reopen", call(zx_import("./session.c", "reopenSignal")));
@@ -90,7 +91,8 @@ void initializePreferences(void) {
   set(settings, "undoLimit", get(store, "undoLimit"));
   set(settings, "templatePageSize", get(store, "templatePageSize"));
   set(settings, "compactChars", get(local, "compactChars"));
-  set(settings, "changeWindowIcon", zx_import("./artwork", "changeWindowIcon"));
+  set(settings, "changeWindowIcon",
+      call(zx_import("./artwork.c", "artworkValue"), "changeWindowIcon"));
   set(settings, "smallToolbar", get(local, "smallToolbar"));
   set(settings, "symbolicToolbar", get(local, "symbolicToolbar"));
   set(settings, "symbolicSidebar", get(local, "symbolicSidebar"));

@@ -2,7 +2,7 @@
 #include "menu-ui.h"
 #include <math.h>
 #define model(name) zx_import("./model", name)
-#define marks(name) zx_import("./marks", name)
+#define marks(name) zx_import("./marks-controller.c", name)
 #define option(name) zx_truth(read(pref(name)))
 #define has(item, key) zx_truth(zx_get(item, key))
 
@@ -90,7 +90,7 @@ static Value detail(Value entry, Value item, Value path, Value rev, int pane,
       return zx_call(zx_import("./server-preview.c", "serverCount"), item);
   } else if (id == 1 && eq(zx_get(entry, "kind"), "dir") &&
              (option("folderCounts") || option("serverFolderCounts"))) {
-    return zx_call(zx_import("./folder-counts", "folderLabel"), pane, path,
+    return zx_call(zx_import("./folder-counts.c", "folderLabel"), pane, path,
                    rev);
   }
   return zx_call(zx_import("./column-model.c", "detailText"), entry, id, path,
@@ -175,13 +175,14 @@ Value fileRow(Value props, double width, Value attrs, Value layout,
         mark = zx_call(marks("fileMark"), entry, path);
   Value emblems =
       zx_truth(read(model("showEmblems"))) ? zx_get(mark, "emblems") : zx(0);
-  Value badges = zx_call(marks("emblemText"), emblems, zx_bool(0)),
+  Value badges =
+            zx_call(zx_import("./marks.c", "emblemText"), emblems, zx_bool(0)),
         type = describe(entry);
   Value thumbnail = zx_call(model("showThumbnail"), entry),
         rev = artworkRevision(entry);
   Value image =
-      zx_call(zx_import("./artwork", "artwork"), artworkPath(entry, path), rev,
-              zx_call(store("iconSize"), tab), thumbnail);
+      zx_call(zx_import("./artwork.c", "artwork"), artworkPath(entry, path),
+              rev, zx_call(store("iconSize"), tab), thumbnail);
   Value name = zx_get(entry, "name"),
         label = zx_truth(image) && has(image, "launcherName") &&
                         option("launcherNames")
@@ -193,10 +194,11 @@ Value fileRow(Value props, double width, Value attrs, Value layout,
   Value text = eq(mode, "compact") ? zx_call(compactName, label) : label;
 
   int size = zx_number(zx_get(layout, "icon"));
-  Value style = zx_truth(read(model("showHighlights")))
-                    ? zx_call(marks("markStyle"), zx_get(mark, "foreground"),
-                              zx_get(mark, "background"))
-                    : zx("");
+  Value style =
+      zx_truth(read(model("showHighlights")))
+          ? zx_call(zx_import("./marks.c", "markStyle"),
+                    zx_get(mark, "foreground"), zx_get(mark, "background"))
+          : zx("");
   Value children = zx_array();
   if (list)
     push(children, expander(props, tab, entry));
@@ -220,7 +222,8 @@ Value fileRow(Value props, double width, Value attrs, Value layout,
   zx_set(attrs, "tabIndex", -1);
   zx_set(attrs, "aria-label",
          zx_join(label, ", ", type,
-                 zx_call(marks("emblemText"), emblems, zx_bool(1))));
+                 zx_call(zx_import("./marks.c", "emblemText"), emblems,
+                         zx_bool(1))));
   zx_set(attrs, "aria-selected", selected);
   zx_set(attrs, "aria-posinset", index + 1);
   zx_set(attrs, "aria-setsize", zx_length(entries));

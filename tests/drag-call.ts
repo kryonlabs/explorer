@@ -7,8 +7,13 @@ export function main(): void {
   const effects: unknown[] = [];
   const error = { value: "" };
   const tab = input.tab;
+  const field = (key: string) => input.signals[key];
   const results = fixture({
-    ...input.signals, bulkSignal: () => input.signals.bulkOpen, error, boxes: input.boxes,
+    ...input.signals,
+    preferenceValue: field,
+    artworkValue: field,
+    markValue: field,
+    bulkSignal: () => input.signals.bulkOpen, error, boxes: input.boxes,
     fileCapabilities: () => input.caps,
     acceptSaves: () => effects.push(["acceptSaves"]),
     readDrop: () => input.drop,

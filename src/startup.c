@@ -154,7 +154,9 @@ Value startExplorer(void) {
     zx_call(store("quitWindow"));
     return zx_bool(0);
   }
-  if (active(binding("./preferences", "startSplit")) && !restored)
+  if (active(zx_call(binding("./preferences-state.c", "preferenceValue"),
+                     "startSplit")) &&
+      !restored)
     zx_call(nav("toggleSplit"));
   return zx_bool(1);
 }
@@ -163,10 +165,13 @@ static int blocked(void) {
          active(device("deviceBusy")) || active(store("busy")) ||
          has(state("dialog"), "kind") || active(store("editingLocation")) ||
          active(store("context")) || active(store("menuIndex")) ||
-         active(binding("./preferences", "preferencesOpen")) ||
+         active(zx_call(binding("./preferences-state.c", "preferenceValue"),
+                        "preferencesOpen")) ||
          active(zx_call(binding("./bulk.c", "bulkSignal"))) ||
-         active(binding("./marks", "marksOpen")) ||
-         active(binding("./artwork", "imagePreview"));
+         active(zx_call(binding("./marks-controller.c", "markValue"),
+                        "marksOpen")) ||
+         active(
+             zx_call(binding("./artwork.c", "artworkValue"), "imagePreview"));
 }
 Value tickManager(double time) {
   if (time - lastRequest < 100)

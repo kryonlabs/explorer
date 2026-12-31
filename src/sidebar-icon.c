@@ -16,7 +16,7 @@ static Value picture(Value name, int size, int symbolic, int sidebar) {
   if (symbolic && eq(name, "folder-bookmarks"))
     name = zx("user-bookmarks");
   Value key = symbolic ? zx_join(name, "-symbolic") : name;
-  Value image = zx_call(zx_import("./artwork", "sidebarImage"), key, size);
+  Value image = zx_call(zx_import("./artwork.c", "sidebarImage"), key, size);
   if (!zxv_equal(image, zxv_undefined())) {
     Value widget = zx_call(gtk("gtk_image_new_from_pixbuf"), image);
     zx_call(gtk("gtk_widget_show"), widget);

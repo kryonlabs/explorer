@@ -5,13 +5,14 @@ static Value title(void) {
 }
 
 static Value icon(void) {
-  return zx_call(zx_import("./src/artwork", "windowIcon"));
+  return zx_call(zx_import("./src/artwork.c", "windowIcon"));
 }
 
 Value zx_view(void) {
   Value app = zx_import("./src/app.c", "App");
   zx_load("./explorer.css");
-  Value size = zx_import("./src/geometry", "initialWindow");
+  Value size =
+      zx_call(zx_import("./src/geometry.c", "geometryValue"), "initialWindow");
   return zx_element(
       "window",
       zx_props("title", zx_binding(title, 0), "windowIcon", zx_binding(icon, 0),

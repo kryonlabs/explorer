@@ -8,7 +8,9 @@ export function main(): void {
   const input = parseJson(argv()[1]).value as any;
   const effects: unknown[] = [];
   const output = fixture({
-    ...input.signals, boxes: input.boxes,
+    ...input.signals,
+    preferenceValue: (key: string): any => (input.signals as any)[key],
+    boxes: input.boxes,
     baseName, parentPath, joinPath, isHidden, emblemText,
     directoryEntries: (dir: any) => dir.entries,
     currentTab: () => input.tab,

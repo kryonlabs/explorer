@@ -247,9 +247,12 @@ Value tickDrops(void) {
   // Modal windows shield the underlying pane. Always answer direct saves once.
   int bulk = zx_truth(read(zx_call(get("./bulk.c", "bulkSignal"))));
   if (has(state("dialog"), "kind") ||
-      zx_truth(read(get("./preferences", "preferencesOpen"))) ||
-      zx_truth(read(get("./marks", "marksOpen"))) ||
-      zx_truth(read(get("./artwork", "imagePreview"))) ||
+      zx_truth(read(zx_call(get("./preferences-state.c", "preferenceValue"),
+                            "preferencesOpen"))) ||
+      zx_truth(read(
+          zx_call(get("./marks-controller.c", "markValue"), "marksOpen"))) ||
+      zx_truth(
+          read(zx_call(get("./artwork.c", "artworkValue"), "imagePreview"))) ||
       (bulk && has(drop, "save"))) {
     if (has(drop, "save"))
       zx_call(clip("saveDrop"), zx_null());

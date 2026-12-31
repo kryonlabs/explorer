@@ -3,9 +3,11 @@
 #define store(name) zx_import("./store", name)
 #define network(name) zx_import("./network-core.c", name)
 #define navigation(name) zx_import("./navigation", name)
-#define artwork(name) zx_import("./artwork", name)
+#define imageState(key) zx_call(artwork("artworkValue"), key)
+#define artwork(name) zx_import("./artwork.c", name)
 #define model(name) zx_import("./model", name)
-#define preferences(name) zx_import("./preferences", name)
+#define preferences(name)                                                      \
+  zx_call(zx_import("./preferences-state.c", "preferenceValue"), name)
 #define capabilities(name) zx_import("./capabilities.c", name)
 #define read(signal) zx_get(signal, "value")
 #define eq(value, text) zxv_equal(value, zx(text))
@@ -18,7 +20,7 @@ static Value ImagePreview(void);
 
 static Value zoom(Value delta) {
   Value scale = zx_call(gtk("gtk_adjustment_new"),
-                        read(artwork("previewScale")), 25, 400, 25, 25, 0);
+                        read(imageState("previewScale")), 25, 400, 25, 25, 0);
   zx_call(gtk("gtk_adjustment_set_value"), scale,
           zx_number(zx_call(gtk("gtk_adjustment_get_value"), scale)) +
               zx_number(delta));
@@ -762,7 +764,7 @@ static Value editMarks(Value data) {
   Value items = zx_get(data, "items");
   {
     zx_call(store("closeDialog"));
-    zx_call(zx_import("./marks", "openMarks"), items);
+    zx_call(zx_import("./marks-controller.c", "openMarks"), items);
   }
   return zxv_undefined();
 }
@@ -1996,15 +1998,15 @@ Value Dialogs(void) {
 }
 
 static Value imageOpen(void) {
-  return zx_bool(!eq(read(artwork("imagePreview")), ""));
+  return zx_bool(!eq(read(imageState("imagePreview")), ""));
 }
 
-static Value imageTitle(void) { return read(artwork("imagePreview")); }
+static Value imageTitle(void) { return read(imageState("imagePreview")); }
 
 static Value imageWidth(void) { return zx(780); }
 
 static Value closeImage(void) {
-  zx_set(artwork("imagePreview"), "value", zx(""));
+  zx_set(imageState("imagePreview"), "value", zx(""));
   return zxv_undefined();
 }
 
@@ -2015,48 +2017,48 @@ static Value previousImage(void) {
 static Value nextImage(void) { return zx_call(artwork("stepPreview"), zx(1)); }
 
 static Value toggleFit(void) {
-  zx_set(artwork("previewFit"), "value",
-         zx_bool(!zx_truth(read(artwork("previewFit")))));
+  zx_set(imageState("previewFit"), "value",
+         zx_bool(!zx_truth(read(imageState("previewFit")))));
   return zxv_undefined();
 }
 
 static Value zoomOut(void) {
-  zx_set(artwork("previewFit"), "value", zx_bool(0));
-  zx_set(artwork("previewScale"), "value", zoom(zx(-25)));
+  zx_set(imageState("previewFit"), "value", zx_bool(0));
+  zx_set(imageState("previewScale"), "value", zoom(zx(-25)));
   return zxv_undefined();
 }
 static Value zoomIn(void) {
-  zx_set(artwork("previewFit"), "value", zx_bool(0));
-  zx_set(artwork("previewScale"), "value", zoom(zx(25)));
+  zx_set(imageState("previewFit"), "value", zx_bool(0));
+  zx_set(imageState("previewScale"), "value", zoom(zx(25)));
   return zxv_undefined();
 }
 
 static Value ImagePreview(void) {
-  Value image = zx_call(artwork("artwork"), read(artwork("imagePreview")),
-                        read(artwork("imageRevision")), artwork("PREVIEW_SIZE"),
-                        zx_bool(1));
+  Value image = zx_call(artwork("artwork"), read(imageState("imagePreview")),
+                        read(imageState("imageRevision")),
+                        imageState("previewSize"), zx_bool(1));
   Value content = zx_call(
       zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
       zx_props(
           "children",
           zx_list(
               zx_element("p", zx_props("className", zx("explorer-modal-note")),
-                         zx_list(read(artwork("imagePreview")))),
+                         zx_list(read(imageState("imagePreview")))),
               (((!zxv_equal(image, zxv_undefined())) &&
                 (!zxv_equal(zx_get(image, "image"), zxv_undefined())))
                    ? zx_element(
                          "img",
                          zx_props("className",
-                                  (zx_truth(read(artwork("previewFit")))
+                                  (zx_truth(read(imageState("previewFit")))
                                        ? zx("explorer-image fit")
                                        : zx("explorer-image")),
                                   "src", zx_get(image, "image"), "alt",
-                                  read(artwork("imagePreview")), "style",
-                                  (zx_truth(read(artwork("previewFit")))
+                                  read(imageState("imagePreview")), "style",
+                                  (zx_truth(read(imageState("previewFit")))
                                        ? zx("")
                                        : zx_join(zx_text(zx_join(
                                                      "width:",
-                                                     zx_text(read(artwork(
+                                                     zx_text(read(imageState(
                                                          "previewScale"))))),
                                                  "%;"))),
                          zx_array())
@@ -2093,7 +2095,7 @@ static Value ImagePreview(void) {
                                  zx_list("Next")),
                       zx_element("button",
                                  zx_props("aria-pressed",
-                                          read(artwork("previewFit")),
+                                          read(imageState("previewFit")),
                                           "onClick", zx(toggleFit)),
                                  zx_list("Fit")),
                       zx_element("button",
@@ -2103,7 +2105,7 @@ static Value ImagePreview(void) {
                       zx_element(
                           "span", zx_object(),
                           zx_list(zx_join(
-                              zx_text(read(artwork("previewScale"))), "%"))),
+                              zx_text(read(imageState("previewScale"))), "%"))),
                       zx_element("button",
                                  zx_props("aria-label", zx("Zoom in"),
                                           "onClick", zx(zoomIn)),
