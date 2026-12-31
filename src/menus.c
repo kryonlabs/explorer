@@ -889,6 +889,14 @@ static double commandWidth(void) {
   double width = number(zxv_viewport(), "width") - 16;
   return width < 376 ? width : 376;
 }
+static double fileMenuWidth(void) {
+  double width = commandWidth();
+  if (mountedAt(zx_get(current(), "cwd")) ||
+      (zx_truth(applications) &&
+       zx_length(zx_get(applications, "defaults")) > 18))
+    return width;
+  return width < 278 ? width : 278;
+}
 static Value menuBarVisible(void) {
   int index = zx_number(state("menuIndex"));
   return zx_bool(flag("menubarVisible") || (index > 0 && index <= 6));
@@ -902,7 +910,9 @@ Value MenuBar(void) {
                  zx_bind(opened, i), "onOpenChange", zx_bind(change, i),
                  "items", zx_bind(rows, i), "onSelect", zx_bind(selectItem, i));
     zx_set(props, "onHint", showHint);
-    if (i == 2 || i == 1 || i == 4)
+    if (i == 1)
+      zx_set(props, "width", fileMenuWidth);
+    else if (i == 2 || i == 4)
       zx_set(props, "width", commandWidth);
     push(menus, zx_call(zx_import("ziran/mui/menu.c", "Menu"), props));
   }

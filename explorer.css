@@ -45,6 +45,38 @@
   height: 27px;
 }
 
+.explorer-menubar .mui-menu {
+  padding: 0;
+  border: 1px solid var(--mui-divider);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.explorer-menubar .mui-menu .mui-divider {
+  margin: 0;
+}
+
+.explorer .explorer-menubar button.mui-menu-item {
+  min-height: 27px;
+  padding: 3px 7px;
+  border-radius: 0;
+}
+
+.explorer #explorer-menu-file-list button.mui-menu-item {
+  padding-left: 23px;
+}
+
+.explorer .explorer-menubar button.mui-menu-item[aria-disabled="true"] {
+  color: var(--mui-text-disabled);
+}
+
+.explorer .explorer-menubar button.mui-menu-item:focus-visible,
+.explorer .explorer-menubar button.mui-menu-item:enabled:hover {
+  background: var(--mui-primary-main);
+  color: var(--mui-primary-contrast);
+  outline: none;
+}
+
 .explorer-toolbar {
   padding: 4px 5px;
   gap: 2px;
