@@ -173,7 +173,7 @@ void askDelete(void);
 void emptyTrash(void);
 void copySelection(Value cut, Value branch);
 static void beginTransfer(Value tasks, Value move, Value reveal);
-static int resolveMoveReplay(Value job, Value key, Value item);
+static int resolveTransferReplay(Value job, Value key, Value item);
 static Value availableCopy(Value batch, Value path, Value link,
                            Value directory);
 void applyConflicts(Value keep);
@@ -496,7 +496,7 @@ static void reverseLast(int undoing, Value approved) {
   if (!field(item, "local"))
     return;
   Value job = call(host("reverseFileJob"), get(item, "local"));
-  if (!resolveMoveReplay(job, key, item))
+  if (!resolveTransferReplay(job, key, item))
     runReplay(key, item, job, length(get(job, "tasks")));
 }
 void undo(void) { reverseLast(1, missing); }

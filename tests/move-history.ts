@@ -86,5 +86,24 @@ export function main(): void {
   store.redo();
   finish(undo);
   check(size("/to/a") === 1 && size("/from/a") === -1, "redo only moved item");
-  print("Move undo/redo conflict checks passed");
+
+  store.pastePaths(["/to/a", "/to/b"], false, "/");
+  finish("Undo Copy (2 items)");
+  store.undo();
+  finish("Redo Copy (2 items)");
+  create("/b");
+  store.redo();
+  conflict("/b");
+  store.closeDialog();
+  check(size("/a") === -1 && size("/b") === 0 && store.redoLabel.value === "Redo Copy (2 items)",
+    "cancel copy redo before restoring either file");
+  store.redo();
+  conflict("/b");
+  store.skipConflict();
+  finish("Undo Copy (1 item)");
+  check(size("/a") === 1 && size("/b") === 0, "skip occupied copy");
+  store.undo();
+  finish("Redo Copy (1 item)");
+  check(size("/a") === -1 && size("/b") === 0, "undo only restored copy");
+  print("Move and copy undo/redo conflict checks passed");
 }

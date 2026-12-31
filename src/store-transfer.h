@@ -13,41 +13,52 @@ static void beginTransfer(Value tasks, Value move, Value reveal) {
   continueTransfer();
 }
 
-static int resolveMoveReplay(Value job, Value key, Value item) {
+static int resolveTransferReplay(Value job, Value key, Value item) {
   // Undoing a replacement moves the file back, then restores the displaced
   // occupant from Trash. Keep each such pair together through skip and rename.
   // Other compound jobs (e.g. recreating a merged tree) need provider order.
   Value tasks = get(job, "tasks");
-  int conflict = 0;
+  if (!length(tasks))
+    return 0;
+  // Undo Trash and redo Copy/Restore are standalone restores. Their inverse
+  // stores the Trash path, so resolve the original name before asking about
+  // collisions or missing folders. Never edit the saved inverse on cancel.
+  int restoring = eq(get(at(tasks, 0), "action"), "restore");
+  int conflict = restoring;
   for (int i = 0; i < length(tasks); i++) {
     Value task = at(tasks, i);
-    if (eq(get(task, "action"), "restore") && !field(task, "emptyOnly") && i &&
-        eq(get(at(tasks, i - 1), "action"), "move"))
+    if (eq(get(task, "action"), "restore") && !field(task, "emptyOnly") &&
+        (restoring || (i && eq(get(at(tasks, i - 1), "action"), "move"))))
       continue;
-    if (!eq(get(task, "action"), "move"))
+    if (restoring || !eq(get(task, "action"), "move"))
       return 0;
     if (!conflict)
-      conflict =
-          field(call(host("filesystem"), props("action", str("stat"), "path",
-                                               get(task, "destination"))),
-                "ok");
+      conflict = truth(pathExists(get(task, "destination")));
   }
   if (!conflict)
     return 0;
 
-  // Only the move is a user choice. Editing a name must not mutate history.
   Value plan = array(), restores = object();
   for (int i = 0; i < length(tasks); i++) {
     Value task = at(tasks, i);
-    if (eq(get(task, "action"), "restore")) {
-      Value path = get(at(tasks, i - 1), "path");
-      Value info = call(host("filesystem"), props("action", str("trashInfo"),
-                                                  "path", get(task, "path")));
-      if (!field(info, "ok") || !same(get(info, "path"), path))
+    if (!eq(get(task, "action"), "restore")) {
+      push(plan, copyFields(object(), task));
+      continue;
+    }
+    Value info = call(host("filesystem"), props("action", str("trashInfo"),
+                                                "path", get(task, "path")));
+    if (!field(info, "ok") || !field(info, "path"))
+      return 0;
+    Value path = get(info, "path");
+    if (restoring) {
+      Value restore = copyFields(object(), task);
+      set(restore, "destination", path);
+      push(plan, restore);
+    } else {
+      if (!same(path, get(at(tasks, i - 1), "path")))
         return 0;
       set(restores, path, task);
-    } else
-      push(plan, copyFields(object(), task));
+    }
   }
   Value batch = transferBatch(plan, get(item, "action"), yes(0));
   set(batch, "restores", restores);
@@ -413,15 +424,18 @@ static void submitTransfer(Value batch) {
     write("status", str("No files transferred"));
   } else if (field(batch, "historyItem")) {
     Value ready = get(batch, "ready"), tasks = array();
+    int count = 0;
     for (int i = 0; i < length(ready); i++) {
       Value task = at(ready, i);
       push(tasks, task);
+      if (!eq(get(task, "action"), "mkdir"))
+        count++;
       Value restore = get(get(batch, "restores"), get(task, "path"));
       if (truth(restore))
         push(tasks, restore);
     }
     runReplay(get(batch, "direction"), get(batch, "historyItem"),
-              call(host("startFileJob"), tasks), length(ready));
+              call(host("startFileJob"), tasks), count);
   } else {
     startOperation(get(batch, "ready"), get(batch, "label"),
                    get(batch, "reveal"));
