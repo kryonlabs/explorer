@@ -80,6 +80,9 @@ mkdir -m 700 "$XDG_RUNTIME_DIR"
   xdotool mousemove --window "$win" 870 550 key --delay 240 Home alt+f s Left i e p r Return sleep .6
   tail -1 "$RECORD" | grep -Fx "$folder/Other"
   rm "$RECORD"
+  # With no selection the folder provider receives the current directory.
+  xdotool key --delay 240 Escape alt+f e p r Return sleep .6
+  tail -1 "$RECORD" | grep -Fx "$folder"
   xdotool key ctrl+q; wait "$pid"
   trap - EXIT
   echo "Toolbar actions run on the current folder"
