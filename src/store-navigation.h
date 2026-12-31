@@ -47,11 +47,19 @@ static Value movedTab(Value tab, Value cwd, Value back, Value forward) {
 void navigate(Value path, Value track) {
   Value tab = currentTab();
   Value target = resolvePath(get(tab, "cwd"), path);
-  Value history = call(host("visitHistory"), get(tab, "cwd"), get(tab, "back"),
-                       get(tab, "forward"), track, host("HISTORY_LIMIT"));
-  Value back = get(history, "back");
-  Value forward = get(history, "forward");
-  Value next = movedTab(tab, target, back, forward);
+  Value cwd = get(tab, "cwd"), forward = get(tab, "forward");
+  // Opening the immediate forward destination consumes one step. A different
+  // destination starts a branch. Re-entering the current folder does neither.
+  int changed = !same(cwd, target);
+  if (truth(track) && changed && length(forward) &&
+      same(target, at(forward, length(forward) - 1))) {
+    goForward();
+    return;
+  }
+  Value history = call(host("visitHistory"), cwd, get(tab, "back"), forward,
+                       yes(truth(track) && changed), host("HISTORY_LIMIT"));
+  Value next =
+      movedTab(tab, target, get(history, "back"), get(history, "forward"));
   commit(next, listingMessage(next), str(""));
 }
 
@@ -181,13 +189,34 @@ Value prepareFolderTab(Value path) {
   return missing;
 }
 
+static void insertTab(Value fresh, int index, Value foreground) {
+  Value list = method(read("tabs"), "slice");
+  for (int i = length(list); i > index; i--)
+    set(list, num(i), at(list, i - 1));
+  set(list, num(index), fresh);
+  write("tabs", list);
+  if (truth(foreground)) {
+    write("active", num(index));
+    write("status", listingMessage(fresh));
+  }
+  write("error", str(""));
+}
+
 void newTab(Value path, Value foreground) {
   if (same(foreground, missing))
     foreground = yes(1);
   Value fresh = prepareFolderTab(path);
-  if (truth(fresh)) {
+  if (!truth(fresh))
+    return;
+  if (!same(path, missing)) {
     appendTab(fresh, foreground);
+    return;
   }
+  // Ctrl+T duplicates navigation, never the live directory watch or search.
+  Value source = currentTab();
+  set(fresh, "back", method(get(source, "back"), "slice"));
+  set(fresh, "forward", method(get(source, "forward"), "slice"));
+  insertTab(fresh, (int)numberOf(read("active")) + 1, foreground);
 }
 
 static void appendTab(Value fresh, Value foreground) {
@@ -198,16 +227,7 @@ static void appendTab(Value fresh, Value foreground) {
     save("refreshFailure", str(""));
     return;
   }
-  Value list = method(read("tabs"), "slice");
-  push(list, fresh);
-  write("tabs", list);
-  if (!truth(foreground)) {
-    write("error", str(""));
-    return;
-  }
-  write("active", num(length(list) - 1));
-  write("status", listingMessage(fresh));
-  write("error", str(""));
+  insertTab(fresh, length(read("tabs")), foreground);
 }
 
 static Value remainingTabs(Value rows, Value index) {
