@@ -2,7 +2,7 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 export HARMONY_DESKTOP_RECOVERY=0
-exec ../../ziran/ziran/tools/private-app timeout 15 sh -ec '
+exec ../../ziran/ziran/tools/private-app timeout 35 sh -ec '
   mkdir -p "$ZX_NAMESPACE_ROOT/sub/deeper"
   "${EXPLORER_TEST_BINARY:-build/explorer}" --location /sub/deeper & pid=$!
   sleep 1
@@ -11,10 +11,30 @@ exec ../../ziran/ziran/tools/private-app timeout 15 sh -ec '
   xdotool mousemove --window "$win" 130 48 click 3
   sleep .5
   click() { xdotool mousemove --window "$win" "$1" "$2" click 1; sleep .2; }
-  # Hide Back, move Home ahead of Up and save the new order.
-  click 420 200
-  click 605 314
-  click 632 577
+  db="$XDG_DATA_HOME/ziran/explorer/data.db"
+  check() {
+    actual=$(sqlite3 "$db" "select group_concat(json_extract(json_each.value, \"\$.id\") || json_extract(json_each.value, \"\$.visible\")) from app_state, json_each(app_state.text) where app_state.key=\"toolbar\" and json_each.key < 5")
+    echo "$actual"
+    test "$actual" = "Menu0,Back0,Forward1,$1"
+  }
+  # Thunar selects Menu first. Space toggles the focused checkbox immediately.
+  xdotool key --delay 170 Down space sleep .4
+  check Up1,Home1
+  # Select the label without toggling it. Both move controls follow Home.
+  click 350 264
+  check Up1,Home1
+  click 620 165
+  check Home1,Up1
+  click 620 205
+  check Up1,Home1
+  click 620 165
+  check Home1,Up1
+  # Default Order keeps Back hidden and Home selected.
+  click 620 245
+  check Up1,Home1
+  click 620 165
+  check Home1,Up1
+  xdotool key Escape sleep .3
   kill "$pid"
   wait "$pid" || true
   "${EXPLORER_TEST_BINARY:-build/explorer}" --location /sub/deeper & pid=$!

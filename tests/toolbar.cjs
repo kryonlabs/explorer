@@ -57,11 +57,12 @@ for (const id of ["Reload", "Icons", "Detailed list"]) {
   const saved = model.decodeToolbar(JSON.stringify([{ id, visible: true }]));
   assert.deepEqual(saved[0], { id, visible: true });
 }
-let next = t.changeTool(original, 0, 0);
+assert.deepEqual(original.slice(0, 5).map(tool => tool.id), ["Menu", "Back", "Forward", "Up", "Home"]);
+let next = t.changeTool(original, 1, 0);
 next = t.changeTool(next, 4, -1);
 next = t.changeTool(next, 9, 0);
-assert.equal(next[0].visible, false);
-assert.equal(next[3].id, "Location");
+assert.equal(next[1].visible, false);
+assert.equal(next[3].id, "Home");
 assert.equal(next[9].visible, true);
 assert.deepEqual(t.toolbar.value, original);
 t.saveToolbar(next);

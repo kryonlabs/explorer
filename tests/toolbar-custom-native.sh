@@ -48,9 +48,9 @@ mkdir -m 700 "$XDG_RUNTIME_DIR"
   xdotool mousemove --window "$win" 480 400 click --repeat 40 --delay 25 5 sleep .6
   point=$(wait_word Probe tail 11)
   set -- $point
-  xdotool mousemove --window "$win" $(($1/2+6)) $(($2/2+5)) click 1 sleep .4
+  xdotool mousemove --window "$win" $(($1/2+6)) $(($2/2+5)) click 1 sleep .2 key space sleep .4
   if [ -n "${SHOT:-}" ]; then import -window "$win" "$SHOT-editor.png"; fi
-  point=$(wait_word Save tail 11)
+  point=$(wait_word Close tail 11)
   set -- $point
   xdotool mousemove --window "$win" $(($1/2+6)) $(($2/2+5)) click 1 sleep .5
   sqlite3 "$db" "select each.value from app_state, json_each(app_state.text) each where app_state.key=\"toolbar\" and each.value like \"%action:%\"" | grep -F "\"visible\":true"

@@ -75,9 +75,11 @@ exec ../../ziran/ziran/tools/private-app timeout 100 sh -ec '
   check_icons
   original=$(bar)
   regular=$(places)
-  toolbar Symbolic Cancel
-  test "$original" = "$(bar)"
-  toolbar Symbolic Save
+  xdotool key --delay 185 alt+v t sleep .4
+  choose Symbolic
+  settings "1|0"
+  xdotool key Escape
+  rest
   settings "1|0"
   symbolic=$(bar)
   test "$original" != "$symbolic"
@@ -96,7 +98,9 @@ exec ../../ziran/ziran/tools/private-app timeout 100 sh -ec '
   launch
   test "$symbolic" = "$(bar)"
   test "$sidebar" = "$(places)"
-  toolbar Reset Save
+  toolbar Default Close
+  settings "1|1"
+  toolbar Symbolic Close
   settings "0|1"
   test "$original" = "$(bar)"
   test "$sidebar" = "$(places)"

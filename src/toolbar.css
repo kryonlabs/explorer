@@ -1,13 +1,101 @@
-.explorer-tool-row {
+#explorer-edit-toolbar {
+  padding: 12px 12px 3px;
+  border-radius: 3px;
+  background: var(--mui-surface);
+  font-size: 14px;
+}
+.tool-note {
+  line-height: 19px;
+  white-space: pre-line;
+  margin-bottom: 12px;
+}
+#explorer-edit-toolbar .tool-layout {
   display: flex;
   flex-direction: row;
-  gap: 5px;
-  margin-bottom: 4px;
+  gap: 6px;
+  height: 367px;
+  flex-shrink: 1;
+  min-height: 70px;
 }
-.explorer-tool-row .explorer-tool-toggle {
+.tool-list {
   flex: 1;
-  text-align: left;
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--mui-divider);
+  background: var(--mui-surface-raised);
 }
+.explorer-tool-row, .tool-footer, .tool-controls, .tool-picture {
+  display: flex;
+  align-items: center;
+}
+.explorer-tool-row {
+  height: 25px;
+  flex-shrink: 0;
+}
+.explorer-tool-row.active {
+  background: var(--mui-primary-main);
+  color: var(--mui-primary-contrast);
+}
+#explorer-edit-toolbar .explorer-tool-row button, #explorer-edit-toolbar .tool-controls .tool-symbols {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+  height: 25px;
+  font-size: 14px;
+  text-align: left;
+  box-shadow: none;
+}
+#explorer-edit-toolbar .explorer-tool-row .tool-visibility {
+  width: 26px;
+  justify-content: center;
+}
+.tool-check {
+  width: 16px;
+  height: 16px;
+  line-height: 14px;
+  text-align: center;
+  border-radius: 3px;
+  background: var(--mui-surface-raised);
+  border: 1px solid var(--mui-divider);
+}
+.tool-check.checked {
+  background: var(--mui-primary-main);
+  color: var(--mui-primary-contrast);
+  font-weight: bold;
+}
+.tool-picture { width: 16px; }
+.tool-label {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tool-controls {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 120px;
+}
+#explorer-edit-toolbar .tool-controls button, #explorer-edit-toolbar .tool-footer button {
+  height: 34px;
+  font-size: 14px;
+  padding: 4px;
+  border-radius: 5px;
+}
+.tool-footer {
+  justify-content: space-between;
+  margin-top: 16px;
+}
+#explorer-edit-toolbar .tool-footer button { width: 85px; }
 .explorer .explorer-toolbar .explorer-suggestion {
   width: 100%;
   text-align: left;
@@ -77,4 +165,11 @@
   max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+#explorer-edit-toolbar .ziran-dialog-header { display: none; }
+#explorer-edit-toolbar .tool-controls button { width: 120px; }
+#explorer-edit-toolbar .tool-controls .tool-symbols {
+  font-size: 13px;
+  gap: 3px;
+  white-space: nowrap;
 }

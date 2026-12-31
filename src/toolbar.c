@@ -11,6 +11,10 @@ static void append(Value order, Value names, int visible) {
 }
 // Toolbar IDs are persisted independently of their visible labels.
 Value toolLabel(Value id) {
+  if (same(id, "Location"))
+    return zx("Location Bar");
+  if (same(id, "View switcher"))
+    return zx("View Switcher");
   if (same(id, "Up"))
     return zx("Open Parent");
   if (same(id, "New tab"))
@@ -43,14 +47,17 @@ Value toolLabel(Value id) {
 }
 Value toolbarDefaults(void) {
   Value order = zx_array();
-  append(order, zx_list("Back", "Forward", "Up", "Home", "Location", "Search"),
-         1);
+  append(order, zx_list("Menu"), 0);
+  append(order, zx_list("Back", "Forward", "Up", "Home"), 1);
   append(order,
-         zx_list("Reload", "Icons", "Detailed list", "Compact", "New tab",
-                 "New folder", "Split view", "Hidden files", "Terminal", "Undo",
-                 "Redo", "Trash", "Menu", "New window", "Zoom out",
-                 "Normal size", "Zoom in", "View switcher"),
+         zx_list("New tab", "New window", "Split view", "Undo", "Redo",
+                 "Zoom out", "Zoom in", "Normal size", "Icons", "Detailed list",
+                 "Compact", "View switcher"),
          0);
+  append(order, zx_list("Location"), 1);
+  append(order, zx_list("Reload"), 0);
+  append(order, zx_list("Search"), 1);
+  append(order, zx_list("New folder", "Hidden files", "Trash", "Terminal"), 0);
   return order;
 }
 Value actionPrefix(void) { return zx("action:"); }

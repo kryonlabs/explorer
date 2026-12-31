@@ -1,3 +1,4 @@
+#include "toolbar-tools.h"
 #include "menu-indices.h"
 #include "menu-ui.h"
 #include "state-access.h"
@@ -94,31 +95,6 @@ static void activateTool(Value id) {
                                                       : 0);
 }
 
-typedef struct {
-  const char *id, *binding, *icon, *glyph;
-} Tool;
-static const Tool tools[] = {{"Back", "Alt+ArrowLeft", "go-previous", "‹"},
-                             {"Forward", "Alt+ArrowRight", "go-next", "›"},
-                             {"Up", "Alt+ArrowUp", "go-up", "↑"},
-                             {"Home", "Alt+Home", "go-home", ""},
-                             {"Reload", "Ctrl+R", "view-refresh", "↻"},
-                             {"Search", "Ctrl+F", "system-search", "⌕"},
-                             {"Icons", "Ctrl+1", "view-grid", "⊞"},
-                             {"Detailed list", "Ctrl+2", "view-list", "☰"},
-                             {"Compact", "Ctrl+3", "view-list-bullet", "▤"},
-                             {"New tab", "Ctrl+T", "tab-new", "+"},
-                             {"New folder", "Ctrl+Shift+N", "folder-new", "⊕"},
-                             {"Split view", "F3", "view-dual", "◫"},
-                             {"Hidden files", "Ctrl+H", "view-reveal", "◉"},
-                             {"Terminal", "F4", "utilities-terminal", ">_"},
-                             {"Undo", "Ctrl+Z", "edit-undo", "↶"},
-                             {"Redo", "Ctrl+Shift+Z", "edit-redo", "↷"},
-                             {"New window", "Ctrl+N", "window-new", "▣"},
-                             {"Menu", "menu.application", "open-menu", "≡"},
-                             {"Zoom in", "Ctrl+=", "zoom-in", "+"},
-                             {"Zoom out", "Ctrl+-", "zoom-out", "−"},
-                             {"Normal size", "Ctrl+0", "zoom-original", "↺"},
-                             {"Trash", "menu.4.trash", "user-trash", ""}};
 static Value toolbarButton(Value id, Value tab, Value caps, int size) {
   Value prefix = zx_call(zx_import("./toolbar.c", "actionPrefix"));
   if (zx_truth(zx_method(id, "startsWith", prefix)))
@@ -136,12 +112,7 @@ static Value toolbarButton(Value id, Value tab, Value caps, int size) {
                                        : "▤");
     return zx_call(zx_import("./menus.c", "viewSwitcherMenu"), picture);
   }
-  const Tool *tool = 0;
-  for (int i = 0; i < sizeof(tools) / sizeof(tools[0]); i++)
-    if (eq(id, tools[i].id)) {
-      tool = &tools[i];
-      break;
-    }
+  const Tool *tool = findTool(id);
   if (!tool)
     return zx_null();
   Value props = zx_props("onClick", zx_bind(activateTool, id)),
