@@ -66,7 +66,7 @@ static void fileItems(Value items, Value tab) {
     Value locations =
         zx_truth(remote) ? zx_get(remote, "locations") : zx_null();
     row("parent", "Open Item Location", "L",
-        mounted && zx_length(zx_call(network("selectedLocations"), tab,
+        mounted && zx_length(zx_call(zx_import("./network-rules.c", "selectedLocations"), tab,
                                      zx_truth(locations) ? locations
                                                          : zx_array())) != 1);
   }
@@ -344,8 +344,8 @@ static void fileAction(Value id) {
   } else if (eq(id, "closeOthers")) {
     zx_call(store("closeOtherTabs"));
   } else if (eq(id, "closeWindow") || eq(id, "closeWindows")) {
-    zx_call(zx_import("./windows", "closeWindows"),
-            zx_bool(eq(id, "closeWindows")));
+    zx_call(zx_import("./windows.c", "closeWindows"),
+            zx_bool(eq(id, "closeWindows")), zx_bool(0));
   } else if (eq(id, "closeTab")) {
     zx_call(nav("closePaneTab"));
   } else if (eq(id, "rename") || eq(id, "bulk")) {
@@ -375,7 +375,7 @@ static void editAction(Value id) {
   } else if (eq(id, "copy")) {
     zx_call(store("copySelection"), zx_bool(0));
   } else if (eq(id, "paste")) {
-    zx_call(network("pasteHere"));
+    zx_call(network("pasteHere"), zxv_undefined(), zxv_undefined());
   } else if (eq(id, "copyPane") || eq(id, "moveFiles")) {
     zx_call(nav("transferToOtherPane"), zx_bool(eq(id, "moveFiles")));
   } else if (eq(id, "unselect")) {

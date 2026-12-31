@@ -2,7 +2,7 @@ const run = require("./compiled-fixture.js")("navigation");
 module.exports = function navigation(load, host) {
   const parked = { value: null };
   function invoke(op, args) {
-    const store = load("./store"), net = load("./network");
+    const store = load("./store"), net = load("./network-core.c");
     const signals = { ...load("./navigation-state"), parked };
     for (const key of ["active", "tabs", "error", "status", "sidebarVisible", "dialog", "editingLocation", "busy", "queued"])
       signals[key] = store[key];

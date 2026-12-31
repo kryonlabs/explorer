@@ -67,7 +67,7 @@ static Value mounted(Value tab) {
   Value pane = read(nav("activePane"));
   Value listing = zx_call(network("networkListing"), zx_get(tab, "cwd"));
   Value rows = zx_call(network("networkRows"), pane, tab, listing);
-  Value selected = zx_call(network("selectedLocations"), tab, rows);
+  Value selected = zx_call(zx_import("./network-rules.c", "selectedLocations"), tab, rows);
   if (zx_length(selected) != 1)
     return empty(zx_length(selected));
   Value item = zx_get(selected, 0), uri = zx_get(item, "uri");

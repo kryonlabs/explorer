@@ -5,7 +5,7 @@ module.exports = function windows(load, host, run = compiled) {
     if (op === "onDirectoryChanged") directory = args.shift();
     if (op === "onLocalTabsChanged") tabs = args.shift();
     const store = load("./store"), nav = load("./navigation");
-    const sources = [store, nav, load("./preferences"), load("./network"),
+    const sources = [store, nav, load("./preferences"), load("./network-core.c"),
       load("./devices"), load("./bulk"), load("./marks"), load("./artwork"),
       load("./model"), load("./resident.c"), load("./geometry"), host, { directory, tabs }];
     const lookup = key => sources.find(source => source[key] !== undefined)?.[key];

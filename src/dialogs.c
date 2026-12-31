@@ -1,7 +1,7 @@
 #include <math.h>
 #include <zx.h>
 #define store(name) zx_import("./store", name)
-#define network(name) zx_import("./network", name)
+#define network(name) zx_import("./network-core.c", name)
 #define navigation(name) zx_import("./navigation", name)
 #define artwork(name) zx_import("./artwork", name)
 #define model(name) zx_import("./model", name)
@@ -984,7 +984,7 @@ static Value InfoDialog(void) {
                               "when",
                               (zx_truth(remote)
                                    ? zx_call(
-                                         network("canEditServerPermissions"),
+                                         zx_import("./network-rules.c", "canEditServerPermissions"),
                                          remote)
                                    : zx_bool((zx_length(items) > 0) &&
                                              (!zxv_equal(
@@ -1113,19 +1113,19 @@ static Value destinationKey(Value event) {
 }
 
 static Value skipServer(void) {
-  return zx_call(network("repeatServerChoice"), zx("skip"));
+  return zx_call(network("repeatServerChoice"), zx("skip"), zxv_undefined());
 }
 
 static Value keepServer(void) {
-  return zx_call(network("repeatServerChoice"), zx("keep"));
+  return zx_call(network("repeatServerChoice"), zx("keep"), zxv_undefined());
 }
 
 static Value replaceServer(void) {
-  return zx_call(network("repeatServerChoice"), zx("replace"));
+  return zx_call(network("repeatServerChoice"), zx("replace"), zxv_undefined());
 }
 
 static Value mergeServer(void) {
-  return zx_call(network("repeatServerChoice"), zx("merge"));
+  return zx_call(network("repeatServerChoice"), zx("merge"), zxv_undefined());
 }
 
 static Value replaceServerOnce(void) {
@@ -1147,7 +1147,7 @@ static Value serverBatch(Value batch, Value i) {
   return zx_element(
       "div", zx_object(),
       zx_list(zx_element("p", zx_props("className", zx("explorer-modal-line")),
-                         zx_list(zx_call(network("queuedServerLabel"), batch))),
+                         zx_list(zx_call(zx_import("./network-rules.c", "queuedServerLabel"), batch))),
               zx_element("button",
                          zx_props("onClick",
                                   zx_bind(cancelServerBatch, zx_props("i", i))),
@@ -1299,7 +1299,7 @@ static Value confirmAction(Value data) {
     else if (eq(zx_get(current, "kind"), "restoreParents"))
       zx_call(store("confirmRestoreParents"));
     else if (eq(zx_get(current, "kind"), "closeWindow"))
-      zx_call(zx_import("./windows", "confirmWindowClose"));
+      zx_call(zx_import("./windows.c", "confirmWindowClose"));
     else if (eq(zx_get(current, "kind"), "closePane"))
       zx_call(navigation("confirmClosePane"));
     else if (eq(zx_get(current, "kind"), "execute"))
@@ -1602,7 +1602,7 @@ static Value OperationsDialog(void) {
                                              "onClick",
                                              network("toggleServerPause")),
                                          zx_list((zx_truth(read(
-                                                      network("serverPaused")))
+                                                      zx_call(network("networkValue"), "serverPaused")))
                                                       ? zx("Resume")
                                                       : zx("Pause")))),
                                      zx_element(
@@ -1638,7 +1638,7 @@ static Value OperationsDialog(void) {
                                                          store("cancelSecond")),
                                                 zx_list("Cancel operation"))))))
                    : zx_null()),
-              zx_method(read(network("serverQueue")), "map", zx(serverBatch)),
+              zx_method(read(zx_call(network("networkValue"), "serverQueue")), "map", zx(serverBatch)),
               (zx_truth(zx_get(read(store("queued")), "length"))
                    ? zx_element(
                          "p", zx_props("className", zx("explorer-modal-line")),
@@ -1657,7 +1657,7 @@ static Value OperationsDialog(void) {
                     (!zx_truth(read(store("secondProgress"))))) &&
                    (!zx_truth(zx_call(network("serverProgress"))))) &&
                   (!zx_truth(
-                      zx_get(read(network("serverQueue")), "length")))) &&
+                      zx_get(read(zx_call(network("networkValue"), "serverQueue")), "length")))) &&
                  (!zx_truth(zx_get(read(store("queued")), "length")))) &&
                 (!zx_truth(zx_get(read(store("operations")), "length"))))
                    ? zx_element(

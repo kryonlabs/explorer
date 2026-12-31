@@ -118,7 +118,7 @@ static int finishServer(Value request) {
     }
   if (!has(store("mountedParents"), cwd))
     return finishMounted(request, tab, names);
-  Value listing = zx_call(binding("./network", "networkListing"), cwd);
+  Value listing = zx_call(binding("./network-core.c", "networkListing"), cwd);
   if (!zx_truth(listing) ||
       !zxv_equal(zx_get(listing, "revision"), state("networkRevision")))
     return 0;
@@ -128,7 +128,7 @@ static int finishServer(Value request) {
     return 1;
   }
   Value pane = read(nav("activePane")),
-        rows = zx_call(binding("./network", "networkRows"), pane, tab, listing);
+        rows = zx_call(binding("./network-core.c", "networkRows"), pane, tab, listing);
   Value selected = zx_object(), batch = zx_array(), positions = zx_object();
   for (int i = 0; i < zx_length(names); i++) {
     zx_set(positions, zx_join("/", zx_get(names, i)), i);
@@ -171,7 +171,7 @@ static int finishServer(Value request) {
   if (count != zx_length(names))
     problem("Some requested items are no longer in this folder");
   else if (has(request, "properties"))
-    zx_call(binding("./network", "remoteCommand"), pane, "properties");
+    zx_call(binding("./network-core.c", "remoteCommand"), pane, "properties");
   else if (bulk)
     zx_call(binding("./bulk", "openBulkRenamer"), batch, zx_bool(1));
   return 1;

@@ -33,8 +33,8 @@ Value explorerTitle(void) {
 static int working(void) {
   return flag(store("busy")) || zx_length(read(store("queued"))) ||
          flag(binding("./devices", "deviceBusy")) ||
-         zx_length(read(binding("./network", "serverQueue"))) ||
-         flag(binding("./network", "networkAction"));
+         zx_length(read(zx_call(binding("./network-core.c", "networkValue"), "serverQueue"))) ||
+         flag(zx_call(binding("./network-core.c", "networkValue"), "networkAction"));
 }
 static int editing(void) {
   return zx_truth(zx_get(read(store("dialog")), "kind")) ||

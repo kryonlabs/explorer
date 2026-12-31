@@ -65,7 +65,7 @@ static Value frame(double time) {
   Value other =
       split() ? zx_get(zx_call(nav("paneTab"), 1 - active()), "cwd") : zx("");
   changed |= zxv_truth(
-      zx_call(zx_import("./network", "tickNetwork"), other,
+      zx_call(zx_import("./network-core.c", "tickNetwork"), other,
               read(zx_call(zx_import("./preview-pane.c", "previewVisible"))), active(),
               zx_call(zx_import("./network-view.c", "visibleServerItems"))));
   Value before = zx_call(store("currentTab"));
@@ -353,6 +353,8 @@ static Value renderComponent(Value fn) { return zx_call(fn); }
 #define component(module, name)                                                \
   zx_binding(renderComponent, zx_import(module, name))
 Value App(void) {
+  zx_call(zx_import("./store-core.c", "initializeStore"));
+  zx_call(zx_import("./network-core.c", "initializeNetwork"));
   zx_load("ziran/mui/palette.css");
   zx_load("ziran/mui/foundation.css");
   zx_load("ziran/mui/typography.css");

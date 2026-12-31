@@ -2,7 +2,7 @@
 #define store(name) zx_import("./store", name)
 #define pref(name) zx_import("./preferences", name)
 #define nav(name) zx_import("./navigation", name)
-#define network(name) zx_import("./network", name)
+#define network(name) zx_import("./network-core.c", name)
 #define read(signal) zx_get(signal, "value")
 #define state(name) read(store(name))
 #define flag(name) zx_truth(state(name))

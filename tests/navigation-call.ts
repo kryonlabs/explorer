@@ -23,6 +23,7 @@ export function main(): void {
   }
   const host = {
     ...state,
+    networkValue: (key: string) => state[key],
     mountedParents: input.parents,
     currentTab: () => state.tabs.value[state.active.value],
     focus: (id: string) => call("focus", [id]),

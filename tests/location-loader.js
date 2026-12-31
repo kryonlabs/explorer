@@ -8,7 +8,7 @@ module.exports = function location(load, tree) {
     const parents = store.mountedParents;
     const listings = {}, directories = {}, hidden = {}, paths = {};
     for (const uri of Object.keys(parents))
-      listings[uri] = load("./network").networkListing(uri);
+      listings[uri] = load("./network-core.c").networkListing(uri);
     for (const path of Object.keys(tree)) {
       directories[path] = load("ziran/namespace/directory").openDirectory(path);
       hidden[path] = load("./model").hiddenNames(path);

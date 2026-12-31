@@ -74,7 +74,7 @@ function load(name) {
   if (name.startsWith("ziran")) return host;
   if (modules[name]) return modules[name];
   if (name === "./locations.c" || name === "./startup-host.c") return require("./locations-loader.js");
-  if (name === "./network-core.c") return modules[name] ||= require("./network-loader.js")(host, load);
+  if (name === "./network-core.c") return modules[name] ||= require("./network-loader.js").initialized(host, load);
   if (name === "./network-rules.c") return require("./network-rules-loader.js");
   if (name === "./devices.c") return modules[name] = require("./devices-loader.js")(load, host);
   if (name === "./windows.c") return modules[name] = require("./windows-loader.js")(load, host);
@@ -656,7 +656,7 @@ d.toggleAutomount();
 assert.equal(d.volumeManager.value, false);
 d.toggleAutomount();
 host.desktopRequest = oldDesktopRequest;
-const network = load("./network");
+const network = load("./network-core.c");
 const discovery = [];
 const shares = [{ name: "Windows Network", uri: "smb:///", browse: true }];
 host.desktopCapabilities = () => ({ devices: true, network: true });
@@ -2132,7 +2132,7 @@ s.tabs.value[s.active.value] = savedTab;
 modelSearch.thumbnails.value = priorThumbs;
 // The window-group branch is disabled, so the three TSX dialogs stay closed.
 for (const name of ["./preferences", "./marks", "./bulk"]) modules[name] = {};
-const windowEvents = load("./windows");
+const windowEvents = load("./windows.c");
 const activeFolders = [];
 host.viewport = () => ({ width: 960, height: 640, maximized: false });
 host.desktopCapabilities = () => ({ windowGroup: false });

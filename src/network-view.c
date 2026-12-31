@@ -17,7 +17,7 @@ static Value pressed;
 static double pressX, pressY;
 static int dragged;
 static int busy(void) {
-  return enabled(network("networkAction")) || enabled(network("discovery"));
+  return enabled(zx_call(network("networkValue"), "networkAction")) || enabled(zx_call(network("networkValue"), "discovery"));
 }
 static Value listId(Value pane) {
   return zx_join("explorer-network-", zx_text(pane));
@@ -48,9 +48,9 @@ static int selected(Value tab, Value item) {
 }
 static void matchRow(Value ctx, double index) {
   if (index < 0)
-    zx_call(mark, rowsOf(ctx), "none");
+    zx_call(mark, rowsOf(ctx), "none", zxv_undefined(), zx_bool(0), zx_bool(0));
   else {
-    zx_call(mark, rowsOf(ctx), "row", index);
+    zx_call(mark, rowsOf(ctx), "row", index, zx_bool(0), zx_bool(0));
     zxv_focus(itemId(paneOf(ctx), index));
   }
 }
@@ -78,7 +78,7 @@ static Value navigate(Value ctx, Value event) {
     if (!mounted)
       return zx_bool(0);
     if (index >= 0 && !selected(tab, item))
-      zx_call(mark, rows, "row", index);
+      zx_call(mark, rows, "row", index, zx_bool(0), zx_bool(0));
     Value box = zxv_bounds(itemId(pane, index));
     if (!zx_truth(box))
       box = zxv_bounds(areaId(pane));
@@ -91,7 +91,7 @@ static Value navigate(Value ctx, Value event) {
   if (eq(action, "open")) {
     int chosen =
         index < 0
-            ? zx_length(zx_call(network("selectedLocations"), tab, rows)) > 0
+            ? zx_length(zx_call(zx_import("./network-rules.c", "selectedLocations"), tab, rows)) > 0
             : selected(tab, item);
     int tabs = ctrl && (index < 0 || has(item, "browse") || has(item, "link"));
     if (chosen && mounted)
@@ -213,7 +213,7 @@ Value locationBand(Value ctx, Value event, Value valid, Value localLayout) {
   zx_set(band, "localLayout", localLayout);
   Value captured = zx_call(files("startBand"), pane, -1, event, band);
   if (zx_truth(captured) && !has(event, "ctrlKey") && !has(event, "shiftKey"))
-    zx_call(mark, rows, "none");
+    zx_call(mark, rows, "none", zxv_undefined(), zx_bool(0), zx_bool(0));
   return captured;
 }
 static Value startBand(Value ctx, Value event) {
@@ -248,9 +248,9 @@ static Value contextMenu(Value ctx, Value event) {
       return zx_bool(0);
     index = number(ctx, "index");
     if (!has(ctx, "marked"))
-      zx_call(mark, rowsOf(ctx), "row", index);
+      zx_call(mark, rowsOf(ctx), "row", index, zx_bool(0), zx_bool(0));
   } else
-    zx_call(mark, rowsOf(ctx), "none");
+    zx_call(mark, rowsOf(ctx), "none", zxv_undefined(), zx_bool(0), zx_bool(0));
   zx_call(network("remoteMenu"), paneOf(ctx), zx_get(event, "clientX"),
           zx_get(event, "clientY"), index);
   return zx_bool(1);
@@ -263,7 +263,7 @@ static void toggle(Value ctx, Value event) {
 }
 static void renameItem(Value ctx) {
   activate(ctx);
-  zx_call(network("remoteName"), itemOf(ctx));
+  zx_call(network("remoteName"), itemOf(ctx), zxv_undefined(), zxv_undefined());
 }
 static Value hover(Value ctx) {
   Value pane = paneOf(ctx), tab = tabAt(pane), item = itemOf(ctx);
@@ -273,7 +273,7 @@ static Value hover(Value ctx) {
   Value rows = rowsAt(pane, tab, zx_get(tab, "cwd"));
   if (!zxv_equal(zx_get(rows, index), item))
     return zx_bool(0);
-  zx_call(mark, rows, "row", index);
+  zx_call(mark, rows, "row", index, zx_bool(0), zx_bool(0));
   return zx_bool(1);
 }
 static Value enter(Value ctx, Value event) {
@@ -353,7 +353,7 @@ static Value up(Value ctx, Value event) {
   }
   zx_call(zx_import("./click", "resetClick"));
   Value items = has(ctx, "marked")
-                    ? zx_call(network("selectedLocations"), tabAt(pane), rows)
+                    ? zx_call(zx_import("./network-rules.c", "selectedLocations"), tabAt(pane), rows)
                     : zx_list(item),
         paths = zx_array();
   int folders = 1;
@@ -562,10 +562,13 @@ static void runAction(Value action) {
   activate(action);
   zx_call(zx_get(action, "run"));
 }
+static void pasteFiles(void) {
+  zx_call(network("pasteHere"), zxv_undefined(), zxv_undefined());
+}
 static void download(Value ctx) {
   activate(ctx);
   zx_call(network("downloadFiles"), zx_get(ctx, "selection"),
-          zx_call(store("userFolder"), "DOWNLOAD", "Downloads"));
+          zx_call(store("userFolder"), "DOWNLOAD", "Downloads"), zx_bool(0));
 }
 static void copyToPane(Value ctx) {
   activate(ctx);
@@ -588,8 +591,8 @@ static int pending(Value search) {
 static Value controls(Value ctx, Value results, Value search,
                       int availableNetwork) {
   Value buttons = zx_array(), pane = paneOf(ctx), path = zx_get(ctx, "path"),
-        discovery = read(network("discovery"));
-  int working = busy(), action = enabled(network("networkAction"));
+        discovery = read(zx_call(network("networkValue"), "discovery"));
+  int working = busy(), action = enabled(zx_call(network("networkValue"), "networkAction"));
   if (!has(ctx, "mounted"))
     addAction(buttons, pane, zx("Connect to Server…"),
               !has(capabilities(), "devices") || enabled(device("deviceBusy")),
@@ -602,7 +605,7 @@ static Value controls(Value ctx, Value results, Value search,
               network("newFolderHere"));
     addAction(buttons, pane, zx("New file"), working, network("newFileHere"));
     addAction(buttons, pane, zx("Paste files"), zx_truth(discovery),
-              network("pasteHere"));
+              zx(pasteFiles));
   }
   if (action)
     push(buttons, button(zx("Cancel operation"), 0, network("stopDiscovery")));
@@ -618,7 +621,7 @@ static Value controls(Value ctx, Value results, Value search,
 }
 static Value selectionBar(Value pane, Value selection) {
   int count = zx_length(selection),
-      disabled = !count || enabled(network("discovery"));
+      disabled = !count || enabled(zx_call(network("networkValue"), "discovery"));
   Value ctx = zx_props("pane", pane, "selection", selection);
   Value buttons =
       zx_list(zx_element("span", zx_object(),
@@ -667,7 +670,7 @@ Value Network(Value props) {
                         controls(ctx, results, search, availableNetwork));
   if (mounted) {
     push(nodes,
-         selectionBar(pane, zx_call(network("selectedLocations"), tab, rows)));
+         selectionBar(pane, zx_call(zx_import("./network-rules.c", "selectedLocations"), tab, rows)));
     push(nodes, zx_call(zx_import("./columns", "ColumnEditor"), props));
     if (!grid)
       push(nodes, zx_call(files("detailHeader"), pane, zx_bool(1)));
@@ -682,7 +685,7 @@ Value Network(Value props) {
     if (has(listing, "message"))
       push(nodes,
            zx_element("p", zx_object(), zx_list(zx_get(listing, "message"))));
-    else if (!zx_length(rows) && !zxv_equal(read(network("discovery")), path) &&
+    else if (!zx_length(rows) && !zxv_equal(read(zx_call(network("networkValue"), "discovery")), path) &&
              !pending(search))
       push(nodes,
            zx_element("p", zx_object(),

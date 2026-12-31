@@ -7,7 +7,7 @@
 #define clip(name) get("ziran/clipboard/clipboard", name)
 #define store(name) get("./store", name)
 #define nav(name) get("./navigation", name)
-#define network(name) get("./network", name)
+#define network(name) get("./network-core.c", name)
 #define read(s) zx_get(s, "value")
 #define state(name) read(store(name))
 #define has(o, k) zx_truth(zx_get(o, k))

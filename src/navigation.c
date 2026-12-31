@@ -4,7 +4,7 @@
 #endif
 #define store(name) get("./store", name)
 #define nav(name) get("./navigation-state", name)
-#define network(name) get("./network", name)
+#define network(name) get("./network-core.c", name)
 #define read(s) zx_get(s, "value")
 #define put(s, v) zx_set(s, "value", v)
 #define state(name) read(store(name))
@@ -180,8 +180,8 @@ void closePaneTab(void) {
   if (last && !split()) {
     if (zx_truth(state("busy")) || zx_length(state("queued")) ||
         zx_truth(read(get("./devices", "deviceBusy"))) ||
-        zx_length(read(network("serverQueue"))) ||
-        zx_truth(read(network("networkAction")))) {
+        zx_length(read(zx_call(network("networkValue"), "serverQueue"))) ||
+        zx_truth(read(zx_call(network("networkValue"), "networkAction")))) {
       fail("Finish or cancel the current operation before closing this window");
       return;
     }
@@ -253,7 +253,7 @@ static int selectReturnFolder(void) {
         Value row = zx_get(rows, i), uri = zx_get(row, "uri");
         if (has(row, "browse") &&
             (zxv_equal(uri, path) || zxv_equal(uri, slash))) {
-          zx_call(network("markLocations"), rows, "row", i);
+          zx_call(network("markLocations"), rows, "row", i, zx_bool(0), zx_bool(0));
           zxv_focus(zx_join("network-item-", zx_text(p), "-", zx_text(i)));
           return 1;
         }

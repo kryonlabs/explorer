@@ -5,7 +5,7 @@ module.exports = function startup(load, host) {
   let opening;
   function invoke(start) {
     const store = load("./store");
-    const embedded = start && load("./windows").startLocalTabs();
+    const embedded = start && load("./windows.c").startLocalTabs();
     const { id, cwd, searching, showHidden, directory } = store.currentTab();
     const out = run(
       JSON.stringify({

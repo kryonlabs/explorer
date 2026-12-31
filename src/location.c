@@ -41,7 +41,7 @@ static Value resolve(Value text) {
 // Typing may read a cached listing, but must never initiate a connection.
 static Value cached(Value parent) {
   if (zx_truth(parent)) {
-    Value list = zx_call(provider("./network", "networkListing"), parent);
+    Value list = zx_call(provider("./network-core.c", "networkListing"), parent);
     if (zx_truth(list) && !field(list, "message"))
       return zx_get(list, "locations");
   }
@@ -67,7 +67,7 @@ static void openServerPath(Value text, Value query) {
       if (folder && !field(item, "link") && !field(item, "file"))
         zx_call(store("visitMounted"), target, zx_get(item, "name"), parent);
       else
-        zx_call(provider("./network", "openLocation"), item);
+        zx_call(provider("./network-core.c", "openLocation"), item);
       return;
     }
   if (zx_truth(zx_get(store("mountedParents"), uri)))

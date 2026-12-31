@@ -9,7 +9,7 @@ static void saveRenamer(Value mode) {
 #endif
 #define store(n) provider("./store", n)
 #define model(n) provider("./model", n)
-#define network(n) provider("./network", n)
+#define network(n) provider("./network-core.c", n)
 #define directory(n) provider("ziran/namespace/directory", n)
 static Value opened, revision, batch, picker, listing, acceptItems;
 static int initialized;
@@ -176,11 +176,11 @@ void renameSelected(Value forceBulk) {
   Value rows = zx_call(network("networkRows"),
                        G(provider("./navigation", "activePane"), "value"), tab,
                        zx_call(network("networkListing"), cwd));
-  Value selection = zx_call(network("selectedLocations"), tab, rows);
+  Value selection = zx_call(provider("./network-rules.c", "selectedLocations"), tab, rows);
   if (!zx_length(selection))
     S(store("error"), "value", "Select server items to rename");
   else if (!zx_truth(forceBulk) && zx_length(selection) == 1)
-    zx_call(network("remoteName"), G(selection, 0));
+    zx_call(network("remoteName"), G(selection, 0), zxv_undefined(), zxv_undefined());
   else {
     Value items = zx_array();
     for (int i = 0; i < zx_length(selection); i++) {

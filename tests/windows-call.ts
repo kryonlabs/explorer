@@ -23,6 +23,7 @@ export function main(): void {
   }
   const host = {
     ...state,
+    networkValue: (key: string) => state[key],
     currentTab: () => call("currentTab", []),
     isTrash: () => call("isTrash", []),
     virtualName: (path: string) => call("virtualName", [path]),

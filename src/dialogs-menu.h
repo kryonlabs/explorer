@@ -37,7 +37,7 @@ static Value remoteItems(void) {
   Value rows =
       zx_call(network("networkRows"), read(navigation("activePane")), tab,
               zx_call(network("networkListing"), zx_get(tab, "cwd")));
-  Value items = zx_call(network("selectedLocations"), tab, rows);
+  Value items = zx_call(zx_import("./network-rules.c", "selectedLocations"), tab, rows);
   Value menu = zx_array();
   if ((!zx_truth(zx_get(items, "length")))) {
     zx_method(menu, "push",
@@ -120,7 +120,7 @@ static Value remoteItems(void) {
               zx_props("id", zx("download"), "label",
                        zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                                zx("Download"), zx("Ctrl+Shift+D"))));
-    if (zx_truth(zx_call(network("canEditServerPermissions"), items)))
+    if (zx_truth(zx_call(zx_import("./network-rules.c", "canEditServerPermissions"), items)))
       zx_method(
           menu, "push",
           zx_props("id", zx("permissions"), "label",
@@ -313,7 +313,7 @@ static Value contextAction(Value id, Value index) {
   } else if (eq(id, "newFile")) {
     zx_call(network("newFileHere"));
   } else if (eq(id, "paste")) {
-    zx_call(network("pasteHere"));
+    zx_call(network("pasteHere"), zxv_undefined(), zxv_undefined());
   } else if (eq(id, "selectAll")) {
     zx_call(store("selectAll"));
   } else if (eq(id, "reload")) {
@@ -334,7 +334,7 @@ static Value contextAction(Value id, Value index) {
       return zxv_undefined();
     Value path = zx_call(store("entryPath"), tab, entry);
     if (eq(id, "into"))
-      zx_call(network("pasteHere"), path);
+      zx_call(network("pasteHere"), path, zxv_undefined());
     else
       zx_call(store("openSelectedFolders"), zx_bool(0));
   } else if (eq(id, "cut")) {
@@ -727,7 +727,7 @@ static Value selectMenuItem(Value data) {
       if (zx_truth(zx_get(applications, "remote")))
         zx_call(network("openServerItems"),
                 zx_list(zx_get(applications, "remote")), zx_bool(0),
-                zx_method(zx_get(item, "id"), "slice", zx(4)));
+                zx_method(zx_get(item, "id"), "slice", zx(4)), zxv_undefined());
       else
         zx_call(store("openWithApplication"), zx_get(applications, "path"),
                 zx_method(zx_get(item, "id"), "slice", zx(4)));
@@ -741,7 +741,7 @@ static Value selectMenuItem(Value data) {
                                 "path")
                        : zxv_undefined())))) {
       if (eq(zx_get(item, "id"), "into"))
-        zx_call(network("pasteHere"), zx_get(zx_get(state, "branch"), "path"));
+        zx_call(network("pasteHere"), zx_get(zx_get(state, "branch"), "path"), zxv_undefined());
       else
         zx_call(store("sidebarFolderAction"), zx_get(item, "id"),
                 zx_get(state, "branch"));

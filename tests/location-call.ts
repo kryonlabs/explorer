@@ -21,7 +21,7 @@ export function main(): void {
     visitMounted: (uri: string, name: string, parent: string) => effects.push(["./store", "visitMounted", uri, name, parent]),
     navigateTracked: (uri: string) => effects.push(["./store", "navigateTracked", uri]),
     openPath: (path: string) => effects.push(["./store", "openPath", path]),
-    openLocation: (item: unknown) => effects.push(["./network", "openLocation", item]),
+    openLocation: (item: unknown) => effects.push(["./network-core.c", "openLocation", item]),
     enterLocation: (uri: string) => effects.push(["./devices", "enterLocation", uri]),
     focus: (id: string, caret: number) => effects.push(["ziran", "focus", id, caret]),
     focusFiles: () => effects.push(["./navigation", "focusFiles"])

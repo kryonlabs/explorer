@@ -12,14 +12,14 @@
 
 static int remote(Value action) {
   return zx_truth(
-      zx_call(get("./network", "remoteCommand"), activePane(), action));
+      zx_call(get("./network-core.c", "remoteCommand"), activePane(), action));
 }
 static void contextMenu(void) {
   Value vp = zxv_viewport(), current = tab(), focus = zx_get(current, "focus");
   double x = zx_number(zx_get(vp, "width")) / 2,
          y = zx_number(zx_get(vp, "height")) / 2;
   if (zx_truth(zx_get(store("mountedParents"), zx_get(current, "cwd"))))
-    zx_call(get("./network", "remoteMenu"), activePane(), x, y, focus);
+    zx_call(get("./network-core.c", "remoteMenu"), activePane(), x, y, focus);
   else
     zx_call(store("openContextMenu"), x, y, focus);
 }
@@ -100,7 +100,7 @@ static int execute(Value command) {
     if (!remote(zx("permissions")))
       zx_call(store("editPermissions"));
   } else if (is("Ctrl+Shift+N"))
-    zx_call(get("./network", "newFolderHere"));
+    zx_call(get("./network-core.c", "newFolderHere"));
   else if (is("Ctrl+Shift+O") || is("Ctrl+N"))
     zx_call(nav("newWindow"), zx_bool(is("Ctrl+Shift+O")));
   else if (is("Ctrl+Shift+D"))
@@ -114,7 +114,7 @@ static int execute(Value command) {
   } else if (is("Ctrl+Shift+Z"))
     zx_call(store("redo"));
   else if (is("Ctrl+Shift+W") || is("Ctrl+Q"))
-    zx_call(get("./windows", "closeWindows"), zx_bool(is("Ctrl+Shift+W")));
+    zx_call(get("./windows.c", "closeWindows"), zx_bool(is("Ctrl+Shift+W")), zx_bool(0));
   else if (is("Ctrl+Shift+T"))
     zx_call(store("reopenTab"));
   else if (is("Ctrl+A")) {
@@ -127,7 +127,7 @@ static int execute(Value command) {
     if (!remote(cut ? zx("cut") : zx("copy")))
       zx_call(store("copySelection"), zx_bool(cut));
   } else if (is("Ctrl+V") || is("Shift+Insert"))
-    zx_call(get("./network", "pasteHere"));
+    zx_call(get("./network-core.c", "pasteHere"), zxv_undefined(), zxv_undefined());
   else if (is("Ctrl+H"))
     zx_call(store("toggleHidden"));
   else if (is("Ctrl+M"))

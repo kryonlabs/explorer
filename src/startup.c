@@ -138,7 +138,7 @@ void openItemLocation(Value path) {
 #include "startup-arguments.h"
 Value startExplorer(void) {
   initialize();
-  if (zx_truth(zx_call(binding("./windows", "startLocalTabs"))))
+  if (zx_truth(zx_call(binding("./windows.c", "startLocalTabs"))))
     return zx_bool(1);
   Value args = zx_call(binding("ziran/process/command", "argv"));
   if (zx_length(args) == 2 && eq(zx_get(args, 1), "--daemon")) {
