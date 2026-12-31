@@ -6,5 +6,7 @@ export function selectItem(index: number, id: string): void;
 export function runMenuShortcut(command: string): boolean;
 export function openMenu(index: number): void;
 export function aboutExplorer(): void;
+export function FileMeasurements(): Element | undefined;
+export function fileMenuWidth(): number;
 export function MenuBar(): Element;
 export function viewSwitcherMenu(icon: Element | string): Element;

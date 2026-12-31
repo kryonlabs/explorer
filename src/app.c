@@ -350,7 +350,8 @@ static Value menu(void) {
   if (!zxv_equal(read(storeField("menuIndex")), zx(APPLICATION_MENU)))
     return zxv_undefined();
   return zx_call(zx_import("./application-menu.c", "ApplicationMenu"),
-                 zx_props("items", zx_import("./menus.c", "compactItems"), "select",
+                 zx_props("fileWidth", zx_import("./menus.c", "fileMenuWidth"),
+                          "items", zx_import("./menus.c", "compactItems"), "select",
                           zx_import("./menus.c", "selectItem")));
 }
 static Value classes(void) {
@@ -402,5 +403,6 @@ Value App(void) {
           component("./preferences-state.c", "preferencesView"),
           component("./bulk.c", "BulkRenamer"),
           component("./marks-controller.c", "MarksDialog"),
-          component("./dialogs.c", "ContextMenuPanel"), zx_binding(menu, 0)));
+          component("./dialogs.c", "ContextMenuPanel"), zx_binding(menu, 0),
+          component("./menus.c", "FileMeasurements")));
 }

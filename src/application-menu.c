@@ -4,7 +4,7 @@
 
 // Keep one MUI model for the lifetime of the popup. Its children own the
 // provider results, keyboard focus and hover state of the open branch.
-static Value popup;
+static Value popup, fileWidth;
 static int activeGroup;
 #define MENU_ID "explorer-application-menu"
 #define CATEGORY_ID MENU_ID "-item-category-"
@@ -55,7 +55,8 @@ static Value renderMenu(Value props) {
     if (zx_truth(box)) {
       double view = number(screen, "width"), left = number(box, "x"),
              right = left + number(box, "width");
-      double width = fmin(view - 8, activeGroup == 1 ? 278 : 376);
+      double width = fmin(
+          view - 8, activeGroup == 1 ? zx_number(zx_call(fileWidth)) : 376);
       double x = view - right >= width || view - right >= left
                      ? fmin(right, view - width - 4)
                      : fmax(4, left - width);
@@ -68,6 +69,7 @@ static Value renderMenu(Value props) {
 }
 Value ApplicationMenu(Value props) {
   if (!zx_truth(popup)) {
+    fileWidth = zx_get(props, "fileWidth");
     Value groups = zx_array();
     for (int i = 1; i <= 6; i++) {
       Value label = category(i),

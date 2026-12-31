@@ -173,7 +173,37 @@ static Value mountedSelection(Value tab) {
   return zx_call(zx_import("./network-rules.c", "selectedLocations"), tab,
                  rows);
 }
+// Measure the displayed strings once per File popup. Handler names, plugin
+// labels and remapped shortcuts use the desktop font and can vary by locale.
+static Value labelWidths, keyWidths, fileMeasures;
+static void measureColumn(Value nodes, Value widths, Value text) {
+  if (!zx_truth(text))
+    return;
+  Value id = zx_join("explorer-file-measure-", zx_text(zx_length(nodes)));
+  Value measure =
+      zx_call(zx_import("ziran/ui/measure.c", "ui_text_width"), id, text);
+  push(nodes, zx_get(measure, "measurements"));
+  push(widths, zx_get(measure, "width"));
+}
+static void measureFileRows(Value items) {
+  labelWidths = zx_array();
+  keyWidths = zx_array();
+  Value nodes = zx_array();
+  for (int i = 0; i < zx_length(items); i++) {
+    Value item = zx_get(items, i);
+    measureColumn(nodes, labelWidths, zx_get(item, "label"));
+    measureColumn(nodes, keyWidths, zx_get(item, "accelerator"));
+  }
+  fileMeasures = zx_element(
+      "div", zx_props("style", "font-size:13px;height:0;overflow:clip"), nodes);
+}
+Value FileMeasurements(void) {
+  int index = zx_number(state("menuIndex"));
+  return index == 1 || index == APPLICATION_MENU ? fileMeasures
+                                                 : zxv_undefined();
+}
 static void prepareMenu(int index) {
+  fileMeasures = labelWidths = keyWidths = zx_null();
   templateActions = providerActions = applications = extensions = zx_null();
   customRows = customActions = customTargets = zx_null();
   if (index != 1)
@@ -651,6 +681,8 @@ static Value buildItems(int index, int nested) {
       }
     }
   }
+  if (nested && index == 1 && !zx_truth(labelWidths))
+    measureFileRows(items);
   return items;
 }
 Value menuItems(int index) { return buildItems(index, 0); }
@@ -1049,12 +1081,23 @@ static double commandWidth(void) {
   double width = number(zxv_viewport(), "width") - 16;
   return width < 376 ? width : 376;
 }
-static double fileMenuWidth(void) {
-  double width = commandWidth();
-  if (zx_truth(applications) &&
-      zx_length(zx_get(applications, "defaults")) > 18)
-    return width;
-  return width < 278 ? width : 278;
+static double widest(Value widths) {
+  double width = 0;
+  for (int i = 0; zx_truth(widths) && i < zx_length(widths); i++) {
+    double row = zx_number(zx_call(zx_get(widths, i)));
+    if (row > width)
+      width = row;
+  }
+  return width;
+}
+double fileMenuWidth(void) {
+  // GTK reserves separate label and shortcut columns, even when their
+  // widest strings occur on different rows. Include both gutters and gap.
+  double width = widest(labelWidths) + widest(keyWidths) + 72;
+  double limit = number(zxv_viewport(), "width") - 16;
+  if (width < 278)
+    width = 278;
+  return width < limit ? width : limit;
 }
 static Value menuBarVisible(void) {
   int index = zx_number(state("menuIndex"));

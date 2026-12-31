@@ -62,6 +62,14 @@
   border-radius: 0;
 }
 
+.explorer #explorer-menu-file-list .mui-menu-label,
+.explorer .explorer-compact-menu .mui-menu-label {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .explorer #explorer-menu-file-list button.mui-menu-item {
   padding-left: 23px;
 }
