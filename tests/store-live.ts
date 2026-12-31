@@ -1,3 +1,4 @@
+import { initializeModel } from "../src/model-state.c";
 import { print } from "ziran";
 import { env } from "ziran/process/command";
 import * as store from "../src/store";
@@ -13,6 +14,7 @@ function finish(step: string): void {
 }
 
 export function main(): void {
+  initializeModel();
   const root = env("ZX_NAMESPACE_ROOT");
   check(!!root && root !== "/" && store.homeDirectory === "/", "private namespace");
   store.reload();
