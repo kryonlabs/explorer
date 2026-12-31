@@ -117,6 +117,10 @@ static Value loadActions(Value op, int send) {
     else
       note = zx_get(result, "message");
   }
+  // XDG discovery order reflects search paths, not the displayed names.
+  if (send && zx_length(items) > 1)
+    items = zx_call(zx_import("./model.c", "sortedEntries"), items, "name",
+                    zx_bool(0));
   if (!zx_truth(note) && !zx_length(items) &&
       (!send || (!allFolders && !hasDesktop && !zx_length(destinations))))
     note = zx("No installed handler matches this selection.");
