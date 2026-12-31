@@ -22,6 +22,14 @@ static int initialized;
 static Value sidebarSizes(void) {
   return zx_list(16, 20, 24, 32, 40, 48, 64, 96, 128, 160, 192, 256, 512, 1024);
 }
+// Limits are stored in MiB. 2^44 MiB covers every unsigned 64-bit file size
+// while keeping Unlimited a finite JSON number for the shared image model.
+#define UNLIMITED_MIB 17592186044416.0
+static Value thumbnailLimits(void) {
+  return zx_list(0.5, 1, 4, 10, 16, 32, 100, 1024, 10240, UNLIMITED_MIB);
+}
+#define HOVER_MAX 2000
+#define HOVER_STEP 100
 static Value viewChoices(void) {
   return zx_list("last", "icons", "list", "compact");
 }
@@ -312,7 +320,7 @@ static void decode(Value saved) {
   put("date", inRange(date, zx_length(host("dateStyles"))) ? date : zx(0));
   if (zxv_is_string(custom) && zx_length(custom) <= 128)
     put("customDate", custom);
-  choices(saved, zx("thumbnailLimit"), zx_list(1, 4, 16, 32), zx(32));
+  choices(saved, zx("thumbnailLimit"), thumbnailLimits(), zx(32));
   choices(saved, zx("intermediateMode"), zx_list(0, 1, 2), zx(0));
   choices(saved, zx("copyMode"), zx_list(0, 1, 2, 3, 4),
           zx(zxv_equal(zx_get(saved, "concurrentCopies"), zx_bool(1)) ? 1 : 0));
@@ -320,7 +328,8 @@ static void decode(Value saved) {
   choices(saved, zx("compactChars"), zx_list(12, 20, 32, 48), zx(20));
   choices(saved, zx("placeSize"), sidebarSizes(), get("placeSize"));
   choices(saved, zx("treeSize"), sidebarSizes(), get("treeSize"));
-  choices(saved, zx("hover"), zx_list(0, 250, 500, 1000), zx(0));
+  Value hover = zx_get(saved, "hover");
+  put("hover", inRange(hover, HOVER_MAX + 1) ? hover : zx(0));
   choices(saved, zx("defaultView"), viewChoices(), zx("last"));
   int icons = zx_truth(zx_get(zx_call(host("desktopCapabilities")), "icons"));
   put("symbolicToolbar",

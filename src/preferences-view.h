@@ -190,6 +190,39 @@ static Value viewsPage(Value tab) {
                zx_list("Use this view for new folders")),
       button(zx("Clear saved folder views"), zx(clearAll)));
 }
+// The main buttons cycle the original quick presets. The adjacent controls
+// allow finer choices without changing a user's existing preset sequence.
+static void adjustSetting(Value data) {
+  put(zx_get(data, "key"), zx_get(data, "value"));
+  save();
+}
+static Value adjustmentButton(Value key, Value label, Value target, int off) {
+  return prefNode(
+      "button",
+      zx_props("disabled", zx_bool(off || zxv_equal(get(key), target)),
+               "onClick",
+               zx_bind(adjustSetting, zx_props("key", key, "value", target))),
+      zx_list(label));
+}
+static Value limitLabel(Value limit) {
+  double mib = zx_number(limit);
+  if (mib == UNLIMITED_MIB)
+    return zx("Unlimited");
+  if (mib < 1)
+    return zx_join(zx_text(zx(mib * 1024)), " KiB");
+  if (mib >= 1024)
+    return zx_join(zx_text(zx(mib / 1024)), " GiB");
+  return zx_join(zx_text(limit), " MiB");
+}
+static Value limitControls(int off) {
+  Value key = zx("thumbnailLimit"), limits = thumbnailLimits();
+  int i = indexOf(limits, get(key)), last = zx_length(limits) - 1;
+  return group(
+      zx_list(adjustmentButton(key, zx("Smaller limit"),
+                               zx_get(limits, i > 0 ? i - 1 : 0), off),
+              adjustmentButton(key, zx("Larger limit"),
+                               zx_get(limits, i < last ? i + 1 : last), off)));
+}
 static Value displayPage(Value caps) {
   int date = zx_number(get("date")), custom = date == 3 || date == 8,
       off = !flag("thumbnails");
@@ -226,8 +259,13 @@ static Value displayPage(Value caps) {
       option("thumbnails", "Show image thumbnails"),
       conditional("serverThumbnails", "Fetch thumbnails from mounted servers",
                   1, off),
-      choiceButton(zx("thumbnailLimit"), zx("Maximum thumbnail file size · "),
-                   zx_list(1, 4, 16, 32), zx(" MiB"), off),
+      prefNode(
+          "button",
+          zx_props("disabled", zx_bool(off), "onClick",
+                   cycleAction(zx("thumbnailLimit"), zx_list(1, 4, 16, 32), 0)),
+          zx_list("Maximum thumbnail file size · ",
+                  limitLabel(get("thumbnailLimit")))),
+      limitControls(off),
       conditional("frameThumbnails", "Draw frames around thumbnails", 1, off),
       option("emblems", "Show emblems"),
       option("shortcutEmblems", "Show emblems in Places and bookmarks"),
@@ -238,6 +276,10 @@ static Value displayPage(Value caps) {
 static Value behaviorPage(void) {
   Value delay =
       flag("hover") ? zx_join(zx_text(get("hover")), " ms") : zx("Off");
+  double ms = zx_number(get("hover"));
+  // Snap older values like 250 ms to the next grid point in either direction.
+  Value less = zx(fmax(0, (ceil(ms / HOVER_STEP) - 1) * HOVER_STEP));
+  Value more = zx(fmin(HOVER_MAX, (floor(ms / HOVER_STEP) + 1) * HOVER_STEP));
   return zx_list(
       option("singleClick", "Open items with a single click"),
       prefNode(
@@ -245,6 +287,12 @@ static Value behaviorPage(void) {
           zx_props("when", get("singleClick"), "onClick",
                    cycleAction(zx("hover"), zx_list(0, 250, 500, 1000), 0)),
           zx_list("Select on hover · ", delay)),
+      prefNode(
+          "div",
+          zx_props("when", get("singleClick"), "className",
+                   "explorer-dialog-actions"),
+          zx_list(adjustmentButton(zx("hover"), zx("Shorter delay"), less, 0),
+                  adjustmentButton(zx("hover"), zx("Longer delay"), more, 0))),
       option("middleClose", "Close tabs with middle-click"),
       option("focusOpenedTabs", "Switch to newly opened folder tabs"),
       option("middleWindow", "Middle-click opens folders in new windows"),
@@ -288,6 +336,7 @@ static Value advancedPage(Value caps) {
     push(items, button(zx("Configure removable drives and media…"),
                        host("configureVolumeManager")));
   }
+  push(items, button(zx("Configure keyboard shortcuts…"), zx(openShortcuts)));
   push(items, button(zx("Configure toolbar…"), zx(openToolbar)));
   push(items, button(zx("Configure custom actions…"), zx(openActions)));
   return items;
