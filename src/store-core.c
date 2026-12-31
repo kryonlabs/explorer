@@ -363,8 +363,8 @@ static void finishOperation(Value job, Value description) {
     Value total = truth(reversing) && eq(get(job, "status"), "done")
                       ? get(reversing, "count")
                       : num(count ? count : 1);
-    if (truth(reversing) && numberOf(total) > length(get(job, "tasks")))
-      total = num(length(get(job, "tasks")));
+    if (truth(reversing) && numberOf(total) > numberOf(state("replayCount")))
+      total = state("replayCount");
     appendHistory(str(eq(direction, "undo") ? "redo" : "undo"),
                   props("local", job, "action", action, "count", total));
   }
@@ -450,7 +450,7 @@ static void advanceOperation(void) {
 }
 // Keep the original entry until conflict resolution has finished. A pending
 // dialog may be cancelled or superseded by a newer history entry.
-static void runReplay(Value key, Value item, Value job) {
+static void runReplay(Value key, Value item, Value job, int count) {
   Value stack = state(key);
   if (flag("busy") || flag("serverHistoryPending") || !length(stack) ||
       !same(at(stack, length(stack) - 1), item))
@@ -459,6 +459,7 @@ static void runReplay(Value key, Value item, Value job) {
   save("direction", key);
   save("description", str(eq(key, "undo") ? "Undo" : "Redo"));
   save("reversing", item);
+  save("replayCount", num(count));
   save("running", job);
   write("busy", yes(1));
   advanceOperation();
@@ -496,7 +497,7 @@ static void reverseLast(int undoing, Value approved) {
     return;
   Value job = call(host("reverseFileJob"), get(item, "local"));
   if (!resolveMoveReplay(job, key, item))
-    runReplay(key, item, job);
+    runReplay(key, item, job, length(get(job, "tasks")));
 }
 void undo(void) { reverseLast(1, missing); }
 void redo(void) { reverseLast(0, missing); }

@@ -57,21 +57,32 @@ export function main(): void {
   store.replaceConflict(false);
   finish(undo);
   check(size(returned) === -1 && size(target) === 5, "replace");
+  create(returned);
   store.undo();
+  conflict(returned);
+  store.skipConflict();
+  check(size(returned) === 0 && size(target) === 5, "skip replacement pair");
+  store.undo();
+  conflict(returned);
+  store.commitPrompt("recovered.txt");
   finish(redo);
-  check(size(returned) === 5 && size(target) === 0, "restore displaced file");
+  check(size("/from/recovered.txt") === 5 && size(returned) === 0 && size(target) === 0,
+    "restore displaced file after rename");
   store.redo();
   finish(undo);
-  check(size(returned) === -1 && size(target) === 5, "replay replacement");
+  check(size("/from/recovered.txt") === -1 && size(returned) === 0 && size(target) === 5, "replay replacement");
 
+  create("/to/a");
   store.pastePaths(["/from/a", "/from/b"], true, "/to");
+  conflict("/to/a");
+  store.replaceConflict(false);
   finish("Undo Move (2 items)");
   create("/from/b");
   store.undo();
   conflict("/from/b");
   store.skipConflict();
   finish(redo);
-  check(size("/from/a") === 1 && size("/from/b") === 0 && size("/to/b") === 1, "partial skip");
+  check(size("/from/a") === 1 && size("/to/a") === 0 && size("/from/b") === 0 && size("/to/b") === 1, "partial skip");
   store.redo();
   finish(undo);
   check(size("/to/a") === 1 && size("/from/a") === -1, "redo only moved item");
