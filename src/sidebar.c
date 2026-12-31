@@ -292,15 +292,18 @@ static void appendDevice(Value body, Value item, int index, Value caps,
       deviceButton("hide", "Hide from Devices", 1, 0));
   push(body, zx_element("div", zx_object(), actions));
 }
-static Value volumes(Value cwd, Value style, Value caps) {
-  Value body = zx_list(heading(zx(""), zx("Devices"),
-                               zx("Right-click to choose visible devices"),
-                               zx("devices")));
-  Value props = placeProps(zx("/"), eq(cwd, "/") &&
-                                        !eq(storeField("homeDirectory"), "/"));
-  zx_set(props, "id", "explorer-root");
-  zx_set(props, "when", zx_bool(deviceVisible("/")));
-  push(body, place(props, zx("drive-harddisk"), zx("File System"), zx("")));
+static Value volumes(Value cwd, Value style, Value caps, int tree) {
+  Value body = zx_array();
+  if (!tree) {
+    push(body,
+         heading(zx(""), zx("Devices"),
+                 zx("Right-click to choose visible devices"), zx("devices")));
+    Value root = placeProps(zx("/"), eq(cwd, "/") &&
+                                         !eq(storeField("homeDirectory"), "/"));
+    zx_set(root, "id", "explorer-root");
+    zx_set(root, "when", zx_bool(deviceVisible("/")));
+    push(body, place(root, zx("drive-harddisk"), zx("File System"), zx("")));
+  }
   Value devices = read(deviceField("devices")),
         mounts = read(deviceField("volumes")), known = zx_list("/"),
         servers = zx_array();
@@ -317,7 +320,7 @@ static Value volumes(Value cwd, Value style, Value caps) {
     if (zx_number(zx_method(known, "indexOf", path)) >= 0 ||
         !deviceVisible(path))
       continue;
-    props = placeProps(path, zxv_equal(path, cwd));
+    Value props = placeProps(path, zxv_equal(path, cwd));
     zx_set(props, "id", zx_join("explorer-volume-", zx_text(i)));
     zx_set(props, "title", path);
     push(body,
@@ -326,14 +329,14 @@ static Value volumes(Value cwd, Value style, Value caps) {
   Value networkPath = storeField("NETWORK");
   int browse = field(caps, "network") && deviceVisible(networkPath),
       connect = field(caps, "devices");
-  if (browse || connect || zx_length(servers))
+  if (!tree && (browse || connect || zx_length(servers)))
     push(body,
          heading(zx("explorer-network-heading"), zx("Network"),
                  zx("Right-click to choose visible devices"), zx("devices")));
-  props = placeProps(networkPath, zxv_equal(cwd, networkPath));
+  Value props = placeProps(networkPath, zxv_equal(cwd, networkPath));
   zx_set(props, "when", zx_bool(browse));
-  push(body,
-       place(props, zx("network-workgroup"), zx("Browse Network"), zx("")));
+  push(body, place(props, zx("network-workgroup"),
+                   zx(tree ? "Network" : "Browse Network"), zx("")));
   for (int i = 0; i < zx_length(servers); i++)
     push(body, zx_get(servers, i));
   push(body, zx_element("button",
@@ -350,9 +353,6 @@ static Value volumes(Value cwd, Value style, Value caps) {
   return zx_element(
       "div", zx_props("className", "explorer-volumes", "style", style), body);
 }
-static void toggleTree(void) {
-  setValue(navField("treeVisible"), zx_bool(!enabled(navField("treeVisible"))));
-}
 Value SideBar(void) {
   if (!initialized) {
     availability = zx_signal(zx_list(zx_bool(1)));
@@ -363,27 +363,23 @@ Value SideBar(void) {
   Value cwd = zx_get(current(), "cwd"), caps = capabilities();
   double size = zx_number(read(pref("placeSize")));
   Value style = minimum(size);
-  Value body = zx_list(heading(
-      zx("explorer-places-heading"), zx("Places"),
-      zx("Drop folders to bookmark them. Right-click to choose visible places"),
-      zx("places")));
-  appendPlaces(body, cwd, style, caps);
-  appendBookmarks(body, cwd, style);
   int tree = enabled(navField("treeVisible"));
-  Value disclosure =
-      zx_element("span", zx_props("className", "explorer-disclosure"),
-                 zx_list(tree ? "▾" : "▸"));
-  push(body, zx_element("button",
-                        zx_props("className", "explorer-place", "aria-expanded",
-                                 zx_bool(tree), "onClick", toggleTree),
-                        zx_list(disclosure, zx_element("span", zx_object(),
-                                                       zx_list("Folders")))));
-  push(body,
-       zx_element("div",
-                  zx_props("when", zx_bool(tree), "style",
-                           minimum(zx_number(read(pref("treeSize"))))),
-                  zx_list(zx_call(zx_import("./tree.c", "DirectoryTree")))));
-  push(body, volumes(cwd, style, caps));
+  Value body = zx_array();
+  if (!tree)
+    push(body, heading(zx("explorer-places-heading"), zx("Places"),
+                       zx("Drop folders to bookmark them. Right-click to "
+                          "choose visible places"),
+                       zx("places")));
+  appendPlaces(body, cwd, style, caps);
+  if (tree)
+    push(body,
+         zx_element(
+             "div",
+             zx_props("style", minimum(zx_number(read(pref("treeSize"))))),
+             zx_list(zx_call(zx_import("./tree.c", "DirectoryTree")))));
+  else
+    appendBookmarks(body, cwd, style);
+  push(body, volumes(cwd, style, caps, tree));
   Value width = number(zxv_viewport(), "width") > 586
                     ? zx_join("width:",
                               zx_text(zx_number(zx_call(zx_import(
