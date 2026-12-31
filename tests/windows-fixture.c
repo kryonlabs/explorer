@@ -1,6 +1,7 @@
 #include <zx.h>
 static Value host;
 #define binding(module, name) zx_get(host, name)
+#define appField(module, fn, key) zx_get(host, key)
 #include "../src/windows.c"
 
 // Carry the window's private state between invocations of the Node fixture.

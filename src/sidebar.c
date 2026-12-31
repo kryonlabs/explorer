@@ -1,5 +1,5 @@
+#include "state-access.h"
 #include "view-controls.h"
-#define places(name) zx_import("./places", name)
 #define marks(name) zx_import("./marks-controller.c", name)
 #define deviceVisible(path) zx_truth(zx_call(device("deviceVisible"), path))
 #define releasePlace(button, path)                                             \
@@ -8,7 +8,7 @@ static Value availability, pressed, destination;
 static int initialized;
 static double lastRefresh = -10000;
 static Value refreshPlaces(double time) {
-  Value list = places("PLACES");
+  Value list = placeField("places");
   Value badges =
       zx_call(marks("refreshBadges"), time, list, state("bookmarks"));
   if (time - lastRefresh < 5000)
@@ -140,7 +140,8 @@ static void appendBookmarks(Value body, Value style) {
                  "onPointerMove", zx_bind(moveBookmark, path),
                  "onPointerCancel", endBookmark, "onPointerUp",
                  zx_bind(dropBookmark, path), "onClick", zx_bind(enter, path));
-    Value icon = zx_call(places("placeIcon"), path);
+    Value icon =
+        zx_call(zx_import("./interaction-state.c", "sidebarPlaceIcon"), path);
     if (!zx_truth(icon))
       icon = zx(zx_truth(zx_method(path, "includes", "://")) ? "folder-remote"
                                                              : "folder");
@@ -150,10 +151,10 @@ static void appendBookmarks(Value body, Value style) {
   }
 }
 static void appendPlaces(Value body, Value cwd, Value style, Value caps) {
-  Value list = places("PLACES"), visible = read(places("visiblePlaces")),
+  Value list = placeField("places"), visible = read(placeField("visible")),
         availableNow = read(availability);
   int count = zx_length(list);
-  Value computer = store("COMPUTER"),
+  Value computer = storeField("COMPUTER"),
         props = placeProps(computer, zxv_equal(cwd, computer));
   zx_set(props, "style", style);
   zx_set(props, "when", zx_bool(deviceVisible(computer)));
@@ -167,11 +168,16 @@ static void appendPlaces(Value body, Value cwd, Value style, Value caps) {
     zx_set(props, "id", zx_join("explorer-place-", zx_text(i)));
     zx_set(props, "onContextMenu", context("place", i));
     push(body,
-         place(props, i ? zx_call(places("placeIcon"), path) : zx("go-home"),
-               zx_get(item, "name"), zx_call(marks("shortcutBadge"), path)));
+         place(
+             props,
+             i ? zx_call(zx_import("./interaction-state.c", "sidebarPlaceIcon"),
+                         path)
+               : zx("go-home"),
+             zx_get(item, "name"), zx_call(marks("shortcutBadge"), path)));
   }
   if (field(caps, "recent") && field(visible, count + 1)) {
-    props = placeProps(store("RECENT"), zx_truth(zx_call(store("isRecent"))));
+    props =
+        placeProps(storeField("RECENT"), zx_truth(zx_call(store("isRecent"))));
     zx_set(props, "onContextMenu", context("place", count + 1));
     zx_set(props, "style", style);
     push(body, place(props, zx("document-open-recent"), zx("Recent"), zx("")));
@@ -194,15 +200,15 @@ static Value releaseDevice(Value item, Value event) {
     openDevice(item);
   else if (button == 1)
     zx_call(device("openDevice"), item,
-            enabled(nav("middleWindow")) ? "window" : "tab");
+            enabled(navField("middleWindow")) ? "window" : "tab");
   return zx_bool(1);
 }
 static Value deviceMenu(Value id) {
-  setValue(device("deviceMenu"), id);
+  setValue(deviceField("deviceMenu"), id);
   return zx_bool(1);
 }
 static void toggleMenu(Value id) {
-  deviceMenu(zxv_equal(read(device("deviceMenu")), id) ? zx(0) : id);
+  deviceMenu(zxv_equal(read(deviceField("deviceMenu")), id) ? zx(0) : id);
 }
 static void act(Value ctx) {
   Value item = zx_get(ctx, "item"), action = zx_get(ctx, "action"),
@@ -236,7 +242,7 @@ static void appendDevice(Value body, Value item, int index, Value caps) {
         eject = zx_call(device("ejectLabel"), item);
   int local = zx_truth(path), remote = field(item, "uri"),
       mount = field(item, "canMount"), canOpen = local || remote || mount,
-      busy = enabled(device("deviceBusy")), blocked = busy || flag("busy");
+      busy = enabled(deviceField("deviceBusy")), blocked = busy || flag("busy");
   Value props = zx_props(
       "className", "explorer-place", "id",
       zx_join("explorer-device-", zx_text(index)), "title", local ? path : name,
@@ -261,7 +267,7 @@ static void appendDevice(Value body, Value item, int index, Value caps) {
       zx_list("⏏"));
   push(body, zx_element("div", zx_props("className", "explorer-device"),
                         zx_list(button, options, ejectButton)));
-  if (!zxv_equal(read(device("deviceMenu")), id))
+  if (!zxv_equal(read(deviceField("deviceMenu")), id))
     return;
   Value actions = zx_list(
       deviceButton("mount", "Mount", mount, busy),
@@ -280,13 +286,13 @@ static Value volumes(Value cwd, Value style, Value caps) {
   Value body = zx_list(heading(zx(""), zx("Devices"),
                                zx("Right-click to choose visible devices"),
                                zx("devices")));
-  Value props =
-      placeProps(zx("/"), eq(cwd, "/") && !eq(store("homeDirectory"), "/"));
+  Value props = placeProps(zx("/"), eq(cwd, "/") &&
+                                        !eq(storeField("homeDirectory"), "/"));
   zx_set(props, "id", "explorer-root");
   zx_set(props, "when", zx_bool(deviceVisible("/")));
   push(body, place(props, zx("drive-harddisk"), zx("File System"), zx("")));
-  Value devices = read(device("devices")), mounts = read(device("volumes")),
-        known = zx_list("/");
+  Value devices = read(deviceField("devices")),
+        mounts = read(deviceField("volumes")), known = zx_list("/");
   for (int i = 0; i < zx_length(devices); i++) {
     Value item = zx_get(devices, i);
     push(known, zx_get(item, "path"));
@@ -305,7 +311,7 @@ static Value volumes(Value cwd, Value style, Value caps) {
     push(body,
          place(props, zx("drive-harddisk"), zx_get(volume, "name"), zx("")));
   }
-  Value networkPath = store("NETWORK");
+  Value networkPath = storeField("NETWORK");
   int browse = field(caps, "network") && deviceVisible(networkPath),
       connect = field(caps, "devices");
   push(body, zx_element("div",
@@ -319,10 +325,10 @@ static Value volumes(Value cwd, Value style, Value caps) {
   push(body, zx_element("button",
                         zx_props("className", "explorer-place", "when",
                                  zx_bool(connect), "disabled",
-                                 read(device("deviceBusy")), "onClick",
+                                 read(deviceField("deviceBusy")), "onClick",
                                  device("connectServer")),
                         zx_list("Connect to Server…")));
-  Value error = read(device("deviceError"));
+  Value error = read(deviceField("deviceError"));
   push(body,
        zx_element("p",
                   zx_props("role", "status", "when", zx_bool(zx_truth(error))),
@@ -331,7 +337,7 @@ static Value volumes(Value cwd, Value style, Value caps) {
       "div", zx_props("className", "explorer-volumes", "style", style), body);
 }
 static void toggleTree(void) {
-  setValue(nav("treeVisible"), zx_bool(!enabled(nav("treeVisible"))));
+  setValue(navField("treeVisible"), zx_bool(!enabled(navField("treeVisible"))));
 }
 Value SideBar(void) {
   if (!initialized) {
@@ -349,7 +355,7 @@ Value SideBar(void) {
       zx("places")));
   appendPlaces(body, cwd, style, caps);
   appendBookmarks(body, style);
-  int tree = enabled(nav("treeVisible"));
+  int tree = enabled(navField("treeVisible"));
   Value disclosure =
       zx_element("span", zx_props("className", "explorer-disclosure"),
                  zx_list(tree ? "▾" : "▸"));

@@ -1,3 +1,4 @@
+#include "state-access.h"
 static Value withoutSlash(Value uri) {
   return zx_truth(zx_method(uri, "endsWith", "/"))
              ? zx_method(uri, "slice", 0, -1)
@@ -39,7 +40,8 @@ static void openServer(void) {
   zx_call(device("enterLocation"), zx_get(request, "path"), "current", request);
   if (zx_length(zx_get(request, "names")) || has(request, "properties")) {
     opening = request;
-    write(store("networkRevision"), zx_number(state("networkRevision")) + 1);
+    write(storeField("networkRevision"),
+          zx_number(state("networkRevision")) + 1);
   }
 }
 // A mount with a namespace path already has a paged directory snapshot. Match
@@ -116,7 +118,7 @@ static int finishServer(Value request) {
         return 1;
       }
     }
-  if (!has(store("mountedParents"), cwd))
+  if (!has(storeField("mountedParents"), cwd))
     return finishMounted(request, tab, names);
   Value listing = zx_call(binding("./network-core.c", "networkListing"), cwd);
   if (!zx_truth(listing) ||
@@ -127,8 +129,9 @@ static int finishServer(Value request) {
     problem(zx_get(listing, "message"));
     return 1;
   }
-  Value pane = read(nav("activePane")),
-        rows = zx_call(binding("./network-core.c", "networkRows"), pane, tab, listing);
+  Value pane = read(navField("activePane")),
+        rows = zx_call(binding("./network-core.c", "networkRows"), pane, tab,
+                       listing);
   Value selected = zx_object(), batch = zx_array(), positions = zx_object();
   for (int i = 0; i < zx_length(names); i++) {
     zx_set(positions, zx_join("/", zx_get(names, i)), i);

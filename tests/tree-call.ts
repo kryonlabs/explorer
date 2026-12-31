@@ -25,7 +25,7 @@ export function main(): void {
     },
     hiddenNames: (path: string) => input.hidden[path],
     treeMark: (path: string) => input.marks[path],
-    placeIcon: (path: string) => input.icons[path],
+    sidebarPlaceIcon: (path: string) => input.icons[path],
     sidebarPicture: (name: string, size: number, symbolic: boolean) => ({ name, size, symbolic }),
     middleOpen: (path: string) => effects.push(["middle", path]),
     navigateTracked: (path: string) => effects.push(["navigate", path]),

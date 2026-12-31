@@ -1,7 +1,8 @@
 #include "menu-ui.h"
+#include "state-access.h"
 #include <math.h>
 #define files(name) zx_import("./file-list.c", name)
-#define device(name) zx_import("./devices", name)
+#define device(name) zx_import("./devices.c", name)
 #define preview(name) zx_import("./server-preview.c", name)
 #define enabled(signal) zx_truth(read(signal))
 #define has(obj, key) zx_truth(zx_get(obj, key))
@@ -63,9 +64,10 @@ static Value navigate(Value ctx, Value event) {
     return zx_bool(0);
   activate(ctx);
   Value tab = tabAt(pane), path = zx_get(tab, "cwd");
-  int index = focused(tab, rows), mounted = has(store("mountedParents"), path);
-  if (zx_truth(zx_call(zx_import("./typeahead", "typeahead"), event, rows,
-                       index, zx_bind(matchRow, ctx))))
+  int index = focused(tab, rows),
+      mounted = has(storeField("mountedParents"), path);
+  if (zx_truth(zx_call(zx_import("./interaction-state.c", "typeaheadKey"),
+                       event, rows, index, zx_bind(matchRow, ctx))))
     return zx_bool(1);
   Value action = zx_call(zx_import("./list-input.c", "listKeyAction"), event,
                          zx_get(tab, "viewMode"));
@@ -132,12 +134,12 @@ Value visibleServerItems(void) {
                enabled(zx_import("./model", "thumbnails"));
   if (!photos && !enabled(pref("serverFolderCounts")))
     return visible;
-  int split = enabled(nav("split")),
-      active = zx_number(read(nav("activePane")));
+  int split = enabled(navField("split")),
+      active = zx_number(read(navField("activePane")));
   for (int n = 0; n <= split; n++) {
     Value pane = zx(split ? (n ? 1 - active : active) : 0), tab = tabAt(pane),
           path = zx_get(tab, "cwd"), mode = zx_get(tab, "viewMode");
-    if (!has(store("mountedParents"), path))
+    if (!has(storeField("mountedParents"), path))
       continue;
     int count = countFolders(pane, mode);
     if (!photos && !count)
@@ -199,7 +201,7 @@ Value locationBand(Value ctx, Value event, Value valid, Value localLayout) {
   Value pane = paneOf(ctx);
   activate(ctx);
   zx_call(files("cancelHover"), -1);
-  zx_call(zx_import("./typeahead", "resetPrefix"));
+  zx_call(zx_import("./interaction-state.c", "clearPrefix"));
   Value rows = rowsOf(ctx), tab = tabAt(pane), before = zx_get(tab, "remote"),
         initial = zx_array();
   if (!zx_truth(before))
@@ -243,7 +245,7 @@ static Value contextMenu(Value ctx, Value event) {
   activate(ctx);
   int index = -1;
   if (has(ctx, "item")) {
-    zx_call(zx_import("./click", "resetClick"));
+    zx_call(zx_import("./interaction-state.c", "clearClick"));
     if (!hit(ctx, event))
       return zx_bool(0);
     index = number(ctx, "index");
@@ -288,15 +290,15 @@ static void leave(Value ctx) {
 static void cancelPress(void) { pressed = zx(""); }
 static Value down(Value ctx, Value event) {
   zx_call(files("cancelHover"), -1);
-  zx_call(zx_import("./typeahead", "resetPrefix"));
+  zx_call(zx_import("./interaction-state.c", "clearPrefix"));
   dragged = 0;
   cancelPress();
   Value item = itemOf(ctx);
   int mounted = has(ctx, "mounted"), button = number(event, "button");
   if (button == 1) {
     activate(ctx);
-    zx_call(zx_import("./click", "resetClick"));
-    int window = enabled(nav("middleWindow"));
+    zx_call(zx_import("./interaction-state.c", "clearClick"));
+    int window = enabled(navField("middleWindow"));
     if (mounted && has(item, "link"))
       zx_call(network("openServerItems"), zx_list(item), zx_bool(0), "",
               window ? "window" : "tab");
@@ -329,7 +331,7 @@ static Value move(Value ctx, Value event) {
 static Value up(Value ctx, Value event) {
   Value item = itemOf(ctx), pane = paneOf(ctx), rows = rowsOf(ctx);
   if (!has(ctx, "mounted") && number(event, "button") == 0 && !busy() &&
-      (has(item, "browse") || !enabled(device("deviceBusy")))) {
+      (has(item, "browse") || !enabled(deviceField("deviceBusy")))) {
     activate(ctx);
     zx_call(network("openLocation"), item);
     return zx_bool(1);
@@ -341,7 +343,7 @@ static Value up(Value ctx, Value event) {
   if (!dragged) {
     activate(ctx);
     int repeat =
-        zx_truth(zx_call(zx_import("./click", "repeatedClick"),
+        zx_truth(zx_call(zx_import("./interaction-state.c", "clickRepeated"),
                          zx_get(tabAt(pane), "id"), pane, uri(item), event));
     if (!repeat)
       zx_call(mark, rows, "row", zx_get(ctx, "index"), zx_bool(ctrl),
@@ -351,7 +353,7 @@ static Value up(Value ctx, Value event) {
       zx_call(network("openLocation"), item);
     return zx_bool(1);
   }
-  zx_call(zx_import("./click", "resetClick"));
+  zx_call(zx_import("./interaction-state.c", "clearClick"));
   Value items = has(ctx, "marked")
                     ? zx_call(zx_import("./network-rules.c", "selectedLocations"), tabAt(pane), rows)
                     : zx_list(item),
@@ -458,9 +460,9 @@ static Value renderItem(Value view, double index) {
   zx_set(attrs, "aria-posinset", index + 1);
   zx_set(attrs, "aria-setsize", zx_length(rows));
   zx_set(attrs, "aria-disabled",
-         zx_bool(has(item, "file")
-                     ? busy()
-                     : !has(item, "browse") && enabled(device("deviceBusy"))));
+         zx_bool(has(item, "file") ? busy()
+                                   : !has(item, "browse") &&
+                                         enabled(deviceField("deviceBusy"))));
   zx_set(attrs, "onPointerEnter", zx_bind(enter, ctx));
   zx_set(attrs, "onPointerLeave", zx_bind(leave, ctx));
   zx_set(attrs, "onPointerDown", zx_bind(down, ctx));
@@ -469,7 +471,7 @@ static Value renderItem(Value view, double index) {
   zx_set(attrs, "onPointerUp", zx_bind(up, ctx));
   zx_set(attrs, "onClick", zx_bind(click, ctx));
   push(children, zx_element("div", attrs, contents));
-  if (!mounted && !enabled(nav("split")))
+  if (!mounted && !enabled(navField("split")))
     push(children,
          zx_element("span", zx_object(),
                     zx_list(has(item, "browse") ? "Browse" : "Connect")));
@@ -595,7 +597,8 @@ static Value controls(Value ctx, Value results, Value search,
   int working = busy(), action = enabled(zx_call(network("networkValue"), "networkAction"));
   if (!has(ctx, "mounted"))
     addAction(buttons, pane, zx("Connect to Server…"),
-              !has(capabilities(), "devices") || enabled(device("deviceBusy")),
+              !has(capabilities(), "devices") ||
+                  enabled(deviceField("deviceBusy")),
               device("connectServer"));
   if (!zx_truth(results) && availableNetwork && !action &&
       !zxv_equal(discovery, path))
@@ -627,7 +630,7 @@ static Value selectionBar(Value pane, Value selection) {
       zx_list(zx_element("span", zx_object(),
                          zx_list(zx_join(zx_text(count), " selected"))),
               button(zx("Download"), disabled, zx_bind(download, ctx)));
-  if (enabled(nav("split")))
+  if (enabled(navField("split")))
     push(buttons,
          button(zx("Copy to other pane"), disabled, zx_bind(copyToPane, ctx)));
   return zx_element(
@@ -642,7 +645,7 @@ Value Network(Value props) {
   Value listing = zx_truth(results) ? results
                                     : zx_call(network("networkListing"), path),
         rows = zx_call(network("networkRows"), pane, tabAt(pane), listing);
-  int mounted = has(store("mountedParents"), path),
+  int mounted = has(storeField("mountedParents"), path),
       grid = mounted && !eq(mode, "list"),
       compact = mounted && eq(mode, "compact"),
       availableNetwork = has(capabilities(), "network");

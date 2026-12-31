@@ -1,12 +1,13 @@
 #include "menu-indices.h"
+#include "state-access.h"
 // The application links directly to its modules. The accelerator test supplies
 // the same signal and callback interface with a recorder for file operations.
 #define eq(a, b) zxv_equal(a, zx(b))
 #define read(module, name) zx_get(get(module, name), "value")
-#define store(name) get("./store", name)
-#define state(name) read("./store", name)
-#define nav(name) get("./navigation", name)
-#define activePane() read("./navigation", "activePane")
+#define store(name) get("./store-core.c", name)
+#define state(name) zx_get(storeField(name), "value")
+#define nav(name) get("./navigation.c", name)
+#define activePane() zx_get(navField("activePane"), "value")
 #define tab() zx_call(store("currentTab"))
 #define is(s) eq(command, s)
 
@@ -18,7 +19,7 @@ static void contextMenu(void) {
   Value vp = zxv_viewport(), current = tab(), focus = zx_get(current, "focus");
   double x = zx_number(zx_get(vp, "width")) / 2,
          y = zx_number(zx_get(vp, "height")) / 2;
-  if (zx_truth(zx_get(store("mountedParents"), zx_get(current, "cwd"))))
+  if (zx_truth(zx_get(storeField("mountedParents"), zx_get(current, "cwd"))))
     zx_call(get("./network-core.c", "remoteMenu"), activePane(), x, y, focus);
   else
     zx_call(store("openContextMenu"), x, y, focus);
@@ -230,7 +231,7 @@ static int dispatch(Value event) {
   }
   if (!zx_truth(zx_get(event, "ctrlKey")) &&
       !zx_truth(zx_get(event, "altKey")) && (eq(key, "/") || eq(key, "~"))) {
-    zx_set(store("editingLocation"), "value", zx_bool(1));
+    zx_set(storeField("editingLocation"), "value", zx_bool(1));
     zx_call(get("./location.c", "updateLocation"), key);
     zxv_focus_caret(zx("explorer-address"), 1);
     return 1;

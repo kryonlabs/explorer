@@ -1,3 +1,4 @@
+#include "state-access.h"
 // Relative arguments are meaningful only inside the window's namespace.
 static Value launchDirectory(void) {
   Value root =
@@ -199,12 +200,12 @@ static void openArguments(Value args, Value method) {
       else {
         Value tab = copyTab(current());
         zx_set(tab, "cwd", path);
-        write(store("tabs"), zx_list(tab));
+        write(storeField("tabs"), zx_list(tab));
         zx_call(store("reload"));
       }
     } else
       zx_call(store("newTab"), path);
-    if (active(store("error"))) {
+    if (active(storeField("error"))) {
       failure = state("error");
       continue;
     }

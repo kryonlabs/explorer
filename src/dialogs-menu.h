@@ -1,3 +1,4 @@
+#include "state-access.h"
 // File, remote and navigation context menus.
 static Value contextAction(Value id, Value index);
 
@@ -35,7 +36,7 @@ static Value cannotTrash(Value item) {
 static Value remoteItems(void) {
   Value tab = zx_call(store("currentTab"));
   Value rows =
-      zx_call(network("networkRows"), read(navigation("activePane")), tab,
+      zx_call(network("networkRows"), read(navField("activePane")), tab,
               zx_call(network("networkListing"), zx_get(tab, "cwd")));
   Value items = zx_call(zx_import("./network-rules.c", "selectedLocations"), tab, rows);
   Value menu = zx_array();
@@ -161,7 +162,7 @@ static Value contextItems(Value index) {
         zx_props("id", zx("newFile"), "label", zx("New file")),
         zx_props("id", zx("template"), "label", zx("Create from template…"),
                  "disabled",
-                 zx_bool(zx_truth(read(store("busy"))) ||
+                 zx_bool(zx_truth(read(storeField("busy"))) ||
                          zx_truth(zx_call(store("isTrash"))))),
         zx_props("id", zx("paste"), "label", zx("Paste"), "disabled",
                  zx_bool(!zx_truth(zx_call(capabilities("canPasteFiles"))))),
@@ -206,13 +207,13 @@ static Value contextItems(Value index) {
                    zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                            zx("Duplicate"), zx("menu.2.duplicate")),
                    "disabled",
-                   zx_bool(zx_truth(read(store("busy"))) ||
+                   zx_bool(zx_truth(read(storeField("busy"))) ||
                            zx_truth(zx_call(store("isTrash"))))),
           zx_props("id", zx("makeLink"), "label",
                    zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                            zx("Make link"), zx("menu.2.makeLink")),
                    "disabled",
-                   zx_bool((zx_truth(read(store("busy"))) ||
+                   zx_bool((zx_truth(read(storeField("busy"))) ||
                             zx_truth(zx_call(store("isTrash")))) ||
                            (!zx_truth(
                                zx_get(zx_call(zx_import("ziran/desktop/desktop",
@@ -223,32 +224,34 @@ static Value contextItems(Value index) {
           zx_props("id", zx("openWith"), "label", zx("Open with…"), "disabled",
                    zx_bool(!zx_truth(zx_call(store("canChooseApplication")))))),
       "concat",
-      (((zx_truth(zx_get(zx_call(zx_import("./guest-apps.c", "guestMode")), "guestApps")) &&
+      (((zx_truth(zx_get(zx_call(zx_import("./guest-apps.c", "guestMode")),
+                         "guestApps")) &&
          eq(zx_get(entry, "kind"), "file")) &&
         (zxv_equal(zx_get(zx_call(store("targets")), "length"), zx(1))))
            ? zx_list(zx_props("id", zx("defaultApp"), "label",
                               zx("Set default application…")))
            : zx_array()),
-      zx_list(zx_props("id", zx("window"), "label", zx("Open in new window"),
-                       "disabled",
-                       zx_bool((!eq(zx_get(entry, "kind"), "dir")) ||
-                               (!zx_truth(zx_get(
-                                   zx_call(zx_import("ziran/desktop/desktop",
-                                                     "desktopCapabilities")),
-                                   "newWindow"))))),
-              zx_props("id", zx("delete"), "label",
-                       (zx_truth(zx_call(store("isTrash")))
-                            ? zx("Restore")
-                            : zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
-                                      zx("Move to Trash"),
-                                      zx("menu.1.moveToTrash"))),
-                       "disabled",
-                       zx_bool(!zx_truth(zx_call(capabilities("hasTrash")))))),
+      zx_list(
+          zx_props(
+              "id", zx("window"), "label", zx("Open in new window"), "disabled",
+              zx_bool(
+                  (!eq(zx_get(entry, "kind"), "dir")) ||
+                  (!zx_truth(zx_get(zx_call(zx_import("ziran/desktop/desktop",
+                                                      "desktopCapabilities")),
+                                    "newWindow"))))),
+          zx_props(
+              "id", zx("delete"), "label",
+              (zx_truth(zx_call(store("isTrash")))
+                   ? zx("Restore")
+                   : zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
+                             zx("Move to Trash"), zx("menu.1.moveToTrash"))),
+              "disabled",
+              zx_bool(!zx_truth(zx_call(capabilities("hasTrash")))))),
       (zx_truth(zx_call(store("isRecent")))
-           ? zx_list(zx_props("id", zx("removeRecent"), "label",
-                              zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
-                                      zx("Remove from Recent"),
-                                      zx("menu.1.removeRecent"))))
+           ? zx_list(zx_props(
+                 "id", zx("removeRecent"), "label",
+                 zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
+                         zx("Remove from Recent"), zx("menu.1.removeRecent"))))
            : zx_array()),
       zx_list(
           zx_props("id", zx("permissions"), "label", zx("Change permissions…"),
@@ -386,27 +389,26 @@ static Value contextAction(Value id, Value index) {
 static Value placeItem(Value place, Value i) {
   return zx_props(
       "id", zx_text(i), "label",
-      zx_join(zx_text((zx_truth(zx_get(
-                           read(zx_import("./places", "visiblePlaces")), i))
-                           ? zx("✓ ")
-                           : zx(""))),
-              zx_text(zx_get(place, "name"))));
+      zx_join(
+          zx_text((zx_truth(zx_get(read(placeField("visible")), i)) ? zx("✓ ")
+                                                                    : zx(""))),
+          zx_text(zx_get(place, "name"))));
 }
 
 static Value statusItem(Value name, Value i) {
   return zx_props(
       "id", zx_text(i), "label",
-      zx_join(
-          zx_text((zx_truth(zx_get(read(store("statusFields")), i)) ? zx("✓ ")
-                                                                    : zx(""))),
-          zx_text(zx_call(zx_import("./shortcut-state.c", "shortcutLabel"), name,
-                          zx_join("menu.status.", zx_text(i))))));
+      zx_join(zx_text((zx_truth(zx_get(read(storeField("statusFields")), i))
+                           ? zx("✓ ")
+                           : zx(""))),
+              zx_text(zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
+                              name, zx_join("menu.status.", zx_text(i))))));
 }
 
 static Value bookmarkItem(Value path) {
   return zx_props(
       "id", path, "label",
-      zx_join(zx_text(((zx_number(zx_method(read(store("hiddenBookmarks")),
+      zx_join(zx_text(((zx_number(zx_method(read(storeField("hiddenBookmarks")),
                                             "indexOf", path)) < 0)
                            ? zx("✓ ")
                            : zx(""))),
@@ -415,8 +417,8 @@ static Value bookmarkItem(Value path) {
 
 static Value navigationItems(Value scope, Value index) {
   if (eq(scope, "tree")) {
-    Value branch = (zx_truth(read(store("context")))
-                        ? zx_get(read(store("context")), "branch")
+    Value branch = (zx_truth(read(storeField("context")))
+                        ? zx_get(read(storeField("context")), "branch")
                         : zxv_undefined());
     Value path = (zx_truth(branch) ? zx_get(branch, "path") : zxv_undefined());
     if ((!zx_truth(path)))
@@ -428,10 +430,10 @@ static Value navigationItems(Value scope, Value index) {
                  "disabled",
                  zx_bool(!zx_truth(zx_call(store("canOpenWindow"), path)))),
         zx_props("id", zx("folder"), "label", zx("New folder…"), "disabled",
-                 zx_bool(zx_truth(read(store("busy"))) ||
+                 zx_bool(zx_truth(read(storeField("busy"))) ||
                          zx_truth(zx_call(store("insideTrash"), path)))),
         zx_props("id", zx("bookmark"), "label", zx("Add bookmark"), "disabled",
-                 zx_bool(zx_number(zx_method(read(store("bookmarks")),
+                 zx_bool(zx_number(zx_method(read(storeField("bookmarks")),
                                              "indexOf", path)) >= 0)),
         zx_props(
             "id", zx("terminal"), "label", zx("Open Terminal here"), "disabled",
@@ -459,28 +461,25 @@ static Value navigationItems(Value scope, Value index) {
          zx_truth(zx_get(branch, "revision")))) {
       zx_method(items, "push",
                 zx_props("id", zx("rename"), "label", zx("Rename…"), "disabled",
-                         read(store("busy"))));
+                         read(storeField("busy"))));
       if (zx_truth(zx_call(capabilities("hasTrash"))))
         zx_method(items, "push",
                   zx_props("id", zx("trash"), "label", zx("Move to Trash…"),
-                           "disabled", read(store("busy"))));
+                           "disabled", read(storeField("busy"))));
     }
     zx_method(items, "push",
               zx_props("id", zx("properties"), "label", zx("Properties")));
     return items;
   }
   if (eq(scope, "devices"))
-    return zx_call(zx_import("./devices", "deviceChoices"));
+    return zx_call(zx_import("./devices.c", "deviceChoices"));
   if (eq(scope, "places"))
-    return zx_method(zx_import("./places", "sidebarPlaces"), "map",
-                     zx(placeItem));
+    return zx_method(placeField("sidebar"), "map", zx(placeItem));
   if ((eq(scope, "place") || eq(scope, "bookmark"))) {
     Value mark = zx_bool(eq(scope, "bookmark"));
     Value path =
-        (zx_truth(mark)
-             ? zx_get(read(store("bookmarks")), index)
-             : zx_get(zx_get(zx_import("./places", "sidebarPlaces"), index),
-                      "path"));
+        (zx_truth(mark) ? zx_get(read(storeField("bookmarks")), index)
+                        : zx_get(zx_get(placeField("sidebar"), index), "path"));
     Value items = zx_list(
         zx_props("id", zx("open"), "label", zx("Open")),
         zx_props("id", zx("new"), "label", zx("Open in new tab")),
@@ -494,10 +493,11 @@ static Value navigationItems(Value scope, Value index) {
             zx_call(zx_import("ziran/desktop/desktop", "desktopCapabilities")),
             "network")));
     if ((zx_truth(local) || zx_truth(server))) {
-      zx_method(
-          items, "push",
-          zx_props("id", zx("folder"), "label", zx("New folder…"), "disabled",
-                   zx_bool(zx_truth(local) && zx_truth(read(store("busy"))))));
+      zx_method(items, "push",
+                zx_props("id", zx("folder"), "label", zx("New folder…"),
+                         "disabled",
+                         zx_bool(zx_truth(local) &&
+                                 zx_truth(read(storeField("busy"))))));
       zx_method(
           items, "push",
           zx_props("id", zx("into"), "label", zx("Paste into folder"),
@@ -527,7 +527,7 @@ static Value navigationItems(Value scope, Value index) {
           items, "push",
           zx_props("id", zx("down"), "label", zx("Move down"), "disabled",
                    zx_bool(zxv_equal(
-                       index, zx(zx_number(zx_get(read(store("bookmarks")),
+                       index, zx(zx_number(zx_get(read(storeField("bookmarks")),
                                                   "length")) -
                                  1)))));
       zx_method(items, "push",
@@ -540,7 +540,7 @@ static Value navigationItems(Value scope, Value index) {
     return items;
   }
   if (eq(scope, "status"))
-    return zx_method(store("statusOptions"), "map", zx(statusItem));
+    return zx_method(storeField("statusOptions"), "map", zx(statusItem));
   if (eq(scope, "tabs"))
     return zx_list(
         zx_props("id", zx("new"), "label", zx("New tab")),
@@ -552,21 +552,21 @@ static Value navigationItems(Value scope, Value index) {
         zx_props("id", zx("detach"), "label", zx("Detach tab"), "disabled",
                  zx_bool(!zx_truth(zx_call(navigation("canDetach"))))),
         zx_props("id", zx("left"), "label", zx("Move tab left"), "disabled",
-                 zx_bool(zxv_equal(read(store("active")), zx(0)))),
-        zx_props(
-            "id", zx("right"), "label", zx("Move tab right"), "disabled",
-            zx_bool(zxv_equal(
-                read(store("active")),
-                zx(zx_number(zx_get(read(store("tabs")), "length")) - 1)))),
+                 zx_bool(zxv_equal(read(storeField("active")), zx(0)))),
+        zx_props("id", zx("right"), "label", zx("Move tab right"), "disabled",
+                 zx_bool(zxv_equal(
+                     read(storeField("active")),
+                     zx(zx_number(zx_get(read(storeField("tabs")), "length")) -
+                        1)))),
         zx_props("id", zx("other"), "label", zx("Move to other pane")),
         zx_props("id", zx("reopen"), "label", zx("Reopen closed tab"),
                  "disabled", zx_bool(!zx_truth(zx_call(store("canReopen"))))),
-        zx_props("id", zx("others"), "label", zx("Close other tabs"),
-                 "disabled",
-                 zx_bool(zx_number(zx_get(read(store("tabs")), "length")) < 2)),
+        zx_props(
+            "id", zx("others"), "label", zx("Close other tabs"), "disabled",
+            zx_bool(zx_number(zx_get(read(storeField("tabs")), "length")) < 2)),
         zx_props("id", zx("close"), "label", zx("Close tab")));
   if (eq(scope, "bookmarks"))
-    return zx_method(read(store("bookmarks")), "map", zx(bookmarkItem));
+    return zx_method(read(storeField("bookmarks")), "map", zx(bookmarkItem));
   Value paths =
       (eq(scope, "back") ? zx_get(zx_call(store("currentTab")), "back")
                          : zx_get(zx_call(store("currentTab")), "forward"));
@@ -581,21 +581,20 @@ static Value navigationAction(Value scope, Value index, Value id,
   if (eq(scope, "status"))
     zx_call(store("toggleStatusField"), zx(zx_number(id)));
   else if (eq(scope, "devices"))
-    zx_call(zx_import("./devices", "toggleDevice"), id);
+    zx_call(zx_import("./devices.c", "toggleDevice"), id);
   else if (eq(scope, "bookmarks"))
     zx_call(store("toggleBookmark"), id);
   else if (eq(scope, "places"))
-    zx_call(zx_import("./places", "togglePlace"), zx(zx_number(id)));
+    zx_call(zx_import("./interaction-state.c", "toggleSidebarPlace"),
+            zx(zx_number(id)));
   else if ((eq(scope, "bookmark") || eq(scope, "place"))) {
-    Value path =
-        (eq(scope, "place")
-             ? zx_get(zx_get(zx_import("./places", "sidebarPlaces"), index),
-                      "path")
-             : zx_get(read(store("bookmarks")), index));
+    Value path = (eq(scope, "place")
+                      ? zx_get(zx_get(placeField("sidebar"), index), "path")
+                      : zx_get(read(storeField("bookmarks")), index));
     if (eq(id, "open"))
-      zx_call(zx_import("./devices", "enterLocation"), path);
+      zx_call(zx_import("./devices.c", "enterLocation"), path);
     else if (eq(id, "new"))
-      zx_call(zx_import("./devices", "enterLocation"), path, zx("tab"));
+      zx_call(zx_import("./devices.c", "enterLocation"), path, zx("tab"));
     else if (eq(id, "window"))
       zx_call(navigation("openFolderWindow"), path);
     else if ((((eq(id, "folder") || eq(id, "into")) || eq(id, "terminal")) ||
@@ -611,7 +610,8 @@ static Value navigationAction(Value scope, Value index, Value id,
           return zxv_undefined();
         if ((zx_truth(zx_call(store("insideTrash"), path)) &&
              (eq(id, "folder") || eq(id, "into")))) {
-          zx_set(store("error"), "value", zx("Choose a folder outside Trash"));
+          zx_set(storeField("error"), "value",
+                 zx("Choose a folder outside Trash"));
           return zxv_undefined();
         }
         if (eq(id, "into"))
@@ -624,7 +624,7 @@ static Value navigationAction(Value scope, Value index, Value id,
     } else if ((eq(id, "hide") && eq(scope, "bookmark")))
       zx_call(store("toggleBookmark"), path);
     else if (eq(id, "hide"))
-      zx_call(zx_import("./places", "togglePlace"), index);
+      zx_call(zx_import("./interaction-state.c", "toggleSidebarPlace"), index);
     else if (eq(id, "empty")) {
       zx_call(store("emptyTrash"));
       return zxv_undefined();
@@ -674,7 +674,8 @@ static Value switchGroup(Value data, Value path) {
   {
     if ((!zx_truth(state)))
       return zxv_undefined();
-    zx_set(store("context"), "value", updated(state, zx("actionGroup"), path));
+    zx_set(storeField("context"), "value",
+           updated(state, zx("actionGroup"), path));
     zxv_focus(zx_join("explorer-context-item-",
                       zx_text((zx_truth(path) ? zx(1) : zx(0)))));
   }
@@ -751,7 +752,7 @@ static Value selectMenuItem(Value data) {
     }
     if ((eq(scope, "remote") &&
          zx_truth(zx_call(network("remoteCommand"),
-                          read(navigation("activePane")), zx_get(item, "id")))))
+                          read(navField("activePane")), zx_get(item, "id")))))
       return zxv_undefined();
     if ((eq(scope, "files") || eq(scope, "remote")))
       contextAction(zx_get(item, "id"), index);
@@ -762,13 +763,13 @@ static Value selectMenuItem(Value data) {
 }
 
 static Value menuOpen(void) {
-  return zx_bool(!zxv_equal(read(store("context")), zx_null()));
+  return zx_bool(!zxv_equal(read(storeField("context")), zx_null()));
 }
 
 static Value closeMenu(void) { return zx_call(store("closeContextMenu")); }
 
 Value ContextMenuPanel(void) {
-  Value state = read(store("context"));
+  Value state = read(storeField("context"));
   Value index =
       ((zxv_equal(state, zx_null())) ? zx(-1) : zx_get(state, "index"));
   Value scope =
@@ -822,7 +823,7 @@ Value ContextMenuPanel(void) {
         zx_props("id", zx("restoreShow"), "label", zx("Restore and Show")));
     zx_method(items, "push",
               zx_props("id", zx("restoreTo"), "label", zx("Restore to Folder…"),
-                       "disabled", read(store("busy"))));
+                       "disabled", read(storeField("busy"))));
   }
   if (((eq(scope, "files") && (!zxv_equal(state, zx_null()))) &&
        zx_truth(zx_get(read(zx_call(zx_import("./actions.c", "actionSignal"))), "length")))) {

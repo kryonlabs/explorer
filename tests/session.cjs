@@ -18,7 +18,7 @@ const state = {
 };
 const tabs = [{ cwd: "/a" }, { cwd: "sftp://remote" }, { cwd: "/trash" }];
 const modules = {
-  "./navigation-state": state,
+  "./interaction-state.c": { navigationValue: key => state[key] },
   "./navigation.c": {
     paneTabs: () => tabs, paneActive: () => 2,
     toggleSplit: () => { state.split.value = !state.split.value; },

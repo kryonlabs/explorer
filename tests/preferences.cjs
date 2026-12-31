@@ -63,7 +63,7 @@ function factory(name) {
         jsxFactory: "node"
       }
     }).outputText;
-    factories.set(name, new Function("require", "exports", "node", "Date", js));
+    factories.set(name, new Function("require", "exports", "node", js));
   }
   return factories.get(name);
 }
@@ -114,16 +114,12 @@ function boot() {
   };
   // Running a ZX fixture in a subprocess must not count as time between clicks.
   let clickTime = 0;
+  const stateModule = require("./state-loader.js")(modules, host, load, () => (clickTime += 100));
   function load(name) {
     if (name === "./expanded.c") return modules[name] ||= require("./controller-loader.js")("expanded", host, null, load);
     if (name === "./interaction.c") return modules[name] ||= require("./interaction-loader.js")();
-    const init = {
-      "./artwork.c": "initializeArtwork", "./folder-counts.c": "initializeFolderCounts", "./marks-controller.c": "initializeMarks",
-      "./column-state.c": "columnState", "./preferences-state.c": "preferenceState", "./geometry.c": "geometryState", "./session.c": "reopenSignal" }[name];
-    if (init && !modules[name]) {
-      modules[name] = require("./controller-loader.js")(name.slice(2, -2), host, init, load);
-      modules[name][init]();
-    }
+    const state = stateModule(name);
+    if (state) return state;
     if (name === "./rename.c" || name === "./rename-plan.c")
       return require("./rename-loader.js");
     if (["./bindings.c", "./shortcuts.c", "./menu-navigation.c"].includes(name))
@@ -149,8 +145,7 @@ function boot() {
     factory(name)(
       load,
       exports,
-      (type, props, ...children) => ({ type, props, children: children.flat() }),
-      name === "./click" ? { now: () => (clickTime += 100) } : Date
+      (type, props, ...children) => ({ type, props, children: children.flat() })
     );
     return exports;
   }

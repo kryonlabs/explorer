@@ -1,23 +1,24 @@
 #include "menu-indices.h"
+#include "state-access.h"
 #include <math.h>
 #include <zx.h>
 
 #define read(signal) zx_get(signal, "value")
-#define nav(name) zx_import("./navigation", name)
+#define nav(name) zx_import("./navigation.c", name)
 #define geom(name) zx_import("./geometry.c", name)
 #define pref(name)                                                             \
   zx_call(zx_import("./preferences-state.c", "preferenceValue"), name)
-#define store(name) zx_import("./store", name)
+#define store(name) zx_import("./store-core.c", name)
 #define flag(signal) zxv_truth(read(signal))
 #define num(obj, key) zx_number(zx_get(obj, key))
 #define eq(value, text) zxv_equal(value, zx(text))
 
 static Value appearance;
 static int booted, closing, restoreFocus;
-static int active(void) { return zx_number(read(nav("activePane"))); }
-static int split(void) { return flag(nav("split")); }
+static int active(void) { return zx_number(read(navField("activePane"))); }
+static int split(void) { return flag(navField("split")); }
 static int modal(void) {
-  return zxv_truth(zx_get(read(store("dialog")), "kind")) ||
+  return zxv_truth(zx_get(read(storeField("dialog")), "kind")) ||
          flag(pref("preferencesOpen"));
 }
 static int boot(void) {
@@ -71,7 +72,7 @@ static Value frame(double time) {
               read(zx_call(zx_import("./preview-pane.c", "previewVisible"))), active(),
               zx_call(zx_import("./network-view.c", "visibleServerItems"))));
   Value before = zx_call(store("currentTab"));
-  if (zxv_truth(zx_call(zx_import("./devices", "tickDevices"), time))) {
+  if (zxv_truth(zx_call(zx_import("./devices.c", "tickDevices"), time))) {
     changed = 1;
     Value after = zx_call(store("currentTab"));
     if ((!zxv_equal(zx_get(before, "cwd"), zx_get(after, "cwd")) ||
@@ -81,7 +82,8 @@ static Value frame(double time) {
   }
   changed |= zxv_truth(zx_call(nav("tickPanes"), time));
   changed |= zxv_truth(zx_call(zx_import("./tree.c", "tickTree"), time));
-  changed |= zxv_truth(zx_call(zx_import("./typeahead", "expirePrefix")));
+  changed |=
+      zxv_truth(zx_call(zx_import("./interaction-state.c", "tickPrefix")));
   Value files = zx_import("./file-list.c", "tickFileList");
   changed |= zxv_truth(zx_call(files, 0));
   if (split())
@@ -99,9 +101,9 @@ static int horizontal(void) { return flag(pref("stackPanes")) || !wide(); }
 static double position(Value e) {
   return horizontal() ? num(e, "clientY") : num(e, "clientX");
 }
-static double ratio(void) { return zx_number(read(nav("splitRatio"))); }
+static double ratio(void) { return zx_number(read(navField("splitRatio"))); }
 static void setRatio(double value) {
-  zx_set(nav("splitRatio"), "value", fmax(25, fmin(75, value)));
+  zx_set(navField("splitRatio"), "value", fmax(25, fmin(75, value)));
 }
 static double width(void) { return zx_number(zx_call(geom("displayedWidth"))); }
 static double maximum(void) {
@@ -148,7 +150,7 @@ static Value sideKey(Value e) {
 static Value divider(void) {
   return zx_element(
       "div",
-      zx_props("when", zx_bool(flag(store("sidebarVisible")) && wide()),
+      zx_props("when", zx_bool(flag(storeField("sidebarVisible")) && wide()),
                "className", "explorer-sidebar-divider", "role", "separator",
                "aria-label", "Resize sidebar", "aria-orientation", "vertical",
                "aria-valuenow", width(), "aria-valuemin", 112, "aria-valuemax",
@@ -184,17 +186,17 @@ static void splitCancel(void) {
   if (splitStart >= 0)
     setRatio(splitStart);
   splitStart = -1;
-  zx_call(zx_import("./click", "resetClick"));
+  zx_call(zx_import("./interaction-state.c", "clearClick"));
 }
 static Value splitUp(Value e) {
   if (splitStart < 0 || num(e, "button") != 0)
     return zx_bool(0);
   splitStart = -1;
   if (movedSplit)
-    zx_call(zx_import("./click", "resetClick"));
-  else if (zxv_truth(zx_call(zx_import("./click", "repeatedClick"),
-                             zx_get(zx_call(store("currentTab")), "id"), -1,
-                             "splitter", e)))
+    zx_call(zx_import("./interaction-state.c", "clearClick"));
+  else if (zxv_truth(zx_call(
+               zx_import("./interaction-state.c", "clickRepeated"),
+               zx_get(zx_call(store("currentTab")), "id"), -1, "splitter", e)))
     setRatio(50);
   else
     return zx_bool(1);
@@ -321,9 +323,10 @@ static Value resize(void) {
       zx_list("◢"));
 }
 static Value body(void) {
-  int embedded = flag(zx_call(zx_import("./preview-pane.c", "previewVisible"))) &&
-                 flag(zx_call(zx_import("./preview-pane.c", "embeddedPreview"))) &&
-                 flag(store("sidebarVisible")) && wide();
+  int embedded =
+      flag(zx_call(zx_import("./preview-pane.c", "previewVisible"))) &&
+      flag(zx_call(zx_import("./preview-pane.c", "embeddedPreview"))) &&
+      flag(storeField("sidebarVisible")) && wide();
   Value sidebar = zx_call(zx_import("./sidebar.c", "SideBar"));
   Value preview = zx_call(zx_import("./preview.c", "PreviewPane"));
   if (embedded)
@@ -344,8 +347,7 @@ static Value body(void) {
                             embedded ? zxv_undefined() : preview));
 }
 static Value menu(void) {
-  if (!zxv_equal(read(store("menuIndex")),
-                 zx(APPLICATION_MENU)))
+  if (!zxv_equal(read(storeField("menuIndex")), zx(APPLICATION_MENU)))
     return zxv_undefined();
   return zx_call(zx_import("./application-menu.c", "ApplicationMenu"),
                  zx_props("items", zx_import("./menus.c", "menuItems"), "select",
@@ -360,6 +362,7 @@ static Value renderComponent(Value fn) { return zx_call(fn); }
   zx_binding(renderComponent, zx_import(module, name))
 Value App(void) {
   zx_call(zx_import("./store-core.c", "initializeStore"));
+  zx_call(zx_import("./interaction-state.c", "initializeInteractions"));
   zx_call(zx_import("./network-core.c", "initializeNetwork"));
   zx_load("ziran/mui/palette.css");
   zx_load("ziran/mui/foundation.css");

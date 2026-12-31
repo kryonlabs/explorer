@@ -1,4 +1,5 @@
 #include "controller.h"
+#include "state-access.h"
 
 // These signals are available before the first frame. Bind the store and
 // editors only when startup loads preferences, after their own initialization.
@@ -70,8 +71,7 @@ void initializePreferences(void) {
   set(settings, "fullTabPaths", get(local, "fullTabPaths"));
   set(settings, "middleClose", get(local, "middleClose"));
   set(settings, "focusOpenedTabs", get(store, "focusOpenedTabs"));
-  set(settings, "middleWindow",
-      zx_import("./navigation-state", "middleWindow"));
+  set(settings, "middleWindow", navField("middleWindow"));
   set(settings, "wheelZoomEnabled", get(local, "wheelZoomEnabled"));
   set(settings, "wheelHistory", get(local, "wheelHistory"));
   set(settings, "alwaysTabs", get(local, "alwaysTabs"));
@@ -80,9 +80,8 @@ void initializePreferences(void) {
   set(settings, "fullTitle", get(local, "fullTitle"));
   set(settings, "titleSuffix", get(local, "titleSuffix"));
   set(settings, "askScripts", get(store, "askScripts"));
-  set(settings, "copyMode", zx_import("./copy-policy", "copyMode"));
-  set(settings, "intermediateMode",
-      zx_import("./copy-policy", "intermediateMode"));
+  set(settings, "copyMode", copyField("copyMode"));
+  set(settings, "intermediateMode", copyField("intermediateMode"));
   set(settings, "verifyCopies", get(store, "verifyCopies"));
   set(settings, "includePermissionContents",
       get(store, "includePermissionContents"));
@@ -121,17 +120,17 @@ void initializePreferences(void) {
   set(settings, "menubar", get(store, "menubarVisible"));
   set(settings, "statusbar", get(local, "statusbarVisible"));
   set(settings, "statusFields", get(store, "statusFields"));
-  set(settings, "places", zx_import("./places", "visiblePlaces"));
-  set(settings, "automount", zx_import("./devices-state", "automount"));
-  set(settings, "volumeManager", zx_import("./devices-state", "volumeManager"));
+  set(settings, "places", placeField("visible"));
+  set(settings, "automount", deviceField("automount"));
+  set(settings, "volumeManager", deviceField("volumeManager"));
   set(settings, "locationBar", get(store, "locationBar"));
-  set(settings, "tree", zx_import("./navigation-state", "treeVisible"));
+  set(settings, "tree", navField("treeVisible"));
 
   Value bindings = props("settings", settings);
-  set(bindings, "hiddenDevices", zx_import("./devices-state", "hiddenDevices"));
+  set(bindings, "hiddenDevices", deviceField("hiddenDevices"));
   set(bindings, "category", get(local, "category"));
   set(bindings, "preferencesOpen", get(local, "preferencesOpen"));
-  set(bindings, "splitRatio", zx_import("./navigation-state", "splitRatio"));
+  set(bindings, "splitRatio", navField("splitRatio"));
   set(bindings, "clientFrame", get(geometry, "clientFrame"));
   set(bindings, "canFrame", get(geometry, "canFrame"));
   set(bindings, "rememberSize", get(geometry, "rememberSize"));
@@ -144,9 +143,8 @@ void initializePreferences(void) {
       call(zx_import("./toolbar-editor.c", "toolbarEditing")));
   set(bindings, "managing",
       call(zx_import("./actions-ui.c", "managingSignal")));
-  set(bindings, "copyModes", zx_import("./copy-policy", "copyModes"));
-  set(bindings, "intermediateModes",
-      zx_import("./copy-policy", "intermediateModes"));
+  set(bindings, "copyModes", copyField("copyModes"));
+  set(bindings, "intermediateModes", copyField("intermediateModes"));
   set(bindings, "dateStyles", zx_import("./model", "dateStyles"));
   set(bindings, "zoomDefaults", get(store, "DEFAULT_ZOOM"));
   set(bindings, "zoomCount", num(zx_length(get(store, "ZOOM_LEVELS"))));
@@ -182,8 +180,8 @@ void initializePreferences(void) {
   set(bindings, "savedDeviceKeys", zx_import("./devices.c", "savedDeviceKeys"));
   set(bindings, "active", get(store, "active"));
   set(bindings, "tabs", get(store, "tabs"));
-  set(bindings, "activePane", zx_import("./navigation-state", "activePane"));
-  set(bindings, "split", zx_import("./navigation-state", "split"));
+  set(bindings, "activePane", navField("activePane"));
+  set(bindings, "split", navField("split"));
   set(bindings, "activatePane", zx_import("./navigation.c", "activatePane"));
   set(bindings, "orderResults", zx_import("./store-core.c", "orderResults"));
   set(bindings, "reload", zx_import("./store-core.c", "reload"));

@@ -1,5 +1,5 @@
 #include "menu-ui.h"
-#define device(name) zx_import("./devices", name)
+#define device(name) zx_import("./devices.c", name)
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 #define enabled(signal) zx_truth(read(signal))
 #define setValue(signal, val) zx_set(signal, "value", val)

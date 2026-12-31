@@ -1,3 +1,4 @@
+#include "state-access.h"
 #include <math.h>
 #include <zx.h>
 #ifndef get
@@ -5,19 +6,19 @@
 #define bounds(id) zxv_bounds(id)
 #endif
 #define clip(name) get("ziran/clipboard/clipboard", name)
-#define store(name) get("./store", name)
-#define nav(name) get("./navigation", name)
+#define store(name) get("./store-core.c", name)
+#define nav(name) get("./navigation.c", name)
 #define network(name) get("./network-core.c", name)
 #define read(s) zx_get(s, "value")
-#define state(name) read(store(name))
+#define state(name) read(storeField(name))
 #define has(o, k) zx_truth(zx_get(o, k))
 #define num(o, k) zx_number(zx_get(o, k))
-#define fail(message) zx_set(store("error"), "value", message)
+#define fail(message) zx_set(storeField("error"), "value", message)
 #define local(path) zx_truth(zx_method(path, "startsWith", "/"))
 #define trash(path) zx_truth(zx_call(store("isTrashPath"), path))
 #define server(path)                                                           \
   zx_truth(zx_call(get("./locations.c", "serverAddress"), path))
-#define mounted(path) has(store("mountedParents"), path)
+#define mounted(path) has(storeField("mountedParents"), path)
 #define current() zx_call(store("currentTab"))
 static int initialized, available, pressed, sourcePane, sourceIndex;
 static double startX, startY;
@@ -69,9 +70,9 @@ static Value sidebarTarget(double x, double y) {
     return zx("trash:///");
   if (inside(zx("explorer-root"), x, y))
     return zx("/");
-  Value places = get("./places", "PLACES"), marks = state("bookmarks"),
-        devices = read(get("./devices", "devices")),
-        volumes = read(get("./devices", "volumes"));
+  Value places = placeField("places"), marks = state("bookmarks"),
+        devices = read(deviceField("devices")),
+        volumes = read(deviceField("volumes"));
   for (int i = 0; i < zx_length(places); i++)
     if (inside(zx_join("explorer-place-", zx_text(i)), x, y))
       return zx_get(zx_get(places, i), "path");
@@ -210,7 +211,7 @@ Value routeDrop(Value drop) {
         return deliver(drop, path, mounted(path));
       }
   }
-  int count = zx_truth(read(nav("split"))) ? 2 : 1;
+  int count = zx_truth(read(navField("split"))) ? 2 : 1;
   for (int p = 0; p < count; p++) {
     Value tabs = zx_call(nav("paneTabs"), p);
     for (int i = 0; i < zx_length(tabs); i++) {

@@ -50,14 +50,14 @@ const host = {
   },
 };
 function load(name) {
-  if (name === "./store") return store;
+  if (name === "./store-core.c") return { ...store, storeValue: key => store[key] };
   if (name === "./model")
     return {
       entryType: (e) => e.type,
       canReadImage: () => true,
       showThumbnail: () => false,
     };
-  if (name === "./places") return { placeIcon: () => "" };
+  if (name === "./interaction-state.c") return { sidebarPlaceIcon: () => "" };
   return host;
 }
 const art = controller("artwork", host, "initializeArtwork", load);

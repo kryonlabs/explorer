@@ -13,6 +13,7 @@ static Value record(Value tag, Value props, Value children) {
   return zx_props("type", tag, "props", props, "children", children);
 }
 #define treeImport(module, name) zx_get(bindings, name)
+#define appField(module, fn, key) zx_get(bindings, key)
 #define treeNode(tag, props, children) record(zx(tag), props, children)
 #undef zxv_focus
 #undef zxv_bounds

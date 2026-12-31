@@ -1,22 +1,23 @@
 #include "file-row.h"
+#include "state-access.h"
 #include <math.h>
 #ifndef get
 #define get(module, name) zx_import(module, name)
 #define bounds(id) zxv_bounds(id)
 #endif
-#define store(name) get("./store", name)
-#define nav(name) get("./navigation", name)
+#define store(name) get("./store-core.c", name)
+#define nav(name) get("./navigation.c", name)
 #define read(s) zx_get(s, "value")
 #define pref(name)                                                             \
   read(zx_call(get("./preferences-state.c", "preferenceValue"), name))
-#define state(name) read(store(name))
+#define state(name) read(storeField(name))
 #define num(o, k) zx_number(zx_get(o, k))
 #define has(o, k) zx_truth(zx_get(o, k))
 #define same(a, b, k) zxv_equal(zx_get(a, k), zx_get(b, k))
 #define mode(t, m) zx_equal(zx_get(t, "viewMode"), m)
 #define current() zx_call(store("currentTab"))
 #define paneTab(p) zx_call(nav("paneTab"), p)
-#define activePane() zx_number(read(nav("activePane")))
+#define activePane() zx_number(read(navField("activePane")))
 #define drag(name) get("./drag.c", name)
 #define columnsFn(name) get("./columns.c", name)
 #define view(name) get("./file-view.c", name)
@@ -140,7 +141,7 @@ Value startBand(int p, int index, Value e, Value mounted) {
       !zx_length(zx_truth(mounted) ? zx_get(mounted, "initial") : entries) ||
       (index >= 0 && fileHit(p, index, e)))
     return zx_bool(0);
-  zx_call(get("./click", "resetClick"));
+  zx_call(get("./interaction-state.c", "clearClick"));
   Value start = zx_props("x", num(e, "clientX") - num(list, "x"), "y",
                          num(e, "clientY") - num(list, "y"));
   band = zx_props("mounted", mounted, "pane", p, "tab", tab, "entries", entries,
@@ -177,7 +178,7 @@ static void applyBand(Value selected, int focus, int anchor) {
   zx_set(next, "focus", focus);
   zx_set(next, "anchor", anchor);
   zx_set(tabs, active, next);
-  zx_set(store("tabs"), "value", tabs);
+  zx_set(storeField("tabs"), "value", tabs);
   zx_call(store("selectTab"), active);
 }
 Value finishBand(Value cancel) {
@@ -222,7 +223,7 @@ Value moveBand(Value e) {
                       zx_get(b, "dragging"));
   if (!zx_truth(end))
     return zx_bool(0);
-  zx_call(get("./click", "resetClick"));
+  zx_call(get("./interaction-state.c", "clearClick"));
   zx_set(b, "dragging", zx_bool(1));
   zx_set(b, "pointer", e);
   zx_call(drag("endDrag"));
@@ -369,8 +370,9 @@ static Value listKey(Value pane, Value e) {
     return cancelPointer(e);
   zx_call(nav("activatePane"), pane);
   Value t = current();
-  if (zx_truth(zx_call(get("./typeahead", "typeahead"), e, zx_get(t, "entries"),
-                       zx_get(t, "focus"), zxv_callback(matchRow))))
+  if (zx_truth(zx_call(get("./interaction-state.c", "typeaheadKey"), e,
+                       zx_get(t, "entries"), zx_get(t, "focus"),
+                       zxv_callback(matchRow))))
     return zx_bool(1);
   t = current();
   Value action =
@@ -417,7 +419,7 @@ static Value listKey(Value pane, Value e) {
 static Value press(Value pos, Value e) {
   int p = num(pos, "pane"), i = num(pos, "index");
   cancelHover(-1);
-  zx_call(get("./typeahead", "resetPrefix"));
+  zx_call(get("./interaction-state.c", "clearPrefix"));
   zx_call(nav("activatePane"), p);
   int capture = zx_truth(startBand(p, i, e, zx_null()));
   if (i >= 0 && !capture)
@@ -457,8 +459,8 @@ static Value release(Value pos, Value e) {
     }
     return zx_bool(1);
   }
-  if (zx_truth(zx_call(get("./click", "repeatedClick"), zx_get(t, "id"), p,
-                       path, e))) {
+  if (zx_truth(zx_call(get("./interaction-state.c", "clickRepeated"),
+                       zx_get(t, "id"), p, path, e))) {
     if (!zx_truth(pref("singleClick")))
       openEntry(i);
     return zx_bool(1);

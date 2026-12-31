@@ -1,11 +1,12 @@
+#include "state-access.h"
 #include <zx.h>
-#define store(name) zx_import("./store", name)
+#define store(name) zx_import("./store-core.c", name)
 #define pref(name)                                                             \
   zx_call(zx_import("./preferences-state.c", "preferenceValue"), name)
-#define nav(name) zx_import("./navigation", name)
+#define nav(name) zx_import("./navigation.c", name)
 #define network(name) zx_import("./network-core.c", name)
 #define read(signal) zx_get(signal, "value")
-#define state(name) read(store(name))
+#define state(name) read(storeField(name))
 #define flag(name) zx_truth(state(name))
 #define eq(value, text) zxv_equal(value, zx(text))
 #define number(obj, key) zx_number(zx_get(obj, key))

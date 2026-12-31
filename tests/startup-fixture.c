@@ -1,6 +1,7 @@
 #include <zx.h>
 static Value provider;
 #define binding(module, name) zx_get(provider, name)
+#define appField(module, fn, key) zx_get(provider, key)
 #include "../src/startup.c"
 
 Value fixture(Value bindings, Value input) {

@@ -1,6 +1,7 @@
 #include <zx.h>
 static Value host;
 #define get(module, name) zx_get(host, name)
+#define appField(module, fn, key) zx_get(host, key)
 #define bounds(id) zx_call(get("ziran", "bounds"), id)
 #undef zxv_now
 #define zxv_now() zx_number(zx_call(get("ziran", "now")))

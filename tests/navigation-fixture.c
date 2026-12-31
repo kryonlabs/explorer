@@ -1,6 +1,7 @@
 #include <zx.h>
 static Value host;
 #define get(module, name) zx_get(host, name)
+#define appField(module, fn, key) zx_get(host, key)
 #define zxv_focus(id) zx_call(zx_get(host, "focus"), id)
 #include "../src/navigation.c"
 

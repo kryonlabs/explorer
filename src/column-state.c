@@ -1,4 +1,5 @@
 #include "controller.h"
+#include "state-access.h"
 #define model(name) zx_import("./column-model.c", name)
 #define columns(name) zx_import("./columns.c", name)
 #define read(key, initial)                                                     \
@@ -34,8 +35,7 @@ Value columnState(void) {
 }
 void configureColumns(void) {
   call(zx_import("./store-core.c", "setViewMode"), str("list"));
-  set(editing, "value",
-      get(zx_import("./navigation-state", "activePane"), "value"));
+  set(editing, "value", get(navField("activePane"), "value"));
 }
 Value visibleColumns(Value pane, Value available) {
   return call(model("columnLayout"), get(layout, "value"),

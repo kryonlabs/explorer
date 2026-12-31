@@ -1,6 +1,6 @@
 #include "controller.h"
 #define core(name) zx_import("./marks.c", name)
-#define store(name) zx_import("./store", name)
+#define store(name) zx_import("./store-core.c", name)
 #define read(key) get(get(state, key), "value")
 #define write(key, v) set(get(state, key), "value", v)
 static Value state;
@@ -97,7 +97,7 @@ void openMarks(Value items) {
 static void closeMarks(void) {
   write("draft", zxv_undefined());
   write("marksOpen", zx_bool(0));
-  call(zx_import("./navigation", "focusFiles"));
+  call(zx_import("./navigation.c", "focusFiles"));
 }
 static void apply(void) {
   if (!zx_truth(read("draft")))

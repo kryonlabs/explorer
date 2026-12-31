@@ -9,7 +9,7 @@ wait_word() {
     *) row=$2 ;;
   esac
   for attempt in 1 2 3 4 5 6; do
-    words=$(import -window "$win" png:- | convert - +repage -resize 200% png:- |
+    words=$(import -window "$win" png:- | convert - +repage ${5:+-crop "$5"} -resize 200% png:- |
       tesseract stdin stdout --psm "${3:-6}" tsv 2>/dev/null | grep '^5' | cut -f7,8,12)
     point=$(printf '%s\n' "$words" | grep "$match" -- "$1" | sed -n "${row}p" | cut -f1,2)
     if [ -n "$point" ]; then

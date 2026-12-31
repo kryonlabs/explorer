@@ -1,5 +1,6 @@
 #include "menu-indices.h"
 #include "menu-ui.h"
+#include "state-access.h"
 #define location(name) zx_import("./location.c", name)
 #define theme(name, size)                                                      \
   zx_call(zx_import("./sidebar-icon.c", "themePicture"), name, size,           \
@@ -170,7 +171,7 @@ static Value toolbarButton(Value id, Value tab, Value caps, int size) {
     int hidden = eq(id, "Hidden files");
     disabled = hidden && zx_truth(zx_get(tab, "searching"));
     zx_set(props, "aria-pressed",
-           hidden ? zx_get(tab, "showHidden") : read(nav("split")));
+           hidden ? zx_get(tab, "showHidden") : read(navField("split")));
   } else if (eq(id, "Terminal"))
     disabled = !zx_truth(zx_get(caps, "terminal"));
   else if (eq(id, "Undo") || eq(id, "Redo")) {
@@ -190,7 +191,7 @@ static Value toolbarButton(Value id, Value tab, Value caps, int size) {
                           zx(APPLICATION_MENU))));
     zx_set(props, "id", "explorer-menu-button");
   } else if (eq(id, "Zoom in"))
-    disabled = number(tab, "zoom") == zx_length(store("ZOOM_LEVELS")) - 1;
+    disabled = number(tab, "zoom") == zx_length(storeField("ZOOM_LEVELS")) - 1;
   else if (eq(id, "Zoom out"))
     disabled = number(tab, "zoom") == 0;
   else if (eq(id, "Trash"))
@@ -237,11 +238,11 @@ static Value tickNavigation(double time) {
 }
 Value releasePlace(int button, Value path) {
   if (button == 0) {
-    zx_call(zx_import("./devices", "enterLocation"), path);
+    zx_call(zx_import("./devices.c", "enterLocation"), path);
     zx_call(nav("focusFiles"));
   } else if (button == 1)
-    zx_call(zx_import("./devices", "enterLocation"), path,
-            zx_truth(read(nav("middleWindow"))) ? "window" : "tab");
+    zx_call(zx_import("./devices.c", "enterLocation"), path,
+            zx_truth(read(navField("middleWindow"))) ? "window" : "tab");
   return zx_bool(1);
 }
 static Value press(void) { return zx_bool(1); }
@@ -278,7 +279,7 @@ static Value configure(void) {
 }
 static void blur(void) {
   zx_call(location("clearLocation"));
-  zx_set(store("editingLocation"), "value", zx_bool(0));
+  zx_set(storeField("editingLocation"), "value", zx_bool(0));
 }
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 static Value completionOpen(void) {

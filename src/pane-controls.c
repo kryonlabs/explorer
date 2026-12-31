@@ -1,10 +1,11 @@
+#include "state-access.h"
 #include "view-controls.h"
 
 static Value pressed, destination;
 static int initialized;
 static Value tabAt(Value event) {
   Value pixel = pointerPixel(event);
-  int count = enabled(nav("split")) ? 2 : 1;
+  int count = enabled(navField("split")) ? 2 : 1;
   for (int pane = 0; pane < count; pane++) {
     Value list = zx_call(nav("paneTabs"), pane);
     for (int i = 0; i < zx_length(list); i++) {
@@ -40,7 +41,7 @@ static void dropTab(int pane, Value id, Value target) {
     zx_call(store("moveTab"), to - from);
     return;
   }
-  if (!enabled(nav("split")))
+  if (!enabled(navField("split")))
     return;
   to = indexOfTab(zx_call(nav("paneTabs"), 1 - pane), target);
   if (to < 0)
@@ -143,7 +144,7 @@ Value TabStrip(Value props) {
       "div",
       zx_props("className", "explorer-tabstrip", "when",
                zx_bool(enabled(pref("alwaysTabs")) || zx_length(list) > 1 ||
-                       enabled(nav("split"))),
+                       enabled(navField("split"))),
                "role", "tablist", "aria-label",
                zx_join("Pane ", zx_text(pane + 1), " tabs")),
       body);
@@ -187,7 +188,7 @@ Value FileView(Value props) {
   Value cwd = zx_get(zx_call(nav("paneTab"), zx_get(props, "pane")), "cwd");
   if (zx_truth(zx_call(store("isNetwork"), cwd)))
     return zx_call(zx_import("./network-view.c", "Network"), props);
-  if (zxv_equal(cwd, store("COMPUTER")))
+  if (zxv_equal(cwd, storeField("COMPUTER")))
     return zx_call(zx_import("./computer.c", "Computer"), props);
   return zx_call(zx_import("./file-list.c", "FileList"), props);
 }
@@ -204,14 +205,14 @@ static Value statusText(Value cwd, Value hint, Value fields, int visible) {
   if (zx_truth(hint))
     return hint;
   Value text = state("status");
-  if (zxv_equal(cwd, store("COMPUTER")) &&
+  if (zxv_equal(cwd, storeField("COMPUTER")) &&
       (!zx_truth(text) || eq(text, "Computer")))
     return zx_call(zx_import("./computer.c", "computerStatus"), current(),
                    fields);
-  if (field(store("mountedParents"), cwd))
+  if (field(storeField("mountedParents"), cwd))
     return zx_truth(text) ? text
                           : zx_call(network("mountedListingMessage"),
-                                    read(nav("activePane")));
+                                    read(navField("activePane")));
   if (visible && field(fields, 8))
     return zx_join(text, zx_call(zx_import("./artwork.c", "imageDimensions")));
   return text;
@@ -223,10 +224,10 @@ static Value statusText(Value cwd, Value hint, Value fields, int visible) {
              zx_list(label))
 Value StatusBar(void) {
   Value cwd = zx_get(current(), "cwd"), fields = state("statusFields"),
-        hint = read(zx_import("./typeahead", "typeaheadHint"));
+        hint = read(zx_call(zx_import("./interaction-state.c", "prefixHint")));
   int visible = enabled(pref("statusbarVisible")),
       queued = zx_length(state("queued")), busy = flag("busy"),
-      deviceBusy = enabled(device("deviceBusy")),
+      deviceBusy = enabled(deviceField("deviceBusy")),
       second = flag("secondProgress");
   Value text = zx_element(
       "span",

@@ -1,6 +1,7 @@
 #include <zx.h>
 static Value host;
 #define get(module, name) zx_get(host, name)
+#define appField(module, fn, key) zx_get(host, key)
 #define bounds(id) zx_get(zx_get(host, "boxes"), id)
 #include "../src/drag.c"
 

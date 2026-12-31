@@ -3,7 +3,7 @@
 const { execFileSync } = require("node:child_process");
 const { join } = require("node:path");
 const modules = new Map();
-module.exports = function controller(name, host, init, load) {
+module.exports = function controller(name, host, init, load, now = Date.now) {
   let compiled = modules.get(name);
   if (!compiled) {
     const clang = require("node:fs").existsSync("/usr/lib/llvm-19/bin/clang")
@@ -44,7 +44,7 @@ module.exports = function controller(name, host, init, load) {
     throw new Error(value(op));
   }
   const api = new WebAssembly.Instance(compiled, { env: {
-    zxv_now: Date.now, fmin: Math.min, fmax: Math.max,
+    zxv_now: now, fmin: Math.min, fmax: Math.max,
     zxv_null: () => ref(null), zxv_is_string: v => typeof value(v) === "string",
     invoke, num: ref, zx_bool: b => ref(!!b), zx_text: v => ref(String(value(v))),
     zx_truth: v => !!value(v), zx_number: v => Number(value(v)), zx_length: v => value(v).length,

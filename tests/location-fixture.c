@@ -1,6 +1,7 @@
 #include <zx.h>
 static Value bindings;
 #define provider(module, name) zx_get(bindings, name)
+#define appField(module, fn, key) zx_get(bindings, key)
 #undef zxv_focus_caret
 #define zxv_focus_caret(id, caret) zx_call(zx_get(bindings, "focus"), id, caret)
 #include "../src/location.c"

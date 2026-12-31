@@ -1,15 +1,16 @@
+#include "state-access.h"
 #include <zx.h>
 #ifndef binding
 #define binding(module, name) zx_import(module, name)
 #endif
-#define store(name) binding("./store", name)
-#define nav(name) binding("./navigation", name)
+#define store(name) binding("./store-core.c", name)
+#define nav(name) binding("./navigation.c", name)
 #define desktop(name) binding("ziran/desktop/desktop", name)
 #define read(s) zx_get(s, "value")
 #define flag(s) zx_truth(read(s))
 #define pref(name)                                                             \
   flag(zx_call(binding("./preferences-state.c", "preferenceValue"), name))
-#define split() flag(nav("split"))
+#define split() flag(navField("split"))
 #define sleeping() zx_truth(zx_call(binding("./resident.c", "sleeping")))
 #define withdraw() zx_truth(zx_call(binding("./resident.c", "withdraw")))
 #define trackSize binding("./geometry.c", "trackSize")
@@ -32,20 +33,22 @@ Value explorerTitle(void) {
   return pref("titleSuffix") ? zx_join(folder, " — File Manager") : folder;
 }
 static int working(void) {
-  return flag(store("busy")) || zx_length(read(store("queued"))) ||
-         flag(binding("./devices", "deviceBusy")) ||
-         zx_length(read(zx_call(binding("./network-core.c", "networkValue"), "serverQueue"))) ||
-         flag(zx_call(binding("./network-core.c", "networkValue"), "networkAction"));
+  return flag(storeField("busy")) || zx_length(read(storeField("queued"))) ||
+         flag(deviceField("deviceBusy")) ||
+         zx_length(read(zx_call(binding("./network-core.c", "networkValue"),
+                                "serverQueue"))) ||
+         flag(zx_call(binding("./network-core.c", "networkValue"),
+                      "networkAction"));
 }
 static int editing(void) {
-  return zx_truth(zx_get(read(store("dialog")), "kind")) ||
+  return zx_truth(zx_get(read(storeField("dialog")), "kind")) ||
          pref("preferencesOpen") ||
          flag(zx_call(binding("./bulk.c", "bulkSignal"))) ||
          flag(zx_call(binding("./marks-controller.c", "markValue"),
                       "marksOpen")) ||
          flag(
              zx_call(binding("./artwork.c", "artworkValue"), "imagePreview")) ||
-         flag(store("editingLocation"));
+         flag(storeField("editingLocation"));
 }
 static int tabCount(void) {
   return zx_length(zx_call(nav("paneTabs"), 0)) +
@@ -53,7 +56,7 @@ static int tabCount(void) {
 }
 static int requestClose(int all, int confirmed, int exiting) {
   if (working()) {
-    zx_set(store("error"), "value",
+    zx_set(storeField("error"), "value",
            "Finish or cancel the current operation before closing this window");
     return 0;
   }
@@ -85,14 +88,14 @@ void closeWindows(Value all, Value confirmed) {
     Value result =
         zx_call(desktop("desktopRequest"), zx_props("op", "closeWindows"));
     if (!zx_truth(zx_get(result, "ok"))) {
-      zx_set(store("error"), "value", zx_get(result, "message"));
+      zx_set(storeField("error"), "value", zx_get(result, "message"));
       return;
     }
   }
   zx_call(store("quitWindow"));
 }
 void confirmWindowClose(void) {
-  Value request = read(store("dialog"));
+  Value request = read(storeField("dialog"));
   if (!zx_equal(zx_get(request, "kind"), "closeWindow"))
     return;
   zx_call(store("closeDialog"));
@@ -188,11 +191,11 @@ static int reportLocalTabs(void) {
     left = right;
   if (boundary == zx_length(folders))
     boundary = 0;
-  int onRight = boundary && zx_number(read(nav("activePane"))) == 1;
+  int onRight = boundary && zx_number(read(navField("activePane"))) == 1;
   int active = onRight ? right : left, other = !boundary ? 0
                                                : onRight ? left
                                                          : right;
-  double ratio = zx_number(read(nav("splitRatio")));
+  double ratio = zx_number(read(navField("splitRatio")));
   if (sameLayout(folders, active, boundary, other, ratio))
     return 0;
   lastLayout = layout(folders, active, boundary, other, ratio);
@@ -227,8 +230,8 @@ static int pollWindowGroup(double time) {
     return 1;
   }
   // Consume blocked requests now so an edit finishing cannot close the window.
-  if (working() || editing() || flag(store("context")) ||
-      flag(store("menuIndex")))
+  if (working() || editing() || flag(storeField("context")) ||
+      flag(storeField("menuIndex")))
     return 0;
   if (requestClose(0, 0, 1))
     zx_call(store("quitWindow"));

@@ -1,3 +1,4 @@
+#include "state-access.h"
 #include "view-controls.h"
 #define preview(key) zx_import("./preview-pane.c", key)
 #define art(key) zx_import("./artwork.c", key)
@@ -64,7 +65,7 @@ static void enlarge(Value pane) {
   zx_call(network("remoteCommand"), pane, "preview");
 }
 static Value mounted(Value tab) {
-  Value pane = read(nav("activePane"));
+  Value pane = read(navField("activePane"));
   Value listing = zx_call(network("networkListing"), zx_get(tab, "cwd"));
   Value rows = zx_call(network("networkRows"), pane, tab, listing);
   Value selected = zx_call(zx_import("./network-rules.c", "selectedLocations"), tab, rows);
@@ -132,7 +133,8 @@ Value PreviewPane(void) {
   if (!enabled(zx_call(preview("previewVisible"))))
     return zx_element("div", zx_props("when", zx_bool(0)), zx_array());
   Value tab = current();
-  int remote = zx_truth(zx_get(store("mountedParents"), zx_get(tab, "cwd")));
+  int remote =
+      zx_truth(zx_get(storeField("mountedParents"), zx_get(tab, "cwd")));
   return zx_element(
       "div",
       zx_props("className", "explorer-inspector", "aria-label", "Preview"),

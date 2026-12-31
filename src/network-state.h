@@ -37,7 +37,7 @@ Value initializeNetwork(void) {
   share("status");
   share("statusFields");
   share("verifyServerCopies");
-  provide("./devices", "enterLocation");
+  provide("./devices.c", "enterLocation");
   provide("./model", "caseSensitive");
   provide("./model", "foldersFirst");
   provide("./network-rules.c", "canEditServerPermissions");

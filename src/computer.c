@@ -1,4 +1,5 @@
 #include "file-row.h"
+#include "state-access.h"
 #include "view-controls.h"
 #define files(name) zx_import("./file-list.c", name)
 #define view(name) zx_import("./file-view.c", name)
@@ -14,7 +15,8 @@ static Value drives(void) {
   Value result = zx_list(zx_props("uri", "/", "device", root)),
         paths = zx_list("/");
   for (int pass = 0; pass < 2; pass++) {
-    Value list = pass ? read(device("volumes")) : read(device("devices"));
+    Value list =
+        pass ? read(deviceField("volumes")) : read(deviceField("devices"));
     for (int i = 0; i < zx_length(list); i++) {
       Value d = zx_get(list, i), path = zx_get(d, "path");
       if (zx_truth(path)) {
@@ -70,7 +72,7 @@ static void selectDrive(Value ctx, Value mode, int i, int ctrl, int shift) {
 static void openDrive(Value ctx, int i, Value destination) {
   Value d = item(ctx, i);
   if (!field(d, "path") && !field(d, "uri") &&
-      (!field(d, "canMount") || enabled(device("deviceBusy"))))
+      (!field(d, "canMount") || enabled(deviceField("deviceBusy"))))
     return;
   zx_call(nav("activatePane"), pane(ctx));
   zx_call(device("openDevice"), d, destination);
@@ -128,7 +130,7 @@ static Value cancelBand(void) {
   return zx_call(files("finishBand"), zx_bool(1));
 }
 static Value clear(Value ctx, Value e) {
-  zx_call(zx_import("./click", "resetClick"));
+  zx_call(zx_import("./interaction-state.c", "clearClick"));
   selectDrive(ctx, zx("none"), -1, 0, 0);
   return zx_bool(1);
 }
@@ -142,12 +144,12 @@ static Value release(Value pos, Value e) {
                         zx_get(e, "clientY"), 1, 1)))
     return clear(ctx, e);
   if (button == 1)
-    openDrive(ctx, i, zx(enabled(nav("middleWindow")) ? "window" : "tab"));
+    openDrive(ctx, i, zx(enabled(navField("middleWindow")) ? "window" : "tab"));
   else if (button == 0) {
     int ctrl = field(e, "ctrlKey"), shift = field(e, "shiftKey");
-    int repeat = zx_truth(
-        zx_call(zx_import("./click", "repeatedClick"), zx_get(ctx, "tab"),
-                pane(ctx), zx_join("computer:///", identity(ctx, i)), e));
+    int repeat = zx_truth(zx_call(
+        zx_import("./interaction-state.c", "clickRepeated"), zx_get(ctx, "tab"),
+        pane(ctx), zx_join("computer:///", identity(ctx, i)), e));
     selectDrive(ctx, zx("row"), i, ctrl, shift);
     if (repeat || (enabled(pref("singleClick")) && !ctrl && !shift &&
                    !field(e, "altKey")))
@@ -160,7 +162,7 @@ static Value options(Value pos, Value e) {
   return zx_bool(1);
 }
 static Value capacity(Value d) {
-  Value volumes = read(device("volumes"));
+  Value volumes = read(deviceField("volumes"));
   for (int i = 0; i < zx_length(volumes); i++) {
     Value v = zx_get(volumes, i);
     if (!zxv_equal(zx_get(d, "path"), zx_get(v, "path")) ||
@@ -256,7 +258,7 @@ static Value actionButton(Value ctx, Value d, Value action, Value label) {
   return zx_element(
       "button",
       zx_props("onClick", zx_bind(runAction, args), "disabled",
-               zx_bool(flag("busy") || enabled(device("deviceBusy")))),
+               zx_bool(flag("busy") || enabled(deviceField("deviceBusy")))),
       zx_list(label));
 }
 Value Computer(Value props) {

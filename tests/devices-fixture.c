@@ -1,6 +1,7 @@
 #include <zx.h>
 static Value host;
 #define binding(module, name) zx_get(host, name)
+#define appField(module, fn, key) zx_get(host, key)
 #include "../src/devices.c"
 
 // Keep private controller state between calls from the Node workflow tests.

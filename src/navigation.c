@@ -1,19 +1,20 @@
+#include "state-access.h"
 #include <zx.h>
 #ifndef get
 #define get(module, name) zx_import(module, name)
 #endif
-#define store(name) get("./store", name)
-#define nav(name) get("./navigation-state", name)
+#define store(name) get("./store-core.c", name)
+#define nav(name) navField(name)
 #define network(name) get("./network-core.c", name)
 #define read(s) zx_get(s, "value")
 #define put(s, v) zx_set(s, "value", v)
-#define state(name) read(store(name))
+#define state(name) read(storeField(name))
 #define has(o, k) zx_truth(zx_get(o, k))
 #define num(o, k) zx_number(zx_get(o, k))
 #define current() zx_call(store("currentTab"))
-#define split() zx_truth(read(nav("split")))
-#define activePane() zx_number(read(nav("activePane")))
-#define fail(message) put(store("error"), message)
+#define split() zx_truth(read(navField("split")))
+#define activePane() zx_number(read(navField("activePane")))
+#define fail(message) put(storeField("error"), message)
 #define push(a, b) zx_method(a, "push", b)
 #define cwd(t) zx_get(t, "cwd")
 
@@ -35,10 +36,10 @@ static Value snapshot(void) {
               state("error"));
 }
 static void loadPane(Value p) {
-  put(store("tabs"), zx_get(p, "tabs"));
-  put(store("active"), zx_get(p, "active"));
-  put(store("status"), zx_get(p, "status"));
-  put(store("error"), zx_get(p, "error"));
+  put(storeField("tabs"), zx_get(p, "tabs"));
+  put(storeField("active"), zx_get(p, "active"));
+  put(storeField("status"), zx_get(p, "status"));
+  put(storeField("error"), zx_get(p, "error"));
 }
 Value paneTabs(int index) {
   return index == activePane() ? state("tabs") : zx_get(other(), "tabs");
@@ -49,10 +50,10 @@ int paneActive(int index) {
 }
 Value paneTab(int index) { return zx_get(paneTabs(index), paneActive(index)); }
 void toggleSidePane(Value tree) {
-  put(store("sidebarVisible"),
+  put(storeField("sidebarVisible"),
       zx_bool(!zx_truth(state("sidebarVisible")) ||
-              !zxv_equal(read(nav("treeVisible")), tree)));
-  put(nav("treeVisible"), tree);
+              !zxv_equal(read(navField("treeVisible")), tree)));
+  put(navField("treeVisible"), tree);
 }
 static Value restoreSide(Value paths, int first, int end, int selected) {
   Value tabs = zx_array();
@@ -97,10 +98,10 @@ void restorePanes(Value paths, int selected, int boundary, int alternate,
   int useRight = !l || (rightActive && r);
   loadPane(useRight ? right : left);
   put(parked, useRight ? left : right);
-  put(nav("split"), zx_bool(l && r));
-  put(nav("activePane"), useRight && l ? 1 : 0);
+  put(navField("split"), zx_bool(l && r));
+  put(navField("activePane"), useRight && l ? 1 : 0);
   if (ratio >= 1 && ratio <= 99)
-    put(nav("splitRatio"), ratio);
+    put(navField("splitRatio"), ratio);
 }
 void activatePane(int index) {
   if (index == activePane() || !split())
@@ -108,7 +109,7 @@ void activatePane(int index) {
   Value previous = snapshot();
   loadPane(other());
   put(parked, previous);
-  put(nav("activePane"), index);
+  put(navField("activePane"), index);
 }
 void focusFiles(void) {
   zxv_focus(zx_join("explorer-files-", zx_text(activePane())));
@@ -121,8 +122,8 @@ void otherPane(void) {
 }
 static void collapse(void) {
   put(parked, emptyPane());
-  put(nav("activePane"), 0);
-  put(nav("split"), zx_bool(0));
+  put(navField("activePane"), 0);
+  put(navField("split"), zx_bool(0));
 }
 void toggleSplit(void) {
   if (split()) {
@@ -136,7 +137,7 @@ void toggleSplit(void) {
     other();
     put(parked, pane(zx_list(current()), 0, zx(""), zx("")));
     loadPane(previous);
-    put(nav("split"), zx_bool(1));
+    put(navField("split"), zx_bool(1));
   }
   focusFiles();
 }
@@ -179,7 +180,7 @@ void closePaneTab(void) {
   int last = zx_length(state("tabs")) == 1;
   if (last && !split()) {
     if (zx_truth(state("busy")) || zx_length(state("queued")) ||
-        zx_truth(read(get("./devices", "deviceBusy"))) ||
+        zx_truth(read(deviceField("deviceBusy"))) ||
         zx_length(read(zx_call(network("networkValue"), "serverQueue"))) ||
         zx_truth(read(zx_call(network("networkValue"), "networkAction")))) {
       fail("Finish or cancel the current operation before closing this window");
@@ -228,9 +229,9 @@ void moveTabToOtherPane(void) {
   for (int i = 0; i < zx_length(tabs); i++)
     if (!zxv_equal(zx_get(tabs, i), source))
       push(kept, zx_get(tabs, i));
-  put(store("tabs"), kept);
+  put(storeField("tabs"), kept);
   if (zx_number(state("active")) >= zx_length(kept))
-    put(store("active"), zx_length(kept) - 1);
+    put(storeField("active"), zx_length(kept) - 1);
   otherPane();
 }
 static int selectReturnFolder(void) {
@@ -239,7 +240,7 @@ static int selectReturnFolder(void) {
       zx_truth(state("editingLocation")))
     return 0;
   int p = activePane();
-  if (has(store("mountedParents"), cwd(tab))) {
+  if (has(storeField("mountedParents"), cwd(tab))) {
     Value listing = zx_call(network("currentListing"), cwd(tab));
     if (!zx_truth(listing))
       return 0;
@@ -284,7 +285,7 @@ static int selectReturnFolder(void) {
       zx_set(next, key, zx_get(tab, key));
   }
   zx_set(tabs, state("active"), next);
-  put(store("tabs"), tabs);
+  put(storeField("tabs"), tabs);
   return 1;
 }
 Value tickPanes(double time) {
@@ -316,7 +317,7 @@ Value openFolderWindow(Value path) {
   return zx_get(result, "ok");
 }
 void middleOpen(Value path) {
-  if (zx_truth(read(nav("middleWindow"))))
+  if (zx_truth(read(navField("middleWindow"))))
     openFolderWindow(path);
   else
     zx_call(store("openFolderTab"), path);

@@ -1,4 +1,5 @@
 #include "controller-host.h"
+#include "state-access.h"
 
 static Value decodeComponent(Value name) { return zxv_decode_component(name); }
 static void focusControl(Value id) { zxv_focus(id); }
@@ -22,10 +23,11 @@ Value initializeStore(void) {
     return provider;
   bindStore(object());
   provide("./binding-state.c", "forgetBookmarkShortcut");
-  provide("./copy-policy", "allowParallelCopy");
-  provide("./copy-policy", "copyMode");
-  provide("./copy-policy", "directCopy");
-  provide("./copy-policy", "mountedDevices");
+  set(provider, "allowParallelCopy",
+      zx_import("./copy-state.c", "parallelCopyAllowed"));
+  set(provider, "copyMode", copyField("copyMode"));
+  set(provider, "directCopy", zx_import("./copy-state.c", "useDirectCopy"));
+  set(provider, "mountedDevices", copyField("mountedDevices"));
   provide("./expanded.c", "closeBranches");
   provide("./expanded.c", "expandedRows");
   provide("./expanded.c", "refreshBranches");

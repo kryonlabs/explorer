@@ -1,5 +1,6 @@
+#include "state-access.h"
 #include <zx.h>
-#define store(name) zx_import("./store", name)
+#define store(name) zx_import("./store-core.c", name)
 #define desktop(name) zx_import("ziran/desktop/desktop", name)
 
 // Toolbar actions apply to the current folder, even with a selection.
@@ -39,7 +40,8 @@ void runAction(Value action, int index) {
   Value argv = zx_call(zx_import("./action-command.c", "actionArgs"),
                        zx_get(action, "command"), items);
   if (!zx_length(argv)) {
-    zx_set(store("error"), "value", "Too many arguments. Select fewer files.");
+    zx_set(storeField("error"), "value",
+           "Too many arguments. Select fewer files.");
     return;
   }
   Value path = zx_get(zx_call(store("currentTab")), "cwd");
@@ -48,5 +50,5 @@ void runAction(Value action, int index) {
     zx_set(request, "startupName", zx_get(action, "name"));
   Value result = zx_call(desktop("desktopRequest"), request);
   if (!zx_truth(zx_get(result, "ok")))
-    zx_set(store("error"), "value", zx_get(result, "message"));
+    zx_set(storeField("error"), "value", zx_get(result, "message"));
 }

@@ -1,26 +1,27 @@
+#include "state-access.h"
 #include <zx.h>
 #ifndef binding
 #define binding(module, name) zx_import(module, name)
 #endif
-#define store(k) binding("./store", k)
+#define store(k) binding("./store-core.c", k)
 #define model(k) binding("./model", k)
-#define nav(k) binding("./navigation", k)
-#define device(k) binding("./devices", k)
+#define nav(k) binding("./navigation.c", k)
+#define device(k) binding("./devices.c", k)
 #define host(k) binding("./startup-host.c", k)
 #define desktop(k) binding("ziran/desktop/desktop", k)
 #define read(s) zx_get(s, "value")
 #define write(s, v) zx_set(s, "value", v)
 #define active(s) zx_truth(read(s))
-#define state(k) read(store(k))
+#define state(k) read(storeField(k))
 #define has(o, k) zx_truth(zx_get(o, k))
 #define eq(a, b) zxv_equal(a, zx(b))
 #define push(a, v) zxv_append(a, v)
-#define problem(v) write(store("error"), v)
+#define problem(v) write(storeField("error"), v)
 #define current() zx_call(store("currentTab"))
 #define statPath(p)                                                            \
   zx_call(binding("ziran/namespace/filesystem", "filesystem"),                 \
           zx_props("action", "stat", "path", p))
-#define home() store("homeDirectory")
+#define home() storeField("homeDirectory")
 #define focusFiles() zx_call(nav("focusFiles"))
 #define printLine(s) zx_call(host("output"), s)
 #define starts(s, p) zx_truth(zx_method(s, "startsWith", p))
@@ -90,12 +91,12 @@ static int selectPending(Value folder, Value list, Value waiting) {
 }
 Value tickStartup(void) {
   initialize();
-  if (!active(device("deviceBusy")) && !has(state("dialog"), "kind")) {
+  if (!active(deviceField("deviceBusy")) && !has(state("dialog"), "kind")) {
     if (zx_truth(opening))
       return zx_bool(finishServer(opening));
     if (zx_length(servers)) {
       zx_call(store("newTab"), home());
-      if (!active(store("error")))
+      if (!active(storeField("error")))
         openServer();
       else
         zx_method(servers, "shift");
@@ -110,7 +111,7 @@ Value tickStartup(void) {
     changed |= selectPending(zx_get(pending, i), list, waiting);
   pending = waiting;
   if (changed) {
-    write(store("tabs"), list);
+    write(storeField("tabs"), list);
     zx_call(store("selectTab"), state("active"));
   }
   return zx_bool(changed);
@@ -119,7 +120,7 @@ void openItemLocation(Value path) {
   initialize();
   Value dir = zx_call(model("parentPath"), path);
   zx_call(store("navigateTracked"), dir);
-  if (active(store("error")) || !zxv_equal(zx_get(current(), "cwd"), dir))
+  if (active(storeField("error")) || !zxv_equal(zx_get(current(), "cwd"), dir))
     return;
   Value info = statPath(path), entry = zx_get(info, "entry");
   int file =
@@ -162,9 +163,10 @@ Value startExplorer(void) {
 }
 static int blocked(void) {
   return zx_length(pending) || zx_truth(opening) || zx_length(servers) ||
-         active(device("deviceBusy")) || active(store("busy")) ||
-         has(state("dialog"), "kind") || active(store("editingLocation")) ||
-         active(store("context")) || active(store("menuIndex")) ||
+         active(deviceField("deviceBusy")) || active(storeField("busy")) ||
+         has(state("dialog"), "kind") ||
+         active(storeField("editingLocation")) ||
+         active(storeField("context")) || active(storeField("menuIndex")) ||
          active(zx_call(binding("./preferences-state.c", "preferenceValue"),
                         "preferencesOpen")) ||
          active(zx_call(binding("./bulk.c", "bulkSignal"))) ||
@@ -187,7 +189,7 @@ Value tickManager(double time) {
     return zx_bool(0);
   Value paths = state("revealPaths");
   if (zx_length(paths)) {
-    write(store("revealPaths"), zx_array());
+    write(storeField("revealPaths"), zx_array());
     Value failure = state("error");
     openArguments(paths, zx("ShowItems"));
     if (zx_truth(failure))

@@ -1,8 +1,9 @@
 #include "controller.h"
+#include "state-access.h"
 #define store(key) zx_import("./store-core.c", key)
 #define shared(key) call(store("storeValue"), str(key))
 #define nav(key) zx_import("./navigation.c", key)
-#define paneSignal(key) zx_import("./navigation-state", key)
+#define paneSignal(key) navField(key)
 #define paneValue(key) get(paneSignal(key), "value")
 #define at(list, i) get(list, num(i))
 #define equal zxv_equal

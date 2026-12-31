@@ -56,16 +56,12 @@ const host = {
 // Advance the input clock explicitly, independently of compiler latency.
 let inputTime = 10000;
 const modules = { "./guest-apps.c": { guestMode: () => ({ restricted: false, guestApps: false }), pollGuestApps: () => "" } };
+const stateModule = require("./state-loader.js")(modules, host, load, () => inputTime);
 function load(name) {
   if (name === "./expanded.c") return modules[name] ||= require("./controller-loader.js")("expanded", host, null, load);
   if (name === "./interaction.c") return modules[name] ||= require("./interaction-loader.js")();
-  const init = {
-    "./artwork.c": "initializeArtwork", "./folder-counts.c": "initializeFolderCounts", "./marks-controller.c": "initializeMarks",
-    "./preferences-state.c": "preferenceState", "./geometry.c": "geometryState", "./session.c": "reopenSignal" }[name];
-  if (init && !modules[name]) {
-    modules[name] = require("./controller-loader.js")(name.slice(2, -2), host, init, load);
-    modules[name][init]();
-  }
+  const state = stateModule(name);
+  if (state) return state;
   if (name === "./help.c" || name === "./capabilities.c")
     return modules[name] ||= require("./controller-loader.js")(name.slice(2, -2), host, null, load);
   if (name === "./shortcut-state.c" || name === "./binding-state.c")
@@ -94,9 +90,7 @@ function load(name) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
   }).outputText;
   const exports = (modules[name] = {});
-  new Function("require", "exports", "Date", js)(
-    load, exports, name === "./typeahead" ? { now: () => inputTime } : Date
-  );
+  new Function("require", "exports", js)(load, exports);
   return exports;
 }
 const { menuTarget, menuAccess } = load("./menu-navigation.c");

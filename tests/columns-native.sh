@@ -37,12 +37,13 @@ exec ../../ziran/ziran/tools/private-app timeout 40 sh -ec '
   before=$((size_x/2))
   xdotool mousemove --window "$win" 285 "$y" click 3 sleep .4
   press() {
-    point=$(wait_word "$1")
+    point=$(wait_word "$1" head 6 any "${2:-}")
     set -- $point
     xdotool mousemove --window "$win" $(($1/2+8)) $(($2/2+6)) click 1 sleep .5
   }
   press Automatically
-  press Done
+  # The grid of disabled controls confuses whole-window text recognition.
+  press Done 960x110+0+0
   wait_size -gt $((before+35))
   echo "Automatic size at $point"
   kill "$pid"; wait "$pid" || true

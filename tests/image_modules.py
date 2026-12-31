@@ -35,7 +35,10 @@ def main():
                'src/windows.ts', 'src/file-list.tsx', 'src/bulk.ts',
                'src/columns.tsx', 'src/geometry.ts', 'src/session.ts',
                'src/preferences.ts', 'src/artwork.ts', 'src/marks.tsx',
-               'src/folder-counts.ts', 'src/expanded.ts', 'src/rename-plan.ts'}
+               'src/folder-counts.ts', 'src/expanded.ts', 'src/rename-plan.ts',
+               'src/store.ts', 'src/typeahead.ts', 'src/click.ts', 'src/places.ts',
+               'src/copy-policy.ts', 'src/navigation.ts', 'src/navigation-state.ts',
+               'src/devices.ts', 'src/devices-state.ts'}
     unexpected = names & removed | {name for name in names if '/react/' in name}
     if unexpected:
         raise SystemExit(f'Unexpected runtime modules: {sorted(unexpected)}')

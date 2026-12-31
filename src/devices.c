@@ -1,14 +1,15 @@
+#include "state-access.h"
 #include <zx.h>
 
 #ifndef binding
 #define binding(module, name) zx_import(module, name)
 #endif
 #define desktop(name) binding("ziran/desktop/desktop", name)
-#define store(name) binding("./store", name)
-#define devices(name) binding("./devices-state", name)
+#define store(name) binding("./store-core.c", name)
+#define devices(name) deviceField(name)
 #define read(name) zx_get(devices(name), "value")
 #define write(name, value) zx_set(devices(name), "value", value)
-#define update(name, value) zx_set(store(name), "value", value)
+#define update(name, value) zx_set(storeField(name), "value", value)
 #define fail(message) update("error", message)
 #define has(o, k) zx_truth(zx_get(o, k))
 #define enabled(name) has(devices(name), "value")
@@ -49,8 +50,8 @@ Value savedDeviceKeys(Value keys) {
     if (zxv_is_string(key) &&
         (zx_truth(zx_method(key, "startsWith", "/")) ||
          zx_truth(zx_method(key, "startsWith", "uuid:")) ||
-         zx_equal(key, store("COMPUTER")) || zx_equal(key, store("NETWORK")) ||
-         server(key)))
+         zx_equal(key, storeField("COMPUTER")) ||
+         zx_equal(key, storeField("NETWORK")) || server(key)))
       zx_method(saved, "push", key);
   }
   return saved;
@@ -69,9 +70,9 @@ static void choice(Value list, Value id, Value label) {
 Value deviceChoices(void) {
   Value list = zx_array(), items = read("devices"), volumes = read("volumes");
   choice(list, zx("/"), zx("File System"));
-  choice(list, store("COMPUTER"), zx("Computer"));
+  choice(list, storeField("COMPUTER"), zx("Computer"));
   if (has(zx_call(desktop("desktopCapabilities")), "network"))
-    choice(list, store("NETWORK"), zx("Browse Network"));
+    choice(list, storeField("NETWORK"), zx("Browse Network"));
   for (int i = 0; i < zx_length(items); i++) {
     Value item = zx_get(items, i);
     choice(list, deviceKey(item), zx_get(item, "name"));
@@ -132,8 +133,8 @@ static void visit(Value path, Value destination) {
   }
 }
 static void mounted(Value uri, Value name, Value destination) {
-  zx_set(store("networkNames"), uri, name);
-  zx_set(store("mountedParents"), uri, store("NETWORK"));
+  zx_set(storeField("networkNames"), uri, name);
+  zx_set(storeField("mountedParents"), uri, storeField("NETWORK"));
   visit(uri, destination);
 }
 static double lastRefresh = -10000;
@@ -181,7 +182,7 @@ static void begin(Value request, Value destination, Value removed,
     return;
   }
   Value op = zx_get(request, "op");
-  if (has(store("busy"), "value") &&
+  if (has(storeField("busy"), "value") &&
       (zx_equal(op, "eject") || zx_equal(op, "unmount"))) {
     fail("Wait for file transfers to finish before removing a device");
     return;
@@ -350,7 +351,7 @@ static int different(Value a, Value b) {
 }
 Value tickDevices(double time) {
   int changed = 0;
-  Value address = zx_get(store("linkedAddress"), "value");
+  Value address = zx_get(storeField("linkedAddress"), "value");
   if (zx_truth(address)) {
     update("linkedAddress", "");
     enterLocation(address, zx("current"), zxv_undefined());
@@ -393,10 +394,10 @@ Value tickDevices(double time) {
       }
     }
   }
-  Value cwd = zx_get(current(), "cwd"), parents = store("mountedParents"),
-        names = store("networkNames");
+  Value cwd = zx_get(current(), "cwd"), parents = storeField("mountedParents"),
+        names = storeField("networkNames");
   if (has(parents, cwd) && zx_equal(zx_get(names, cwd), cwd)) {
-    Value parent = store("NETWORK"),
+    Value parent = storeField("NETWORK"),
           trail = zx_call(binding("./locations.c", "mountedTrail"), cwd,
                           read("devices"));
     for (int i = 0; i < zx_length(trail); i++) {

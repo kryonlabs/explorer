@@ -37,8 +37,8 @@ export function main(): void {
     activatePane() {}, selectTab() {}, focusFiles() {}, clearCounts() {},
     requestArtwork() {}, showThumbnail: () => false, fitColumns: () => false,
     entryPath: (_tab: unknown, entry: any) => entry.path || entry.name,
-    resetPrefix: () => effects.push(["resetPrefix"]),
-    resetClick: () => { last = null; },
+    clearPrefix: () => effects.push(["resetPrefix"]),
+    clearClick: () => { last = null; },
     beginDrag: (_pane: number, _index: number, e: any) => { pressed = e.button === 0; },
     moveDrag: () => effects.push(["moveDrag"]),
     endDrag: () => { const clicked = pressed; pressed = false; return clicked; },
@@ -48,7 +48,7 @@ export function main(): void {
     clickRow: (i: number, ctrl: boolean, shift: boolean) => effects.push(["clickRow", i, ctrl, shift]),
     middleOpen: (path: string) => effects.push(["middleOpen", path]),
     activate: (index: number) => effects.push(["activate", index]),
-    repeatedClick: (tab: string, pane: number, path: string, event: any) => {
+    clickRepeated: (tab: string, pane: number, path: string, event: any) => {
       const result = listClick(last, { tab, pane, path }, event, time);
       last = result.next;
       return result.repeat;

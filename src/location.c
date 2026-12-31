@@ -1,12 +1,13 @@
+#include "state-access.h"
 #include <zx.h>
 #ifndef provider
 #define provider(module, name) zx_import(module, name)
 #endif
-#define store(name) provider("./store", name)
+#define store(name) provider("./store-core.c", name)
 #define directory(name) provider("ziran/namespace/directory", name)
 #define complete(name) provider("./completion.c", name)
-#define read(name) zx_get(store(name), "value")
-#define write(name, value) zx_set(store(name), "value", value)
+#define read(name) zx_get(storeField(name), "value")
+#define write(name, value) zx_set(storeField(name), "value", value)
 #define field(obj, key) zx_truth(zx_get(obj, key))
 #define eq(a, b) zxv_equal(a, zx(b))
 
@@ -33,7 +34,7 @@ static Value tab(void) { return zx_call(store("currentTab")); }
 static Value request(Value text) {
   Value current = tab();
   return zx_call(complete("completionRequest"), text, zx_get(current, "cwd"),
-                 store("mountedParents"), zx_get(current, "showHidden"));
+                 storeField("mountedParents"), zx_get(current, "showHidden"));
 }
 static Value resolve(Value text) {
   return zx_call(store("resolvePath"), zx_get(tab(), "cwd"), text);
@@ -53,7 +54,7 @@ static void openServerPath(Value text, Value query) {
     if (field(query, "relative"))
       write("error", "This path is outside the mounted folder");
     else
-      zx_call(provider("./devices", "enterLocation"), text);
+      zx_call(provider("./devices.c", "enterLocation"), text);
     return;
   }
   Value parent = zx_get(query, "openParent"), items = cached(parent);
@@ -70,10 +71,10 @@ static void openServerPath(Value text, Value query) {
         zx_call(provider("./network-core.c", "openLocation"), item);
       return;
     }
-  if (zx_truth(zx_get(store("mountedParents"), uri)))
+  if (zx_truth(zx_get(storeField("mountedParents"), uri)))
     zx_call(store("navigateTracked"), uri);
   else
-    zx_call(provider("./devices", "enterLocation"), uri);
+    zx_call(provider("./devices.c", "enterLocation"), uri);
 }
 void clearLocation(void) {
   initialize();
@@ -179,7 +180,7 @@ void acceptLocation(Value text) {
     else
       zx_call(store("openPath"), resolve(text));
   }
-  zx_call(provider("./navigation", "focusFiles"));
+  zx_call(provider("./navigation.c", "focusFiles"));
 }
 Value locationKey(Value event) {
   if (field(event, "ctrlKey") || field(event, "altKey"))

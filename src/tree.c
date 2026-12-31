@@ -1,11 +1,12 @@
+#include "state-access.h"
 #include <zx.h>
 #ifndef treeImport
 #define treeImport(module, name) zx_import(module, name)
 #define treeNode(tag, props, children) zx_element(tag, props, children)
 #endif
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
-#define store(name) treeImport("./store", name)
-#define nav(name) treeImport("./navigation", name)
+#define store(name) treeImport("./store-core.c", name)
+#define nav(name) treeImport("./navigation.c", name)
 #define model(name) treeImport("./model", name)
 #define directory(name) treeImport("ziran/namespace/directory", name)
 #define pref(name)                                                             \
@@ -106,8 +107,8 @@ static void expand(Value path) {
 }
 Value tickTree(Value time) {
   int empty = !zx_length(rows());
-  if (!flag(nav("treeVisible"), "value") ||
-      !flag(store("sidebarVisible"), "value")) {
+  if (!flag(navField("treeVisible"), "value") ||
+      !flag(storeField("sidebarVisible"), "value")) {
     if (empty)
       return zx_bool(0);
     for (int i = 0; i < zx_length(visible); i++)
@@ -215,8 +216,10 @@ static Value connector(int width, int end, Value text) {
 static Value treeItem(Value row, Value cwd) {
   Value path = zx_get(row, "path");
   int root = eq(path, "/"), active = zxv_equal(cwd, path);
-  Value icon = root ? zx("drive-harddisk")
-                    : zx_call(treeImport("./places", "placeIcon"), path);
+  Value icon =
+      root ? zx("drive-harddisk")
+           : zx_call(treeImport("./interaction-state.c", "sidebarPlaceIcon"),
+                     path);
   Value label = root ? zx("File System") : zx_call(model("baseName"), path);
   Value bits = zx_truth(pref("treeEmblems"))
                    ? zx_call(marks("treeMark"), path, zx_get(row, "id"))

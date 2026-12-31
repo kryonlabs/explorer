@@ -1,8 +1,9 @@
+#include "state-access.h"
 #include <math.h>
 #include <zx.h>
-#define store(name) zx_import("./store", name)
+#define store(name) zx_import("./store-core.c", name)
 #define network(name) zx_import("./network-core.c", name)
-#define navigation(name) zx_import("./navigation", name)
+#define navigation(name) zx_import("./navigation.c", name)
 #define imageState(key) zx_call(artwork("artworkValue"), key)
 #define artwork(name) zx_import("./artwork.c", name)
 #define model(name) zx_import("./model", name)
@@ -13,7 +14,7 @@
 #define eq(value, text) zxv_equal(value, zx(text))
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 
-#define dialogState() read(store("dialog"))
+#define dialogState() read(storeField("dialog"))
 #define dialogKind() zx_get(dialogState(), "kind")
 
 static Value ImagePreview(void);
@@ -45,8 +46,8 @@ static Value dismissDialog(void) {
 }
 static Value submitPrompt(void) {
   if ((!zx_truth(zx_call(network("submitRemotePrompt"),
-                         read(navigation("activePane"))))))
-    zx_call(store("commitPrompt"), read(store("promptValue")));
+                         read(navField("activePane"))))))
+    zx_call(store("commitPrompt"), read(storeField("promptValue")));
   if (eq(dialogKind(), ""))
     zx_call(navigation("focusFiles"));
   return zxv_undefined();
@@ -126,13 +127,13 @@ static Value permissionButton(Value owner, Value label, int mask,
 }
 
 static Value toggleRecursive(void) {
-  zx_set(store("recursivePermissions"), "value",
-         zx_bool(!zx_truth(read(store("recursivePermissions")))));
+  zx_set(storeField("recursivePermissions"), "value",
+         zx_bool(!zx_truth(read(storeField("recursivePermissions")))));
   return zxv_undefined();
 }
 
 static Value setChildMode(Value value) {
-  zx_set(store("childMode"), "value", value);
+  zx_set(storeField("childMode"), "value", value);
   return zxv_undefined();
 }
 
@@ -141,9 +142,9 @@ static Value PermissionControls(void) {
   if (eq(dialogKind(), "permissions")) {
     Value labels = zx_list("Owner", "Group", "Others");
     Value actions = zx_list("Read", "Write", "Execute");
-    int disabled = zx_truth(read(store("permissionAction"))) ||
+    int disabled = zx_truth(read(storeField("permissionAction"))) ||
                    (!zx_truth(zx_call(store("mixedPermissions"))) &&
-                    zx_length(read(store("promptValue"))) != 3);
+                    zx_length(read(storeField("promptValue"))) != 3);
     for (int i = 0; i < 3; i++) {
       Value buttons = zx_array();
       for (int j = 0; j < 3; j++) {
@@ -170,11 +171,11 @@ static Value PermissionControls(void) {
                   "when",
                   zx_bool(!(!zx_truth(zx_call(store("permissionShortcut"))))),
                   "aria-pressed",
-                  zx_bool(!(!zx_truth(read(store("permissionAction"))))),
+                  zx_bool(!(!zx_truth(read(storeField("permissionAction"))))),
                   "onClick", store("adjustPermissions")),
               zx_list(
-                  (zx_truth(read(store("permissionAction"))) ? zx("✓ ")
-                                                             : zx("")),
+                  (zx_truth(read(storeField("permissionAction"))) ? zx("✓ ")
+                                                                  : zx("")),
                   ((eq(zx_call(store("permissionShortcut")), "correct"))
                        ? zx("Correct folder permissions")
                        : ((eq(zx_call(store("permissionShortcut")), "allow"))
@@ -183,15 +184,17 @@ static Value PermissionControls(void) {
                                    "everyone"))))),
           zx_element(
               "button",
-              zx_props("when",
-                       zx_bool(((!(!zx_truth(
-                                    zx_get(dialogState(), "foldersOnly")))) &&
-                                (!zx_truth(read(store("permissionAction"))))) &&
-                               (!zx_truth(zx_call(store("mixedPermissions"))))),
-                       "aria-pressed", read(store("recursivePermissions")),
-                       "onClick", zx(toggleRecursive)),
-              zx_list((zx_truth(read(store("recursivePermissions"))) ? zx("✓ ")
-                                                                     : zx("")),
+              zx_props(
+                  "when",
+                  zx_bool(
+                      ((!(!zx_truth(zx_get(dialogState(), "foldersOnly")))) &&
+                       (!zx_truth(read(storeField("permissionAction"))))) &&
+                      (!zx_truth(zx_call(store("mixedPermissions"))))),
+                  "aria-pressed", read(storeField("recursivePermissions")),
+                  "onClick", zx(toggleRecursive)),
+              zx_list((zx_truth(read(storeField("recursivePermissions")))
+                           ? zx("✓ ")
+                           : zx("")),
                       "Apply to contents including hidden files")),
           zx_element(
               "div",
@@ -199,30 +202,31 @@ static Value PermissionControls(void) {
                   "when",
                   zx_bool(
                       ((!(!zx_truth(zx_get(dialogState(), "foldersOnly")))) &&
-                       zx_truth(read(store("recursivePermissions")))) &&
+                       zx_truth(read(storeField("recursivePermissions")))) &&
                       (!zx_truth(zx_call(store("mixedPermissions")))))),
-              zx_list(zx_element(
-                          "p", zx_props("className", zx("explorer-modal-line")),
-                          zx_list("File mode for all enclosed files")),
-                      zx_element("input",
-                                 zx_props("aria-label",
-                                          zx("Enclosed file permissions"),
-                                          "value", read(store("childMode")),
-                                          "onInput", zx(setChildMode)),
-                                 zx_array())))));
+              zx_list(
+                  zx_element("p",
+                             zx_props("className", zx("explorer-modal-line")),
+                             zx_list("File mode for all enclosed files")),
+                  zx_element("input",
+                             zx_props("aria-label",
+                                      zx("Enclosed file permissions"), "value",
+                                      read(storeField("childMode")), "onInput",
+                                      zx(setChildMode)),
+                             zx_array())))));
 }
 
 // Pattern flags belong to this prompt. Search flags are preferences.
 static Value caseEnabled(void) {
   return (eq(dialogKind(), "pattern")
               ? zx_bool(!(!zx_truth(zx_get(dialogState(), "patternCase"))))
-              : read(store("matchCase")));
+              : read(storeField("matchCase")));
 }
 
 static Value accentsEnabled(void) {
   return (eq(dialogKind(), "pattern")
               ? zx_bool(!(!zx_truth(zx_get(dialogState(), "patternAccents"))))
-              : read(store("matchAccents")));
+              : read(storeField("matchAccents")));
 }
 
 static Value promptOpen(void) { return zx_bool(!eq(dialogTitle(), "")); }
@@ -236,7 +240,7 @@ static Value promptWidth(void) {
 static Value editPrompt(Value value) {
   if (eq(dialogKind(), "permissions"))
     zx_call(store("resetPermissionChanges"));
-  zx_set(store("promptValue"), "value", value);
+  zx_set(storeField("promptValue"), "value", value);
   return zxv_undefined();
 }
 static Value promptKey(Value event) {
@@ -253,35 +257,35 @@ static Value toggleSubfolders(void) {
 }
 
 static Value searchCatfish(void) {
-  return zx_call(store("searchWithCatfish"), read(store("promptValue")));
+  return zx_call(store("searchWithCatfish"), read(storeField("promptValue")));
 }
 
 static Value toggleCase(void) {
   if (eq(dialogKind(), "pattern"))
-    zx_set(store("dialog"), "value",
+    zx_set(storeField("dialog"), "value",
            updated(dialogState(), zx("patternCase"),
                    zx_bool(!zx_truth(caseEnabled()))));
   else
-    zx_set(store("matchCase"), "value",
-           zx_bool(!zx_truth(read(store("matchCase")))));
+    zx_set(storeField("matchCase"), "value",
+           zx_bool(!zx_truth(read(storeField("matchCase")))));
   zxv_focus(zx("explorer-dialog-input"));
   return zxv_undefined();
 }
 static Value toggleAccents(void) {
   if (eq(dialogKind(), "pattern"))
-    zx_set(store("dialog"), "value",
+    zx_set(storeField("dialog"), "value",
            updated(dialogState(), zx("patternAccents"),
                    zx_bool(!zx_truth(accentsEnabled()))));
   else
-    zx_set(store("matchAccents"), "value",
-           zx_bool(!zx_truth(read(store("matchAccents")))));
+    zx_set(storeField("matchAccents"), "value",
+           zx_bool(!zx_truth(read(storeField("matchAccents")))));
   zxv_focus(zx("explorer-dialog-input"));
   return zxv_undefined();
 }
 static Value selectGroup(Value data) {
   Value option = zx_get(data, "option");
   {
-    zx_set(store("promptValue"), "value",
+    zx_set(storeField("promptValue"), "value",
            (zx_truth(zx_get(option, "name"))
                 ? zx_get(option, "name")
                 : zx_join("", zx_text(zx_get(option, "gid")))));
@@ -295,7 +299,7 @@ static Value groupChoice(Value option) {
       "button",
       zx_props("aria-pressed",
                zx_bool(zxv_equal(
-                   read(store("promptValue")),
+                   read(storeField("promptValue")),
                    (zx_truth(zx_get(option, "name"))
                         ? zx_get(option, "name")
                         : zx_join("", zx_text(zx_get(option, "gid")))))),
@@ -389,15 +393,15 @@ static Value PromptDialog(void) {
                                : zx("")))),
               zx_element(
                   "input",
-                  zx_props(
-                      "id", zx("explorer-dialog-input"), "textSelection",
-                      zx_get(dialogState(), "textSelection"), "aria-label",
-                      dialogTitle(), "disabled",
-                      zx_bool(eq(dialogKind(), "permissions") &&
-                              (!(!zx_truth(read(store("permissionAction")))))),
-                      "autoFocus", zx_bool(1), "value",
-                      read(store("promptValue")), "onInput", zx(editPrompt),
-                      "onKeyDown", zx(promptKey)),
+                  zx_props("id", zx("explorer-dialog-input"), "textSelection",
+                           zx_get(dialogState(), "textSelection"), "aria-label",
+                           dialogTitle(), "disabled",
+                           zx_bool(eq(dialogKind(), "permissions") &&
+                                   (!(!zx_truth(
+                                       read(storeField("permissionAction")))))),
+                           "autoFocus", zx_bool(1), "value",
+                           read(storeField("promptValue")), "onInput",
+                           zx(editPrompt), "onKeyDown", zx(promptKey)),
                   zx_array()),
               zx_element(
                   "div",
@@ -467,8 +471,9 @@ static Value PromptDialog(void) {
                                      "style",
                                      zx("height:180px;overflow:auto;display:"
                                         "flex;flex-direction:column")),
-                                 zx_list(zx_method(read(store("groupChoices")),
-                                                   "map", zx(groupChoice))))))
+                                 zx_list(
+                                     zx_method(read(storeField("groupChoices")),
+                                               "map", zx(groupChoice))))))
                    : zx_null()),
               zx_element(
                   "p",
@@ -476,14 +481,15 @@ static Value PromptDialog(void) {
                            zx_bool(eq(dialogKind(), "permissions"))),
                   zx_list(
                       ((zx_truth(zx_get(dialogState(), "remoteItems")) &&
-                        zx_truth(read(store("recursivePermissions"))))
+                        zx_truth(read(storeField("recursivePermissions"))))
                            ? zx("Symbolic links are skipped. ")
                            : zx("")),
                       (zx_truth(zx_call(store("mixedPermissions")))
                            ? zx("Toggle a permission to grant or remove it for "
                                 "everyone selected. Enter a three-digit mode "
                                 "to set all permissions.")
-                           : ((eq(read(store("permissionAction")), "correct"))
+                           : ((eq(read(storeField("permissionAction")),
+                                  "correct"))
                                   ? zx("Restore owner read and entry. Group "
                                        "and others may enter only if they can "
                                        "read. Contents stay unchanged.")
@@ -674,7 +680,7 @@ static Value DeleteDialog(void) {
 static Value renameFromProperties(void) {
   Value current = dialogState();
   Value entry = zx_get(current, "renameItem");
-  Value name = read(store("promptValue"));
+  Value name = read(storeField("promptValue"));
   if (((!zx_truth(entry)) || (zxv_equal(zx_get(entry, "name"), name))))
     return zxv_undefined();
   Value remote = (zx_truth(zx_get(current, "remoteItems"))
@@ -684,9 +690,9 @@ static Value renameFromProperties(void) {
     if (zx_truth(zx_call(network("renameRemote"), remote, name)))
       zx_call(store("closeDialog"));
     else
-      zx_set(store("propertyError"), "value", read(store("error")));
+      zx_set(storeField("propertyError"), "value", read(storeField("error")));
   } else if (zx_truth(zx_get(entry, "path"))) {
-    zx_set(store("propertyError"), "value",
+    zx_set(storeField("propertyError"), "value",
            zx_call(store("submitRenameNames"), zx_list(entry),
                    zx_list(zx_get(entry, "path")), zx_list(name)));
   }
@@ -728,8 +734,8 @@ static Value VolumeUsage(Value props) {
 }
 
 static Value editProperty(Value value) {
-  zx_set(store("propertyError"), "value", zx(""));
-  zx_set(store("promptValue"), "value", value);
+  zx_set(storeField("propertyError"), "value", zx(""));
+  zx_set(storeField("promptValue"), "value", value);
   return zxv_undefined();
 }
 static Value propertyKey(Value event) {
@@ -743,14 +749,14 @@ static Value previousPage(Value data) {
   Value current = zx_get(data, "current");
   return zx_call(store("propertyPage"),
                  zx(zx_number(zx_get(current, "index")) -
-                    zx_number(store("propertyPageSize"))));
+                    zx_number(storeField("propertyPageSize"))));
 }
 
 static Value nextPage(Value data) {
   Value current = zx_get(data, "current");
   return zx_call(store("propertyPage"),
                  zx(zx_number(zx_get(current, "index")) +
-                    zx_number(store("propertyPageSize"))));
+                    zx_number(storeField("propertyPageSize"))));
 }
 
 static Value currentTitle(Value data) {
@@ -831,31 +837,31 @@ static Value InfoDialog(void) {
   Value editing =
       zx_bool((!(!zx_truth(zx_get(current, "renameItem")))) &&
               (!zxv_equal(zx_get(zx_get(current, "renameItem"), "name"),
-                          read(store("promptValue")))));
+                          read(storeField("promptValue")))));
   if (zx_truth(zx_get(current, "renameItem"))) {
     zx_method(
         body, "push",
         zx_element(
             "div", zx_props("className", zx("explorer-property-row")),
             zx_list(zx_element("span", zx_object(), zx_list("Name")),
-                    zx_element("input",
-                               zx_props("id", zx("explorer-property-name"),
-                                        "aria-label", zx("Name"), "autoFocus",
-                                        zx_bool(1), "textSelection",
-                                        zx_get(current, "textSelection"),
-                                        "value", read(store("promptValue")),
-                                        "onInput", zx(editProperty),
-                                        "onKeyDown", zx(propertyKey)),
-                               zx_array()),
+                    zx_element(
+                        "input",
+                        zx_props(
+                            "id", zx("explorer-property-name"), "aria-label",
+                            zx("Name"), "autoFocus", zx_bool(1),
+                            "textSelection", zx_get(current, "textSelection"),
+                            "value", read(storeField("promptValue")), "onInput",
+                            zx(editProperty), "onKeyDown", zx(propertyKey)),
+                        zx_array()),
                     zx_element("button",
                                zx_props("disabled", zx_bool(!zx_truth(editing)),
                                         "onClick", zx(renameFromProperties)),
                                zx_list("Rename")))));
-    if (zx_truth(read(store("propertyError"))))
+    if (zx_truth(read(storeField("propertyError"))))
       zx_method(body, "push",
                 zx_element("p",
                            zx_props("className", zx("explorer-modal-line")),
-                           zx_list(read(store("propertyError")))));
+                           zx_list(read(storeField("propertyError")))));
   }
   for (int i = 0; (i < zx_length(lines)); i++) {
     zx_method(body, "push",
@@ -864,9 +870,9 @@ static Value InfoDialog(void) {
   }
   if (zx_truth(zx_get(current, "volumePath")))
     zx_method(body, "push",
-              VolumeUsage(
-                  zx_props("volume", zx_call(zx_import("./devices", "volumeAt"),
-                                             zx_get(current, "volumePath")))));
+              VolumeUsage(zx_props("volume",
+                                   zx_call(zx_import("./devices.c", "volumeAt"),
+                                           zx_get(current, "volumePath")))));
   else if (((eq(zx_get(current, "kind"), "info") &&
              (zxv_equal((zx_truth(remote) ? zx_get(remote, "length")
                                           : zxv_undefined()),
@@ -896,7 +902,7 @@ static Value InfoDialog(void) {
                              zx_list(name)));
       }
     }
-    if ((zx_number(total) > zx_number(store("propertyPageSize"))))
+    if ((zx_number(total) > zx_number(storeField("propertyPageSize"))))
       zx_method(
           body, "push",
           zx_element(
@@ -928,14 +934,14 @@ static Value InfoDialog(void) {
                           zx_text(total)))),
                   zx_element(
                       "button",
-                      zx_props(
-                          "disabled",
-                          zx_bool(zx_number(zx(
-                                      zx_number(zx_get(current, "index")) +
-                                      zx_number(store("propertyPageSize")))) >=
-                                  zx_number(total)),
-                          "onClick",
-                          zx_bind(nextPage, zx_props("current", current))),
+                      zx_props("disabled",
+                               zx_bool(zx_number(zx(
+                                           zx_number(zx_get(current, "index")) +
+                                           zx_number(storeField(
+                                               "propertyPageSize")))) >=
+                                       zx_number(total)),
+                               "onClick",
+                               zx_bind(nextPage, zx_props("current", current))),
                       zx_list("Next")))));
   }
   Value content = zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
@@ -986,7 +992,8 @@ static Value InfoDialog(void) {
                               "when",
                               (zx_truth(remote)
                                    ? zx_call(
-                                         zx_import("./network-rules.c", "canEditServerPermissions"),
+                                         zx_import("./network-rules.c",
+                                                   "canEditServerPermissions"),
                                          remote)
                                    : zx_bool((zx_length(items) > 0) &&
                                              (!zxv_equal(
@@ -994,7 +1001,7 @@ static Value InfoDialog(void) {
                                                         "mode"),
                                                  zxv_undefined())))),
                               "disabled",
-                              zx_bool(zx_truth(read(store("busy"))) ||
+                              zx_bool(zx_truth(read(storeField("busy"))) ||
                                       zx_truth(editing)),
                               "onClick",
                               zx_bind(
@@ -1010,7 +1017,7 @@ static Value InfoDialog(void) {
                                           zx_get(zx_get(items, zx(0)), "gid"),
                                           zxv_undefined()))),
                               "disabled",
-                              zx_bool(zx_truth(read(store("busy"))) ||
+                              zx_bool(zx_truth(read(storeField("busy"))) ||
                                       zx_truth(editing)),
                               "onClick",
                               zx_bind(changeGroupOwner,
@@ -1103,7 +1110,7 @@ static Value failureTitle(Value data) {
 static Value operationsWidth(void) { return zx(540); }
 
 static Value editDestination(Value value) {
-  zx_set(store("promptValue"), "value", value);
+  zx_set(storeField("promptValue"), "value", value);
   return zxv_undefined();
 }
 
@@ -1189,7 +1196,7 @@ static Value localBatch(Value batch, Value i) {
 }
 
 static Value clearOperations(void) {
-  zx_set(store("operations"), "value", zx_array());
+  zx_set(storeField("operations"), "value", zx_array());
   return zxv_undefined();
 }
 
@@ -1456,9 +1463,9 @@ static Value ServerFailureDialog(Value current) {
                                          "aria-label",
                                          zx("New destination name"),
                                          "autoFocus", zx_bool(1), "value",
-                                         read(store("promptValue")), "onInput",
-                                         zx(editDestination), "onKeyDown",
-                                         zx(destinationKey)),
+                                         read(storeField("promptValue")),
+                                         "onInput", zx(editDestination),
+                                         "onKeyDown", zx(destinationKey)),
                                 zx_array())
                    : zx_null()),
               zx_element(
@@ -1555,14 +1562,14 @@ static Value OperationsDialog(void) {
               zx_element("h2",
                          zx_props("className", zx("explorer-modal-title")),
                          zx_list("File operations")),
-              (zx_truth(read(store("busy")))
+              (zx_truth(read(storeField("busy")))
                    ? zx_element(
                          "div", zx_object(),
                          zx_list(
                              zx_element("p",
                                         zx_props("className",
                                                  zx("explorer-modal-line")),
-                                        zx_list(read(store("progress")))),
+                                        zx_list(read(storeField("progress")))),
                              zx_element(
                                  "div",
                                  zx_props("className",
@@ -1571,10 +1578,10 @@ static Value OperationsDialog(void) {
                                              "button",
                                              zx_props("onClick",
                                                       store("togglePause")),
-                                             zx_list((
-                                                 zx_truth(read(store("paused")))
-                                                     ? zx("Resume")
-                                                     : zx("Pause")))),
+                                             zx_list((zx_truth(read(
+                                                          storeField("paused")))
+                                                          ? zx("Resume")
+                                                          : zx("Pause")))),
                                          zx_element(
                                              "button",
                                              zx_props("onClick",
@@ -1603,8 +1610,9 @@ static Value OperationsDialog(void) {
                                              zx_call(network("canPauseServer")),
                                              "onClick",
                                              network("toggleServerPause")),
-                                         zx_list((zx_truth(read(
-                                                      zx_call(network("networkValue"), "serverPaused")))
+                                         zx_list((zx_truth(read(zx_call(
+                                                      network("networkValue"),
+                                                      "serverPaused")))
                                                       ? zx("Resume")
                                                       : zx("Pause")))),
                                      zx_element(
@@ -1613,55 +1621,58 @@ static Value OperationsDialog(void) {
                                                   network("stopDiscovery")),
                                          zx_list("Cancel server operation"))))))
                    : zx_null()),
-              (zx_truth(read(store("secondProgress")))
-                   ? zx_element("div", zx_object(),
-                                zx_list(
-                                    zx_element(
-                                        "p",
-                                        zx_props("className",
-                                                 zx("explorer-modal-line")),
-                                        zx_list(read(store("secondProgress")))),
-                                    zx_element(
-                                        "div",
-                                        zx_props("className",
-                                                 zx("explorer-dialog-actions")),
-                                        zx_list(
-                                            zx_element(
-                                                "button",
-                                                zx_props("onClick",
-                                                         store("pauseSecond")),
-                                                zx_list((zx_truth(read(store(
-                                                             "secondPaused")))
-                                                             ? zx("Resume")
-                                                             : zx("Pause")))),
-                                            zx_element(
-                                                "button",
+              (zx_truth(read(storeField("secondProgress")))
+                   ? zx_element(
+                         "div",
+                         zx_object(),
+                         zx_list(
+                             zx_element(
+                                 "p",
+                                 zx_props("className",
+                                          zx("explorer-modal-line")),
+                                 zx_list(read(storeField("secondProgress")))),
+                             zx_element(
+                                 "div",
+                                 zx_props("className",
+                                          zx("explorer-dialog-actions")),
+                                 zx_list(
+                                     zx_element(
+                                         "button",
+                                         zx_props("onClick",
+                                                  store("pauseSecond")),
+                                         zx_list((zx_truth(read(storeField(
+                                                      "secondPaused")))
+                                                      ? zx("Resume")
+                                                      : zx("Pause")))),
+                                     zx_element("button",
                                                 zx_props("onClick",
                                                          store("cancelSecond")),
                                                 zx_list("Cancel operation"))))))
                    : zx_null()),
-              zx_method(read(zx_call(network("networkValue"), "serverQueue")), "map", zx(serverBatch)),
-              (zx_truth(zx_get(read(store("queued")), "length"))
+              zx_method(read(zx_call(network("networkValue"), "serverQueue")),
+                        "map", zx(serverBatch)),
+              (zx_truth(zx_get(read(storeField("queued")), "length"))
                    ? zx_element(
                          "p", zx_props("className", zx("explorer-modal-line")),
                          zx_list("Waiting transfers start when you close this "
                                  "window."))
                    : zx_null()),
-              zx_method(read(store("queued")), "map", zx(localBatch)),
-              (zx_truth(zx_get(read(store("operations")), "length"))
+              zx_method(read(storeField("queued")), "map", zx(localBatch)),
+              (zx_truth(zx_get(read(storeField("operations")), "length"))
                    ? zx_element(
                          "h2",
                          zx_props("className", zx("explorer-modal-title")),
                          zx_list("Recent operations"))
                    : zx_null()),
-              zx_method(read(store("operations")), "map", zx(modalLine)),
-              (((((((!zx_truth(read(store("busy")))) &&
-                    (!zx_truth(read(store("secondProgress"))))) &&
+              zx_method(read(storeField("operations")), "map", zx(modalLine)),
+              (((((((!zx_truth(read(storeField("busy")))) &&
+                    (!zx_truth(read(storeField("secondProgress"))))) &&
                    (!zx_truth(zx_call(network("serverProgress"))))) &&
-                  (!zx_truth(
-                      zx_get(read(zx_call(network("networkValue"), "serverQueue")), "length")))) &&
-                 (!zx_truth(zx_get(read(store("queued")), "length")))) &&
-                (!zx_truth(zx_get(read(store("operations")), "length"))))
+                  (!zx_truth(zx_get(
+                      read(zx_call(network("networkValue"), "serverQueue")),
+                      "length")))) &&
+                 (!zx_truth(zx_get(read(storeField("queued")), "length")))) &&
+                (!zx_truth(zx_get(read(storeField("operations")), "length"))))
                    ? zx_element(
                          "p", zx_props("className", zx("explorer-modal-line")),
                          zx_list("No file operations this session."))
@@ -1669,13 +1680,13 @@ static Value OperationsDialog(void) {
   Value buttons = zx_call(
       zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
       zx_props("children",
-               zx_list(zx_element(
-                           "button",
-                           zx_props("disabled",
-                                    zx_bool(!zx_truth(zx_get(
-                                        read(store("operations")), "length"))),
-                                    "onClick", zx(clearOperations)),
-                           zx_list("Clear history")),
+               zx_list(zx_element("button",
+                                  zx_props("disabled",
+                                           zx_bool(!zx_truth(zx_get(
+                                               read(storeField("operations")),
+                                               "length"))),
+                                           "onClick", zx(clearOperations)),
+                                  zx_list("Clear history")),
                        zx_element("button",
                                   zx_props("autoFocus", zx_bool(1), "onClick",
                                            zx(dismissDialog)),
@@ -1690,7 +1701,7 @@ static Value OperationsDialog(void) {
 
 static Value SortDialog(void) {
   Value tab = zx_call(store("currentTab"));
-  Value fields = zx_method(store("sortOptions"), "filter", zx(sortable));
+  Value fields = zx_method(storeField("sortOptions"), "filter", zx(sortable));
   Value content = zx_call(
       zx_import("ziran/ui/surfaces.c", "ui_dialog_body"),
       zx_props(
@@ -1752,15 +1763,15 @@ static Value AboutTemplatesDialog(Value current) {
                           "Create from template in any local folder to make a "
                           "copy. The original stays here.")),
               zx_element("p", zx_object(), zx_list(zx_get(current, "value"))),
-              zx_element(
-                  "button",
-                  zx_props("aria-pressed",
-                           zx_bool(!zx_truth(read(store("explainTemplates")))),
-                           "onClick", store("toggleTemplateHelp")),
-                  zx_list((zx_truth(read(store("explainTemplates")))
-                               ? zx("")
-                               : zx("✓ ")),
-                          "Don’t show this explanation again")))));
+              zx_element("button",
+                         zx_props("aria-pressed",
+                                  zx_bool(!zx_truth(
+                                      read(storeField("explainTemplates")))),
+                                  "onClick", store("toggleTemplateHelp")),
+                         zx_list((zx_truth(read(storeField("explainTemplates")))
+                                      ? zx("")
+                                      : zx("✓ ")),
+                                 "Don’t show this explanation again")))));
   Value buttons = zx_call(
       zx_import("ziran/ui/surfaces.c", "ui_dialog_actions"),
       zx_props("children",
@@ -1773,7 +1784,7 @@ static Value AboutTemplatesDialog(Value current) {
                            zx_props("className", zx("mui-filled"), "disabled",
                                     zx_bool((zxv_equal(zx_get(current, "index"),
                                                        zx(1))) &&
-                                            zx_truth(read(store("busy")))),
+                                            zx_truth(read(storeField("busy")))),
                                     "onClick", zx(acceptTemplates)),
                            zx_list(zx_get(current, "text"))))));
   return zx_call(
@@ -1819,12 +1830,13 @@ static Value TemplatesDialog(Value current) {
               zx_element("h2",
                          zx_props("className", zx("explorer-modal-title")),
                          zx_list(zx_get(current, "title"))),
-              zx_element("button",
-                         zx_props("when",
-                                  zx_bool(!zxv_equal(zx_get(current, "value"),
-                                                     store("templateFolder"))),
-                                  "onClick", zx(firstTemplatePage)),
-                         zx_list("Up one folder")),
+              zx_element(
+                  "button",
+                  zx_props("when",
+                           zx_bool(!zxv_equal(zx_get(current, "value"),
+                                              storeField("templateFolder"))),
+                           "onClick", zx(firstTemplatePage)),
+                  zx_list("Up one folder")),
               zx_element("p",
                          zx_props("when", zx_bool(!(!zx_truth(
                                               zx_get(current, "text"))))),

@@ -1,6 +1,7 @@
 #include "controller.h"
 #include "entry-revision.h"
-#define store(name) zx_import("./store", name)
+#include "state-access.h"
+#define store(name) zx_import("./store-core.c", name)
 #define model(name) zx_import("./model", name)
 #define desktop(name) zx_import("ziran/desktop/desktop", name)
 #define read(key) get(get(state, key), "value")
@@ -88,7 +89,7 @@ static Value visibleItems(void) {
   return kept;
 }
 static Value placeIcon(Value path) {
-  return call(zx_import("./places", "placeIcon"), path);
+  return call(zx_import("./interaction-state.c", "sidebarPlaceIcon"), path);
 }
 static void decode(Value item, Value caps) {
   int photo = flag(item, "thumbnail");
@@ -213,13 +214,13 @@ Value locationIcon(void) {
   Value path = get(call(store("currentTab")), "cwd");
   if (zx_truth(call(store("isTrash"))))
     return str("user-trash");
-  if (zxv_equal(path, store("COMPUTER")))
+  if (zxv_equal(path, storeField("COMPUTER")))
     return str("computer");
-  if (zxv_equal(path, store("RECENT")))
+  if (zxv_equal(path, storeField("RECENT")))
     return str("document-open-recent");
-  if (zxv_equal(path, store("NETWORK")))
+  if (zxv_equal(path, storeField("NETWORK")))
     return str("network-workgroup");
-  if (flag(store("mountedParents"), path))
+  if (flag(storeField("mountedParents"), path))
     return str("folder-remote");
   Value place = placeIcon(path);
   return zx_truth(place) ? place

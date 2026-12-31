@@ -1,3 +1,4 @@
+#include "state-access.h"
 #ifndef provider
 #define provider(module, name) zx_import(module, name)
 static Value lastRenamer(void) {
@@ -7,7 +8,7 @@ static void saveRenamer(Value mode) {
   zxv_write_data(zx("explorer"), zx("last-renamer"), mode);
 }
 #endif
-#define store(n) provider("./store", n)
+#define store(n) provider("./store-core.c", n)
 #define model(n) provider("./model", n)
 #define network(n) provider("./network-core.c", n)
 #define directory(n) provider("ziran/namespace/directory", n)
@@ -74,7 +75,8 @@ void chooseFiles(Value paths) {
   picker = zx_props("picker", zx_bool(1), "existing", paths, "pattern", "*",
                     "chosen", zx_array(), "hidden", G(tab, "showHidden"),
                     "visible", zx_array(), "location", "", "page", 0);
-  browse(eq(zx_method(cwd, "charAt", 0), "/") ? cwd : store("homeDirectory"));
+  browse(eq(zx_method(cwd, "charAt", 0), "/") ? cwd
+                                              : storeField("homeDirectory"));
   refresh();
 }
 Value tickPicker(Value time) {
@@ -154,8 +156,8 @@ void openBulkRenamer(Value initial, Value server) {
   Value last = lastRenamer();
   int seconds = zxv_now() / 1000;
   batch = zx_props("server", zx_bool(zx_truth(server)), "listingRevision",
-                   G(store("networkRevision"), "value"), "openedAt", seconds,
-                   "marked", zx_array(), "drafts", zx_object(), "rule",
+                   G(storeField("networkRevision"), "value"), "openedAt",
+                   seconds, "marked", zx_array(), "drafts", zx_object(), "rule",
                    zx_call(provider("./rename", "renameRule"),
                            has(modes(), last) ? last : zx("Number")));
   replaceItems(items, 0);
@@ -166,19 +168,19 @@ void openBulkRenamer(Value initial, Value server) {
 }
 void renameSelected(Value forceBulk) {
   Value tab = zx_call(store("currentTab")), cwd = G(tab, "cwd");
-  if (!yes(store("mountedParents"), cwd)) {
+  if (!yes(storeField("mountedParents"), cwd)) {
     if (zx_truth(forceBulk) || zx_length(zx_call(store("targets"))) > 1)
       openBulkRenamer(zxv_undefined(), zx_bool(0));
     else
       zx_call(store("openPrompt"), "rename", "");
     return;
   }
-  Value rows = zx_call(network("networkRows"),
-                       G(provider("./navigation", "activePane"), "value"), tab,
-                       zx_call(network("networkListing"), cwd));
+  Value rows =
+      zx_call(network("networkRows"), G(navField("activePane"), "value"), tab,
+              zx_call(network("networkListing"), cwd));
   Value selection = zx_call(provider("./network-rules.c", "selectedLocations"), tab, rows);
   if (!zx_length(selection))
-    S(store("error"), "value", "Select server items to rename");
+    S(storeField("error"), "value", "Select server items to rename");
   else if (!zx_truth(forceBulk) && zx_length(selection) == 1)
     zx_call(network("remoteName"), G(selection, 0), zxv_undefined(), zxv_undefined());
   else {
@@ -237,7 +239,7 @@ static void closeBatch(void) {
   closePicker();
   batch = zxv_undefined();
   S(opened, "value", zx_bool(0));
-  zx_call(provider("./navigation", "focusFiles"));
+  zx_call(provider("./navigation.c", "focusFiles"));
 }
 static void batchEffect(Value op, Value arg) {
   Value items = G(batch, "items"), paths = G(batch, "paths");

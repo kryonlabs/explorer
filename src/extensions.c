@@ -1,5 +1,6 @@
+#include "state-access.h"
 #include <zx.h>
-#define store(name) zx_import("./store", name)
+#define store(name) zx_import("./store-core.c", name)
 #define desktop(name) zx_import("ziran/desktop/desktop", name)
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 #define surface(name, props) zx_call(zx_import("ziran/ui/surfaces.c", name), props)
@@ -7,11 +8,11 @@
 #define field(obj, key) zx_truth(zx_get(obj, key))
 #define eq(value, text) zxv_equal(value, zx(text))
 #define push(list, value) zxv_append(list, value)
-#define error(message) zx_set(store("error"), "value", message)
+#define error(message) zx_set(storeField("error"), "value", message)
 static Value selection, paths, items, names, destinations, dropTarget, dropMove;
 static int hasDesktop, allFolders, pump;
 static double lastPump = -100;
-static Value current(void) { return read(store("dialog")); }
+static Value current(void) { return read(storeField("dialog")); }
 static int capable(Value key) {
   return field(zx_call(desktop("desktopCapabilities")), key);
 }
@@ -25,7 +26,7 @@ void tickExtensions(double time) {
   }
 }
 static int desktopAvailable(void) {
-  Value path = store("desktopFolder");
+  Value path = storeField("desktopFolder");
   if (!zx_truth(path))
     return 0;
   Value result = zx_call(zx_import("ziran/namespace/filesystem", "filesystem"),
@@ -53,8 +54,8 @@ void sendSelectedFoldersOrLinks(Value link) {
   Value files = sources(zx_call(store("currentTab")), entries);
   if (zx_truth(link)) {
     if (desktopAvailable())
-      zx_call(store("sendSelection"), entries, files, store("desktopFolder"),
-              zx_bool(1));
+      zx_call(store("sendSelection"), entries, files,
+              storeField("desktopFolder"), zx_bool(1));
     else
       error("The Desktop folder is unavailable");
   } else if (foldersOnly(entries))
@@ -70,9 +71,9 @@ static void prepareSendTo(Value cwd) {
   destinations = zx_array();
   hasDesktop = desktopAvailable();
   allFolders = foldersOnly(selection);
-  Value devices = read(zx_import("./devices", "devices")),
-        volumes = read(zx_import("./devices", "volumes")),
-        bookmarks = read(store("bookmarks"));
+  Value devices = read(deviceField("devices")),
+        volumes = read(deviceField("volumes")),
+        bookmarks = read(storeField("bookmarks"));
   for (int i = 0; i < zx_length(devices); i++)
     addDestination(zx_get(zx_get(devices, i), "path"), cwd);
   for (int i = 0; i < zx_length(volumes); i++) {
@@ -155,7 +156,7 @@ Value offerDrop(Value source, Value destination, Value move) {
   return zx_bool(1);
 }
 static void focusFiles(void) {
-  zx_call(zx_import("./navigation", "focusFiles"));
+  zx_call(zx_import("./navigation.c", "focusFiles"));
 }
 static void dismiss(void) {
   if (capable(zx("actions")))
@@ -200,7 +201,7 @@ static void send(Value path) {
 }
 static void linkDesktop(void) {
   dismiss();
-  zx_call(store("sendSelection"), selection, paths, store("desktopFolder"),
+  zx_call(store("sendSelection"), selection, paths, storeField("desktopFolder"),
           zx_bool(1));
 }
 static Value button(Value label, Value callback, int enabled) {
