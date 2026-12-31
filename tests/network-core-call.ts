@@ -49,8 +49,6 @@ export function main(): void {
     recordOperation: () => {},
     localFilesChanged: () => {},
     recordServerHistory: (direction: string, item: any) => history.push(item),
-    replayCallback: (batch: any[]) => (undoing: boolean) =>
-      core.replayServer(batch, undoing),
     pausable: rules.pausable,
     transferPath: rules.transferPath,
     hasMoveHistory: rules.hasMoveHistory,

@@ -373,9 +373,8 @@ static void launchItems(Value request) {
           failure = str("Application handlers unavailable in this namespace");
         } else if (!field(request, "value") &&
                    same(get(request, "index"), num(1))) {
-          call(host("chooseGuest"), listOf(path), str("automatic"));
-        } else if (!truth(
-                       call(host("tryLaunch"), path, get(request, "value")))) {
+          chooseGuest(listOf(path), str("automatic"));
+        } else if (!tryLaunch(path, get(request, "value"))) {
           failure = join(str("Cannot open in this namespace: "), zx_text(path));
         }
         continue;

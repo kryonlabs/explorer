@@ -1,88 +1,8 @@
-import * as core from "./store-core.c";
-import { normalize, isNetworkPath, virtualLabel, breadcrumbTrail, resolveLocation, visitHistory, historyStep } from "./tab-path.c";
-import { localSelection } from "./selection.c";
-import {
-  guestApps,
-  restricted,
-  guestHandlers,
-  launchGuest,
-  saveGuestDefault,
-  pollGuestApps
-} from "./guest-apps";
-import { forgetBookmarkShortcut } from "./bindings";
-import { planRenames } from "./rename-plan";
-import { directCopy, copyMode, allowParallelCopy, mountedDevices } from "./copy-policy";
-import { closeBranches, tickBranches, refreshBranches, expandedRows } from "./expanded";
+import type { Entry, SortMode, ViewMode } from "./model";
 import type { Branch } from "./expanded";
-import {
-  gtkBookmarks,
-  localFilePath,
-  serverAddress,
-  bookmarkAddress,
-  userFolders
-} from "./locations";
-import { toLower, hiddenNames, isHidden } from "./model";
-import { expandedName, renameSelection } from "./rename";
-import { close, focus, parseJson, readData, signal, writeData } from "ziran";
-import { env } from "ziran/process/command";
-import { filesystem } from "ziran/namespace/filesystem";
-import {
-  Directory,
-  openDirectory,
-  closeDirectory,
-  tickDirectory,
-  refreshDirectory
-} from "ziran/namespace/directory";
-import {
-  FileTask,
-  startFileJob,
-  stepFileJob,
-  reverseFileJob,
-  cancelFileJob
-} from "ziran/namespace/operations";
-import {
-  desktopHandlers,
-  desktopRequest,
-  desktopCapabilities,
-  recentFiles,
-  inspectLauncher,
-  chooseHandler
-} from "ziran/desktop/desktop";
-import type {
-  NetworkLocation,
-  DesktopHandler,
-  DesktopLocation
-} from "ziran/desktop/desktop";
-import { writeFiles } from "ziran/clipboard/clipboard";
-import {
-  byteCount,
-  formatSize,
-  addAllocation,
-  appendSizes,
-  searchKey,
-  searchMatches,
-  permissions,
-  modifiedLabel,
-  sortedEntries,
-  entryType,
-  lastOf,
-  Entry,
-  joinPath,
-  baseName,
-  directoryEntries,
-  fileEntry,
-  listDir,
-  matchSelectionPattern,
-  parentPath,
-  SortMode,
-  ViewMode
-} from "./model";
-
-// Explorer application state. Tabs own their directory listing, history,
-// selection and view settings; every mutation replaces the tab so signals
-// stay the single source of truth. The ZX array runtime exposes push and map,
-// so all trimming and reordering rebuild arrays with explicit loops.
-
+import type { DesktopHandler, NetworkLocation } from "ziran/desktop/desktop";
+import type { Directory } from "ziran/namespace/directory";
+import type { FileTask } from "ziran/namespace/operations";
 export type RemoteResults = {
   locations: NetworkLocation[];
   message: string;
@@ -200,76 +120,6 @@ type MenuState = {
   };
 };
 
-export const ZOOM_LEVELS = [
-  16, 24, 32, 48, 64, 96, 128, 160, 192, 256, 512, 1024
-];
-export const DEFAULT_ZOOM = [4, 1, 0];
-const HISTORY_LIMIT = 64;
-export const includeSubfolders = signal(true);
-export const includeServerSubfolders = signal(true);
-export const matchAccents = signal(false);
-export const matchCase = signal(false);
-
-const bookmarkLabels = signal<Record<string, string>>({});
-export const hiddenBookmarks = signal<string[]>([]);
-// Bind namespace access first so the initial tab and places exist before rendering.
-core.bindStore({
-  env, normalize, joinPath, filesystem, userFolders, DEFAULT_ZOOM, readData, parseJson,
-  bookmarkAddress, hiddenBookmarks, bookmarkLabels,
-  isList: (value: unknown) => Array.isArray(value),
-  isRecord: (value: unknown) => value !== null && typeof value === "object"
-});
-export const homeDirectory = core.initializeFolders();
-export const desktopFolder = core.userFolder("DESKTOP", "Desktop");
-export const templateFolder = core.userFolder("TEMPLATES", "Templates");
-export const tabs = signal<Tab[]>([core.makeTab(homeDirectory)]);
-export const active = signal(0);
-export const clipboard = signal<Clipboard>({ mode: "", cwd: "", names: [] });
-export const dialog = signal<Dialog>(core.makeDialog(""));
-export const status = signal("");
-export const error = signal("");
-export const sidebarVisible = signal(true);
-export const menubarVisible = signal(true);
-export const locationBar = signal<"buttons" | "entry" | "hidden">("entry");
-export const locationText = signal("");
-export const editingLocation = signal(false);
-
-export const menuIndex = signal(0);
-export const context = signal<ContextMenu>(null);
-export const bookmarks = signal<string[]>(core.loadBookmarks());
-
-const fileSupport = filesystem({ action: "capabilities" });
-
-export const NETWORK = "network:///";
-export const networkNames: Record<string, string> = {};
-export const mountedParents: Record<string, string> = {};
-export const networkRevision = signal(0);
-export const COMPUTER = "computer:///";
-export const RECENT = "recent:///";
-
-export const statusOptions = [
-  "Display name",
-  "File type",
-  "Size",
-  "Size in bytes",
-  "Last modified",
-  "Hidden items",
-  "Free space",
-  "Folder path",
-  "Image dimensions"
-];
-export const statusFields = signal([
-  true,
-  true,
-  true,
-  false,
-  false,
-  true,
-  true,
-  true,
-  false
-]);
-
 export type ListingTotals = {
   count: number;
   folders: number;
@@ -277,30 +127,6 @@ export type ListingTotals = {
   bytes: number;
   unknown: boolean;
 };
-
-// Tabs -----------------------------------------------------------------------
-
-const closedTabs = signal<Tab[]>([]);
-
-export const focusOpenedTabs = signal(true);
-
-// Opening entries and previews --------------------------------------------------
-
-const PREVIEW_LIMIT = 64 * 1024;
-
-export const askScripts = signal(false);
-// Set by a launcher that points to a server or a virtual folder.
-export const linkedAddress = signal("");
-
-export const includePermissionContents = signal(false);
-export const recursivePermissions = signal(false);
-export const childMode = signal("644");
-export const groupChoices = signal<{ gid: number; name?: string }[]>([]);
-export const permissionAction = signal("");
-const grantBits = signal(0);
-const removeBits = signal(0);
-const executeMask = 0o111;
-
 export type PermissionChange = {
   action: "chmod";
   path: string;
@@ -308,365 +134,402 @@ export type PermissionChange = {
   mode: number;
   fileMode?: number;
 };
-
-// Bound link reads to the visible page, even for Select All in large folders.
-export const propertyPageSize = 6;
-
-async function guestDetails(lines: string[], path: string): Promise<void> {
-  try {
-    core.guestProperties(lines, await guestHandlers(path));
-  } catch {
-    /* Properties remain usable when the registry is unavailable. */
-  }
-}
-
-export const propertyError = signal("");
-
-// View settings ------------------------------------------------------------------
-
-export const expandable = signal(true);
-
-export const sortOptions: { mode: SortMode; label: string }[] = [
-  { mode: "name", label: "Name" },
-  { mode: "size", label: "Size" },
-  { mode: "type", label: "Type" },
-  { mode: "modified", label: "Modified" },
-  { mode: "created", label: "Created" },
-  { mode: "accessed", label: "Accessed" },
-  { mode: "changed", label: "Changed" },
-  { mode: "extension", label: "Extension" },
-  { mode: "location", label: "Location" },
-  { mode: "deleted", label: "Deleted" },
-  { mode: "original", label: "Original location" },
-  { mode: "permissions", label: "Permissions" },
-  { mode: "owner", label: "Owner" },
-  { mode: "group", label: "Group" },
-  { mode: "links", label: "Hard links" }
-];
-
-// File operations ------------------------------------------------------------------
-
-export const undoLabel = signal("");
-export const redoLabel = signal("");
-export const busy = signal(false);
-export const verifyCopies = signal(false);
-export const verifyServerCopies = signal(false);
-export const secondPaused = signal(false);
-export const secondProgress = signal("");
-export const confirmTrash = signal(false);
-type Waiting = { tasks: FileTask[]; move: boolean; label: string };
-export const queued = signal<Waiting[]>([]);
-export const paused = signal(false);
-export const progress = signal("");
-export const operations = signal<string[]>([]);
-
 type ServerReplay = (undoing: boolean) => boolean;
-export const serverHistoryPending = signal(false);
-export const undoLimit = signal(64);
+type Waiting = { tasks: FileTask[]; move: boolean; label: string };
 
-export const revealPaths = signal<string[]>([]);
+import { initializeStore } from "./store-core.c";
+export type StoreState = {
+  ZOOM_LEVELS: number[];
+  DEFAULT_ZOOM: number[];
+  includeSubfolders: { value: boolean };
+  includeServerSubfolders: { value: boolean };
+  matchAccents: { value: boolean };
+  matchCase: { value: boolean };
+  hiddenBookmarks: { value: string[] };
+  homeDirectory: string;
+  desktopFolder: string;
+  templateFolder: string;
+  tabs: { value: Tab[] };
+  active: { value: number };
+  clipboard: { value: Clipboard };
+  dialog: { value: Dialog };
+  status: { value: string };
+  error: { value: string };
+  sidebarVisible: { value: boolean };
+  menubarVisible: { value: boolean };
+  locationBar: { value: "buttons" | "entry" | "hidden" };
+  locationText: { value: string };
+  editingLocation: { value: boolean };
+  menuIndex: { value: number };
+  context: { value: ContextMenu };
+  bookmarks: { value: string[] };
+  NETWORK: string;
+  networkNames: Record<string, string>;
+  mountedParents: Record<string, string>;
+  networkRevision: { value: number };
+  COMPUTER: string;
+  RECENT: string;
+  statusOptions: string[];
+  statusFields: { value: boolean[] };
+  focusOpenedTabs: { value: boolean };
+  askScripts: { value: boolean };
+  linkedAddress: { value: string };
+  includePermissionContents: { value: boolean };
+  recursivePermissions: { value: boolean };
+  childMode: { value: string };
+  groupChoices: { value: { gid: number; name?: string }[] };
+  permissionAction: { value: string };
+  propertyPageSize: number;
+  propertyError: { value: string };
+  expandable: { value: boolean };
+  sortOptions: { mode: SortMode; label: string }[];
+  undoLabel: { value: string };
+  redoLabel: { value: string };
+  busy: { value: boolean };
+  verifyCopies: { value: boolean };
+  verifyServerCopies: { value: boolean };
+  secondPaused: { value: boolean };
+  secondProgress: { value: string };
+  confirmTrash: { value: boolean };
+  queued: { value: Waiting[] };
+  paused: { value: boolean };
+  progress: { value: string };
+  operations: { value: string[] };
+  serverHistoryPending: { value: boolean };
+  undoLimit: { value: number };
+  revealPaths: { value: string[] };
+  explainTemplates: { value: boolean };
+  templatePageSize: { value: number };
+  promptValue: { value: string };
+};
+const state = initializeStore();
+export const ZOOM_LEVELS = state.ZOOM_LEVELS;
+export const DEFAULT_ZOOM = state.DEFAULT_ZOOM;
+export const includeSubfolders = state.includeSubfolders;
+export const includeServerSubfolders = state.includeServerSubfolders;
+export const matchAccents = state.matchAccents;
+export const matchCase = state.matchCase;
+export const hiddenBookmarks = state.hiddenBookmarks;
+export const homeDirectory = state.homeDirectory;
+export const desktopFolder = state.desktopFolder;
+export const templateFolder = state.templateFolder;
+export const tabs = state.tabs;
+export const active = state.active;
+export const clipboard = state.clipboard;
+export const dialog = state.dialog;
+export const status = state.status;
+export const error = state.error;
+export const sidebarVisible = state.sidebarVisible;
+export const menubarVisible = state.menubarVisible;
+export const locationBar = state.locationBar;
+export const locationText = state.locationText;
+export const editingLocation = state.editingLocation;
+export const menuIndex = state.menuIndex;
+export const context = state.context;
+export const bookmarks = state.bookmarks;
+export const NETWORK = state.NETWORK;
+export const networkNames = state.networkNames;
+export const mountedParents = state.mountedParents;
+export const networkRevision = state.networkRevision;
+export const COMPUTER = state.COMPUTER;
+export const RECENT = state.RECENT;
+export const statusOptions = state.statusOptions;
+export const statusFields = state.statusFields;
+export const focusOpenedTabs = state.focusOpenedTabs;
+export const askScripts = state.askScripts;
+export const linkedAddress = state.linkedAddress;
+export const includePermissionContents = state.includePermissionContents;
+export const recursivePermissions = state.recursivePermissions;
+export const childMode = state.childMode;
+export const groupChoices = state.groupChoices;
+export const permissionAction = state.permissionAction;
+export const propertyPageSize = state.propertyPageSize;
+export const propertyError = state.propertyError;
+export const expandable = state.expandable;
+export const sortOptions = state.sortOptions;
+export const undoLabel = state.undoLabel;
+export const redoLabel = state.redoLabel;
+export const busy = state.busy;
+export const verifyCopies = state.verifyCopies;
+export const verifyServerCopies = state.verifyServerCopies;
+export const secondPaused = state.secondPaused;
+export const secondProgress = state.secondProgress;
+export const confirmTrash = state.confirmTrash;
+export const queued = state.queued;
+export const paused = state.paused;
+export const progress = state.progress;
+export const operations = state.operations;
+export const serverHistoryPending = state.serverHistoryPending;
+export const undoLimit = state.undoLimit;
+export const revealPaths = state.revealPaths;
+export const explainTemplates = state.explainTemplates;
+export const templatePageSize = state.templatePageSize;
+export const promptValue = state.promptValue;
+export {
+  userFolder,
+  makeDialog,
+  openInfo,
+  openDialog,
+  closeDialog,
+  showOperations,
+  recordOperation,
+  setUndoLimit,
+  undo,
+  redo,
+  cancelSecond,
+  pauseSecond,
+  cancelOperation,
+  togglePause,
+  quitWindow,
+  removeQueued,
+  confirmDelete,
+  serverPath,
+  searchSubfolders,
+  toggleSearchSubfolders,
+  localFilesChanged,
+  editLocation,
+  currentTab,
+  bookmarkLabel,
+  toggleBookmark,
+  disposeTab,
+  isNetwork,
+  virtualName,
+  breadcrumbPaths,
+  isRecent,
+  refreshTab,
+  tickTab,
+  tickFilesystem,
+  selectionCount,
+  toggleStatusField,
+  listingMessage,
+  listingTotals,
+  reload,
+  resolvePath,
+  navigate,
+  navigateTracked,
+  jumpHistory,
+  goBack,
+  goForward,
+  goUp,
+  goHome,
+  rememberClosed,
+  canReopen,
+  reopenTab,
+  closeOtherTabs,
+  moveTab,
+  openFolderTab,
+  switchTab,
+  selectTab,
+  selectRemote,
+  selectAll,
+  invertSelection,
+  clearSelection,
+  clickRow,
+  moveFocus,
+  spaceToggle,
+  firstSelected,
+  selectedNames,
+  targetIndex,
+  selectedEntry,
+  entryPath,
+  activate,
+  openPath,
+  openSelectedFolders,
+  canOpenWindow,
+  launchFolderWindow,
+  isLauncher,
+  editLauncher,
+  chooseLauncherRename,
+  canRun,
+  askRun,
+  confirmOpen,
+  previewFocused,
+  resetPermissionChanges,
+  mixedPermissions,
+  permissionMixed,
+  permissionShortcut,
+  adjustPermissions,
+  permissionSet,
+  togglePermission,
+  permissionPreview,
+  permissionChanges,
+  propertyPage,
+  addApplicationDetails,
+  iconSize,
+  canExpand,
+  toggleExpanded,
+  modeIndex,
+  setViewMode,
+  canSortBy,
+  sortCommand,
+  toggleHidden,
+  changeZoom,
+  targets,
+  validName,
+  createFile,
+  renamePreview,
+  submitRenameNames,
+  isTrashPath,
+  isTrash,
+  resolveTrash,
+  showTrash,
+  removeFromRecent,
+  trashSelected,
+  restoreToFolder,
+  confirmTrashDrop,
+  askDelete,
+  emptyTrash,
+  applyConflicts,
+  replaceConflict,
+  confirmRestoreParents,
+  skipConflict,
+  sendSelection,
+  transferSelection,
+  duplicateSelection,
+  makeLink,
+  toggleTemplateHelp,
+  visitTemplates,
+  confirmTemplates,
+  chooseTemplate,
+  templatePage,
+  nameDocument,
+  canChooseApplication,
+  selectGuestApplication,
+  confirmDefault,
+  orderResults,
+  canImportBookmarks,
+  importBookmarks,
+  addBookmarks,
+  addFolderBookmarks,
+  removeBookmark,
+  moveBookmark,
+  renameBookmark,
+  insideTrash,
+  openTreeMenu,
+  inspectFolder,
+  sidebarFolderAction,
+  openWithApplication,
+  closeContextMenu,
+  setMenuIndex,
+  toggleSidebar,
+  toggleMenubar,
+  toggleLocationBar,
+  openBookmarkRename,
+  commitPrompt,
+  canSearchWithCatfish,
+  searchWithCatfish,
+  pendingCapabilities
+} from "./store-core.c";
 
-export const explainTemplates = signal(
-  Number(readData("explorer", "explain-templates", "1")) === 1
-);
-export const templatePageSize = signal(50);
-
-async function chooseGuest(
-  paths: string[],
-  mode: "automatic" | "default" | "open"
-): Promise<void> {
-  const previous = dialog.value;
-  try {
-    core.guestChoice(paths, mode, previous, await guestHandlers(paths[0]));
-  } catch {
-    core.guestChoice(paths, mode, previous, undefined);
-  }
-}
-
-async function setGuestDefault(path: string, id: string): Promise<void> {
-  try {
-    core.guestDefaultResult(path, await saveGuestDefault(path, id));
-  } catch {
-    core.guestDefaultResult(path, false);
-  }
-}
-
-// Prompts ------------------------------------------------------------------
-
-export const promptValue = signal("");
-
-// ZX needs explicit signatures here for contextual typing in TSX consumers.
-export function userFolder(key: string, name: string): string { return core.userFolder(key, name); }
-export function makeDialog(kind: string): Dialog { return core.makeDialog(kind); }
-export function openInfo(title: string, lines: string[]): void { core.openInfo(title, lines); }
-export function openDialog(next: Dialog): void { core.openDialog(next); }
-export function closeDialog(): void { core.closeDialog(); }
-export function showOperations(): void { core.showOperations(); }
-export function recordOperation(record: string): void { core.recordOperation(record); }
-export function setUndoLimit(limit: number): void { core.setUndoLimit(limit); }
+// ZX requires fixed arity at the C boundary. C supplies all defaults.
+import * as core from "./store-core.c";
 export function recordServerHistory(
   direction: "" | "undo" | "redo",
   item?: { action: string; count: number; server: ServerReplay; downloads: string[] }
-): void { core.recordServerHistory(direction, item); }
-export function undo(): void { core.undo(); }
-export function redo(): void { core.redo(); }
-export function cancelSecond(): void { core.cancelSecond(); }
-export function pauseSecond(): void { core.pauseSecond(); }
-export function cancelOperation(): void { core.cancelOperation(); }
-export function togglePause(): void { core.togglePause(); }
-export function quitWindow(): void { core.quitWindow(); }
-export function removeQueued(index: number): void { core.removeQueued(index); }
-export function confirmDelete(names: string[]): void { core.confirmDelete(names); }
-export function serverPath(path: string): boolean { return core.serverPath(path); }
-export function searchSubfolders(): boolean { return core.searchSubfolders(); }
-export function toggleSearchSubfolders(): void { core.toggleSearchSubfolders(); }
-export function localFilesChanged(): void { core.localFilesChanged(); }
-export function editLocation(): void { core.editLocation(); }
-export function currentTab(): Tab { return core.currentTab(); }
-export function bookmarkLabel(path: string, compact: boolean): string { return core.bookmarkLabel(path, compact); }
-export function toggleBookmark(path: string): void { core.toggleBookmark(path); }
-export function disposeTab(tab: Tab): void { core.disposeTab(tab); }
-export function visitMounted(
-  uri: string,
-  name: string,
-  parent: string = NETWORK
-): void { core.visitMounted(uri, name, parent); }
-export function isNetwork(path: string): boolean { return core.isNetwork(path); }
-export function virtualName(path: string): string { return core.virtualName(path); }
-export function breadcrumbPaths(cwd: string): string[] { return core.breadcrumbPaths(cwd); }
-export function isRecent(): boolean { return core.isRecent(); }
-export function refreshTab(tab: Tab): Tab { return core.refreshTab(tab); }
-export function tickTab(tab: Tab, time: number): Tab { return core.tickTab(tab, time); }
-export function tickFilesystem(time: number): boolean { return core.tickFilesystem(time); }
-export function selectionCount(selected: boolean[]): number { return core.selectionCount(selected); }
-export function toggleStatusField(index: number): void { core.toggleStatusField(index); }
-export function listingMessage(tab: Tab): string { return core.listingMessage(tab); }
-export function listingTotals(): ListingTotals { return core.listingTotals(); }
-export function countItem(
-  totals: ListingTotals,
-  folder: boolean,
-  file: boolean,
-  size?: number
-): void { core.countItem(totals, folder, file, size); }
-export function describeItems(
-  totals: ListingTotals,
-  selected: boolean,
-  scope: string,
-  hidden: number,
-  single?: Entry
-): string { return core.describeItems(totals, selected, scope, hidden, single); }
-export function reload(): void { core.reload(); }
-export function resolvePath(base: string, input: string): string { return core.resolvePath(base, input); }
-export function navigate(path: string, track: boolean): void { core.navigate(path, track); }
-export function navigateTracked(path: string): void { core.navigateTracked(path); }
-export function jumpHistory(previous: boolean, distance: number): void { core.jumpHistory(previous, distance); }
-export function goBack(): void { core.goBack(); }
-export function goForward(): void { core.goForward(); }
-export function goUp(): void { core.goUp(); }
-export function goHome(): void { core.goHome(); }
-export function rememberClosed(tab: Tab): void { core.rememberClosed(tab); }
-export function canReopen(): boolean { return core.canReopen(); }
-export function reopenTab(): void { core.reopenTab(); }
-export function closeOtherTabs(): void { core.closeOtherTabs(); }
-export function moveTab(delta: number): void { core.moveTab(delta); }
-export function openFolderTab(path: string): void { core.openFolderTab(path); }
-export function prepareFolderTab(path?: string): Tab | undefined { return core.prepareFolderTab(path); }
-export function newTab(path?: string, foreground = true): void { core.newTab(path, foreground); }
-export function closeTab(index = active.value): void { core.closeTab(index); }
-export function switchTab(delta: number): void { core.switchTab(delta); }
-export function selectTab(index: number): void { core.selectTab(index); }
-export function selectRemote(remote: RemoteSelection): void { core.selectRemote(remote); }
-export function selectAll(): void { core.selectAll(); }
-export function invertSelection(): void { core.invertSelection(); }
-export function clearSelection(): void { core.clearSelection(); }
-export function selectPattern(
-  pattern: string,
-  accents = false,
-  sensitive = false
-): void { core.selectPattern(pattern, accents, sensitive); }
-export function clickRow(index: number, ctrl: boolean, shift: boolean): void { core.clickRow(index, ctrl, shift); }
-export function moveFocus(delta: number, extend: boolean, ctrl: boolean): void { core.moveFocus(delta, extend, ctrl); }
-export function spaceToggle(): void { core.spaceToggle(); }
-export function firstSelected(): number { return core.firstSelected(); }
-export function selectedNames(): string[] { return core.selectedNames(); }
-export function targetIndex(): number { return core.targetIndex(); }
-export function selectedEntry(): Entry | undefined { return core.selectedEntry(); }
-export function entryPath(tab: Tab, entry: Entry): string { return core.entryPath(tab, entry); }
-export function activate(index: number): void { core.activate(index); }
-export function openPath(path: string): void { core.openPath(path); }
-export function openSelectedFolders(windows: boolean): void { core.openSelectedFolders(windows); }
-export function canOpenWindow(path: string): boolean { return core.canOpenWindow(path); }
-export function launchFolderWindow(path: string) { return core.launchFolderWindow(path); }
-export function openFolderBatch(
-  paths: string[],
-  windows: boolean,
-  confirmed = false
-): void { core.openFolderBatch(paths, windows, confirmed); }
-export function isLauncher(item: Entry): boolean { return core.isLauncher(item); }
-export function editLauncher(index: number): void { core.editLauncher(index); }
-export function chooseLauncherRename(edit: boolean): void { core.chooseLauncherRename(edit); }
-export function canRun(index: number): boolean { return core.canRun(index); }
-export function askRun(index: number): void { core.askRun(index); }
-export function confirmRun(inTerminal: boolean = false, trust: boolean = false): void { core.confirmRun(inTerminal, trust); }
-export function confirmOpen(): void { core.confirmOpen(); }
-export function previewFocused(): void { core.previewFocused(); }
-export function editGroup(explicit?: Entry[]): void { core.editGroup(explicit); }
-export function editPermissions(explicit?: Entry[], remote?: NetworkLocation[]): void { core.editPermissions(explicit, remote); }
-export function resetPermissionChanges(): void { core.resetPermissionChanges(); }
-export function mixedPermissions(): boolean { return core.mixedPermissions(); }
-export function permissionMixed(bit: number): boolean { return core.permissionMixed(bit); }
-export function permissionShortcut(): string { return core.permissionShortcut(); }
-export function adjustPermissions(): void { core.adjustPermissions(); }
-export function permissionSet(bit: number): boolean { return core.permissionSet(bit); }
-export function togglePermission(bit: number): void { core.togglePermission(bit); }
-export function permissionPreview(): string { return core.permissionPreview(); }
-export function permissionChanges(
-  current: Dialog,
-  value: string
-): PermissionChange[] | undefined { return core.permissionChanges(current, value); }
-export function propertyPage(index: number): void { core.propertyPage(index); }
-export function showSelectionProperties(
-  selection: Entry[],
-  details: string[],
-  remoteItems?: NetworkLocation[]
-): void { core.showSelectionProperties(selection, details, remoteItems); }
-export function addApplicationDetails(
-  lines: string[],
-  location: DesktopLocation
-): void { core.addApplicationDetails(lines, location); }
-export function editPropertyName(entry: Entry, remote?: NetworkLocation): void { core.editPropertyName(entry, remote); }
-export function showProperties(explicit?: Entry[]): void { core.showProperties(explicit); }
-export function iconSize(tab: Tab): number { return core.iconSize(tab); }
-export function canExpand(tab: Tab, entry: Entry): boolean { return core.canExpand(tab, entry); }
-export function toggleExpanded(index: number): void { core.toggleExpanded(index); }
-export function modeIndex(mode: ViewMode): number { return core.modeIndex(mode); }
-export function setViewMode(mode: ViewMode): void { core.setViewMode(mode); }
-export function canSortBy(mode: SortMode): boolean { return core.canSortBy(mode); }
-export function sortCommand(id: string): void { core.sortCommand(id); }
-export function setSortMode(mode: SortMode, descending?: boolean): void { core.setSortMode(mode, descending); }
-export function toggleHidden(): void { core.toggleHidden(); }
-export function changeZoom(direction: number): void { core.changeZoom(direction); }
-export function targets(): Entry[] { return core.targets(); }
-export function validName(name: string): boolean { return core.validName(name); }
-export function createFolder(name: string, parent = currentTab().cwd): void { core.createFolder(name, parent); }
-export function createFile(name: string): void { core.createFile(name); }
-export function renamePreview(): string[] { return core.renamePreview(); }
-export function submitRenameNames(
-  items: Entry[],
-  paths: string[],
-  names: string[]
-): string { return core.submitRenameNames(items, paths, names); }
-export function isTrashPath(path: string): boolean { return core.isTrashPath(path); }
-export function isTrash(): boolean { return core.isTrash(); }
-export function resolveTrash(): string { return core.resolveTrash(); }
-export function showTrash(): void { core.showTrash(); }
-export function removeFromRecent(): void { core.removeFromRecent(); }
-export function trashSelected(): void { core.trashSelected(); }
-export function restoreSelected(show = false): void { core.restoreSelected(show); }
-export function restoreToFolder(): void { core.restoreToFolder(); }
-export function confirmTrashDrop(paths: string[]): void { core.confirmTrashDrop(paths); }
-export function askDelete(): void { core.askDelete(); }
-export function emptyTrash(): void { core.emptyTrash(); }
-export function copySelection(cut: boolean, branch?: Entry): void { core.copySelection(cut, branch); }
-export function applyConflicts(keep: boolean): void { core.applyConflicts(keep); }
-export function replaceConflict(all: boolean): void { core.replaceConflict(all); }
-export function mergeConflict(all = false): void { core.mergeConflict(all); }
-export function confirmRestoreParents(): void { core.confirmRestoreParents(); }
-export function skipConflict(): void { core.skipConflict(); }
-export function pastePaths(
-  paths: string[],
-  cut: boolean,
-  destination: string,
-  link = false
-): void { core.pastePaths(paths, cut, destination, link); }
-export function sendSelection(
-  items: Entry[],
-  paths: string[],
-  destination: string,
-  link: boolean
-): void { core.sendSelection(items, paths, destination, link); }
-export function transferSelection(destination: string, move: boolean): void { core.transferSelection(destination, move); }
-export function duplicateSelection(): void { core.duplicateSelection(); }
-export function makeLink(): void { core.makeLink(); }
-export function toggleTemplateHelp(): void { core.toggleTemplateHelp(); }
-export function visitTemplates(): void { core.visitTemplates(); }
-export function confirmTemplates(): void { core.confirmTemplates(); }
-export function chooseTemplate(): void { core.chooseTemplate(); }
-export function templatePage(direction: number): void { core.templatePage(direction); }
-export function nameDocument(index: number): void { core.nameDocument(index); }
-export function canChooseApplication(): boolean { return core.canChooseApplication(); }
-export function selectGuestApplication(app: DesktopHandler): void { core.selectGuestApplication(app); }
-export function openWith(changeDefault: boolean = false, explicit?: Entry): void { core.openWith(changeDefault, explicit); }
-export function confirmDefault(): void { core.confirmDefault(); }
-export function openTerminalHere(index: number = firstSelected()): void { core.openTerminalHere(index); }
-export function duplicateName(name: string, number = 1): string { return core.duplicateName(name, number); }
-export function orderResults(tab: Tab): Tab { return core.orderResults(tab); }
-export function runSearch(query: string, recursive = searchSubfolders()): void { core.runSearch(query, recursive); }
-export function canImportBookmarks(): boolean { return core.canImportBookmarks(); }
-export function importBookmarks(): void { core.importBookmarks(); }
-export function addBookmarks(): void { core.addBookmarks(); }
-export function addFolderBookmarks(folders: string[]): void { core.addFolderBookmarks(folders); }
-export function removeBookmark(index: number): void { core.removeBookmark(index); }
-export function moveBookmark(index: number, delta: number): void { core.moveBookmark(index, delta); }
-export function renameBookmark(index: number, value: string): void { core.renameBookmark(index, value); }
-export function insideTrash(path: string): boolean { return core.insideTrash(path); }
-export function openTreeMenu(x: number, y: number, path: string): void { core.openTreeMenu(x, y, path); }
-export function inspectFolder(path: string): Entry | undefined { return core.inspectFolder(path); }
-export function sidebarFolderAction(id: string, branch: Entry): void { core.sidebarFolderAction(id, branch); }
-export function openContextMenu(
-  x: number,
-  y: number,
-  index: number,
-  scope: ContextScope = "files",
-  remoteDocument?: NetworkLocation
-): void { core.openContextMenu(x, y, index, scope, remoteDocument); }
-export function openWithApplication(path: string, handler: string): void { core.openWithApplication(path, handler); }
-export function closeContextMenu(): void { core.closeContextMenu(); }
-export function setMenuIndex(index: number): void { core.setMenuIndex(index); }
-export function toggleSidebar(): void { core.toggleSidebar(); }
-export function toggleMenubar(): void { core.toggleMenubar(); }
-export function toggleLocationBar(mode: "buttons" | "entry"): void { core.toggleLocationBar(mode); }
-export function openPrompt(
-  kind: "location" | "folder" | "file" | "rename" | "search" | "pattern",
-  initial: string,
-  branch?: Entry
-): void { core.openPrompt(kind, initial, branch); }
-export function openBookmarkRename(index: number): void { core.openBookmarkRename(index); }
-export function commitPrompt(value: string): void { core.commitPrompt(value); }
-export function canSearchWithCatfish(): boolean { return core.canSearchWithCatfish(); }
-export function searchWithCatfish(query: string): void { core.searchWithCatfish(query); }
-export function pendingCapabilities(): string[] { return core.pendingCapabilities(); }
-function tryLaunch(path: string, id: string): boolean { try { launchGuest(path, id); return true; } catch { return false; } }
-function pathExists(path: string): boolean { return filesystem({action:"stat",path}).ok; }
-function stringify(value: unknown): string { return JSON.stringify(value); }
-core.attachStore({
-  COMPUTER, DEFAULT_ZOOM, HISTORY_LIMIT, NETWORK, PREVIEW_LIMIT,
-  RECENT, ZOOM_LEVELS, active, addAllocation, allowParallelCopy,
-  appendSizes, askScripts, baseName, bookmarkAddress, bookmarkLabels,
-  bookmarks, breadcrumbTrail, busy, byteCount, cancelFileJob,
-  childMode, chooseGuest, chooseHandler, clipboard, close,
-  closeBranches, closeDirectory, closedTabs, confirmTrash,
-  context, copyMode, decodeURIComponent: (name: string) => decodeURIComponent(name), desktopCapabilities, desktopHandlers,
-  desktopRequest, dialog, directCopy, directoryEntries, editingLocation,
-  entryType, env, error, executeMask, expandable,
-  expandedName, expandedRows, explainTemplates, fileEntry, fileSupport,
-  filesystem, focus, focusOpenedTabs, forgetBookmarkShortcut, formatSize,
-  grantBits, groupChoices, gtkBookmarks, guestApps, guestDetails,
-  hiddenBookmarks, hiddenNames, historyStep, homeDirectory, includePermissionContents,
-  includeServerSubfolders, includeSubfolders, inspectLauncher, isHidden, isNetworkPath,
-  joinPath, lastOf, linkedAddress, listDir, localFilePath,
-  localSelection, locationBar, locationText, matchAccents,
-  matchCase, matchSelectionPattern, menuIndex, menubarVisible, modifiedLabel,
-  mountedDevices, mountedParents, networkNames, networkRevision, normalize,
-  openDirectory, operations, parentPath, pathExists, paused,
-  permissionAction, permissions, planRenames, pollGuestApps, progress,
-  promptValue, propertyError, propertyPageSize, queued, recentFiles,
-  recursivePermissions, redoLabel, refreshBranches, refreshDirectory, removeBits,
-  renameSelection, resolveLocation, restricted, revealPaths, reverseFileJob,
-  searchKey, searchMatches, secondPaused, secondProgress, serverAddress,
-  serverHistoryPending, setGuestDefault, sidebarVisible, sortOptions, sortedEntries,
-  startFileJob, status, statusFields, statusOptions, stepFileJob,
-  stringify, tabs, templateFolder, templatePageSize, tickBranches,
-  tickDirectory, toLower, tryLaunch, undoLabel, undoLimit,
-  verifyCopies, virtualLabel, visitHistory, writeData, writeFiles
-});
+): void {
+  core.recordServerHistory(direction, item);
+}
+
+export function visitMounted(uri: string, name: string, parent?: string): void {
+  core.visitMounted(uri, name, parent);
+}
+
+export function countItem(totals: ListingTotals, folder: boolean, file: boolean, size?: number): void {
+  core.countItem(totals, folder, file, size);
+}
+
+export function describeItems(totals: ListingTotals, selected: boolean, scope: string, hidden: number, single?: Entry): string {
+  return core.describeItems(totals, selected, scope, hidden, single);
+}
+
+export function prepareFolderTab(path?: string): Tab | undefined {
+  return core.prepareFolderTab(path);
+}
+
+export function newTab(path?: string, foreground?: boolean): void {
+  core.newTab(path, foreground);
+}
+
+export function closeTab(index?: number): void {
+  core.closeTab(index);
+}
+
+export function selectPattern(pattern: string, accents?: boolean, sensitive?: boolean): void {
+  core.selectPattern(pattern, accents, sensitive);
+}
+
+export function openFolderBatch(paths: string[], windows: boolean, confirmed?: boolean): void {
+  core.openFolderBatch(paths, windows, confirmed);
+}
+
+export function confirmRun(inTerminal?: boolean, trust?: boolean): void {
+  core.confirmRun(inTerminal, trust);
+}
+
+export function editGroup(explicit?: Entry[]): void {
+  core.editGroup(explicit);
+}
+
+export function editPermissions(explicit?: Entry[], remote?: NetworkLocation[]): void {
+  core.editPermissions(explicit, remote);
+}
+
+export function showSelectionProperties(selection: Entry[], details: string[], remoteItems?: NetworkLocation[]): void {
+  core.showSelectionProperties(selection, details, remoteItems);
+}
+
+export function editPropertyName(entry: Entry, remote?: NetworkLocation): void {
+  core.editPropertyName(entry, remote);
+}
+
+export function showProperties(explicit?: Entry[]): void {
+  core.showProperties(explicit);
+}
+
+export function setSortMode(mode: SortMode, descending?: boolean): void {
+  core.setSortMode(mode, descending);
+}
+
+export function createFolder(name: string, parent?: string): void {
+  core.createFolder(name, parent);
+}
+
+export function restoreSelected(show?: boolean): void {
+  core.restoreSelected(show);
+}
+
+export function copySelection(cut: boolean, branch?: Entry): void {
+  core.copySelection(cut, branch);
+}
+
+export function mergeConflict(all?: boolean): void {
+  core.mergeConflict(all);
+}
+
+export function pastePaths(paths: string[], cut: boolean, destination: string, link?: boolean): void {
+  core.pastePaths(paths, cut, destination, link);
+}
+
+export function openWith(changeDefault?: boolean, explicit?: Entry): void {
+  core.openWith(changeDefault, explicit);
+}
+
+export function openTerminalHere(index?: number): void {
+  core.openTerminalHere(index);
+}
+
+export function duplicateName(name: string, number?: number): string {
+  return core.duplicateName(name, number);
+}
+
+export function runSearch(query: string, recursive?: boolean): void {
+  core.runSearch(query, recursive);
+}
+
+export function openContextMenu(x: number, y: number, index: number, scope?: ContextScope, remoteDocument?: NetworkLocation): void {
+  core.openContextMenu(x, y, index, scope, remoteDocument);
+}
+
+export function openPrompt(kind: "location" | "folder" | "file" | "rename" | "search" | "pattern", initial: string, branch?: Entry): void {
+  core.openPrompt(kind, initial, branch);
+}

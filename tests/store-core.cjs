@@ -111,3 +111,53 @@ const second = initial.makeTab("/home");
 assert.notEqual(first.id, second.id);
 assert.equal(second.seenChanges, 1);
 assert.equal(second.zoomLevels[0], 4);
+
+// Initialize through the production import path. Both controllers must keep
+// their signal identities and share the original tab, even after a second init.
+const device = {
+  signal: value => ({ value }), env: key => settings[key],
+  readData: (_, key, initial) => key === "explain-templates" ? "0" : initial,
+  parseJson: text => ({ ok: true, value: JSON.parse(text) }),
+  filesystem: () => ({ ok: true }), focus() {}
+};
+let previewStarts = 0;
+const dependencies = {
+  "./model": { joinPath: (a, b) => a + "/" + b },
+  "./tab-path.c": { normalize: path => path },
+  "./guest-apps.c": {
+    guestMode: () => ({ restricted: true, guestApps: true }),
+    guestHandlers: () => Promise.resolve(apps),
+    saveGuestDefault: () => Promise.reject(new Error("registry unavailable"))
+  },
+  "./server-preview.c": { previewSignal() { previewStarts++; } }
+};
+const load = name => name.startsWith("ziran/") ? device : dependencies[name] || {};
+const local = dependencies["./store-core.c"] = require("./store-loader.js")(device, load);
+const remote = require("./network-loader.js")(device, load);
+const mounted = remote.initializeNetwork();
+const state = local.initializeStore();
+assert.equal(remote.initializeNetwork(), mounted);
+assert.equal(previewStarts, 1);
+assert.equal(local.storeValue("tabs"), state.tabs);
+assert.equal(local.currentTab().id, "tab-1");
+assert.equal(local.currentTab().cwd, "/home");
+assert.equal(state.explainTemplates.value, false);
+assert.equal(remote.networkValue("serverQueue"), mounted.serverQueue);
+for (const key of ["mountedParents", "networkRevision", "serverHistoryPending", "dialog"])
+  assert.equal(mounted[key], state[key]);
+
+async function registryReplies() {
+  local.openInfo("Details", ["name"]);
+  local.addApplicationDetails(state.dialog.value.lines, { path: "/a" });
+  await Promise.resolve();
+  assert.deepEqual(state.dialog.value.lines, ["name", "MIME type: text/plain", "Opens with: Editor"]);
+  local.addApplicationDetails(state.dialog.value.lines, { path: "/a" });
+  local.closeDialog();
+  await Promise.resolve();
+  assert.equal(state.dialog.value.kind, "");
+  local.openDialog({ ...local.makeDialog("defaultApp"), text: "/a", value: "abc" });
+  local.confirmDefault();
+  await Promise.resolve();
+  assert.equal(state.error.value, "Cannot save guest default for /a");
+}
+registryReplies().catch(error => { console.error(error); process.exitCode = 1; });

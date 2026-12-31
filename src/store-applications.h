@@ -60,8 +60,7 @@ void openWith(Value changeDefault, Value explicitItems) {
         push(paths, entryPath(currentTab(), file));
       }
     }
-    call(host("chooseGuest"), paths,
-         truth(changeDefault) ? str("default") : str("open"));
+    chooseGuest(paths, truth(changeDefault) ? str("default") : str("open"));
     return;
   }
   Value choice = call(host("chooseHandler"),
@@ -87,7 +86,7 @@ void confirmDefault(void) {
   }
   closeDialog();
   if (truth(host("restricted"))) {
-    call(host("setGuestDefault"), get(current, "text"), get(current, "value"));
+    setGuestDefault(get(current, "text"), get(current, "value"));
     return;
   }
   Value result =
@@ -163,7 +162,7 @@ void guestChoice(Value paths, Value mode, Value previous, Value apps) {
     return;
   }
   if (eq(mode, "automatic") && field(apps, "defaultHandler")) {
-    if (!truth(call(host("tryLaunch"), path, str(""))))
+    if (!tryLaunch(path, str("")))
       write("error", join(str("Cannot open with guest applications: "), path));
     return;
   }

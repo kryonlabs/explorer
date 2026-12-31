@@ -6,7 +6,9 @@
   zx_call(zx_import("./network-entry.c", "serverEntry"), item)
 #define previewHost(name) zx_import("ziran/desktop/desktop", name)
 #define currentRevision()                                                      \
-  zx_get(zx_import("./store", "networkRevision"), "value")
+  zx_get(                                                                      \
+      zx_call(zx_import("./store-core.c", "storeValue"), "networkRevision"),   \
+      "value")
 #endif
 #define read(signal) zx_get(signal, "value")
 #define has(obj, key) zx_truth(zx_get(obj, key))

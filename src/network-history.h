@@ -28,7 +28,7 @@ static Value rememberBatch(Value direction, Value batch) {
   }
   call(host("recordServerHistory"), direction,
        zx_props("action", get(get(at(batch, num(0)), "history"), "action"),
-                "count", count, "server", call(host("replayCallback"), batch),
+                "count", count, "server", zx_bind(replayServer, batch),
                 "downloads", downloads));
   return missing;
 }

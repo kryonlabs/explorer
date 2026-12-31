@@ -576,7 +576,7 @@ void quitWindow(void) {
     call(host("cancelFileJob"), state("running"));
   for (int i = 0; i < length(read("tabs")); i++)
     disposeTab(at(read("tabs"), i));
-  call(host("close"));
+  zxv_close();
 }
 void removeQueued(Value index) {
   Value kept = array(), queue = read("queued");
@@ -670,7 +670,10 @@ void confirmDelete(Value names) {
                  yes(0));
 }
 
-void attachStore(Value bindings) { copyFields(provider, bindings); }
+void guestChoice(Value paths, Value mode, Value previous, Value apps);
+void guestDefaultResult(Value path, Value saved);
+void guestProperties(Value lines, Value apps);
+#include "store-guest.h"
 #include "store-applications.h"
 #include "store-bookmarks.h"
 #include "store-files.h"
@@ -689,3 +692,4 @@ void attachStore(Value bindings) { copyFields(provider, bindings); }
 #include "store-templates.h"
 #include "store-transfer.h"
 #include "store-views.h"
+#include "store-state.h"

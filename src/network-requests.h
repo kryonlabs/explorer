@@ -152,6 +152,9 @@ static Value renameBatch(Value input, Value uris, Value selection,
   }
   return output;
 }
+static Value occupiedPath(Value occupied, Value path) {
+  return yes(truth(at(occupied, path)));
+}
 Value submitServerRenames(Value selection, Value uris, Value names,
                           Value revision) {
   if (!same(revision, read("networkRevision")))
@@ -184,7 +187,7 @@ Value submitServerRenames(Value selection, Value uris, Value names,
       truth(staleSelection(selection, uris))) {
     return missingRevision;
   }
-  Value plan = call(host("renamePlan"), paths, names, occupied);
+  Value plan = call(host("planRenames"), paths, names, zx_bind(occupiedPath, occupied));
   if (flag(plan, "problem"))
     return get(plan, "problem");
   if (!length(get(plan, "steps")))

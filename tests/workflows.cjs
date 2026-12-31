@@ -55,9 +55,9 @@ const host = {
 // Compiling a native fixture can take longer than the typeahead timeout.
 // Advance the input clock explicitly, independently of compiler latency.
 let inputTime = 10000;
-const modules = { "./guest-apps": { restricted: false, guestApps: false, pollGuestApps: () => "" } };
+const modules = { "./guest-apps.c": { guestMode: () => ({ restricted: false, guestApps: false }), pollGuestApps: () => "" } };
 function load(name) {
-  if (name === "./store-core.c") return modules[name] ||= require("./store-loader.js")(host);
+  if (name === "./store-core.c") return modules[name] ||= require("./store-loader.js")(host, load);
   if (name === "./copy-policy.c") return modules[name] ||= require("./controller-loader.js")("copy-policy");
   if (name === "./model.c") return require("./model-loader.js")(host);
   if (name === "./tab-path.c") return require("./band-loader.js");
@@ -69,7 +69,7 @@ function load(name) {
   if (name.startsWith("ziran")) return host;
   if (modules[name]) return modules[name];
   if (name === "./locations.c") return require("./locations-loader.js");
-  if (name === "./network-core.c") return modules[name] ||= require("./network-loader.js")(host);
+  if (name === "./network-core.c") return modules[name] ||= require("./network-loader.js")(host, load);
   if (name === "./network-rules.c") return require("./network-rules-loader.js");
   if (name === "./devices.c") return modules[name] = require("./devices-loader.js")(load, host);
   if (name === "./windows.c") return modules[name] = require("./windows-loader.js")(load, host);
@@ -85,7 +85,7 @@ function load(name) {
   );
   return exports;
 }
-const { menuTarget, menuAccess } = load("./menu-navigation");
+const { menuTarget, menuAccess } = load("./menu-navigation.c");
 const menu = [{ disabled: true }, {}, { kind: "separator" }, {}, { disabled: true }];
 assert.equal(menuTarget("Home", menu, 3), 1);
 assert.equal(menuTarget("End", menu, 1), 3);

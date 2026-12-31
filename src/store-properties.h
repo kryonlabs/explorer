@@ -177,7 +177,7 @@ void addApplicationDetails(Value lines, Value location) {
   if (truth(host("restricted"))) {
     if (truth(host("guestApps")) &&
         (numberOf(method(zxv_keys(location), "indexOf", str("path"))) >= 0)) {
-      call(host("guestDetails"), lines, get(location, "path"));
+      guestDetails(lines, get(location, "path"));
     }
     return;
   }

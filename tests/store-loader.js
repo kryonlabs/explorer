@@ -1,1 +1,1 @@
-module.exports = host => require("./controller-loader.js")("store", host, "bindStore");
+module.exports = (host, load) => require("./controller-loader.js")("store", host, "bindStore", load);

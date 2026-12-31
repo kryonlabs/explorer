@@ -3,7 +3,7 @@
 const { execFileSync } = require("node:child_process");
 const { join } = require("node:path");
 const modules = new Map();
-module.exports = function controller(name, host, init) {
+module.exports = function controller(name, host, init, load) {
   let compiled = modules.get(name);
   if (!compiled) {
     const clang = require("node:fs").existsSync("/usr/lib/llvm-19/bin/clang")
@@ -47,9 +47,33 @@ module.exports = function controller(name, host, init) {
     zx_truth: v => !!value(v), zx_number: v => Number(value(v)), zx_length: v => value(v).length,
     zxv_equal: (a,b) => value(a) === value(b), zxv_keys: o => ref(Object.keys(value(o))),
     get: (o,k) => ref(value(o)[value(k)]), set: (o,k,v) => { value(o)[value(k)] = value(v); },
-    bind: (fn,data) => {
-      const bound = value(data);
-      return ref(() => invokeC(api.__indirect_function_table.get(fn), [bound]));
+    zx_import: (module, key) => {
+      const provider = load(value(module)), field = value(key);
+      if (provider === host)
+        return ref((...args) => host[field](...args));
+      return ref(provider[field]);
+    },
+    zxv_close: () => ref(host.close()),
+    zxv_awaitable_react: (result, done, failed, state) => {
+      const data = value(state), resolve = value(done), reject = value(failed);
+      value(result).then(v => resolve(data, v), e => reject(data, e));
+    },
+    zx_protect: (fn, path, id) => {
+      try { return ref([true, value(fn)(value(path), value(id))]); }
+      catch (error) { return ref([false, error]); }
+    },
+    zxv_read_data: (app, key, initial) => ref(host.readData(value(app), value(key), value(initial))),
+    zxv_write_data: (app, key, data) => host.writeData(value(app), value(key), value(data)),
+    zxv_json_parse_safe: text => ref(host.parseJson(value(text))),
+    zxv_json_stringify: data => ref(JSON.stringify(value(data))),
+    zxv_is_array: data => Array.isArray(value(data)),
+    zxv_value_type: data => Number(value(data) !== null && typeof value(data) === "object"),
+    zxv_decode_component: name => ref(decodeURIComponent(value(name))),
+    zxv_focus: id => host.focus(value(id)),
+    zx_signal: initial => ref(host.signal(value(initial))),
+    callback: (fn, data, bound) => {
+      const prefix = bound ? [value(data)] : [];
+      return ref((...args) => invokeC(api.__indirect_function_table.get(fn), [...prefix, ...args]));
     }
   }}).exports;
   let depth = 0, retained = 0;
@@ -63,7 +87,7 @@ module.exports = function controller(name, host, init) {
         });
       }
       const result = fn(...args.map(ref));
-      if (fn === api[init]) retained = refs.length;
+      if (fn === api[init] || fn === api.initializeStore || fn === api.initializeNetwork) retained = refs.length;
       return result === undefined ? undefined : value(result);
     } finally {
       if (!--depth) refs.length = retained;

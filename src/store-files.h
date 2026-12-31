@@ -87,6 +87,9 @@ static Value renameTasks(Value rows, Value paths, Value items) {
   }
   return out;
 }
+static Value pathExists(Value path) {
+  return get(call(host("filesystem"), props("action", str("stat"), "path", path)), "ok");
+}
 Value submitRenameNames(Value items, Value paths, Value names) {
   if (flag("busy")) {
     return str("Wait for the current file operation to finish");
@@ -95,7 +98,7 @@ Value submitRenameNames(Value items, Value paths, Value names) {
       !same(num(length(items)), num(length(names)))) {
     return str("Select items to rename");
   }
-  Value plan = call(host("planRenames"), paths, names, host("pathExists"));
+  Value plan = call(host("planRenames"), paths, names, zxv_callback(pathExists));
   if (field(plan, "problem")) {
     return get(plan, "problem");
   }
