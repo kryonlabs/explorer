@@ -1,6 +1,8 @@
 import type { Element } from "ziran";
 import type { MenuItem } from "ziran/mui/menu";
 export function menuItems(index: number): MenuItem[];
+export function compactItems(index: number): MenuItem[];
+export function selectItem(index: number, id: string): void;
 export function runMenuShortcut(command: string): boolean;
 export function openMenu(index: number): void;
 export function aboutExplorer(): void;

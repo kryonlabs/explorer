@@ -50,6 +50,12 @@ EOF
   xdotool windowsize "$win" 425 490 sleep .45
   name=from-compact-menu
   create F8 Home Right Left Right f
+  mkdir -p "$ZX_NAMESPACE_ROOT/Templates/Letters"
+  echo nested > "$ZX_NAMESPACE_ROOT/Templates/Letters/Form.txt"
+  xdotool key --delay 200 F8 Home Right d Home Right Left Right Return sleep .5
+  xdotool key ctrl+a type Compact.txt
+  xdotool key Return
+  wait_copy "$ZX_NAMESPACE_ROOT/Templates/Letters/Form.txt" "$ZX_NAMESPACE_ROOT/Files/Compact.txt"
   close
   # Place Menu at the far right. Moving across the same row must reach
   # New Tab without shifting the categories away from the pointer.

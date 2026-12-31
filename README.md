@@ -222,7 +222,7 @@ Local shells require a host with PTY and drawing support.
 
 ## Templates, search and preferences
 
-In local or mounted folders, open File → Create Document and follow the submenus to a template, or select Empty File. Each folder is read when you open it. The compact application menu also offers a paged template picker. Explorer checks the selected template for changes before uploading it. Go → Templates offers to create the folder if it is missing. Preferences → Advanced controls the explanation and number of templates per page. File → Open With → Set Default Application asks for confirmation before changing the desktop association.
+In local or mounted folders, open File → Create Document and follow the submenus to a template, or select Empty File. Each folder is read when you open it. The compact application menu opens the same submenus. Use Left to return to the previous level. Explorer checks the selected template for changes before uploading it. Go → Templates offers to create the folder if it is missing. Preferences → Advanced controls the explanation and number of templates per page. File → Open With → Set Default Application asks for confirmation before changing the desktop association.
 
 Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Plain text finds names containing every word in any order. For example, `report march` finds `March-final-report.pdf` in local and mounted folders. Right-click a result to open its containing folder.
 

@@ -1,4 +1,5 @@
 #include "desktop-client.h"
+#include "menu-indices.h"
 #include "state-access.h"
 #include <zx.h>
 #define store(name) zx_import("./store-core.c", name)
@@ -28,7 +29,8 @@ static void closeSendMenu(void) {
   sendMenuOpen = 0;
 }
 void tickExtensions(double time) {
-  if (sendMenuOpen && !eq(read(storeField("menuIndex")), 1))
+  Value menu = read(storeField("menuIndex"));
+  if (sendMenuOpen && !eq(menu, 1) && !eq(menu, APPLICATION_MENU))
     closeSendMenu();
   if (pump && time - lastPump >= 32) {
     lastPump = time;

@@ -391,8 +391,6 @@ static void viewItems(Value items, Value tab, int nested) {
     row("movePane", "Move Tab to Other Pane", "", 0);
   }
   separator();
-  // The compact application menu already has a category column. Keep its
-  // controls in that column's command list rather than opening a third panel.
   Value location = nested ? zx_array() : items,
         side = nested ? zx_array() : items;
   locationItems(location, nested);
@@ -524,6 +522,10 @@ static Value buildItems(int index, int nested) {
   return items;
 }
 Value menuItems(int index) { return buildItems(index, 0); }
+Value compactItems(int index) {
+  prepareMenu(index);
+  return buildItems(index, 1);
+}
 void aboutExplorer(void) {
   zx_call(
       store("openInfo"), "File Manager",
@@ -790,7 +792,7 @@ static void helpAction(Value id) {
   }
 }
 
-static void selectItem(double index, Value id) {
+void selectItem(double index, Value id) {
   switch ((int)index) {
   case 1:
     if (zx_truth(applications) &&

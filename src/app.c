@@ -350,8 +350,8 @@ static Value menu(void) {
   if (!zxv_equal(read(storeField("menuIndex")), zx(APPLICATION_MENU)))
     return zxv_undefined();
   return zx_call(zx_import("./application-menu.c", "ApplicationMenu"),
-                 zx_props("items", zx_import("./menus.c", "menuItems"), "select",
-                          zx_import("./menus.c", "runMenuShortcut")));
+                 zx_props("items", zx_import("./menus.c", "compactItems"), "select",
+                          zx_import("./menus.c", "selectItem")));
 }
 static Value classes(void) {
   return zx_join(zx_method(appearance, "className"), " explorer");

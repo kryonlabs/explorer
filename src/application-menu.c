@@ -6,18 +6,23 @@ static Value expanded;
 static int initialized;
 static Value expansion(void) {
   if (!initialized) {
-    expanded = zx_signal(0);
+    expanded = zx_signal(zx_props("group", 0));
     initialized = 1;
   }
   return expanded;
 }
-static void expand(int index) { zx_set(expansion(), "value", index); }
+static void expand(int index, Value next) {
+  if (!index)
+    next = zx_object();
+  zx_set(next, "group", index);
+  zx_set(expansion(), "value", next);
+}
 static Value groupId(int i) {
   return zx_join("explorer-category-", zx_text(i));
 }
 static Value itemId(int i) { return zx_join("explorer-command-", zx_text(i)); }
 void openApplicationMenu(void) {
-  expand(0);
+  expand(0, zx_null());
   zx_call(store("setMenuIndex"), APPLICATION_MENU);
   zxv_focus(groupId(1));
 }
@@ -39,8 +44,8 @@ static Value menuLabel(Value item) {
                             zx_method(text, "slice", pos + 1)));
 }
 static int target(Value key, Value items, int index) {
-  return zx_number(
-      zx_call(zx_import("./menu-navigation.c", "menuTarget"), key, items, index));
+  return zx_number(zx_call(zx_import("./menu-navigation.c", "menuTarget"), key,
+                           items, index));
 }
 static int accessKey(Value event, Value items) {
   if (zx_truth(zx_get(event, "ctrlKey")))
@@ -49,22 +54,38 @@ static int accessKey(Value event, Value items) {
                            zx_get(event, "key"), items));
 }
 static void back(double group) {
-  expand(0);
+  expand(0, zx_null());
   zxv_focus(groupId(group));
 }
-static void enter(Value ctx, int index) {
-  expand(index);
-  Value items = zx_call(zx_get(ctx, "items"), index);
+static void focusFirst(Value items) {
   int first = target(zx("Home"), items, -1);
   if (first >= 0)
     zxv_focus(itemId(first));
+}
+static void enter(Value ctx, int index) {
+  Value items = zx_call(zx_get(ctx, "items"), index);
+  expand(index, zx_props("items", items, "label", category(index)));
+  focusFirst(items);
+}
+// Reuse the command column for deeper menus, including on narrow screens.
+// Retain each parent list so Left restores its exact row and provider data.
+static void previous(double group) {
+  Value page = read(expansion());
+  Value parent = zx_get(page, "parent");
+  if (!zx_truth(parent)) {
+    back(group);
+    return;
+  }
+  int index = number(page, "origin");
+  expand(group, parent);
+  zxv_focus(itemId(index));
 }
 static void clickCategory(Value ctx) { enter(ctx, number(ctx, "index")); }
 static void hover(Value ctx) {
   int index = number(ctx, "index");
   if (!zx_truth(zx_get(ctx, "narrow")) &&
-      zx_number(read(expansion())) != index) {
-    expand(index);
+      number(read(expansion()), "group") != index) {
+    enter(ctx, index);
     zxv_focus(groupId(index));
   }
 }
@@ -76,7 +97,7 @@ static Value categoryKey(Value ctx, Value event) {
   else if (eq(key, "ArrowRight"))
     enter(ctx, index);
   else if (eq(key, "ArrowLeft"))
-    expand(0);
+    expand(0, zx_null());
   else {
     int next = target(key, groups, index - 1);
     if (next < 0)
@@ -87,15 +108,30 @@ static Value categoryKey(Value ctx, Value event) {
 }
 static void choose(Value ctx, int index) {
   Value item = zx_get(zx_get(ctx, "items"), index);
+  Value children = zx_get(item, "submenu");
+  int group = number(ctx, "group");
+  if (zx_truth(children)) {
+    if (zxv_value_type(children) == ZXV_FUNCTION)
+      children = zx_call(children);
+    expand(group, zx_props("parent", read(expansion()), "origin", index,
+                           "items", children, "label", zx_get(item, "label")));
+    focusFirst(children);
+    return;
+  }
   closeMenu();
-  zx_call(zx_get(ctx, "select"),
-          commandId(number(ctx, "group"), zx_get(item, "id")));
+  zx_call(zx_get(ctx, "select"), group, zx_get(item, "id"));
 }
 static void clickCommand(Value ctx) { choose(ctx, number(ctx, "index")); }
 static Value commandKey(Value ctx, Value event) {
   Value items = zx_get(ctx, "items"), key = zx_get(event, "key");
   if (eq(key, "ArrowLeft")) {
-    back(number(ctx, "group"));
+    previous(number(ctx, "group"));
+    return zx_bool(1);
+  }
+  int index = number(ctx, "index");
+  if (eq(key, "ArrowRight") &&
+      zx_truth(zx_get(zx_get(items, index), "submenu"))) {
+    choose(ctx, index);
     return zx_bool(1);
   }
   int match = accessKey(event, items);
@@ -138,12 +174,12 @@ static Value commands(Value props, int group, int narrow) {
   Value buttons = zx_array();
   if (!group)
     return buttons;
-  Value items = zx_call(zx_get(props, "items"), group);
-  if (narrow)
+  Value page = read(expansion()), items = zx_get(page, "items");
+  if (narrow || zx_truth(zx_get(page, "parent")))
     push(buttons, zx_element("button",
                              zx_props("className", "explorer-menu-item",
-                                      "onClick", zx_bind(back, group)),
-                             zx_list("‹ ", category(group))));
+                                      "onClick", zx_bind(previous, group)),
+                             zx_list("‹ ", zx_get(page, "label"))));
   for (int i = 0; i < zx_length(items); i++) {
     Value item = zx_get(items, i), kind = zx_get(item, "kind"),
           checked = zx_get(item, "checked");
@@ -169,6 +205,10 @@ static Value commands(Value props, int group, int narrow) {
         zx_element("span", zx_props("style", "flex:1;text-align:left"),
                    zx_list(zx_truth(checked) ? "✓ " : "", menuLabel(item)));
     Value key = zx_get(item, "accelerator");
+    if (zx_truth(zx_get(item, "submenu"))) {
+      zx_set(attrs, "aria-haspopup", "menu");
+      key = zx("›");
+    }
     push(buttons,
          zx_element(
              "button", attrs,
@@ -187,7 +227,7 @@ Value ApplicationMenu(Value props) {
   double w = number(screen, "width"),
          y = zx_truth(button) ? number(button, "y") + number(button, "height")
                               : 4;
-  int group = zx_number(read(expansion())), narrow = w < 490;
+  int group = number(read(expansion()), "group"), narrow = w < 490;
   // Leave the category column under the pointer when commands expand inward.
   double full = fmin(w - 8, narrow ? 350 : 514),
          width = group ? full : fmin(full, 138),
