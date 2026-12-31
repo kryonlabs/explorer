@@ -7,6 +7,20 @@ static void stopProperties(void) {
   save("measurement", missing);
 }
 
+// The traversal queue retains one slot per discovered folder, including the
+// selected roots. Its length remains valid after consumed paths are released.
+static void appendContent(Value lines, Value files, int folders, int partial) {
+  int count = numberOf(files) + folders;
+  push(lines, join(str("Files and other items: "), zx_text(files)));
+  push(lines,
+       join(partial ? str("Partial content: ") : str("Content: "),
+            zx_text(num(count)), count == 1 ? str(" item (") : str(" items ("),
+            zx_text(files),
+            numberOf(files) == 1 ? str(" file, ") : str(" files, "),
+            zx_text(num(folders)),
+            folders == 1 ? str(" folder)") : str(" folders)")));
+}
+
 // Read one directory page per frame. Closing the dialog releases its cursor.
 static Value tickProperties(void) {
   Value scan = state("measurement");
@@ -59,11 +73,12 @@ static Value tickProperties(void) {
     return yes(1);
   }
   Value lines = method(get(get(scan, "owner"), "lines"), "slice");
-  push(lines,
-       join(str("Files and other items: "), zx_text(get(scan, "files"))));
+  int partial = numberOf(get(scan, "skipped")) > 0;
+  appendContent(lines, get(scan, "files"), length(get(scan, "folders")),
+                partial);
   call(host("appendSizes"), lines, get(scan, "bytes"), get(scan, "allocated"),
-       yes(numberOf(get(scan, "skipped")) > 0));
-  if (numberOf(get(scan, "skipped")) > 0) {
+       yes(partial));
+  if (partial) {
     push(lines, join(str("Folders skipped or incomplete: "),
                      zx_text(get(scan, "skipped"))));
   }
@@ -317,7 +332,7 @@ void showProperties(Value explicitItems) {
       Value lines =
           listOf(join(str("Selected folders: "), zx_text(selectedCount)));
       if (same(num(length(folders)), num(0))) {
-        push(lines, join(str("Files and other items: "), zx_text(files)));
+        appendContent(lines, files, 0, 0);
         call(host("appendSizes"), lines, bytes, allocated);
       }
       showSelectionProperties(selection, lines, missing);
@@ -341,6 +356,8 @@ void showProperties(Value explicitItems) {
       push(lines, join(str("Permissions: "),
                        zx_text(call(host("permissions"), get(entry, "mode")))));
       push(lines, join(str("Path: "), zx_text(path)));
+      if (!eq(path, "/"))
+        push(lines, join(str("Location: "), call(host("parentPath"), path)));
       if (same(num(length(folders)), num(0))) {
         call(host("appendSizes"), lines, bytes, allocated);
       }

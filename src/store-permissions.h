@@ -1,10 +1,7 @@
 static Value digits(Value mode) {
-  return join(
-      zx_text(num(((int)numberOf(num(((int)numberOf(mode)) >> ((int)6)))) &
-                  ((int)7))),
-      zx_text(num(((int)numberOf(num(((int)numberOf(mode)) >> ((int)3)))) &
-                  ((int)7))),
-      zx_text(num(((int)numberOf(mode)) & ((int)7))));
+  int bits = numberOf(mode);
+  return join(zx_text(num((bits >> 6) & 7)), zx_text(num((bits >> 3) & 7)),
+              zx_text(num(bits & 7)));
 }
 
 void editGroup(Value explicitItems) {
@@ -82,6 +79,22 @@ static void changeGroup(Value current, Value value) {
   startOperation(tasks, str("Change group"), yes(0));
 }
 
+// Compute the display from the same per-item modes that Apply will submit.
+// A shortcut can make some bits uniform while leaving others mixed.
+static Value summarizeModes(Value modes) {
+  int common = 0777, any = 0;
+  for (int i = 0; i < length(modes); i++) {
+    Value original = at(modes, i);
+    int bits =
+        numberOf(flag("permissionAction") ? adjustedMode(original) : original);
+    common &= bits;
+    any |= bits;
+  }
+  save("commonBits", num(common));
+  save("varyingBits", num(any ^ common));
+  return common == any ? digits(num(common)) : str("");
+}
+
 void editPermissions(Value explicitItems, Value remote) {
   Value items = (truth(explicitItems) ? explicitItems : targets());
   if ((!length(items) || truth(isTrash())) || flag("busy")) {
@@ -95,7 +108,6 @@ void editPermissions(Value explicitItems, Value remote) {
   set(next, "filesOnly", yes(1));
   Value modes = array();
   set(next, "modes", modes);
-  Value initial = str("");
   for (int i = 0; (i < length(items)); i++) {
     Value item = at(items, i);
     if (((field(item, "link") || eq(get(item, "kind"), "other")) ||
@@ -113,30 +125,13 @@ void editPermissions(Value explicitItems, Value remote) {
     push(modes, num(((int)numberOf(get(item, "mode"))) & ((int)511)));
     push(get(next, "names"), entryPath(currentTab(), item));
     push(get(next, "lines"), get(item, "revision"));
-    if (i == 0) {
-      initial = digits(get(item, "mode"));
-    } else if (!same(initial, digits(get(item, "mode")))) {
-      initial = str("");
-    }
   }
   set(next, "text",
       same(num(length(items)), num(1))
           ? at(get(next, "names"), 0)
           : join(zx_text(num(length(items))), str(" items")));
   write("permissionAction", str(""));
-  save("commonBits", num(511));
-  Value any = num(0);
-  {
-    Value sequence = modes;
-    for (int row = 0; row < length(sequence); row++) {
-      Value mode = at(sequence, row);
-      save("commonBits",
-           num((int)numberOf(state("commonBits")) & (int)numberOf(mode)));
-      any = num((int)numberOf(any) | (int)numberOf(mode));
-    }
-  }
-  save("varyingBits",
-       num(((int)numberOf(any)) ^ ((int)numberOf(state("commonBits")))));
+  Value initial = summarizeModes(modes);
   resetPermissionChanges();
   write("recursivePermissions",
         yes((field(next, "foldersOnly") && flag("includePermissionContents")) &&
@@ -159,36 +154,43 @@ Value mixedPermissions(void) {
              !flag("promptValue"));
 }
 
+static int displayingMixedModes(void) {
+  return !flag("promptValue") &&
+         (truth(mixedPermissions()) || flag("permissionAction"));
+}
+
 Value permissionMixed(Value bit) {
-  return yes(
-      (truth(mixedPermissions()) &&
-       truth(num(((int)numberOf(state("varyingBits"))) &
-                 ((int)numberOf(bit))))) &&
-      !truth(num(((int)numberOf(num(((int)numberOf(read("grantBits"))) |
-                                    ((int)numberOf(read("removeBits")))))) &
-                 ((int)numberOf(bit)))));
+  if (!displayingMixedModes())
+    return yes(0);
+  int edited =
+      (int)numberOf(read("grantBits")) | (int)numberOf(read("removeBits"));
+  return yes(((int)numberOf(state("varyingBits")) & ~edited &
+              (int)numberOf(bit)) != 0);
 }
 
 static Value patchedMode(Value mode) {
-  return num(((int)numberOf(num(((int)numberOf(mode)) |
-                                ((int)numberOf(read("grantBits")))))) &
-             ((int)numberOf(num(~(int)numberOf(read("removeBits"))))));
+  int grant = numberOf(read("grantBits")),
+      remove = numberOf(read("removeBits"));
+  return num(((int)numberOf(mode) | grant) & ~remove);
 }
 
 static Value correctedMode(Value mode) {
-  if (same(num(((int)numberOf(mode)) & ((int)numberOf(host("executeMask")))),
-           num(((int)numberOf(num(((int)numberOf(mode)) >> ((int)2)))) &
-               ((int)numberOf(host("executeMask")))))) {
+  int bits = numberOf(mode), execute = numberOf(host("executeMask"));
+  int searchable = (bits >> 2) & execute;
+  if ((bits & execute) == searchable)
     return mode;
+  return num((bits & ~execute) | 0500 | searchable);
+}
+
+static int inconsistentFolders(Value modes, int patched) {
+  for (int i = 0; i < length(modes); i++) {
+    Value mode = at(modes, i);
+    if (patched)
+      mode = patchedMode(mode);
+    if (!same(correctedMode(mode), mode))
+      return 1;
   }
-  return num(
-      ((int)numberOf(num(((int)numberOf(num(((int)numberOf(mode)) &
-                                            ((int)numberOf(num(~(int)numberOf(
-                                                host("executeMask")))))))) |
-                         ((int)320)))) |
-      ((int)numberOf(
-          num(((int)numberOf(num(((int)numberOf(mode)) >> ((int)2)))) &
-              ((int)9)))));
+  return 0;
 }
 
 Value permissionShortcut(void) {
@@ -197,13 +199,8 @@ Value permissionShortcut(void) {
   if (!truth(modes) || !length(modes)) {
     return str("");
   }
-  if (field(current, "foldersOnly")) {
-    for (int i = 0; (i < length(modes)); i++) {
-      if (!same(correctedMode(at(modes, i)), at(modes, i))) {
-        return str("correct");
-      }
-    }
-  }
+  if (field(current, "foldersOnly") && inconsistentFolders(modes, 0))
+    return str("correct");
   if (field(current, "filesOnly")) {
     for (int i = 0; (i < length(modes)); i++) {
       if (!truth(num(((int)numberOf(at(modes, i))) &
@@ -236,21 +233,11 @@ void adjustPermissions(void) {
   write("permissionAction",
         flag("permissionAction") ? str("") : permissionShortcut());
   write("recursivePermissions", yes(0));
-  Value common = str("");
-  for (int i = 0; (i < length(modes)); i++) {
-    Value value = digits(flag("permissionAction") ? adjustedMode(at(modes, i))
-                                                  : at(modes, i));
-    if (!truth(num(i))) {
-      common = value;
-    } else if (!same(value, common)) {
-      common = str("");
-    }
-  }
-  write("promptValue", common);
+  write("promptValue", summarizeModes(modes));
 }
 
 Value permissionSet(Value bit) {
-  if (truth(mixedPermissions())) {
+  if (displayingMixedModes()) {
     return yes(truth(num(((int)numberOf(patchedMode(state("commonBits")))) &
                          ((int)numberOf(bit)))));
   }
@@ -309,19 +296,30 @@ Value permissionPreview(void) {
     return str("");
   }
   Value mode = permissionMode(read("promptValue"));
+  Value preview;
   if (truth(mixedPermissions())) {
-    return str("Mixed permissions · A dash keeps each item’s original setting");
-  }
-  if ((numberOf(mode) < 0) && flag("permissionAction")) {
-    return str("Keep each item’s other permissions");
-  }
-  if (numberOf(mode) < 0) {
+    preview =
+        str("Mixed permissions · A dash keeps each item’s original setting");
+  } else if (numberOf(mode) < 0 && flag("permissionAction")) {
+    preview = str("Keep each item’s other permissions");
+  } else if (numberOf(mode) < 0) {
     return str("Enter three digits from 0 to 7");
+  } else {
+    Value bits = call(host("permissions"), mode);
+    preview = join(str("Owner "), method(bits, "slice", num(0), num(3)),
+                   str(" · Group "), method(bits, "slice", num(3), num(6)),
+                   str(" · Others "), method(bits, "slice", num(6)));
   }
-  Value bits = call(host("permissions"), mode);
-  return join(str("Owner "), zx_text(method(bits, "slice", num(0), num(3))),
-              str(" · Group "), zx_text(method(bits, "slice", num(3), num(6))),
-              str(" · Others "), zx_text(method(bits, "slice", num(6))));
+  if (field(read("dialog"), "filesOnly"))
+    return join(preview, str(" · Only run programs you trust."));
+  if (field(read("dialog"), "foldersOnly") && !flag("permissionAction")) {
+    if (numberOf(mode) >= 0
+            ? !same(mode, correctedMode(mode))
+            : inconsistentFolders(get(read("dialog"), "modes"), 1))
+      return join(preview, str(" · Inconsistent folder permissions may block "
+                               "access to contents."));
+  }
+  return preview;
 }
 
 Value permissionChanges(Value current, Value value) {
