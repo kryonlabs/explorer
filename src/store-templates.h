@@ -83,7 +83,7 @@ static Value templateEntries(Value rows) {
   }
   return out;
 }
-static Value templateListing(Value path, Value offset) {
+static Value templateListing(Value path, Value offset, int menu) {
   Value listing = call(host("listDir"), path, yes(0));
   Value next = makeDialog(str("templates"));
   set(next, "value", path);
@@ -93,7 +93,7 @@ static Value templateListing(Value path, Value offset) {
   Value items =
       call(host("sortedEntries"), templateEntries(get(listing, "entries")),
            str("name"), yes(0));
-  Value size = read("templatePageSize");
+  Value size = menu ? num(length(items)) : read("templatePageSize");
   set(next, "index", (numberOf(offset) < length(items)) ? offset : num(0));
   if (!field(listing, "ok")) {
     set(next, "text", get(listing, "error"));
@@ -117,14 +117,13 @@ static Value templateListing(Value path, Value offset) {
   return next;
 }
 
-Value menuTemplates(void) {
-  Value path = host("templateFolder");
-  return truth(path) ? templateListing(path, num(0))
+Value menuTemplates(Value path) {
+  return truth(path) ? templateListing(path, num(0), 1)
                      : makeDialog(str("templates"));
 }
 
 static void browseTemplates(Value path, Value offset) {
-  Value next = templateListing(path, offset);
+  Value next = templateListing(path, offset, 0);
   if (same(path, host("templateFolder")) && !length(get(next, "names"))) {
     openInfo(str("Document templates"),
              listOf(join(str("Add a file to "), zx_text(path),

@@ -24,6 +24,19 @@ exec ../../ziran/ziran/tools/private-app timeout 55 sh -ec '
   keys Return
   cmp "$root/Templates/Letter.txt" "$root/Letters/Proposal.txt"
   echo "Create Document used template contents"
+  mkdir -p "$root/Templates/Business/Quotes"
+  echo nested > "$root/Templates/Business/Quotes/Letter.txt"
+  keys alt+f d Home Right Right Left Right Return
+  xdotool key ctrl+a type Quote.txt
+  keys Return
+  cmp "$root/Templates/Business/Quotes/Letter.txt" "$root/Letters/Quote.txt"
+  echo "Nested template survived backtracking"
+  for i in $(seq 1 12); do echo "$i" > "$root/Templates/Form$i.txt"; done
+  keys alt+f d End Up Return
+  xdotool key ctrl+a type Last.txt
+  keys Return
+  cmp "$root/Templates/Letter.txt" "$root/Letters/Last.txt"
+  echo "Last template accessible beyond ten entries"
   keys alt+f d e
   xdotool key ctrl+a type Empty.txt
   keys Return

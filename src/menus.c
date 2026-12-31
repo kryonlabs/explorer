@@ -73,31 +73,40 @@ static void checkItem(Value item, int checked) {
 static int mountedAt(Value cwd) {
   return zx_truth(zx_get(storeField("mountedParents"), cwd));
 }
-// Capture names and revisions together once per opening of File.
-static Value templates;
-static void prepareFileMenu(void) {
-  Value cwd = zx_get(current(), "cwd");
-  templates = mountedAt(cwd) || flag("busy") ||
-                      zx_truth(zx_call(store("virtualName"), cwd))
-                  ? zx_null()
-                  : zx_call(store("menuTemplates"));
-}
-static Value templateId(int index) {
-  return zx_join("template-", zx_text(zx(index)));
+// Only the open branch supplies selectable leaves. Keep its revisions paired
+// with their names, even when two folders contain identically named files.
+static Value templateActions;
+static Value templateRows(Value branch) {
+  Value path = zx_get(branch, "path"), prefix = zx_get(branch, "id");
+  Value page = zx_call(store("menuTemplates"), path);
+  Value items = zx_array(), names = zx_get(page, "names");
+  for (int i = 0; i < zx_length(names); i++) {
+    Value name = zx_get(names, i), id = zx_join(prefix, "-", zx_text(i));
+    if (zx_truth(zx_method(name, "endsWith", "/"))) {
+      Value label = zx_method(name, "slice", 0, -1);
+      Value child = zx_call(zx_import("./model.c", "joinPath"), path, label);
+      zx_set(add(items, id, label, zx(""), 0), "submenu",
+             zx_bind(templateRows, zx_props("path", child, "id", id)));
+    } else {
+      add(items, id, name, zx(""), 0);
+      zx_set(templateActions, id, zx_props("page", page, "index", i));
+    }
+  }
+  if (!zx_length(names) && !eq(prefix, "template"))
+    add(items, zx_join(prefix, "-empty"), zx_get(page, "text"), zx(""), 1);
+  return items;
 }
 static Value documentItems(void) {
-  Value items = zx_array();
-  Value names = zx_truth(templates) ? zx_get(templates, "names") : zx_array();
-  int count = zx_length(names);
-  for (int i = 0; i < count && i < 10; i++)
-    add(items, templateId(i), zx_get(names, i), zx(""), 0);
-  if (count > 10 || (count && eq(zx_get(templates, "note"), "more")))
-    row("template", "More Templates...", "M", 0);
-  if (count)
+  templateActions = zx_object();
+  Value items = templateRows(
+      zx_props("path", storeField("templateFolder"), "id", "template"));
+  if (zx_length(items))
     separator();
-  row("newFile", "Empty File", "E", 0);
-  if (!count)
-    row("template", "Choose Template...", "T", 0);
+  accelerator(row("newFile", "Empty File", "E", 0),
+              commandId(1, zx("newFile")));
+  if (zx_length(items) == 1)
+    accelerator(row("template", "Choose Template...", "T", 0),
+                commandId(1, zx("template")));
   return items;
 }
 static void sendItems(Value items, Value entries, int disabled, int nested) {
@@ -142,7 +151,7 @@ static void fileItems(Value items, Value tab, int nested) {
   if (nested && !mounted) {
     zx_set(row("createDocument", "Create Document", "D",
                trash || busy || virtualFolder),
-           "submenu", documentItems());
+           "submenu", documentItems);
   } else {
     row("template", "Create Document from Template...", "D",
         trash || busy || virtualFolder);
@@ -458,7 +467,8 @@ static Value buildItems(int index, int nested) {
     // Keep saved shortcuts when moving the trash command from File to Edit.
     accelerator(item, commandId(eq(id, "moveToTrash") ? 1 : index, id));
     Value children = zx_get(item, "submenu");
-    if (zx_truth(children) && !eq(id, "arrange")) {
+    if (zx_truth(children) && zxv_value_type(children) != ZXV_FUNCTION &&
+        !eq(id, "arrange")) {
       for (int k = 0; k < zx_length(children); k++) {
         Value child = zx_get(children, k);
         accelerator(child, commandId(index, zx_get(child, "id")));
@@ -480,13 +490,11 @@ void aboutExplorer(void) {
               "shortcuts.")));
 }
 static void fileAction(Value id) {
-  if (zx_truth(templates) &&
-      zx_truth(zx_method(id, "startsWith", "template-"))) {
-    for (int i = 0; i < zx_length(zx_get(templates, "names")); i++)
-      if (zxv_equal(id, templateId(i))) {
-        zx_call(store("chooseMenuTemplate"), templates, i);
-        return;
-      }
+  if (zx_truth(templateActions) && zx_truth(zx_get(templateActions, id))) {
+    Value action = zx_get(templateActions, id);
+    zx_call(store("chooseMenuTemplate"), zx_get(action, "page"),
+            zx_get(action, "index"));
+    return;
   }
   if (zx_truth(
           zx_call(network("remoteCommand"), read(navField("activePane")), id)))
@@ -797,8 +805,7 @@ static Value menuId(int index) {
   return zx_join("explorer-menu-", zx_method(category(index), "toLowerCase"));
 }
 void openMenu(int index) {
-  if (index == 1)
-    prepareFileMenu();
+  templateActions = zx_null();
   Value items = buildItems(index, 1);
   showHint(zx(""));
   zx_call(store("setMenuIndex"), index);
@@ -814,8 +821,7 @@ static Value opened(double index) {
   return zx_bool(zx_number(state("menuIndex")) == index);
 }
 static void change(double index, Value open) {
-  if (index == 1 && zx_truth(open))
-    prepareFileMenu();
+  templateActions = zx_null();
   zx_call(store("setMenuIndex"), zx_truth(open) ? index : 0);
 }
 static double commandWidth(void) {
