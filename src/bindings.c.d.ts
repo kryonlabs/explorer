@@ -1,4 +1,4 @@
-import type { Bindings } from "./bindings";
+export type Bindings = Record<string, string>;
 export function encodeBindings(map: Bindings): string;
 export function decodeBindings(
   commands: string[][],

@@ -1,8 +1,8 @@
 #include <zx.h>
 
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
-#define shortcuts(name) zx_import("./shortcuts", name)
-#define bindings(name) zx_import("./bindings", name)
+#define shortcuts(name) zx_import("./shortcut-state.c", name)
+#define keys(name) zx_import("./shortcuts.c", name)
 #define valueOf(signal) zx_get(signal, "value")
 #define set(signal, value) zx_set(signal, "value", value)
 #define equals(value, text) zxv_equal(value, zx(text))
@@ -12,20 +12,24 @@ static Value actions(void) {
   return valueOf(zx_call(zx_import("./actions.c", "actionSignal")));
 }
 
-void startEditor(Value open) {
-  editing = open;
+Value editingSignal(void) {
+  if (!zx_truth(editing))
+    editing = zx_signal(zx_bool(0));
+  return editing;
+}
+void beginShortcuts(void) {
   draft = zx_signal(zx_call(shortcuts("draftBindings")));
   message = zx_signal("");
   filter = zx_signal(zx_call(gtk("gtk_entry_new")));
   lastEdited = zx_signal("");
-  set(editing, zx_bool(1));
+  set(editingSignal(), zx_bool(1));
 }
 
 static Value assigned(Value id) {
-  return zx_call(bindings("assigned"), valueOf(draft), id);
+  return zx_call(keys("assigned"), valueOf(draft), id);
 }
 static Value display(Value key) {
-  return zx_call(shortcuts("displayBinding"), key);
+  return zx_call(keys("displayBinding"), key);
 }
 static Value assign(Value id, Value event) {
   Value key = zx_get(event, "key");
@@ -35,7 +39,7 @@ static Value assign(Value id, Value event) {
   if (equals(key, "Control") || equals(key, "Alt") || equals(key, "Shift") ||
       equals(key, "Meta"))
     return zx_bool(1);
-  Value binding = zx_call(shortcuts("editorKey"), event);
+  Value binding = zx_call(keys("editorKey"), event);
   if (!zx_truth(zx_call(shortcuts("allowed"), binding))) {
     set(message,
         "Use a function key, Ctrl or Alt with a letter, or Ctrl with a digit.");
@@ -75,7 +79,7 @@ static void reset(void) {
   set(message, "");
 }
 static void save(Value close) {
-  zx_call(bindings("saveBindings"), valueOf(draft));
+  zx_call(zx_import("./binding-state.c", "saveBindings"), valueOf(draft));
   zx_call(close);
 }
 static Value row(Value id, Value name, Value label, int index) {

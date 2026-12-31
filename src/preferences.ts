@@ -14,8 +14,8 @@ import {
 import { rememberSize, toggleSize, canFrame, clientFrame, toggleFrame } from "./geometry";
 import { desktopCapabilities } from "ziran/desktop/desktop";
 import { visiblePlaces } from "./places";
-import { loadShortcuts } from "./shortcuts";
-import { beginShortcuts, ShortcutEditor, editingShortcuts } from "./shortcut-editor";
+import { loadShortcuts } from "./shortcut-state.c";
+import { beginShortcuts, ShortcutEditor, editingSignal } from "./shortcut-editor.c";
 import { reopen, toggleSession } from "./session";
 import { editToolbar, ToolbarEditor, toolbarEditing } from "./toolbar-editor";
 import { loadToolbar } from "./toolbar";
@@ -199,7 +199,7 @@ function bindings() {
     rememberSize,
     embeddedPreview,
     explainTemplates,
-    editingShortcuts,
+    editingShortcuts: editingSignal(),
     toolbarEditing,
     managing,
     copyModes,

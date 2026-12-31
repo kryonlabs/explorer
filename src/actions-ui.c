@@ -75,7 +75,7 @@ static void removeAction(Value at) {
 static void save(void) {
   Value item = read(draft), key = zx_get(item, "shortcut"), before = list();
   int at = indexOfEdit();
-  Value owner = zx_call(zx_import("./shortcuts", "activeOwner"),
+  Value owner = zx_call(zx_import("./shortcut-state.c", "activeOwner"),
                         zx_truth(key) ? key : zx(""));
   Value error = zx_truth(owner)
                     ? zx_join("Shortcut already assigned to ", owner)
@@ -105,9 +105,9 @@ static Value shortcut(Value event) {
     return zx_bool(1);
   Value value = eq(key, "Delete") || eq(key, "Backspace")
                     ? zx("")
-                    : zx_call(zx_import("./shortcuts", "chord"), event);
+                    : zx_call(zx_import("./shortcuts.c", "chord"), event);
   if (!zx_truth(value) ||
-      zx_truth(zx_call(zx_import("./bindings", "keyCombination"), value))) {
+      zx_truth(zx_call(zx_import("./shortcuts.c", "keyCombination"), value))) {
     update(zx("shortcut"), value);
     write(problem, "");
   } else

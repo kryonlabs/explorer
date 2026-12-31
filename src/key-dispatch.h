@@ -185,8 +185,8 @@ static int dispatch(Value event) {
       zx_truth(read("./preferences", "preferencesOpen")))
     return 0;
   Value key = zx_get(event, "key"),
-        pressed = zx_call(get("./shortcuts", "chord"), event);
-  Value command = zx_call(get("./shortcuts", "resolveShortcut"), pressed);
+        pressed = zx_call(get("./shortcuts.c", "chord"), event);
+  Value command = zx_call(get("./shortcut-state.c", "resolveShortcut"), pressed);
   if (zx_truth(state("editingLocation"))) {
     if (!fromLocation(command))
       return 0;

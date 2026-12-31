@@ -9,7 +9,7 @@ static void runCustom(Value action) {
   zx_call(zx_import("./run-action.c", "runAction"), action, -1);
 }
 static Value actionButton(Value key, int size) {
-  Value actions = zx_call(zx_import("./actions.c", "folderActions"));
+  Value actions = zx_call(zx_import("./actions.c", "customFolderActions"));
   for (int i = 0; i < zx_length(actions); i++) {
     Value action = zx_get(actions, i);
     if (!zxv_equal(zx_get(action, "id"), key))

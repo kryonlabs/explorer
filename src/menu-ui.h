@@ -9,7 +9,7 @@
 #define eq(value, text) zxv_equal(value, zx(text))
 #define number(obj, key) zx_number(zx_get(obj, key))
 #define shortcut(label, key)                                                   \
-  zx_call(zx_import("./shortcuts", "shortcutLabel"), label, key)
+  zx_call(zx_import("./shortcut-state.c", "shortcutLabel"), label, key)
 #define current() zx_call(store("currentTab"))
 #define capabilities()                                                         \
   zx_call(zx_import("ziran/desktop/desktop", "desktopCapabilities"))

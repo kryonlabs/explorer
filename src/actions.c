@@ -10,15 +10,15 @@ Value actionSignal(void) {
 Value actionTypes(void) {
   return listOf("Folder", "Image", "Audio", "Video", "Text", "Other");
 }
-Value actionTarget(Value entry, Value path) {
+Value customActionTarget(Value entry, Value path) {
   return call(command("actionTarget"), entry, path, actionTypes());
 }
-Value actionMenu(Value selection, Value group) {
+Value customActionMenu(Value selection, Value group) {
   return call(command("actionMenu"), get(actionSignal(), "value"), selection,
               group);
 }
 Value newActionId(void) { return join("n", num(zxv_now())); }
-Value folderActions(void) {
+Value customFolderActions(void) {
   return call(command("folderActions"), get(actionSignal(), "value"));
 }
 void loadActions(void) {

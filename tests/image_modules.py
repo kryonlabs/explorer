@@ -26,7 +26,9 @@ def main():
         print(f'{group} non-C99 modules ({len(paths)})', *paths, sep='\n')
     removed = {'src/app-host.ts', 'src/startup-host.ts', 'src/dialogs.tsx',
                'src/keys.ts', 'src/drag.ts', 'src/menu-navigation.ts', 'src/views.tsx',
-               'src/application-menu.tsx', 'src/bulk-picker.ts', 'src/guest-apps.ts'}
+               'src/application-menu.tsx', 'src/bulk-picker.ts', 'src/guest-apps.ts',
+               'src/actions.ts', 'src/resident.ts', 'src/shortcuts.ts',
+               'src/bindings.ts', 'src/shortcut-editor.tsx'}
     unexpected = names & removed | {name for name in names if '/react/' in name}
     if unexpected:
         raise SystemExit(f'Unexpected runtime modules: {sorted(unexpected)}')

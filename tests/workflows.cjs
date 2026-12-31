@@ -57,6 +57,8 @@ const host = {
 let inputTime = 10000;
 const modules = { "./guest-apps.c": { guestMode: () => ({ restricted: false, guestApps: false }), pollGuestApps: () => "" } };
 function load(name) {
+  if (name === "./shortcut-state.c" || name === "./binding-state.c")
+    return modules[name] ||= require("./shortcut-state-loader.js")(name, host, load);
   if (name === "./resident.c") return modules[name] ||= require("./controller-loader.js")("resident", host, null, load);
   if (name === "./store-core.c") return modules[name] ||= require("./store-loader.js")(host, load);
   if (name === "./copy-policy.c") return modules[name] ||= require("./controller-loader.js")("copy-policy");
@@ -1016,8 +1018,8 @@ assert.equal(modelSearch.searchMatches("*??.txt", "🌸.txt", true, false), fals
 assert.equal(modelSearch.matchSelectionPattern("?.txt", "🌸.txt", false, false), true);
 assert.equal(modelSearch.matchSelectionPattern("[ab].txt", "a.txt", false, false), false);
 assert.equal(modelSearch.matchSelectionPattern("[ab].txt", "[AB].txt", false, false), true);
-const shortcuts = load("./shortcuts");
-const bindings = load("./bindings");
+const shortcuts = load("./shortcut-state.c");
+const bindings = load("./shortcuts.c");
 for (const [key, expected] of [
   ["Ctrl+KP_Add", "Ctrl+="],
   ["Ctrl+KP_Subtract", "Ctrl+-"],
@@ -1032,9 +1034,9 @@ for (const [key, expected] of [
 ]) {
   assert.equal(shortcuts.resolveShortcut(key), expected);
 }
-assert.equal(shortcuts.editorKey({ key: "KP_Add", ctrlKey: true }), "Ctrl+=");
-assert.equal(shortcuts.editorKey({ key: "KP_Delete" }), "");
-for (const [id, name] of shortcuts.commands) {
+assert.equal(bindings.editorKey({ key: "KP_Add", ctrlKey: true }), "Ctrl+=");
+assert.equal(bindings.editorKey({ key: "KP_Delete" }), "");
+for (const [id, name] of shortcuts.baseCommands()) {
   if (id.startsWith("menu.")) {
     assert.equal(bindings.assigned({}, id), "");
     continue;
@@ -1064,7 +1066,7 @@ for (const invalid of ["{", "null", "42", "[]", '"wrong"']) {
   assert.equal(shortcuts.resolveShortcut("F2"), "F2");
 }
 host.readData = () => JSON.stringify({ "Alt+ArrowUp": "Ctrl+F7", "Alt+Home": "Alt+J", "menu.4.desktop": "Shift+F8" });
-shortcuts.loadShortcuts();
+shortcuts.loadShortcuts([]);
 assert.equal(shortcuts.resolveShortcut("Ctrl+F7"), "Alt+ArrowUp");
 assert.equal(shortcuts.resolveShortcut("Alt+J"), "Alt+Home");
 assert.equal(shortcuts.resolveShortcut("Shift+F8"), "menu.4.desktop");
@@ -1072,7 +1074,7 @@ assert.equal(shortcuts.activeOwner("Ctrl+F7"), "Open parent");
 assert.equal(shortcuts.resolveShortcut("Alt+ArrowUp"), "");
 assert.equal(shortcuts.resolveShortcut("F4"), "F4");
 host.readData = () => JSON.stringify({ "Ctrl+R": "F7", "F10": "Ctrl+R", "BrowserBack": "" });
-shortcuts.loadShortcuts();
+shortcuts.loadShortcuts([]);
 assert.equal(shortcuts.resolveShortcut("F7"), "Ctrl+R");
 assert.equal(shortcuts.resolveShortcut("Ctrl+R"), "F10");
 assert.equal(shortcuts.resolveShortcut("F10"), "");
@@ -1081,18 +1083,18 @@ assert.equal(shortcuts.resolveShortcut("BrowserBack"), "");
 assert.equal(shortcuts.resolveShortcut("Backspace"), "Backspace");
 assert.equal(shortcuts.resolveShortcut("Alt+ArrowLeft"), "Alt+ArrowLeft");
 host.readData = savedKeys;
-shortcuts.loadShortcuts();
+shortcuts.loadShortcuts([]);
 assert.equal(shortcuts.shortcutLabel("Back", "Alt+ArrowLeft"), "Back  Alt+Left");
 assert.equal(shortcuts.shortcutLabel("Zoom in", "Ctrl+="), "Zoom in  Ctrl++");
 host.readData = () => JSON.stringify({ "Ctrl+=": "F7", "Alt+Enter": "Ctrl+K", "menu.3.highlights": "Alt+Enter" });
-shortcuts.loadShortcuts();
+shortcuts.loadShortcuts([]);
 assert.equal(shortcuts.resolveShortcut("Ctrl+KP_Add"), "");
-for (const key of ["+", "="]) assert.equal(shortcuts.resolveShortcut(shortcuts.chord({ ctrlKey: true, shiftKey: true, key })), "");
+for (const key of ["+", "="]) assert.equal(shortcuts.resolveShortcut(bindings.chord({ ctrlKey: true, shiftKey: true, key })), "");
 assert.equal(shortcuts.resolveShortcut("F7"), "Ctrl+=");
 assert.equal(shortcuts.resolveShortcut("Ctrl+K"), "Alt+Enter");
 assert.equal(shortcuts.resolveShortcut("Alt+Enter"), "menu.3.highlights");
 host.readData = () => JSON.stringify({ "menu.sort.extension": "F7", "menu.status.3": "F8" });
-shortcuts.loadShortcuts();
+shortcuts.loadShortcuts([]);
 assert.equal(shortcuts.resolveShortcut("F7"), "menu.sort.extension");
 assert.equal(shortcuts.resolveShortcut("F8"), "menu.status.3");
 const previousSort = s.currentTab().sortMode;
@@ -1107,31 +1109,31 @@ s.sortCommand("deleted");
 assert.equal(s.currentTab().sortMode, "extension");
 s.setSortMode(previousSort, previousReverse);
 host.readData = () => JSON.stringify({ "menu.1.newFile": "F8", "menu.4.templates": "Ctrl+Alt+K" });
-shortcuts.loadShortcuts();
+shortcuts.loadShortcuts([]);
 assert.equal(shortcuts.resolveShortcut("F8"), "menu.1.newFile");
 assert.equal(shortcuts.resolveShortcut("Ctrl+Alt+K"), "menu.4.templates");
 assert.equal(shortcuts.shortcutLabel("New file", "menu.1.newFile"), "New file  F8");
 host.readData = () => JSON.stringify({
   "menu.2.cut": "F7", "menu.1.moveToTrash": "F8", "menu.1.removeRecent": "F11"
 });
-shortcuts.loadShortcuts();
+shortcuts.loadShortcuts([]);
 assert.equal(shortcuts.resolveShortcut("F7"), "menu.2.cut");
 assert.equal(shortcuts.resolveShortcut("F8"), "menu.1.moveToTrash");
 assert.equal(shortcuts.resolveShortcut("F11"), "menu.1.removeRecent");
 assert.equal(shortcuts.resolveShortcut("Ctrl+X"), "Ctrl+X");
 assert.equal(shortcuts.resolveShortcut("Delete"), "Delete");
 host.readData = () => JSON.stringify({ F2: "F7", F3: "", "Ctrl+Shift+N": "Ctrl+K" });
-shortcuts.loadShortcuts();
+shortcuts.loadShortcuts([]);
 assert.equal(shortcuts.resolveShortcut("F2"), "");
 assert.equal(shortcuts.resolveShortcut("F7"), "F2");
 assert.equal(shortcuts.resolveShortcut("Ctrl+K"), "Ctrl+Shift+N");
 assert.equal(shortcuts.shortcutLabel("Rename", "F2"), "Rename  F7");
 assert.equal(shortcuts.resolveShortcut("F3"), "");
 host.readData = () => JSON.stringify({ F2: "F3" });
-shortcuts.loadShortcuts();
+shortcuts.loadShortcuts([]);
 assert.equal(shortcuts.resolveShortcut("F2"), "F2");
 host.readData = () => JSON.stringify({ "Ctrl+Shift+W": "Ctrl+K" });
-shortcuts.loadShortcuts();
+shortcuts.loadShortcuts([]);
 assert.equal(shortcuts.resolveShortcut("Ctrl+K"), "Ctrl+Q");
 assert.equal(shortcuts.resolveShortcut("Ctrl+Shift+W"), "");
 const savedBookmarkKeys = host.writeData;
@@ -1145,7 +1147,7 @@ s.addFolderBookmarks([project, share]);
 const folderKey = bindings.bookmarkCommand(project);
 const shareKey = bindings.bookmarkCommand(share);
 host.readData = () => JSON.stringify({ [folderKey]: "F7", [shareKey]: "F8" });
-shortcuts.loadShortcuts();
+shortcuts.loadShortcuts([]);
 s.renameBookmark(s.bookmarks.value.indexOf(project), "Notes");
 s.moveBookmark(s.bookmarks.value.indexOf(share), -1);
 assert.equal(shortcuts.resolveShortcut("F7"), folderKey);
@@ -2070,7 +2072,7 @@ assert.equal(s.currentTab().cwd, "/");
 host.filesystem = () => ({ ok: true, trash: true });
 host.fileCapabilities = () => ({ read: true, write: true });
 host.writeData = () => {};
-bindings.saveBindings({ F2: "F7", F3: "" });
+load("./binding-state.c").saveBindings({ F2: "F7", F3: "" });
 load("./help").openHelp();
 assert.ok(s.dialog.value.lines.includes("Rename   F7"));
 assert.ok(s.dialog.value.lines.includes("Split view   Unassigned"));

@@ -107,7 +107,7 @@ function boot() {
       file_band_hit: (_, index, x, y) => x >= 0 && x < 100 && y >= 0 && y < 30,
       file_hit: (_, index, x, y) => x >= 0 && x < 100 && y >= 0 && y < 30
     },
-    "./shortcut-editor.c": {},
+    "./shortcut-editor.c": { editingSignal: () => host.signal(false) },
     "./server-preview.c": { previewSignal: () => host.signal({ uri: "" }) },
     "./extensions.c": {}
   };
@@ -118,6 +118,8 @@ function boot() {
       return require("./rename-loader.js");
     if (["./bindings.c", "./shortcuts.c", "./menu-navigation.c"].includes(name))
       return require("./shortcut-loader.js");
+    if (name === "./shortcut-state.c" || name === "./binding-state.c")
+      return modules[name] ||= require("./shortcut-state-loader.js")(name, host, load);
     if (name === "./resident.c") return modules[name] ||= require("./controller-loader.js")("resident", host, null, load);
     if (name === "./store-core.c") return modules[name] ||= require("./store-loader.js")(host, load);
     if (name === "./copy-policy.c") return modules[name] ||= require("./controller-loader.js")("copy-policy");

@@ -1,5 +1,5 @@
 import type { KeyEvent } from "ziran";
-import type { Bindings } from "./bindings";
+import type { Bindings } from "./bindings.c";
 type Rows = string[][];
 type Actions = { shortcut?: string }[];
 export function keyCombination(value: string): boolean;

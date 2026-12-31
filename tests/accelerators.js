@@ -3,7 +3,6 @@
 // without performing file actions or opening dialogs in the user's session.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const ts = require("../../../ziran/ziran/node_modules/typescript");
 const expected = {
   back: ["goBack"],
   "cancel-search": ["reload"],
@@ -99,21 +98,16 @@ const operations = [...new Set(Object.values(expected).map(([name]) => name)),
   "runShortcut", "acceptLocation", "setMenuIndex", "stepPreview", "selectTab"];
 const modules = {};
 modules["./bindings.c"] = modules["./shortcuts.c"] = require("./shortcut-loader.js");
-for (const name of ["bindings", "shortcuts"]) {
-  const source = fs.readFileSync(`${__dirname}/../src/${name}.ts`, "utf8");
-  const output = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
-  });
-  const exports = (modules["./" + name] = {});
-  new Function("require", "exports", output.outputText)(
-    (id) => modules[id] || host,
-    exports
-  );
-}
+modules["./store-core.c"] = { storeValue: key => host[key] };
+const state = require("./shortcut-state-loader.js");
+for (const id of ["./binding-state.c", "./shortcut-state.c"])
+  modules[id] = state(id, host, name => modules[name]);
+const keyboard = modules["./shortcut-state.c"];
+const bindingMap = modules["./binding-state.c"].bindingSignal();
 modules["./keys"] = {
   handleKey(event) {
     const [handled, recorded] = modules["./shortcuts.c"].handleKey(
-      event, host, tab, modules["./bindings"].bindings.value, operations
+      event, host, tab, bindingMap.value, operations
     );
     calls.push(...recorded);
     return handled;
@@ -141,15 +135,15 @@ for (const [, group, name, accel] of bindings.matchAll(entries)) {
   // Escape belongs to the active search, dialog or file selection. All other
   // default commands must also be reachable after rebinding in the editor.
   if (key !== "Escape") {
-    const shortcuts = modules["./shortcuts"];
-    const id = shortcuts.chord(event);
+    const shortcuts = keyboard;
+    const id = modules["./shortcuts.c"].chord(event);
     assert.ok(shortcuts.activeOwner(id), label);
-    modules["./bindings"].bindings.value = { [id]: "F7" };
+    bindingMap.value = { [id]: "F7" };
     assert.equal(shortcuts.resolveShortcut(id), "", label);
     calls.length = 0;
     assert.equal(modules["./keys"].handleKey({ key: "F7" }), true, label);
     assert.deepEqual(calls, [expected[action]], label);
-    modules["./bindings"].bindings.value = {};
+    bindingMap.value = {};
   }
   paths.add(group + "/" + name);
   seen.add(action);
@@ -165,15 +159,15 @@ console.log(
 for (const [index, menu] of ["file", "edit", "view", "go", "bookmarks", "help"].entries()) {
   assert.ok(bindings.includes(`/${menu}-menu" ""`), menu);
   const key = "Alt+" + menu[0].toUpperCase();
-  const shortcuts = modules["./shortcuts"];
+  const shortcuts = keyboard;
   assert.ok(shortcuts.activeOwner(key));
-  modules["./bindings"].bindings.value = { [key]: "F7" };
+  bindingMap.value = { [key]: "F7" };
   assert.equal(shortcuts.resolveShortcut(key), "");
   calls.length = 0;
   assert.equal(modules["./keys"].handleKey({ key: "F7" }), true);
   assert.deepEqual(calls, [["openMenu", index + 1]]);
   assert.equal(shortcuts.resolveShortcut("F10"), "F10");
-  modules["./bindings"].bindings.value = {};
+  bindingMap.value = {};
 }
 
 // Thunar exposes these as independently assignable actions with no default.
@@ -184,20 +178,20 @@ for (const [path, command] of [
   ["ThunarWindow/remove-from-recent", "menu.1.removeRecent"]
 ]) {
   assert.ok(bindings.includes(`/${path}" ""`), path);
-  const shortcuts = modules["./shortcuts"];
+  const shortcuts = keyboard;
   assert.equal(shortcuts.shortcut(command), "");
-  modules["./bindings"].bindings.value = { [command]: "F8" };
+  bindingMap.value = { [command]: "F8" };
   assert.equal(shortcuts.resolveShortcut("F8"), command);
   assert.equal(shortcuts.resolveShortcut("Delete"), "Delete");
   assert.equal(shortcuts.resolveShortcut("Ctrl+X"), "Ctrl+X");
-  modules["./bindings"].bindings.value = {};
+  bindingMap.value = {};
 }
 
 // Custom actions receive the physical key, never the default key of a command
 // that was moved to another binding. Both assignments can coexist.
 const keys = modules["./keys"];
 host.actions.value = [{ shortcut: "Ctrl+F7" }, { shortcut: "Alt+J" }, { shortcut: "Ctrl+N" }];
-modules["./bindings"].bindings.value = { "Ctrl+N": "Shift+F8" };
+bindingMap.value = { "Ctrl+N": "Shift+F8" };
 for (const [event, expectedCall] of [
   [{ ctrlKey: true, key: "F7" }, ["runShortcut", "Ctrl+F7"]],
   [{ altKey: true, key: "j" }, ["runShortcut", "Alt+J"]],
@@ -214,7 +208,7 @@ function checkKey(event, handled, expectedCalls) {
   assert.equal(keys.handleKey(event), handled);
   assert.deepEqual(calls, expectedCalls);
 }
-modules["./bindings"].bindings.value = {};
+bindingMap.value = {};
 host.actions.value = [];
 host.editingLocation.value = true;
 checkKey({ key: "Tab" }, false, []);

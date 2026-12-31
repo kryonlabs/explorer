@@ -1219,7 +1219,7 @@ static Value sortField(Value data, Value field) {
                        ? zx("✓ ")
                        : zx(""))),
           zx_text(zx_call(
-              zx_import("./shortcuts", "shortcutLabel"), zx_get(field, "label"),
+              zx_import("./shortcut-state.c", "shortcutLabel"), zx_get(field, "label"),
               zx_join("menu.sort.", zx_text(zx_get(field, "mode"))))))));
 }
 
@@ -1708,7 +1708,7 @@ static Value SortDialog(void) {
                                               zx_get(tab, "sortReverse"))),
                                           "onClick", zx(sortAscending)),
                                  zx_list(zx_call(
-                                     zx_import("./shortcuts", "shortcutLabel"),
+                                     zx_import("./shortcut-state.c", "shortcutLabel"),
                                      (zx_truth(zx_get(tab, "sortReverse"))
                                           ? zx("Ascending")
                                           : zx("✓ Ascending")),
@@ -1718,7 +1718,7 @@ static Value SortDialog(void) {
                           zx_props("aria-pressed", zx_get(tab, "sortReverse"),
                                    "onClick", zx(sortDescending)),
                           zx_list(
-                              zx_call(zx_import("./shortcuts", "shortcutLabel"),
+                              zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                                       (zx_truth(zx_get(tab, "sortReverse"))
                                            ? zx("✓ Descending")
                                            : zx("Descending")),

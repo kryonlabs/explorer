@@ -1,5 +1,6 @@
 import { hostLimitations } from "./capabilities";
-import { shortcutCommands, displayBinding, shortcut } from "./shortcuts";
+import { displayBinding } from "./shortcuts.c";
+import { shortcutCommands, shortcut } from "./shortcut-state.c";
 import { openInfo } from "./store";
 
 export function openHelp(): void {

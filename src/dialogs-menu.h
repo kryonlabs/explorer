@@ -58,7 +58,7 @@ static Value remoteItems(void) {
          (!zx_truth(zx_method(items, "some", zx(unknownLocation))))))
       zx_method(menu, "push",
                 zx_props("id", zx("open"), "label",
-                         zx_call(zx_import("./shortcuts", "shortcutLabel"),
+                         zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                                  zx("Open"), zx("Ctrl+O"))));
     if ((!zx_truth(zx_method(items, "some", zx(notFile))))) {
       if (zx_truth(zx_get(zx_call(zx_import("ziran/desktop/desktop",
@@ -76,7 +76,7 @@ static Value remoteItems(void) {
       if ((zxv_equal(zx_get(items, "length"), zx(1))))
         zx_method(menu, "push",
                   zx_props("id", zx("preview"), "label",
-                           zx_call(zx_import("./shortcuts", "shortcutLabel"),
+                           zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                                    zx("Preview"), zx("Ctrl+P"))));
     }
     if ((!zx_truth(zx_method(items, "some", zx(cannotEnter))))) {
@@ -114,17 +114,17 @@ static Value remoteItems(void) {
               zx_props("id", zx("duplicate"), "label", zx("Duplicate")));
     zx_method(menu, "push",
               zx_props("id", zx("makeLink"), "label",
-                       zx_call(zx_import("./shortcuts", "shortcutLabel"),
+                       zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                                zx("Make link"), zx("menu.2.makeLink"))));
     zx_method(menu, "push",
               zx_props("id", zx("download"), "label",
-                       zx_call(zx_import("./shortcuts", "shortcutLabel"),
+                       zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                                zx("Download"), zx("Ctrl+Shift+D"))));
     if (zx_truth(zx_call(network("canEditServerPermissions"), items)))
       zx_method(
           menu, "push",
           zx_props("id", zx("permissions"), "label",
-                   zx_call(zx_import("./shortcuts", "shortcutLabel"),
+                   zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                            zx("Change permissions…"), zx("Ctrl+Shift+E"))));
     Value canTrash =
         zx_bool(!zx_truth(zx_method(items, "some", zx(cannotTrash))));
@@ -188,7 +188,7 @@ static Value contextItems(Value index) {
               zx_bool((!eq(zx_get(entry, "kind"), "dir")) ||
                       (!zx_truth(zx_call(capabilities("canPasteFiles")))))),
           zx_props("id", zx("terminal"), "label",
-                   zx_call(zx_import("./shortcuts", "shortcutLabel"),
+                   zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                            zx("Open Terminal here"), zx("F4")),
                    "disabled",
                    zx_bool((!eq(zx_get(entry, "kind"), "dir")) ||
@@ -203,13 +203,13 @@ static Value contextItems(Value index) {
           zx_props("id", zx("paste"), "label", zx("Paste"), "disabled",
                    zx_bool(!zx_truth(zx_call(capabilities("canPasteFiles"))))),
           zx_props("id", zx("duplicate"), "label",
-                   zx_call(zx_import("./shortcuts", "shortcutLabel"),
+                   zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                            zx("Duplicate"), zx("menu.2.duplicate")),
                    "disabled",
                    zx_bool(zx_truth(read(store("busy"))) ||
                            zx_truth(zx_call(store("isTrash"))))),
           zx_props("id", zx("makeLink"), "label",
-                   zx_call(zx_import("./shortcuts", "shortcutLabel"),
+                   zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                            zx("Make link"), zx("menu.2.makeLink")),
                    "disabled",
                    zx_bool((zx_truth(read(store("busy"))) ||
@@ -239,14 +239,14 @@ static Value contextItems(Value index) {
               zx_props("id", zx("delete"), "label",
                        (zx_truth(zx_call(store("isTrash")))
                             ? zx("Restore")
-                            : zx_call(zx_import("./shortcuts", "shortcutLabel"),
+                            : zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                                       zx("Move to Trash"),
                                       zx("menu.1.moveToTrash"))),
                        "disabled",
                        zx_bool(!zx_truth(zx_call(capabilities("hasTrash")))))),
       (zx_truth(zx_call(store("isRecent")))
            ? zx_list(zx_props("id", zx("removeRecent"), "label",
-                              zx_call(zx_import("./shortcuts", "shortcutLabel"),
+                              zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                                       zx("Remove from Recent"),
                                       zx("menu.1.removeRecent"))))
            : zx_array()),
@@ -257,7 +257,7 @@ static Value contextItems(Value index) {
                            zx_truth(zx_call(store("isTrash"))))),
           zx_props(
               "id", zx("changeGroup"), "label",
-              zx_call(zx_import("./shortcuts", "shortcutLabel"),
+              zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                       zx("Change group…"), zx("Ctrl+Shift+G")),
               "disabled",
               zx_bool((zx_truth(zx_get(entry, "link")) ||
@@ -399,7 +399,7 @@ static Value statusItem(Value name, Value i) {
       zx_join(
           zx_text((zx_truth(zx_get(read(store("statusFields")), i)) ? zx("✓ ")
                                                                     : zx(""))),
-          zx_text(zx_call(zx_import("./shortcuts", "shortcutLabel"), name,
+          zx_text(zx_call(zx_import("./shortcut-state.c", "shortcutLabel"), name,
                           zx_join("menu.status.", zx_text(i))))));
 }
 
@@ -828,7 +828,7 @@ Value ContextMenuPanel(void) {
        zx_truth(zx_get(read(zx_call(zx_import("./actions.c", "actionSignal"))), "length")))) {
     {
       Value entries = zx_call(
-          zx_import("./actions.c", "actionMenu"),
+          zx_import("./actions.c", "customActionMenu"),
           zx_call(zx_import("./run-action.c", "actionSelection"), index), zx(""));
       for (int j = 0; j < zx_length(entries); j++) {
         Value action = zx_get(entries, j);
@@ -897,7 +897,7 @@ Value ContextMenuPanel(void) {
                  "group", parentGroup));
     {
       Value entries = zx_call(
-          zx_import("./actions.c", "actionMenu"),
+          zx_import("./actions.c", "customActionMenu"),
           zx_call(zx_import("./run-action.c", "actionSelection"), index), group);
       for (int j = 0; j < zx_length(entries); j++) {
         Value action = zx_get(entries, j);

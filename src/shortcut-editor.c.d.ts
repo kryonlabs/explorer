@@ -1,3 +1,4 @@
 import type { Element } from "ziran";
-export function startEditor(open: { value: boolean }): void;
+export function editingSignal(): { value: boolean };
+export function beginShortcuts(): void;
 export function ShortcutEditor(props: { close: () => void }): Element;

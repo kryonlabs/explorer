@@ -21,7 +21,7 @@ Value initializeStore(void) {
   if (truth(provider))
     return provider;
   bindStore(object());
-  provide("./bindings", "forgetBookmarkShortcut");
+  provide("./binding-state.c", "forgetBookmarkShortcut");
   provide("./copy-policy", "allowParallelCopy");
   provide("./copy-policy", "copyMode");
   provide("./copy-policy", "directCopy");

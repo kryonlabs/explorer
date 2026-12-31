@@ -16,8 +16,8 @@ const command = new Proxy({}, {
 const a = require("./controller-loader.js")("actions", host, "actionSignal", () => command);
 a.actions = a.actionSignal();
 for (const name of ["actionArgs", "actionMatches", "actionProblem"]) a[name] = command[name];
-const x = a.actionTarget({ name: "a ' %f.txt", kind: "file" }, "/one/a ' %f.txt");
-const y = a.actionTarget({ name: "$b.PNG", kind: "file" }, "/two/$b.PNG");
+const x = a.customActionTarget({ name: "a ' %f.txt", kind: "file" }, "/one/a ' %f.txt");
+const y = a.customActionTarget({ name: "$b.PNG", kind: "file" }, "/two/$b.PNG");
 const items = [x, y];
 const action = {
   name: "Show",
@@ -81,14 +81,14 @@ assert.equal(a.actions.value[0].shortcut, "Ctrl+Shift+K");
 const grouped = { ...action, submenu: "Tools/Photos", icon: "document-open", description: "Open selection" };
 a.saveActions([grouped, { ...grouped, name: "Preview" }, action]);
 a.loadActions();
-assert.deepEqual(a.actionMenu(items, "").map((item) => item.label), ["Tools  ›", "Show"]);
-assert.equal(a.actionMenu(items, "Tools")[0].group, "Tools/Photos");
-assert.deepEqual(a.actionMenu(items, "Tools/Photos").map((item) => item.id), ["custom-0", "custom-1"]);
-assert.equal(a.actionMenu(items, "Tools/Photos")[0].description, "Open selection");
-assert.deepEqual(a.actionMenu([x], ""), []);
+assert.deepEqual(a.customActionMenu(items, "").map((item) => item.label), ["Tools  ›", "Show"]);
+assert.equal(a.customActionMenu(items, "Tools")[0].group, "Tools/Photos");
+assert.deepEqual(a.customActionMenu(items, "Tools/Photos").map((item) => item.id), ["custom-0", "custom-1"]);
+assert.equal(a.customActionMenu(items, "Tools/Photos")[0].description, "Open selection");
+assert.deepEqual(a.customActionMenu([x], ""), []);
 assert(a.actionProblem({ ...action, submenu: "Tools//Photos" }));
 
-assert.equal(a.actionMenu(items, "Tools/Photos")[0].icon, "document-open");
+assert.equal(a.customActionMenu(items, "Tools/Photos")[0].icon, "document-open");
 assert.equal(a.actionProblem(grouped), "");
 for (const icon of ["../bad", "/usr/icon", ".hidden", "x".repeat(256)])
   assert.match(a.actionProblem({ ...grouped, icon }), /icon/);
@@ -111,7 +111,7 @@ assert.deepEqual(a.actions.value, [{ ...action, id: "1" }]);
   ]);
   a.loadActions();
   assert.deepEqual(a.actions.value.map((item) => item.id), ["2", "3", "1", "4"]);
-  assert.deepEqual(a.folderActions().map((item) => item.name), ["Folder"]);
+  assert.deepEqual(a.customFolderActions().map((item) => item.name), ["Folder"]);
   const [first, folder, taken] = a.actions.value;
   a.saveActions([{ ...folder, name: "Renamed" }, taken]);
   a.loadActions();
