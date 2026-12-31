@@ -160,7 +160,8 @@ Value describeItems(Value totals, Value selected, Value scope, Value hidden,
     }
     Value other = num(numberOf(count) - numberOf(folders) - numberOf(files));
     if (truth(other) || !truth(count))
-      push(details, statusCount(other, str("item"), str("items")));
+      push(details, statusCount(other, str(es ? "other item" : "item"),
+                                str(es ? "other items" : "items")));
     if (!truth(selected) && !es)
       set(details, num(length(details) - 1),
           join(at(details, length(details) - 1), scope));
@@ -201,7 +202,7 @@ Value describeItems(Value totals, Value selected, Value scope, Value hidden,
     return message;
   if (truth(selected) && (!one || !length(details))) {
     if (!length(details))
-      message = statusCount(count, str("item"), str("items"));
+      message = statusCount(count, str("other item"), str("other items"));
     message = join(statusLabel(str("Selection")), str(": "), message);
   }
   if (eq(scope, " in search results") || eq(scope, " in Recent"))

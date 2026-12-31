@@ -11,7 +11,7 @@
 // Use the URI-keyed selection model for virtual locations. Drives never enter
 // the directory's entries or file selection, even for mounted local paths.
 static Value drives(void) {
-  Value root = zx_props("path", "/", "name", "File System");
+  Value root = zx_props("path", "/", "name", menuText("File System"));
   Value result = zx_list(zx_props("uri", "/", "device", root)),
         paths = zx_list("/");
   for (int pass = 0; pass < 2; pass++) {
@@ -32,7 +32,8 @@ static Value drives(void) {
 }
 // Count mountable items, not the contents or capacity of the mounted volumes.
 Value computerStatus(Value tab, Value fields) {
-  Value list = drives(), selection = zx_get(tab, "remote"), selected = zx_array();
+  Value list = drives(), selection = zx_get(tab, "remote"),
+        selected = zx_array();
   if (zx_truth(selection)) {
     Value marks = zx_get(selection, "selected");
     for (int i = 0; i < zx_length(list); i++) {
@@ -43,21 +44,26 @@ Value computerStatus(Value tab, Value fields) {
   }
   int n = zx_length(selected);
   if (n == 1 && (field(fields, 0) || field(fields, 1))) {
-    Value row = zx_get(selected, 0), name = zx_get(zx_get(row, "device"), "name");
+    Value row = zx_get(selected, 0),
+          name = zx_get(zx_get(row, "device"), "name");
     Value label = zx("");
     if (field(fields, 0)) {
       // The Computer backend exposes the filesystem as computer:///root.link.
       label = zx_join("\"", name, "\"",
                       eq(zx_get(row, "uri"), "/") ? " (root.link)" : "");
     }
-    return field(fields, 1)
-               ? zx_join(label, zx_truth(label) ? " | " : "", "mountable")
-               : label;
+    return field(fields, 1) ? zx_join(label, zx_truth(label) ? " | " : "",
+                                      menuText("mountable"))
+                            : label;
   }
-  if (n)
+  if (n && !spanishUI())
     return zx_join(zx_text(n), " selected");
-  n = zx_length(list);
-  return zx_join(zx_text(n), n == 1 ? " file" : " files",
+  int count = n ? n : zx_length(list);
+  Value total =
+      zx_join(zx_text(count), " ", menuText(count == 1 ? "file" : "files"));
+  if (n)
+    return zx_join(menuText("Selection"), ": ", total);
+  return zx_join(total,
                  field(fields, 2) || field(fields, 3) ? ": 0 bytes" : "");
 }
 static void selectDrive(Value ctx, Value mode, int i, int ctrl, int shift) {
@@ -170,8 +176,12 @@ static Value capacity(Value d) {
       continue;
     Value format = zx_import("./model.c", "formatSize");
     double freeBytes = number(v, "free"), total = number(v, "size");
-    return zx_join(zx_call(format, total - freeBytes), " used | ",
-                   zx_call(format, freeBytes), " free");
+    Value used = zx_call(format, total - freeBytes),
+          free = zx_call(format, freeBytes);
+    return zx_join(zx_method(used, "replace", ".", menuText(".")), " ",
+                   menuText("used"), " | ",
+                   zx_method(free, "replace", ".", menuText(".")), " ",
+                   menuText("free"));
   }
   return zx("");
 }
@@ -195,19 +205,20 @@ static Value cell(Value ctx, double index) {
         label = zx_call(view("file_label"), p, i, name, "");
   Value children = zx_list(zx_element(
       "div", zx_props("className", "explorer-cell-name"), zx_list(art, label)));
-  Value location = field(d, "path") ? zx_get(d, "path")
-                   : field(d, "uri")
-                       ? zx_get(d, "uri")
-                       : zx(field(d, "mounted") ? "Mounted" : "Not mounted");
+  Value location =
+      field(d, "path") ? zx_get(d, "path")
+      : field(d, "uri")
+          ? zx_get(d, "uri")
+          : menuText(field(d, "mounted") ? "Mounted" : "Not mounted");
   if (list) {
     push(children, detail(capacity(d), zx("width:35%")));
     push(children,
-         detail(i == 0 ? zx("System Drive")
+         detail(i == 0 ? menuText("System Drive")
                 : field(d, "mounted") || field(d, "path") || field(d, "uri")
-                    ? zx("Volume")
-                    : zx("Not mounted"),
+                    ? menuText("Volume")
+                    : menuText("Not mounted"),
                 zx("width:14%")));
-    push(children, detail(zx("Unknown"), zx("width:13%")));
+    push(children, detail(menuText("Unknown"), zx("width:13%")));
   }
   Value style = zx_join("height:", zx_text(zx_get(ctx, "height")), "px;");
   if (icons)
@@ -282,11 +293,11 @@ Value Computer(Value props) {
   Value attrs = zx_props(
       "id", zx_join("explorer-files-", zx_text(p)), "className",
       "explorer-rows explorer-drives", "tabIndex", 0, "role", "listbox",
-      "aria-label", "Computer", "aria-multiselectable", "true", "onKeyDown",
-      zx_bind(keyDown, ctx), "onWheel", zx_bind(wheel, p), "onPointerDown",
-      zx_bind(press, background), "onPointerMove", files("moveBand"),
-      "onPointerCancel", zxv_callback(cancelBand), "onPointerUp",
-      zx_bind(release, background));
+      "aria-label", menuText("Computer"), "aria-multiselectable", "true",
+      "onKeyDown", zx_bind(keyDown, ctx), "onWheel", zx_bind(wheel, p),
+      "onPointerDown", zx_bind(press, background), "onPointerMove",
+      files("moveBand"), "onPointerCancel", zxv_callback(cancelBand),
+      "onPointerUp", zx_bind(release, background));
   Value body = zx_array();
   if (eq(mode, "list"))
     push(body, zx_element(

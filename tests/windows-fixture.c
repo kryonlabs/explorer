@@ -1,5 +1,7 @@
 #include <zx.h>
 static Value host;
+#define windowLabel(key)                                                       \
+  zx_call(zx_import("../src/sidebar-labels.c", "sidebarLabel"), key)
 #define binding(module, name) zx_get(host, name)
 #define desktopOperation(name) binding("ziran/desktop/client.c", name)
 #define desktopCapabilitiesFn() desktopOperation("desktopCapabilities")

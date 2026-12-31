@@ -13,6 +13,10 @@
 #define split() flag(navField("split"))
 #define sleeping() zx_truth(zx_call(binding("./resident.c", "sleeping")))
 #define withdraw() zx_truth(zx_call(binding("./resident.c", "withdraw")))
+#ifndef windowLabel
+#define windowLabel(key)                                                       \
+  zx_call(binding("./sidebar-labels.c", "sidebarLabel"), key)
+#endif
 #define trackSize binding("./geometry.c", "trackSize")
 
 static Value currentPath(void) {
@@ -21,13 +25,16 @@ static Value currentPath(void) {
 Value explorerTitle(void) {
   Value path = currentPath(), folder;
   if (zx_truth(zx_call(store("isTrash"))))
-    folder = zx("Trash");
+    folder = windowLabel("Trash");
   else {
     folder = zx_call(store("virtualName"), path);
-    if (!zx_truth(folder))
+    if (zx_equal(path, "computer:///") || zx_equal(path, "recent:///") ||
+        zx_equal(path, "network:///"))
+      folder = windowLabel(folder);
+    else if (!zx_truth(folder))
       folder = pref("fullTitle") ? path
                : zx_equal(path, "/")
-                   ? zx("File System")
+                   ? windowLabel("File System")
                    : zx_call(binding("./model.c", "baseName"), path);
   }
   return pref("titleSuffix") ? zx_join(folder, " — File Manager") : folder;
