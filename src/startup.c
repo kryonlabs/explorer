@@ -142,7 +142,7 @@ Value startExplorer(void) {
     return zx_bool(1);
   Value args = zx_call(binding("ziran/process/command", "argv"));
   if (zx_length(args) == 2 && eq(zx_get(args, 1), "--daemon")) {
-    if (zx_truth(zx_call(binding("./resident", "beginResident"))))
+    if (zx_truth(zx_call(binding("./resident.c", "beginResident"))))
       return zx_bool(1);
     printLine(
         "File Manager --daemon requires desktop window control and a session bus");

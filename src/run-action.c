@@ -25,7 +25,7 @@ Value actionSelection(int index) {
     Value entry = zx_get(entries, i);
     Value path = zx_call(store("entryPath"), tab, entry);
     zxv_append(items,
-               zx_call(zx_import("./actions", "actionTarget"), entry, path));
+               zx_call(zx_import("./actions.c", "actionTarget"), entry, path));
   }
   return items;
 }

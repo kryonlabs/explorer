@@ -72,9 +72,9 @@ static Value collectLocal(Value word, int external, int select, int bulk,
 static void openArguments(Value args, Value method) {
   int external = !eq(method, ""),
       resuming =
-          external && zx_truth(zx_call(binding("./resident", "sleeping")));
+          external && zx_truth(zx_call(binding("./resident.c", "sleeping")));
   if (resuming)
-    zx_call(binding("./resident", "wake"));
+    zx_call(binding("./resident.c", "wake"));
   int replace = resuming && zx_length(state("tabs")) == 1;
   int first = external && !replace ? zx_length(state("tabs")) : 0;
   Value folders = zx_array(), items = zx_array(), locations = zx_array(),

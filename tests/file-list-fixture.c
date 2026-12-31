@@ -2,6 +2,8 @@
 static Value host;
 #define get(module, name) zx_get(host, name)
 #define bounds(id) zx_call(get("ziran", "bounds"), id)
+#undef zxv_now
+#define zxv_now() zx_number(zx_call(get("ziran", "now")))
 #define zxv_focus(id) zx_set(host, "focused", id)
 #include "../src/file-list.c"
 

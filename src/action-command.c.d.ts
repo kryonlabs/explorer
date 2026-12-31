@@ -1,4 +1,4 @@
-import type { Action, ActionItem, Target } from "./actions";
+import type { Action, ActionItem, Target } from "./actions.c";
 import type { Entry } from "./model";
 export function actionTarget(entry: Entry, path: string, types: string[]): Target;
 export function actionArgs(command: string, items: Target[]): string[];

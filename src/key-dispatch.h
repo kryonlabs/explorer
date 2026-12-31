@@ -228,7 +228,7 @@ static int dispatch(Value event) {
     zxv_focus_caret(zx("explorer-address"), 1);
     return 1;
   }
-  Value actions = read("./actions", "actions");
+  Value actions = zx_get(zx_call(get("./actions.c", "actionSignal")), "value");
   if (!zx_truth(command) || zxv_equal(command, pressed)) {
     for (int i = 0; i < zx_length(actions); i++)
       if (zxv_equal(zx_get(zx_get(actions, i), "shortcut"), pressed)) {

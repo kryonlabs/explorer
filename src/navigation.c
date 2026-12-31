@@ -185,7 +185,7 @@ void closePaneTab(void) {
       fail("Finish or cancel the current operation before closing this window");
       return;
     }
-    if (zx_truth(zx_call(get("./resident", "withdraw"))))
+    if (zx_truth(zx_call(get("./resident.c", "withdraw"))))
       return;
   }
   if (last && split()) {

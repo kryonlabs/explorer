@@ -57,6 +57,7 @@ const host = {
 let inputTime = 10000;
 const modules = { "./guest-apps.c": { guestMode: () => ({ restricted: false, guestApps: false }), pollGuestApps: () => "" } };
 function load(name) {
+  if (name === "./resident.c") return modules[name] ||= require("./controller-loader.js")("resident", host, null, load);
   if (name === "./store-core.c") return modules[name] ||= require("./store-loader.js")(host, load);
   if (name === "./copy-policy.c") return modules[name] ||= require("./controller-loader.js")("copy-policy");
   if (name === "./model.c") return require("./model-loader.js")(host);

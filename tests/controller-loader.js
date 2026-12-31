@@ -41,7 +41,7 @@ module.exports = function controller(name, host, init, load) {
     throw new Error(value(op));
   }
   const api = new WebAssembly.Instance(compiled, { env: {
-    fmin: Math.min, fmax: Math.max,
+    zxv_now: Date.now, fmin: Math.min, fmax: Math.max,
     zxv_null: () => ref(null), zxv_is_string: v => typeof value(v) === "string",
     invoke, num: ref, zx_bool: b => ref(!!b), zx_text: v => ref(String(value(v))),
     zx_truth: v => !!value(v), zx_number: v => Number(value(v)), zx_length: v => value(v).length,
@@ -81,7 +81,7 @@ module.exports = function controller(name, host, init, load) {
     depth++;
     try {
       // Workflow tests replace providers after the store has initialized.
-      if (fn === api[init] && host) {
+      if (fn === api[init] && host && args.length) {
         args[0] = new Proxy(args[0], {
           get: (bindings, key) => Object.hasOwn(host, key) ? host[key] : bindings[key]
         });

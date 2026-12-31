@@ -9,7 +9,7 @@
 
 static Value editing, draft, message, filter, lastEdited;
 static Value actions(void) {
-  return valueOf(zx_import("./actions", "actions"));
+  return valueOf(zx_call(zx_import("./actions.c", "actionSignal")));
 }
 
 void startEditor(Value open) {

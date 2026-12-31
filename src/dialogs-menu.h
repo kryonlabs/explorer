@@ -273,15 +273,15 @@ Value runShortcut(Value shortcut) {
   Value tab = zx_call(store("currentTab"));
   if ((!zxv_equal(zx_method(zx_get(tab, "cwd"), "charAt", zx(0)), zx("/"))))
     return zx_bool(0);
-  for (int i = 0; (i < zx_number(zx_get(read(zx_import("./actions", "actions")),
+  for (int i = 0; (i < zx_number(zx_get(read(zx_call(zx_import("./actions.c", "actionSignal"))),
                                         "length")));
        i++) {
-    Value action = zx_get(read(zx_import("./actions", "actions")), zx(i));
+    Value action = zx_get(read(zx_call(zx_import("./actions.c", "actionSignal"))), zx(i));
     if ((!zxv_equal(zx_get(action, "shortcut"), shortcut)))
       continue;
     Value index = zx_method(zx_get(tab, "selected"), "indexOf", zx_bool(1));
     if ((!zx_truth(zx_call(
-            zx_import("./actions", "actionMatches"), action,
+            zx_import("./action-command.c", "actionMatches"), action,
             zx_call(zx_import("./run-action.c", "actionSelection"), index)))))
       return zx_bool(0);
     contextAction(zx_join("custom-", zx_text(i)), index);
@@ -303,7 +303,7 @@ static Value contextAction(Value id, Value index) {
     zx_call(zx_import("./extensions.c", "showExtensions"), zx("propertyPages"));
   else if ((zxv_equal(zx_method(id, "indexOf", zx("custom-")), zx(0)))) {
     zx_call(zx_import("./run-action.c", "runAction"),
-            zx_get(read(zx_import("./actions", "actions")),
+            zx_get(read(zx_call(zx_import("./actions.c", "actionSignal"))),
                    zx(zx_number(zx_method(id, "slice", zx(7))))),
             index);
   } else if (eq(id, "newFolder")) {
@@ -825,10 +825,10 @@ Value ContextMenuPanel(void) {
                        "disabled", read(store("busy"))));
   }
   if (((eq(scope, "files") && (!zxv_equal(state, zx_null()))) &&
-       zx_truth(zx_get(read(zx_import("./actions", "actions")), "length")))) {
+       zx_truth(zx_get(read(zx_call(zx_import("./actions.c", "actionSignal"))), "length")))) {
     {
       Value entries = zx_call(
-          zx_import("./actions", "actionMenu"),
+          zx_import("./actions.c", "actionMenu"),
           zx_call(zx_import("./run-action.c", "actionSelection"), index), zx(""));
       for (int j = 0; j < zx_length(entries); j++) {
         Value action = zx_get(entries, j);
@@ -897,7 +897,7 @@ Value ContextMenuPanel(void) {
                  "group", parentGroup));
     {
       Value entries = zx_call(
-          zx_import("./actions", "actionMenu"),
+          zx_import("./actions.c", "actionMenu"),
           zx_call(zx_import("./run-action.c", "actionSelection"), index), group);
       for (int j = 0; j < zx_length(entries); j++) {
         Value action = zx_get(entries, j);

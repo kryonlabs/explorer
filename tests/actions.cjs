@@ -1,6 +1,4 @@
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const ts = require("../../../ziran/ziran/node_modules/typescript");
 let data;
 const host = {
   signal: (value) => ({ value }),
@@ -12,31 +10,12 @@ const host = {
   parseJson: (text) => ({ ok: true, value: JSON.parse(text) })
 };
 const runAction = require("./compiled-fixture.js")("action");
-function load(name) {
-  if (name === "./model.c") return require("./model-loader.js")(host);
-  if (name === "./action-command.c") return new Proxy({}, {
-    get: (_, method) => (...args) => runAction(method, JSON.stringify(args))
-  });
-  if (name === "./rename.c" || name === "./rename-plan.c")
-    return require("./rename-loader.js");
-  if (name === "./file-type.c") return require("./band-loader.js");
-  if (name === "./shortcuts.c" || name === "./bindings.c") return require("./shortcut-loader.js");
-  if (name.startsWith("ziran")) return host;
-  const source = fs.readFileSync(`${__dirname}/../src/${name}.ts`, "utf8");
-  const exports = {};
-  new Function(
-    "require",
-    "exports",
-    ts.transpileModule(source, {
-      compilerOptions: {
-        module: ts.ModuleKind.CommonJS,
-        target: ts.ScriptTarget.ES2022
-      }
-    }).outputText
-  )(load, exports);
-  return exports;
-}
-const a = load("./actions");
+const command = new Proxy({}, {
+  get: (_, method) => (...args) => runAction(method, JSON.stringify(args))
+});
+const a = require("./controller-loader.js")("actions", host, "actionSignal", () => command);
+a.actions = a.actionSignal();
+for (const name of ["actionArgs", "actionMatches", "actionProblem"]) a[name] = command[name];
 const x = a.actionTarget({ name: "a ' %f.txt", kind: "file" }, "/one/a ' %f.txt");
 const y = a.actionTarget({ name: "$b.PNG", kind: "file" }, "/two/$b.PNG");
 const items = [x, y];

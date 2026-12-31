@@ -2,6 +2,7 @@
 // and negative handles for JS values so references survive nested callbacks.
 #define EXPLORER_CONTROLLER_TEST
 typedef const char *Value;
+double zxv_now(void);
 Value num(double n);
 Value zx_bool(int b);
 Value zxv_null(void);

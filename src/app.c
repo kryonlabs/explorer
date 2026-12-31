@@ -48,7 +48,7 @@ static Value frame(double time) {
   }
   Value windows = zx_import("./windows.c", "tickWindows");
   Value manager = zx_import("./startup.c", "tickManager");
-  if (zxv_truth(zx_call(zx_import("./resident", "sleeping"))))
+  if (zxv_truth(zx_call(zx_import("./resident.c", "sleeping"))))
     return zx_bool(zxv_truth(zx_call(windows, time)) ||
                    zxv_truth(zx_call(manager, time)));
   zx_call(zx_import("./session", "saveSession"), time);

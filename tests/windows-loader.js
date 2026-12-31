@@ -7,7 +7,7 @@ module.exports = function windows(load, host, run = compiled) {
     const store = load("./store"), nav = load("./navigation");
     const sources = [store, nav, load("./preferences"), load("./network"),
       load("./devices"), load("./bulk"), load("./marks"), load("./artwork"),
-      load("./model"), load("./resident"), load("./geometry"), host, { directory, tabs }];
+      load("./model"), load("./resident.c"), load("./geometry"), host, { directory, tabs }];
     const lookup = key => sources.find(source => source[key] !== undefined)?.[key];
     const keys = ["busy", "queued", "deviceBusy", "serverQueue", "networkAction",
       "dialog", "preferencesOpen", "bulkOpen", "marksOpen", "imagePreview", "editingLocation",

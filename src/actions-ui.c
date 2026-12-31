@@ -1,6 +1,6 @@
 #include <zx.h>
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
-#define actions(name) zx_import("./actions", name)
+#define actions(name) zx_import("./actions.c", name)
 #define surface(name, props) zx_call(zx_import("ziran/ui/dialog", name), props)
 #define read(signal) zx_get(signal, "value")
 #define write(signal, value) zx_set(signal, "value", value)
@@ -24,12 +24,12 @@ void manage(void) {
   write(editing, -1);
   write(managing, zx_bool(1));
 }
-static Value list(void) { return read(actions("actions")); }
+static Value list(void) { return read(zx_call(actions("actionSignal"))); }
 static int indexOfEdit(void) { return zx_number(read(editing)); }
 static Value blank(void) {
   Value item = zx_props("id", zx_call(actions("newActionId")), "name", "",
                         "command", "", "patterns", "*", "range", "");
-  zx_set(item, "types", zx_method(actions("actionTypes"), "join", " "));
+  zx_set(item, "types", zx_method(zx_call(actions("actionTypes")), "join", " "));
   return item;
 }
 static void edit(Value index) {
@@ -79,7 +79,7 @@ static void save(void) {
                         zx_truth(key) ? key : zx(""));
   Value error = zx_truth(owner)
                     ? zx_join("Shortcut already assigned to ", owner)
-                    : zx_call(actions("actionProblem"), item);
+                    : zx_call(zx_import("./action-command.c", "actionProblem"), item);
   write(problem, error);
   if (zx_truth(error))
     return;
@@ -121,7 +121,7 @@ static int selected(Value type) {
          0;
 }
 static void toggle(Value type) {
-  Value names = actions("actionTypes"), types = zx("");
+  Value names = zx_call(actions("actionTypes")), types = zx("");
   for (int i = 0; i < zx_length(names); i++) {
     Value name = zx_get(names, i);
     if (selected(name) != zxv_equal(name, type))
@@ -175,7 +175,7 @@ static Value option(Value title, Value control) {
 }
 #define entry(key, label, hint) input(zx(key), zx(label), zx(hint))
 static Value editor(void) {
-  Value types = zx_array(), names = actions("actionTypes");
+  Value types = zx_array(), names = zx_call(actions("actionTypes"));
   for (int i = 0; i < zx_length(names); i++) {
     Value name = zx_get(names, i);
     push(types, check(name, selected(name), zx_bind(toggle, name)));

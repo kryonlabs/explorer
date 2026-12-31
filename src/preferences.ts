@@ -20,7 +20,7 @@ import { reopen, toggleSession } from "./session";
 import { editToolbar, ToolbarEditor, toolbarEditing } from "./toolbar-editor";
 import { loadToolbar } from "./toolbar";
 import { ActionManager, managingSignal, manage } from "./actions-ui.c";
-import { actions, loadActions } from "./actions";
+import { actionSignal, loadActions } from "./actions.c";
 import { readData, signal, writeData } from "ziran";
 
 import {
@@ -239,7 +239,7 @@ function bindings() {
     hiddenNames,
     isHidden,
     loadActions,
-    actions,
+    actions: actionSignal(),
     loadShortcuts,
     loadToolbar,
     read: (key: string, fallback: string) => readData("explorer", key, fallback),

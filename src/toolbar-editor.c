@@ -7,7 +7,7 @@
 static Value editing, draft, symbols, custom;
 static Value orderWithActions(Value order) {
   Value ids = zx_array();
-  custom = zx_call(zx_import("./actions", "folderActions"));
+  custom = zx_call(zx_import("./actions.c", "folderActions"));
   for (int i = 0; i < zx_length(custom); i++) {
     Value id = zx_get(zx_get(custom, i), "id");
     zx_method(ids, "push", zx_truth(id) ? id : zx(""));

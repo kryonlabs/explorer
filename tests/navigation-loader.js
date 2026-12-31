@@ -42,7 +42,7 @@ module.exports = function navigation(load, host) {
         if (key !== "dialog" && key !== "queued" && key !== "busy") signals[key].value = value;
       }
       if (!name) return unpack(result);
-      const fn = store[name] || net[name] || host[name] || load("./resident")[name];
+      const fn = store[name] || net[name] || host[name] || load("./resident.c")[name];
       if (name === "openDialog") params[0] = { ...store.makeDialog(params[0].kind), ...params[0] };
       if (name === "closeTab" && params[0] === null) params.length = 0;
       const value = fn(...unpack(params));

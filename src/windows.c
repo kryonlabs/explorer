@@ -9,8 +9,8 @@
 #define flag(s) zx_truth(read(s))
 #define pref(name) flag(binding("./preferences", name))
 #define split() flag(nav("split"))
-#define sleeping() zx_truth(zx_call(binding("./resident", "sleeping")))
-#define withdraw() zx_truth(zx_call(binding("./resident", "withdraw")))
+#define sleeping() zx_truth(zx_call(binding("./resident.c", "sleeping")))
+#define withdraw() zx_truth(zx_call(binding("./resident.c", "withdraw")))
 #define trackSize binding("./geometry", "trackSize")
 
 static Value currentPath(void) {

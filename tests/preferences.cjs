@@ -79,7 +79,7 @@ function boot() {
     "./toolbar-editor": { toolbarEditing: host.signal(false) },
     "./actions-ui.c": { managingSignal: () => host.signal(false) },
     "./toolbar": { loadToolbar() {} },
-    "./actions": { actions: host.signal([]), loadActions() {} },
+    "./actions.c": { actionSignal: () => host.signal([]), loadActions() {} },
     "./sidebar-icon.c": { sidebarPicture: () => null, themePicture: () => null },
     "./artwork": {
       changeWindowIcon: host.signal(true),
@@ -118,6 +118,7 @@ function boot() {
       return require("./rename-loader.js");
     if (["./bindings.c", "./shortcuts.c", "./menu-navigation.c"].includes(name))
       return require("./shortcut-loader.js");
+    if (name === "./resident.c") return modules[name] ||= require("./controller-loader.js")("resident", host, null, load);
     if (name === "./store-core.c") return modules[name] ||= require("./store-loader.js")(host, load);
     if (name === "./copy-policy.c") return modules[name] ||= require("./controller-loader.js")("copy-policy");
     if (name.endsWith(".css")) return {};
@@ -440,7 +441,7 @@ fit.props.onClick();
 assert.deepEqual(widths(boot().columns), [32, 26, 18, 24]);
 // Mounted click preferences run against the compiled view in remote-click-native.sh.
 const browse = boot();
-const picker = browse.load("./bulk-picker");
+const picker = browse.load("./bulk.c");
 let selected = [];
 picker.chooseFiles(["/z.txt"]);
 function pickerButton(label) {
@@ -865,7 +866,7 @@ renameTools.BulkRenamer().props.onCancel();
 delete data["last-renamer"];
 
 const pickerApp = boot();
-const batchPicker = pickerApp.load("./bulk-picker");
+const batchPicker = pickerApp.load("./bulk.c");
 tree["/"] = Array.from({ length: 10 }, (_, i) => ({ name: `pic${i}.jpg`, kind: "file" }));
 tree["/"].push({ name: "notes.txt", kind: "file" });
 batchPicker.chooseFiles(["/pic1.jpg"]);
