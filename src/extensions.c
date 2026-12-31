@@ -3,14 +3,15 @@
 #include <zx.h>
 #define store(name) zx_import("./store-core.c", name)
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
-#define surface(name, props) zx_call(zx_import("ziran/ui/surfaces.c", name), props)
+#define surface(name, props)                                                   \
+  zx_call(zx_import("ziran/ui/surfaces.c", name), props)
 #define read(signal) zx_get(signal, "value")
 #define field(obj, key) zx_truth(zx_get(obj, key))
 #define eq(value, text) zxv_equal(value, zx(text))
 #define push(list, value) zxv_append(list, value)
 #define error(message) zx_set(storeField("error"), "value", message)
 static Value selection, paths, items, names, destinations, dropTarget, dropMove;
-static int hasDesktop, allFolders, pump;
+static int hasDesktop, allFolders, pump, sendMenuOpen;
 static double lastPump = -100;
 static Value current(void) { return read(storeField("dialog")); }
 static int capable(Value key) {
@@ -19,7 +20,16 @@ static int capable(Value key) {
 static void request(Value op) {
   zx_call(desktopOperation("desktopRequest"), zx_props("op", op));
 }
+// The desktop provider holds the original files until activation or dismissal.
+// File can also close via F10 or by switching to another menubar category.
+static void closeSendMenu(void) {
+  if (sendMenuOpen && capable(zx("actions")))
+    request(zx("dismissExtensions"));
+  sendMenuOpen = 0;
+}
 void tickExtensions(double time) {
+  if (sendMenuOpen && !eq(read(storeField("menuIndex")), 1))
+    closeSendMenu();
   if (pump && time - lastPump >= 32) {
     lastPump = time;
     request(zx("pumpExtensions"));
@@ -93,8 +103,24 @@ static void display(Value kind, Value title, Value note) {
   zx_call(store("openDialog"), next);
 }
 static Value query(Value op, Value files) {
+  sendMenuOpen = 0;
   return zx_call(desktopOperation("desktopExtensions"),
                  zx_props("op", op, "paths", files));
+}
+static Value loadActions(Value op, int send) {
+  Value note = zx("");
+  items = zx_array();
+  if (!send || capable(zx("actions"))) {
+    Value result = query(op, paths);
+    if (field(result, "ok"))
+      items = zx_get(result, "items");
+    else
+      note = zx_get(result, "message");
+  }
+  if (!zx_truth(note) && !zx_length(items) &&
+      (!send || (!allFolders && !hasDesktop && !zx_length(destinations))))
+    note = zx("No installed handler matches this selection.");
+  return note;
 }
 // Keep the original selection through activation and the rename preview.
 void showExtensions(Value op, Value explicitItems) {
@@ -102,8 +128,7 @@ void showExtensions(Value op, Value explicitItems) {
   selection =
       zx_truth(explicitItems) ? explicitItems : zx_call(store("targets"));
   paths = sources(tab, selection);
-  items = zx_array();
-  Value title = zx("File actions"), note = zx("");
+  Value title = zx("File actions");
   int send = eq(op, "sendTo"), settings = eq(op, "extensionSettings");
   if (eq(op, "folderActions")) {
     paths = zx_list(cwd);
@@ -125,17 +150,7 @@ void showExtensions(Value op, Value explicitItems) {
     error("Select a file or folder first");
     return;
   }
-  if (!send || capable(zx("actions"))) {
-    Value result = query(op, paths);
-    if (field(result, "ok"))
-      items = zx_get(result, "items");
-    else
-      note = zx_get(result, "message");
-  }
-  if (!zx_truth(note) && !zx_length(items) &&
-      (!send || (!allFolders && !hasDesktop && !zx_length(destinations))))
-    note = zx("No installed handler matches this selection.");
-  display(op, title, note);
+  display(op, title, loadActions(op, send));
 }
 Value offerDrop(Value source, Value destination, Value move) {
   if (!capable(zx("extensions")) || !eq(zx_get(current(), "kind"), "") ||
@@ -160,9 +175,13 @@ static void focusFiles(void) {
   zx_call(zx_import("./navigation.c", "focusFiles"));
 }
 static void dismiss(void) {
-  if (capable(zx("actions")))
-    request(zx("dismissExtensions"));
-  zx_call(store("closeDialog"));
+  if (sendMenuOpen)
+    closeSendMenu();
+  else {
+    if (capable(zx("actions")))
+      request(zx("dismissExtensions"));
+    zx_call(store("closeDialog"));
+  }
   focusFiles();
 }
 static void run(Value item) {
@@ -205,6 +224,51 @@ static void linkDesktop(void) {
   zx_call(store("sendSelection"), selection, paths, storeField("desktopFolder"),
           zx_bool(1));
 }
+static Value sendOptions(void) {
+  Value rows = zx_array();
+  if (allFolders)
+    push(rows, zx_props("id", "sendShortcuts", "label",
+                        "Side Pane (Add Bookmark)", "action", bookmark));
+  if (hasDesktop)
+    push(rows, zx_props("id", "sendDesktop", "label", "Desktop (Create Link)",
+                        "action", linkDesktop));
+  for (int i = 0; i < zx_length(destinations); i++) {
+    Value path = zx_get(destinations, i);
+    Value label = zx_call(store("bookmarkLabel"), path, zx_bool(1));
+    push(rows, zx_props("id", zx_join("sendPath-", zx_text(i)), "label",
+                        zx_join("Copy to ", label), "hint", path, "action",
+                        zx_bind(send, path)));
+  }
+  return rows;
+}
+Value sendMenuItems(void) {
+  Value tab = zx_call(store("currentTab"));
+  selection = zx_call(store("targets"));
+  paths = sources(tab, selection);
+  if (!zx_length(paths))
+    return zx_list(zx_props("id", "sendEmpty", "label",
+                            "Select a file or folder first", "disabled",
+                            zx_bool(1)));
+  prepareSendTo(zx_get(tab, "cwd"));
+  Value note = loadActions(zx("sendTo"), 1);
+  sendMenuOpen = 1;
+  Value rows = sendOptions();
+  if (zx_length(rows) && zx_length(items))
+    push(rows,
+         zx_props("id", "sendSeparator", "kind", "separator", "label", ""));
+  for (int i = 0; i < zx_length(items); i++) {
+    Value item = zx_get(items, i);
+    push(rows,
+         zx_props("id", zx_join("recipient-", zx_text(zx_get(item, "id"))),
+                  "label", zx_get(item, "name"), "disabled",
+                  zx_bool(!field(item, "enabled")), "action",
+                  zx_bind(run, item)));
+  }
+  if (zx_truth(note))
+    push(rows,
+         zx_props("id", "sendNote", "label", note, "disabled", zx_bool(1)));
+  return rows;
+}
 static Value button(Value label, Value callback, int enabled) {
   Value widget = zx_call(gtk("gtk_button_new_with_label"), label);
   zx_call(gtk("gtk_widget_set_sensitive"), widget, zx_bool(enabled));
@@ -216,16 +280,12 @@ static Value button(Value label, Value callback, int enabled) {
   return node;
 }
 static void sendButtons(Value body) {
-  if (allFolders)
-    push(body, button(zx("Shortcuts"), zxv_callback(bookmark), 1));
-  if (hasDesktop)
-    push(body,
-         button(zx("Desktop (Create Link)"), zxv_callback(linkDesktop), 1));
-  for (int i = 0; i < zx_length(destinations); i++) {
-    Value path = zx_get(destinations, i),
-          label = zx_call(store("bookmarkLabel"), path, zx_bool(1));
-    Value node = button(zx_join("Copy to ", label), zx_bind(send, path), 1);
-    zx_set(zx_get(node, "props"), "title", path);
+  Value rows = sendOptions();
+  for (int i = 0; i < zx_length(rows); i++) {
+    Value row = zx_get(rows, i);
+    Value node = button(zx_get(row, "label"), zx_get(row, "action"), 1);
+    if (field(row, "hint"))
+      zx_set(zx_get(node, "props"), "title", zx_get(row, "hint"));
     push(body, node);
   }
 }

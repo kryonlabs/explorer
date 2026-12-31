@@ -222,7 +222,7 @@ Local shells require a host with PTY and drawing support.
 
 ## Templates, search and preferences
 
-File → Create from template copies a regular file from the Templates folder or one of its subfolders to a new name in the current local or mounted folder. Explorer checks the selected template for changes before uploading it. Go → Templates offers to create the folder if it is missing. Preferences → Advanced controls the explanation and number of templates per page. File → Set default application asks for confirmation before changing the desktop association.
+In local folders, open File → Create Document and follow the submenus to a template, or select Empty File. Each folder is read when you open it. For a mounted folder, choose Create Document from Template and use the paged picker. Explorer checks the selected template for changes before uploading it. Go → Templates offers to create the folder if it is missing. Preferences → Advanced controls the explanation and number of templates per page. File → Set default application asks for confirmation before changing the desktop association.
 
 Use `*` and `?` in a recursive search for filename patterns such as `*.png`. Plain text finds names containing every word in any order. For example, `report march` finds `March-final-report.pdf` in local and mounted folders. Right-click a result to open its containing folder.
 
@@ -361,11 +361,11 @@ Linux uses the system Thunarx 3 library and installed plugins. They run with the
 same permissions as Explorer. The host must expose the full filesystem.
 
 File → Send To offers bookmarks, mounted devices, desktop links, folder shortcuts
-and matching desktop handlers from the XDG `Thunar/sendto` directories.
+and matching desktop handlers from the XDG `Thunar/sendto` directories. Open the submenu to see the available destinations for the selection. Choose a handler to send the selected files directly.
 
 Use Tab to complete a path, then Up or Down to select a suggestion. In a mounted folder, type a relative name or server URL to complete it from previously read folders. Use `..` to go up within the mount and `~/` for local Home. Press Escape
 to dismiss it. Right-click the toolbar or choose View → Configure toolbar to hide,
-reorder or restore its buttons. Optional buttons include Menu, New window, View switcher and all three zoom controls. Select **Symbolic icons** and Save to use monochrome desktop theme icons on the toolbar. Reset restores the original buttons and artwork. Neither operation changes the sidebar icon preference.
+reorder or restore its buttons. Optional buttons include Menu, New window, View switcher and all three zoom controls. Select a row and use Move Up or Move Down to change its position. Changes apply immediately. Default Order preserves visibility choices. Symbolic Icons switches toolbar artwork independently of the sidebar.
 The Menu button opens File, Edit, View, Go, Bookmarks and Help. Use Up or Down to choose a menu, Right to enter it and Left to go back. Assign **Open application menu** a shortcut to reach all six menus with both bars hidden. F10 opens File directly. Press an underlined letter in a menu to run that command. For example, Alt+F then F creates a folder, Alt+G then P goes to the parent folder, and Alt+E then B selects files by pattern. The View switcher offers just Icons, Detailed List and Compact List.
 
 After building `build/explorer`, run `sh tests/extensions-native.sh` on a Linux

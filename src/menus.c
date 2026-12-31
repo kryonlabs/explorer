@@ -109,7 +109,21 @@ static Value documentItems(void) {
                 commandId(1, zx("template")));
   return items;
 }
-static void sendItems(Value items, Value entries, int disabled, int nested) {
+static Value sendActions;
+static Value sendSubmenu(void) {
+  Value rows = zx_call(zx_import("./extensions.c", "sendMenuItems"));
+  sendActions = zx_object();
+  for (int i = 0; i < zx_length(rows); i++) {
+    Value item = zx_get(rows, i), id = zx_get(item, "id");
+    if (zx_truth(zx_get(item, "action")) &&
+        !zx_truth(zx_get(item, "disabled"))) {
+      zx_set(sendActions, id, zx_get(item, "action"));
+      accelerator(item, commandId(1, id));
+    }
+  }
+  return rows;
+}
+static void sendItems(Value items, Value entries, int disabled) {
   if (zx_length(entries) && !disabled) {
     int folders = 1;
     for (int i = 0; i < zx_length(entries); i++)
@@ -118,14 +132,11 @@ static void sendItems(Value items, Value entries, int disabled, int nested) {
         break;
       }
     if (folders)
-      row("sendShortcuts",
-          nested ? "Side Pane (Add Bookmark)" : "Add folders to Shortcuts", "",
-          0);
+      row("sendShortcuts", "Add folders to Shortcuts", "", 0);
     if (zx_truth(storeField("desktopFolder")))
-      row("sendDesktop",
-          nested ? "Desktop (Create Link)" : "Create links on Desktop", "", 0);
+      row("sendDesktop", "Create links on Desktop", "", 0);
   }
-  row("sendTo", nested ? "More Destinations..." : "Send To…", "", disabled);
+  row("sendTo", "Send To…", "", disabled);
 }
 static void fileItems(Value items, Value tab, int nested) {
   Value cwd = zx_get(tab, "cwd"), caps = capabilities(),
@@ -207,12 +218,10 @@ static void fileItems(Value items, Value tab, int nested) {
     row("marks", "Emblems and highlighting…", "", 0);
     keyed("preview", "Preview", "Ctrl+P", "", 0);
     if (nested && !mounted) {
-      Value destinations = zx_array();
-      sendItems(destinations, entries, trash || busy, 1);
       zx_set(row("destinations", "Send To", "S", trash || busy), "submenu",
-             destinations);
+             sendSubmenu);
     } else {
-      sendItems(items, entries, trash || busy, 0);
+      sendItems(items, entries, trash || busy);
     }
     row("renamers", "Rename with Extension…", "",
         !cap("extensions") || trash || busy);
@@ -490,12 +499,6 @@ void aboutExplorer(void) {
               "shortcuts.")));
 }
 static void fileAction(Value id) {
-  if (zx_truth(templateActions) && zx_truth(zx_get(templateActions, id))) {
-    Value action = zx_get(templateActions, id);
-    zx_call(store("chooseMenuTemplate"), zx_get(action, "page"),
-            zx_get(action, "index"));
-    return;
-  }
   if (zx_truth(
           zx_call(network("remoteCommand"), read(navField("activePane")), id)))
     return;
@@ -753,6 +756,16 @@ static void helpAction(Value id) {
 static void selectItem(double index, Value id) {
   switch ((int)index) {
   case 1:
+    if (zx_truth(sendActions) && zx_truth(zx_get(sendActions, id))) {
+      zx_call(zx_get(sendActions, id));
+      return;
+    }
+    if (zx_truth(templateActions) && zx_truth(zx_get(templateActions, id))) {
+      Value action = zx_get(templateActions, id);
+      zx_call(store("chooseMenuTemplate"), zx_get(action, "page"),
+              zx_get(action, "index"));
+      return;
+    }
     fileAction(id);
     break;
   case 2:
@@ -805,7 +818,7 @@ static Value menuId(int index) {
   return zx_join("explorer-menu-", zx_method(category(index), "toLowerCase"));
 }
 void openMenu(int index) {
-  templateActions = zx_null();
+  templateActions = sendActions = zx_null();
   Value items = buildItems(index, 1);
   showHint(zx(""));
   zx_call(store("setMenuIndex"), index);
@@ -821,7 +834,7 @@ static Value opened(double index) {
   return zx_bool(zx_number(state("menuIndex")) == index);
 }
 static void change(double index, Value open) {
-  templateActions = zx_null();
+  templateActions = sendActions = zx_null();
   zx_call(store("setMenuIndex"), zx_truth(open) ? index : 0);
 }
 static double commandWidth(void) {
