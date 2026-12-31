@@ -1,3 +1,4 @@
+#include "desktop-client.h"
 #include "state-access.h"
 #include <math.h>
 #include <zx.h>
@@ -6,7 +7,7 @@
 #define navigation(name) zx_import("./navigation.c", name)
 #define imageState(key) zx_call(artwork("artworkValue"), key)
 #define artwork(name) zx_import("./artwork.c", name)
-#define model(name) zx_import("./model", name)
+#define model(name) zx_import("./model.c", name)
 #define preferences(name)                                                      \
   zx_call(zx_import("./preferences-state.c", "preferenceValue"), name)
 #define capabilities(name) zx_import("./capabilities.c", name)
@@ -975,9 +976,7 @@ static Value InfoDialog(void) {
                           zx_props("when",
                                    zx_bool((zx_length(items) > 0) &&
                                            zx_truth(zx_get(
-                                               zx_call(zx_import(
-                                                   "ziran/desktop/desktop",
-                                                   "desktopCapabilities")),
+                                               zx_call(desktopCapabilitiesFn()),
                                                "extensions"))),
                                    "disabled", editing, "onClick",
                                    zx_bind(showPropertyPages,
@@ -1948,14 +1947,13 @@ static Value ConfirmationDialog(Value current) {
                                : zx("Trust and Run")))),
               zx_element(
                   "button",
-                  zx_props("when",
-                           zx_bool((eq(zx_get(current, "kind"), "execute") &&
-                                    (!zx_truth(zx_get(current, "note")))) &&
-                                   zx_truth(zx_get(zx_call(zx_import(
-                                                       "ziran/desktop/desktop",
-                                                       "desktopCapabilities")),
-                                                   "terminal"))),
-                           "onClick", zx(runInTerminal)),
+                  zx_props(
+                      "when",
+                      zx_bool((eq(zx_get(current, "kind"), "execute") &&
+                               (!zx_truth(zx_get(current, "note")))) &&
+                              zx_truth(zx_get(zx_call(desktopCapabilitiesFn()),
+                                              "terminal"))),
+                      "onClick", zx(runInTerminal)),
                   zx_list("Run in Terminal")))));
   return zx_call(zx_import("ziran/ui/surfaces.c", "ui_dialog"),
                  zx_props("id", zx("explorer-default-app"), "scrollable",

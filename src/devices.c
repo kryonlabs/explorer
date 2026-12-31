@@ -1,10 +1,10 @@
+#include "desktop-client.h"
 #include "state-access.h"
 #include <zx.h>
 
 #ifndef binding
 #define binding(module, name) zx_import(module, name)
 #endif
-#define desktop(name) binding("ziran/desktop/desktop", name)
 #define store(name) binding("./store-core.c", name)
 #define devices(name) deviceField(name)
 #define read(name) zx_get(devices(name), "value")
@@ -71,7 +71,7 @@ Value deviceChoices(void) {
   Value list = zx_array(), items = read("devices"), volumes = read("volumes");
   choice(list, zx("/"), zx("File System"));
   choice(list, storeField("COMPUTER"), zx("Computer"));
-  if (has(zx_call(desktop("desktopCapabilities")), "network"))
+  if (has(zx_call(desktopCapabilitiesFn()), "network"))
     choice(list, storeField("NETWORK"), zx("Browse Network"));
   for (int i = 0; i < zx_length(items); i++) {
     Value item = zx_get(items, i);
@@ -116,7 +116,7 @@ Value volumeAt(Value path) {
 }
 Value freeSpace(Value path, Value remote) {
   Value volume = zx_truth(remote) ? remote : volumeAt(path);
-  return zx_truth(volume) ? zx_join(zx_call(binding("./model", "formatSize"),
+  return zx_truth(volume) ? zx_join(zx_call(binding("./model.c", "formatSize"),
                                             zx_get(volume, "free")),
                                     " free")
                           : zx("");
@@ -195,7 +195,7 @@ static void begin(Value request, Value destination, Value removed,
   openAfterMount = destination;
   connection = target;
   cancelled = 0;
-  receive(zx_call(desktop("desktopDevice"), request));
+  receive(zx_call(desktopOperation("desktopDevice"), request));
 }
 void openDevice(Value item, Value destination) {
   write("deviceMenu", 0);
@@ -230,7 +230,8 @@ void cancelDevice(void) {
   if (!enabled("deviceBusy"))
     return;
   cancelled = 1;
-  receive(zx_call(desktop("desktopDevice"), zx_props("op", "cancelDevice")));
+  receive(zx_call(desktopOperation("desktopDevice"),
+                  zx_props("op", "cancelDevice")));
 }
 void connectServer(void) {
   zx_call(store("editLocation"));
@@ -240,7 +241,7 @@ void enterLocation(Value path, Value destination, Value target) {
   if (zxv_equal(destination, zxv_undefined()))
     destination = zx("current");
   int here = zx_equal(destination, "current");
-  if (zx_equal(zx_call(binding("./model", "toLower"),
+  if (zx_equal(zx_call(binding("./model.c", "toLower"),
                        zx_method(path, "slice", 0, 5)),
                "file:")) {
     Value local = zx_call(binding("./locations.c", "localFilePath"), path);
@@ -268,7 +269,7 @@ void enterLocation(Value path, Value destination, Value target) {
     if (zx_truth(target))
       zx_set(target, "opened", path);
     visit(path, destination);
-  } else if (!has(zx_call(desktop("desktopCapabilities")), "devices"))
+  } else if (!has(zx_call(desktopCapabilitiesFn()), "devices"))
     fail("Network connections require desktop filesystem access");
   else if (zx_equal(destination, "window"))
     visit(path, destination);
@@ -291,7 +292,7 @@ void toggleVolumeManager(void) {
     write("automount", zx_bool(0));
 }
 void configureVolumeManager(void) {
-  Value result = zx_call(desktop("desktopRequest"),
+  Value result = zx_call(desktopOperation("desktopRequest"),
                          zx_props("op", "action", "path", "/", "argv",
                                   zx_list("thunar-volman-settings"),
                                   "startupName", "Removable Drives and Media"));
@@ -304,8 +305,8 @@ static int runVolumeManager(double time) {
       time - lastManagerPoll < 1000)
     return 0;
   lastManagerPoll = time;
-  Value result =
-      zx_call(desktop("desktopRequest"), zx_props("op", "pollVolumeManager"));
+  Value result = zx_call(desktopOperation("desktopRequest"),
+                         zx_props("op", "pollVolumeManager"));
   if (has(result, "ok"))
     return 0;
   managerFailed = 1;
@@ -358,7 +359,8 @@ Value tickDevices(double time) {
     changed = 1;
   }
   if (enabled("deviceBusy")) {
-    receive(zx_call(desktop("desktopDevice"), zx_props("op", "pollDevice")));
+    receive(zx_call(desktopOperation("desktopDevice"),
+                    zx_props("op", "pollDevice")));
     changed = !enabled("deviceBusy");
   }
   if (runVolumeManager(time))
@@ -368,10 +370,10 @@ Value tickDevices(double time) {
   if (settling)
     settling--;
   lastRefresh = time;
-  Value caps = zx_call(desktop("desktopCapabilities")), failure = zx("");
+  Value caps = zx_call(desktopCapabilitiesFn()), failure = zx("");
   if (has(caps, "volumes")) {
     Value result =
-        zx_call(desktop("desktopVolumes"), zx_props("op", "volumes"));
+        zx_call(desktopOperation("desktopVolumes"), zx_props("op", "volumes"));
     if (!has(result, "ok"))
       failure = zx_get(result, "message");
     else if (different(zx_get(result, "volumes"), read("volumes"))) {
@@ -381,7 +383,7 @@ Value tickDevices(double time) {
   }
   if (has(caps, "devices")) {
     Value result =
-        zx_call(desktop("desktopDevices"), zx_props("op", "devices"));
+        zx_call(desktopOperation("desktopDevices"), zx_props("op", "devices"));
     if (!has(result, "ok"))
       failure = zx_get(result, "message");
     else {

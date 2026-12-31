@@ -1,7 +1,8 @@
 #include "file-row.h"
 #include "menu-ui.h"
+#include "state-access.h"
 #include <math.h>
-#define model(name) zx_import("./model", name)
+#define model(name) zx_import("./model.c", name)
 #define marks(name) zx_import("./marks-controller.c", name)
 #define option(name) zx_truth(read(pref(name)))
 #define has(item, key) zx_truth(zx_get(item, key))
@@ -125,7 +126,7 @@ static Value cells(Value props, Value entry, Value path, Value rev, Value label,
     if (id || zx_truth(item))
       zx_set(attrs, "title", text);
     int date = id == 3 || id == 11 || id == 12 || id == 14 || id == 15;
-    if (date && zx_number(read(model("dateFormat"))) != 3 &&
+    if (date && zx_number(read(modelField("dateFormat"))) != 3 &&
         width * number(column, "width") < 13500)
       text = zx_method(text, "slice", 0, 10);
     push(contents, zx_element("span", attrs, id ? zx_list(text) : children));
@@ -173,8 +174,9 @@ Value fileRow(Value props, double width, Value attrs, Value layout,
         entry = zx_get(entries, index);
   Value path = zx_call(store("entryPath"), tab, entry),
         mark = zx_call(marks("fileMark"), entry, path);
-  Value emblems =
-      zx_truth(read(model("showEmblems"))) ? zx_get(mark, "emblems") : zx(0);
+  Value emblems = zx_truth(read(modelField("showEmblems")))
+                      ? zx_get(mark, "emblems")
+                      : zx(0);
   Value badges =
             zx_call(zx_import("./marks.c", "emblemText"), emblems, zx_bool(0)),
         type = describe(entry);
@@ -195,7 +197,7 @@ Value fileRow(Value props, double width, Value attrs, Value layout,
 
   int size = zx_number(zx_get(layout, "icon"));
   Value style =
-      zx_truth(read(model("showHighlights")))
+      zx_truth(read(modelField("showHighlights")))
           ? zx_call(zx_import("./marks.c", "markStyle"),
                     zx_get(mark, "foreground"), zx_get(mark, "background"))
           : zx("");
@@ -203,7 +205,7 @@ Value fileRow(Value props, double width, Value attrs, Value layout,
   if (list)
     push(children, expander(props, tab, entry));
   Value picture = imageNode(image, size, zx_truth(thumbnail), entry);
-  if (link && zx_truth(read(model("showEmblems"))))
+  if (link && zx_truth(read(modelField("showEmblems"))))
     picture = linkPicture(picture, size);
   push(children, art(pane, index, size, picture, badges));
   push(children, caption(pane, index, text, style));

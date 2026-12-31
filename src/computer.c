@@ -168,7 +168,7 @@ static Value capacity(Value d) {
     if (!zxv_equal(zx_get(d, "path"), zx_get(v, "path")) ||
         !(number(v, "size") > 0))
       continue;
-    Value format = zx_import("./model", "formatSize");
+    Value format = zx_import("./model.c", "formatSize");
     double freeBytes = number(v, "free"), total = number(v, "size");
     return zx_join(zx_call(format, total - freeBytes), " used | ",
                    zx_call(format, freeBytes), " free");

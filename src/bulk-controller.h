@@ -9,9 +9,9 @@ static void saveRenamer(Value mode) {
 }
 #endif
 #define store(n) provider("./store-core.c", n)
-#define model(n) provider("./model", n)
+#define model(n) provider("./model.c", n)
 #define network(n) provider("./network-core.c", n)
-#define directory(n) provider("ziran/namespace/directory", n)
+#define directory(n) provider("ziran/namespace/directory.c", n)
 static Value opened, revision, batch, picker, listing, acceptItems;
 static int initialized;
 Value bulkSignal(void) {
@@ -30,7 +30,7 @@ static Value isOpen(void) { return G(bulkSignal(), "value"); }
 Value pickingFiles(void) { return zx_bool(initialized && zx_truth(listing)); }
 void closePicker(void) {
   if (zx_truth(pickingFiles()))
-    zx_call(directory("closeDirectory"), listing);
+    zx_call(directory("directory_close"), listing);
   listing = picker = acceptItems = zxv_undefined();
   refresh();
 }
@@ -50,19 +50,19 @@ static void browse(Value path) {
     S(picker, "problem", "Choose a local folder outside Trash");
     return;
   }
-  Value next = zx_call(directory("openDirectory"), path,
+  Value next = zx_call(directory("directory_open"), path,
                        zx_props("hidden", G(picker, "hidden"), "sort", "name",
                                 "watch", zx_bool(0)));
   if (yes(next, "error")) {
     S(picker, "problem", G(next, "error"));
     if (zx_truth(listing))
-      zx_call(directory("closeDirectory"), next);
+      zx_call(directory("directory_close"), next);
     else
       listing = next;
     return;
   }
   if (zx_truth(listing))
-    zx_call(directory("closeDirectory"), listing);
+    zx_call(directory("directory_close"), listing);
   listing = next;
   updateRows();
   S(picker, "location", path);
@@ -82,7 +82,7 @@ void chooseFiles(Value paths) {
 Value tickPicker(Value time) {
   if (!zx_truth(pickingFiles()) || !yes(listing, "loading"))
     return zx_bool(0);
-  Value updated = zx_call(directory("tickDirectory"), listing, time);
+  Value updated = zx_call(directory("directory_tick"), listing, time);
   if (yes(listing, "error"))
     S(picker, "problem", G(listing, "error"));
   if (zx_truth(updated)) {
@@ -158,7 +158,7 @@ void openBulkRenamer(Value initial, Value server) {
   batch = zx_props("server", zx_bool(zx_truth(server)), "listingRevision",
                    G(storeField("networkRevision"), "value"), "openedAt",
                    seconds, "marked", zx_array(), "drafts", zx_object(), "rule",
-                   zx_call(provider("./rename", "renameRule"),
+                   zx_call(provider("./rename.c", "renameRule"),
                            has(modes(), last) ? last : zx("Number")));
   replaceItems(items, 0);
   S(batch, "focus", zx_bool(zx_length(items) > 0));
@@ -217,8 +217,9 @@ void addBatchPaths(Value incoming) {
       failBatch(zx("Choose local files or folders"));
       return;
     }
-    Value result = zx_call(provider("ziran/namespace/filesystem", "filesystem"),
-                           zx_props("action", "stat", "path", path));
+    Value result =
+        zx_call(provider("ziran/namespace/filesystem.c", "filesystem_request"),
+                zx_props("action", "stat", "path", path));
     if (!yes(result, "ok") || !yes(result, "entry")) {
       failBatch(yes(result, "ok") ? zx("File unavailable")
                                   : G(result, "message"));
@@ -286,10 +287,10 @@ Value BulkRenamer(void) {
     return node("div", zx_object(), zx_array());
   return batchView(zx_props(
       "state", batch, "refresh", zx(refresh), "effect", zx(batchEffect), "open",
-      zx(isOpen), "renameRule", provider("./rename", "renameRule"),
-      "letterStart", provider("./rename", "letterStart"), "bulkName",
-      provider("./rename", "bulkName"), "ruleProblem",
-      provider("./rename", "ruleProblem"), "zoneDate",
+      zx(isOpen), "renameRule", provider("./rename.c", "renameRule"),
+      "letterStart", provider("./rename.c", "letterStart"), "bulkName",
+      provider("./rename.c", "bulkName"), "ruleProblem",
+      provider("./rename.c", "ruleProblem"), "zoneDate",
       provider("ziran/lua/os", "zoneDate"), "serverRenamePath",
       network("serverRenamePath"), "joinPath", model("joinPath"), "parentPath",
       model("parentPath")));

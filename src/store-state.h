@@ -1,4 +1,5 @@
 #include "controller-host.h"
+#include "desktop-client.h"
 #include "state-access.h"
 
 static Value decodeComponent(Value name) { return zxv_decode_component(name); }
@@ -44,29 +45,29 @@ Value initializeStore(void) {
   provide("./locations.c", "localFilePath");
   provide("./locations.c", "serverAddress");
   provide("./locations.c", "userFolders");
-  provide("./model", "addAllocation");
-  provide("./model", "appendSizes");
-  provide("./model", "baseName");
-  provide("./model", "byteCount");
-  provide("./model", "directoryEntries");
-  provide("./model", "entryType");
-  provide("./model", "fileEntry");
-  provide("./model", "formatSize");
-  provide("./model", "hiddenNames");
-  provide("./model", "isHidden");
-  provide("./model", "joinPath");
-  provide("./model", "lastOf");
-  provide("./model", "listDir");
-  provide("./model", "matchSelectionPattern");
-  provide("./model", "modifiedLabel");
-  provide("./model", "parentPath");
-  provide("./model", "permissions");
-  provide("./model", "searchKey");
-  provide("./model", "searchMatches");
-  provide("./model", "sortedEntries");
-  provide("./model", "toLower");
-  provide("./rename", "expandedName");
-  provide("./rename", "renameSelection");
+  provide("./model.c", "addAllocation");
+  provide("./model.c", "appendSizes");
+  provide("./model.c", "baseName");
+  provide("./model.c", "byteCount");
+  provide("./model.c", "directoryEntries");
+  provide("./file-type.c", "entryType");
+  provide("./model.c", "fileEntry");
+  provide("./model.c", "formatSize");
+  provide("./model.c", "hiddenNames");
+  provide("./model.c", "isHidden");
+  provide("./model.c", "joinPath");
+  provide("./model.c", "lastOf");
+  provide("./model.c", "listDir");
+  provide("./model.c", "matchSelectionPattern");
+  provide("./model.c", "modifiedLabel");
+  provide("./model.c", "parentPath");
+  provide("./model.c", "permissions");
+  provide("./model.c", "searchKey");
+  provide("./model.c", "searchMatches");
+  provide("./model.c", "sortedEntries");
+  provide("./model.c", "toLower");
+  provide("./rename.c", "expandedName");
+  provide("./rename.c", "renameSelection");
   provide("./rename-plan.c", "planRenames");
   provide("./selection.c", "localSelection");
   set(provider, "decodeURIComponent", zxv_callback(decodeComponent));
@@ -85,22 +86,31 @@ Value initializeStore(void) {
   set(provider, "readData", zxv_callback(loadData));
   set(provider, "writeData", zxv_callback(saveData));
   provide("ziran/clipboard/clipboard", "writeFiles");
-  provide("ziran/desktop/desktop", "chooseHandler");
-  provide("ziran/desktop/desktop", "desktopCapabilities");
-  provide("ziran/desktop/desktop", "desktopHandlers");
-  provide("ziran/desktop/desktop", "desktopRequest");
-  provide("ziran/desktop/desktop", "inspectLauncher");
-  provide("ziran/desktop/desktop", "recentFiles");
-  provide("ziran/namespace/directory", "closeDirectory");
-  provide("ziran/namespace/directory", "openDirectory");
-  provide("ziran/namespace/directory", "refreshDirectory");
-  provide("ziran/namespace/directory", "tickDirectory");
-  provide("ziran/namespace/filesystem", "filesystem");
-  provide("ziran/namespace/operations", "cancelFileJob");
-  provide("ziran/namespace/operations", "reverseFileJob");
-  provide("ziran/namespace/operations", "startFileJob");
-  provide("ziran/namespace/operations", "stepFileJob");
-  provide("ziran/process/command", "env");
+  set(provider, "chooseHandler", desktopOperation("chooseHandler"));
+  set(provider, "desktopCapabilities", desktopCapabilitiesFn());
+  set(provider, "desktopHandlers", desktopOperation("desktopHandlers"));
+  set(provider, "desktopRequest", desktopOperation("desktopRequest"));
+  set(provider, "inspectLauncher", desktopOperation("inspectLauncher"));
+  set(provider, "recentFiles", desktopOperation("recentFiles"));
+  set(provider, "closeDirectory",
+      zx_import("ziran/namespace/directory.c", "directory_close"));
+  set(provider, "openDirectory",
+      zx_import("ziran/namespace/directory.c", "directory_open"));
+  set(provider, "refreshDirectory",
+      zx_import("ziran/namespace/directory.c", "directory_refresh"));
+  set(provider, "tickDirectory",
+      zx_import("ziran/namespace/directory.c", "directory_tick"));
+  set(provider, "filesystem",
+      zx_import("ziran/namespace/filesystem.c", "filesystem_request"));
+  set(provider, "cancelFileJob",
+      zx_import("ziran/namespace/operations.c", "cancel_file_job"));
+  set(provider, "reverseFileJob",
+      zx_import("ziran/namespace/operations.c", "reverse_file_job"));
+  set(provider, "startFileJob",
+      zx_import("ziran/namespace/operations.c", "start_file_job"));
+  set(provider, "stepFileJob",
+      zx_import("ziran/namespace/operations.c", "step_file_job"));
+  set(provider, "env", zx_import("ziran/process/command.c", "zx_command_env"));
   set(provider, "ZOOM_LEVELS",
       listOf(num(16), num(24), num(32), num(48), num(64), num(96), num(128),
              num(160), num(192), num(256), num(512), num(1024)));

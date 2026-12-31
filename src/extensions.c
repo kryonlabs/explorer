@@ -1,7 +1,7 @@
+#include "desktop-client.h"
 #include "state-access.h"
 #include <zx.h>
 #define store(name) zx_import("./store-core.c", name)
-#define desktop(name) zx_import("ziran/desktop/desktop", name)
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 #define surface(name, props) zx_call(zx_import("ziran/ui/surfaces.c", name), props)
 #define read(signal) zx_get(signal, "value")
@@ -14,10 +14,10 @@ static int hasDesktop, allFolders, pump;
 static double lastPump = -100;
 static Value current(void) { return read(storeField("dialog")); }
 static int capable(Value key) {
-  return field(zx_call(desktop("desktopCapabilities")), key);
+  return field(zx_call(desktopCapabilitiesFn()), key);
 }
 static void request(Value op) {
-  zx_call(desktop("desktopRequest"), zx_props("op", op));
+  zx_call(desktopOperation("desktopRequest"), zx_props("op", op));
 }
 void tickExtensions(double time) {
   if (pump && time - lastPump >= 32) {
@@ -29,8 +29,9 @@ static int desktopAvailable(void) {
   Value path = storeField("desktopFolder");
   if (!zx_truth(path))
     return 0;
-  Value result = zx_call(zx_import("ziran/namespace/filesystem", "filesystem"),
-                         zx_props("action", "stat", "path", path));
+  Value result =
+      zx_call(zx_import("ziran/namespace/filesystem.c", "filesystem_request"),
+              zx_props("action", "stat", "path", path));
   Value entry = zx_get(result, "entry");
   return field(result, "ok") && zx_truth(entry) &&
          eq(zx_get(entry, "kind"), "directory") && !field(entry, "link");
@@ -92,7 +93,7 @@ static void display(Value kind, Value title, Value note) {
   zx_call(store("openDialog"), next);
 }
 static Value query(Value op, Value files) {
-  return zx_call(desktop("desktopExtensions"),
+  return zx_call(desktopOperation("desktopExtensions"),
                  zx_props("op", op, "paths", files));
 }
 // Keep the original selection through activation and the rename preview.
@@ -166,7 +167,7 @@ static void dismiss(void) {
 }
 static void run(Value item) {
   Value result =
-      zx_call(desktop("activateExtension"),
+      zx_call(desktopOperation("activateExtension"),
               zx_props("op", "activateExtension", "id", zx_get(item, "id")));
   pump = 1;
   if (!field(result, "ok")) {

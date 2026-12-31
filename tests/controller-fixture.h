@@ -1,6 +1,8 @@
 // The Node tests supply live JS objects. Use wasm32 pointers for literal keys
 // and negative handles for JS values so references survive nested callbacks.
 #define EXPLORER_CONTROLLER_TEST
+#define desktopOperation(name) zx_import("ziran/desktop/client.c", name)
+#define desktopCapabilitiesFn() desktopOperation("desktopCapabilities")
 typedef const char *Value;
 double zxv_now(void);
 Value num(double n);

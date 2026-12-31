@@ -25,8 +25,9 @@ Value guestCommand(Value path, Value op, Value id) {
   if (!enabled || !begins(path, "/") || hasNull(path) ||
       zx_truth(zx_method(zx_method(path, "split", "/"), "includes", "..")))
     return fail(zx("Use a file in the guest namespace."));
-  Value info = zx_call(zx_import("ziran/namespace/filesystem", "filesystem"),
-                       zx_props("action", "stat", "path", path));
+  Value info =
+      zx_call(zx_import("ziran/namespace/filesystem.c", "filesystem_request"),
+              zx_props("action", "stat", "path", path));
   Value entry = zx_get(info, "entry");
   if (!flag(info, "ok") || !zx_truth(entry) || flag(entry, "link") ||
       !eq(zx_get(entry, "kind"), "file"))

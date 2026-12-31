@@ -97,9 +97,10 @@ static Value deliver(Value drop, Value dest, int remote) {
   if (zx_truth(save)) {
     // The source application writes the file itself and needs a local path.
     int writable = !remote && local(dest) && !trash(dest);
-    Value reply = zx_call(
-        clip("saveDrop"),
-        writable ? zx_call(get("./model", "joinPath"), dest, save) : zx_null());
+    Value reply =
+        zx_call(clip("saveDrop"),
+                writable ? zx_call(get("./model.c", "joinPath"), dest, save)
+                         : zx_null());
     if (!writable)
       fail("Drop this file onto a local folder");
     else if (!has(reply, "ok"))
@@ -141,8 +142,9 @@ static void bookmarkDrop(Value drop) {
       fail("Drop folders here to add bookmarks");
       return;
     }
-    Value info = zx_call(get("ziran/namespace/filesystem", "filesystem"),
-                         zx_props("action", "stat", "path", path));
+    Value info =
+        zx_call(get("ziran/namespace/filesystem.c", "filesystem_request"),
+                zx_props("action", "stat", "path", path));
     if (!has(info, "ok")) {
       fail(zx_get(info, "message"));
       return;

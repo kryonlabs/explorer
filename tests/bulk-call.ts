@@ -27,13 +27,13 @@ export function main(): void {
       lastRenamer: () => input.last,
       focusFiles: () => {},
       add: (items: unknown) => effects.push(["add", items]),
-      openDirectory: (path: string) => ({
+      directory_open: (path: string) => ({
         path,
         entries: input.tree[path],
         error: ""
       }),
-      closeDirectory: () => {},
-      filesystem: ({ path }: { path: string }) => {
+      directory_close: () => {},
+      filesystem_request: ({ path }: { path: string }) => {
         effects.push(["stat", path]);
         return input.stats[path] ?? { ok: false };
       },

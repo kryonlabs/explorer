@@ -1,4 +1,5 @@
 #include "controller.h"
+#include "desktop-client.h"
 #include "state-access.h"
 #define store(key) zx_import("./store-core.c", key)
 #define shared(key) call(store("storeValue"), str(key))
@@ -13,7 +14,7 @@ static Value session;
 static double last = -500;
 Value reopenSignal(void) {
   if (!zx_truth(session)) {
-    Value root = call(zx_import("ziran/process/command", "env"),
+    Value root = call(zx_import("ziran/process/command.c", "zx_command_env"),
                       str("ZX_NAMESPACE_ROOT"));
     session = props("root", zx_truth(root) ? root : str(""), "reopen",
                     zx_signal(zx_bool(0)), "previous", str(""));
@@ -72,7 +73,7 @@ void toggleSession(void) {
     writeSession(str("{}"));
 }
 static int available(Value path) {
-  Value caps = call(zx_import("ziran/desktop/desktop", "desktopCapabilities"));
+  Value caps = call(desktopCapabilitiesFn());
   return (equal(path, shared("NETWORK")) && zx_truth(get(caps, "network"))) ||
          (equal(path, shared("COMPUTER")) && zx_truth(get(caps, "devices"))) ||
          (equal(path, shared("RECENT")) && zx_truth(get(caps, "recent")));

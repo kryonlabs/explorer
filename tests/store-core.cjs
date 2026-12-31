@@ -122,7 +122,8 @@ const device = {
 };
 let previewStarts = 0;
 const dependencies = {
-  "./model": { joinPath: (a, b) => a + "/" + b },
+  "./model-state.c": { modelValue: () => ({ value: false }) },
+  "./model.c": { joinPath: (a, b) => a + "/" + b },
   "./tab-path.c": { normalize: path => path },
   "./guest-apps.c": {
     guestMode: () => ({ restricted: true, guestApps: true }),
@@ -132,6 +133,8 @@ const dependencies = {
   "./server-preview.c": { previewSignal() { previewStarts++; } }
 };
 const load = name => name.startsWith("ziran/") ? device : dependencies[name] || {};
+dependencies["./copy-policy.c"] = require("./controller-loader.js")("copy-policy");
+dependencies["./copy-state.c"] = require("./controller-loader.js")("copy-state", device, "initializeCopyPolicy", load);
 const local = dependencies["./store-core.c"] = require("./store-loader.js")(device, load);
 const remote = require("./network-loader.js")(device, load);
 const mounted = remote.initializeNetwork();

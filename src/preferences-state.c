@@ -1,4 +1,5 @@
 #include "controller.h"
+#include "desktop-client.h"
 #include "state-access.h"
 
 // These signals are available before the first frame. Bind the store and
@@ -55,17 +56,17 @@ void initializePreferences(void) {
   Value store = call(zx_import("./store-core.c", "initializeStore"));
   Value geometry = call(zx_import("./geometry.c", "geometryState"));
   Value settings = object();
-  set(settings, "binary", zx_import("./model", "binarySizes"));
-  set(settings, "sensitive", zx_import("./model", "caseSensitive"));
-  set(settings, "date", zx_import("./model", "dateFormat"));
-  set(settings, "customDate", zx_import("./model", "customDate"));
-  set(settings, "serverThumbnails", zx_import("./model", "serverThumbnails"));
-  set(settings, "thumbnails", zx_import("./model", "thumbnails"));
-  set(settings, "thumbnailLimit", zx_import("./model", "thumbnailLimit"));
+  set(settings, "binary", modelField("binarySizes"));
+  set(settings, "sensitive", modelField("caseSensitive"));
+  set(settings, "date", modelField("dateFormat"));
+  set(settings, "customDate", modelField("customDate"));
+  set(settings, "serverThumbnails", modelField("serverThumbnails"));
+  set(settings, "thumbnails", modelField("thumbnails"));
+  set(settings, "thumbnailLimit", modelField("thumbnailLimit"));
   set(settings, "shortcutEmblems",
       call(zx_import("./marks-controller.c", "markValue"), "shortcutEmblems"));
-  set(settings, "emblems", zx_import("./model", "showEmblems"));
-  set(settings, "highlights", zx_import("./model", "showHighlights"));
+  set(settings, "emblems", modelField("showEmblems"));
+  set(settings, "highlights", modelField("showHighlights"));
   set(settings, "reopen", call(zx_import("./session.c", "reopenSignal")));
   set(settings, "stackPanes", get(local, "stackPanes"));
   set(settings, "fullTabPaths", get(local, "fullTabPaths"));
@@ -113,7 +114,7 @@ void initializePreferences(void) {
   set(settings, "beside", get(local, "beside"));
   set(settings, "expandable", get(store, "expandable"));
   set(settings, "hover", get(local, "hoverDelay"));
-  set(settings, "foldersFirst", zx_import("./model", "foldersFirst"));
+  set(settings, "foldersFirst", modelField("foldersFirst"));
   set(settings, "remember", get(local, "remember"));
   set(settings, "defaultView", get(local, "defaultView"));
   set(settings, "sidebar", get(store, "sidebarVisible"));
@@ -145,12 +146,11 @@ void initializePreferences(void) {
       call(zx_import("./actions-ui.c", "managingSignal")));
   set(bindings, "copyModes", copyField("copyModes"));
   set(bindings, "intermediateModes", copyField("intermediateModes"));
-  set(bindings, "dateStyles", zx_import("./model", "dateStyles"));
+  set(bindings, "dateStyles", modelField("dateStyles"));
   set(bindings, "zoomDefaults", get(store, "DEFAULT_ZOOM"));
   set(bindings, "zoomCount", num(zx_length(get(store, "ZOOM_LEVELS"))));
   set(bindings, "currentTab", zx_import("./store-core.c", "currentTab"));
-  set(bindings, "desktopCapabilities",
-      zx_import("ziran/desktop/desktop", "desktopCapabilities"));
+  set(bindings, "desktopCapabilities", desktopCapabilitiesFn());
   set(bindings, "toggleSession", zx_import("./session.c", "toggleSession"));
   set(bindings, "toggleSize", zx_import("./geometry.c", "toggleSize"));
   set(bindings, "toggleFrame", zx_import("./geometry.c", "toggleFrame"));
@@ -185,8 +185,8 @@ void initializePreferences(void) {
   set(bindings, "activatePane", zx_import("./navigation.c", "activatePane"));
   set(bindings, "orderResults", zx_import("./store-core.c", "orderResults"));
   set(bindings, "reload", zx_import("./store-core.c", "reload"));
-  set(bindings, "hiddenNames", zx_import("./model", "hiddenNames"));
-  set(bindings, "isHidden", zx_import("./model", "isHidden"));
+  set(bindings, "hiddenNames", zx_import("./model.c", "hiddenNames"));
+  set(bindings, "isHidden", zx_import("./model.c", "isHidden"));
   set(bindings, "loadActions", zx_import("./actions.c", "loadActions"));
   set(bindings, "actions", call(zx_import("./actions.c", "actionSignal")));
   set(bindings, "loadShortcuts",

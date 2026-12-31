@@ -1,9 +1,9 @@
 #include "controller.h"
+#include "desktop-client.h"
 #include "entry-revision.h"
 #include "state-access.h"
 #define store(name) zx_import("./store-core.c", name)
-#define model(name) zx_import("./model", name)
-#define desktop(name) zx_import("ziran/desktop/desktop", name)
+#define model(name) zx_import("./model.c", name)
 #define read(key) get(get(state, key), "value")
 #define write(key, v) set(get(state, key), "value", v)
 #define flag(o, k) zx_truth(get(o, k))
@@ -55,7 +55,8 @@ void requestArtwork(Value path, Value revision, Value size, Value thumbnail) {
   request(path, revision, size, thumbnail);
 }
 static void releaseImage(Value image) {
-  call(desktop("desktopRequest"), props("op", str("release"), "image", image));
+  call(desktopOperation("desktopRequest"),
+       props("op", str("release"), "image", image));
 }
 static Value visibleItems(void) {
   Value items = get(state, "items"), kept = zxv_undefined(),
@@ -105,7 +106,7 @@ static void decode(Value item, Value caps) {
                 : placeIcon(path);
     if (!zx_truth(theme) && flag(caps, "launchers") &&
         zx_truth(method(path, "endsWith", str(".desktop")))) {
-      Value launcher = call(desktop("inspectLauncher"),
+      Value launcher = call(desktopOperation("inspectLauncher"),
                             props("op", str("inspectLauncher"), "path", path));
       if (flag(launcher, "ok") && flag(launcher, "name")) {
         set(item, "launcherName", get(launcher, "name"));
@@ -117,9 +118,9 @@ static void decode(Value item, Value caps) {
                     ? props("op", str("themeIcon"), "name", theme, "size", size)
                     : props("op", photo ? str("thumbnail") : str("icon"),
                             "path", path, "size", size);
-  Value reply = call(desktop("desktopArtwork"), query);
+  Value reply = call(desktopOperation("desktopArtwork"), query);
   if (!flag(reply, "ok") && flag(item, "launcherName") && zx_truth(theme))
-    reply = call(desktop("desktopArtwork"),
+    reply = call(desktopOperation("desktopArtwork"),
                  props("op", str("icon"), "path", path, "size", size));
   if (!flag(reply, "ok")) {
     set(item, "error", get(reply, "message"));
@@ -147,7 +148,7 @@ Value tickArtwork(void) {
     if (flag(item, "ready") || zx_number(get(item, "seen")) != visible)
       continue;
     if (!count) {
-      caps = call(desktop("desktopCapabilities"));
+      caps = call(desktopCapabilitiesFn());
       start = zxv_now();
     } else if (zxv_now() - start >= (flag(item, "thumbnail") ? 5 : 10))
       break;
@@ -157,7 +158,8 @@ Value tickArtwork(void) {
   return zx_bool(count > 0);
 }
 static int imageEntry(Value entry) {
-  return zx_truth(entry) && eq(call(model("entryType"), entry), "Image");
+  return zx_truth(entry) &&
+         eq(call(zx_import("./file-type.c", "entryType"), entry), "Image");
 }
 void previewSelection(void) {
   Value entry = call(store("selectedEntry"));

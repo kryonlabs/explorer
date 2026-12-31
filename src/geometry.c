@@ -20,7 +20,8 @@ static Value initialSize(Value key, int renamer) {
 Value geometryState(void) {
   if (zx_truth(geometry))
     return geometry;
-  Value arguments = call(zx_import("ziran/process/command", "argv"));
+  Value arguments =
+      call(zx_import("ziran/process/command.c", "zx_command_argv"));
   bulk =
       zx_truth(call(zx_import("./startup-host.c", "bulkArguments"), arguments));
   Value normal = initialSize(str("window-size"), 0);

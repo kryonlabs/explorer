@@ -1,3 +1,4 @@
+#include "desktop-client.h"
 #include <zx.h>
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 #define toolbar(name) zx_import("./toolbar.c", name)
@@ -101,8 +102,7 @@ static void save(Value props) {
   zx_call(zx_get(props, "close"));
 }
 static Value actions(Value props) {
-  Value caps =
-      zx_call(zx_import("ziran/desktop/desktop", "desktopCapabilities"));
+  Value caps = zx_call(desktopCapabilitiesFn());
   Value button = zx_element(
       "button",
       zx_props("disabled", zx_bool(!zx_truth(zx_get(caps, "icons"))),

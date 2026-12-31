@@ -263,7 +263,7 @@ static Value crumbs(Value cwd) {
     if (!zx_truth(name))
       name = eq(target, "/")
                  ? target
-                 : zx_call(zx_import("./model", "baseName"), target);
+                 : zx_call(zx_import("./model.c", "baseName"), target);
     Value props = zx_props("className", "explorer-crumb", "id",
                            zx_join("explorer-crumb-", zx_text(i)), "title",
                            target, "pointerMiddle", zx_bool(1), "onPointerDown",

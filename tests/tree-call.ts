@@ -14,9 +14,9 @@ export function main(): void {
     baseName, parentPath, joinPath, isHidden, emblemText,
     directoryEntries: (dir: any) => dir.entries,
     currentTab: () => input.tab,
-    openDirectory: (path: string) => input.directories[path],
-    closeDirectory: (dir: any) => effects.push(["close", dir.path]),
-    tickDirectory: (dir: any) => {
+    directory_open: (path: string) => input.directories[path],
+    directory_close: (dir: any) => effects.push(["close", dir.path]),
+    directory_tick: (dir: any) => {
       const next = input.directories[dir.path];
       if (!next || JSON.stringify(next.entries) === JSON.stringify(dir.entries)) return false;
       dir.entries = next.entries;

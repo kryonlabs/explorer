@@ -361,6 +361,7 @@ static Value renderComponent(Value fn) { return zx_call(fn); }
 #define component(module, name)                                                \
   zx_binding(renderComponent, zx_import(module, name))
 Value App(void) {
+  zx_call(zx_import("./model-state.c", "initializeModel"));
   zx_call(zx_import("./store-core.c", "initializeStore"));
   zx_call(zx_import("./interaction-state.c", "initializeInteractions"));
   zx_call(zx_import("./network-core.c", "initializeNetwork"));

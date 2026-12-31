@@ -2,10 +2,10 @@
 #define eq(a, b) zxv_equal(a, zx(b))
 #define len(v) ((int)zxv_length(v))
 #define has(v, s) (zx_number(zx_method(v, "indexOf", s)) >= 0)
-#define model(name) zx_import("./model", name)
+#define model(name) zx_import("./model.c", name)
 
 Value actionTarget(Value entry, Value path, Value types) {
-  Value kind = zx_call(model("entryType"), entry);
+  Value kind = zx_call(zx_import("./file-type.c", "entryType"), entry);
   Value type = eq(kind, "Text document") ? zx("Text")
                : has(types, kind)        ? kind
                                          : zx("Other");

@@ -1,6 +1,8 @@
 #include <zx.h>
 static Value host;
 #define binding(module, name) zx_get(host, name)
+#define desktopOperation(name) binding("ziran/desktop/client.c", name)
+#define desktopCapabilitiesFn() desktopOperation("desktopCapabilities")
 #define appField(module, fn, key) zx_get(host, key)
 #include "../src/devices.c"
 

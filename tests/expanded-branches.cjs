@@ -25,7 +25,7 @@ const expanded = require("./controller-loader.js")(
   "expanded",
   host,
   undefined,
-  (name) => (name === "./model" ? model : host)
+  (name) => (name === "./model.c" ? model : host)
 );
 const branch = (path, id, entries = []) => ({
   directory: { path, entries },

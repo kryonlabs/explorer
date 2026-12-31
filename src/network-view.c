@@ -130,8 +130,8 @@ static int countFolders(Value pane, Value mode) {
 // Limit background requests across both panes, starting with the active one.
 Value visibleServerItems(void) {
   Value visible = zx_array();
-  int photos = enabled(zx_import("./model", "serverThumbnails")) &&
-               enabled(zx_import("./model", "thumbnails"));
+  int photos = enabled(modelField("serverThumbnails")) &&
+               enabled(modelField("thumbnails"));
   if (!photos && !enabled(pref("serverFolderCounts")))
     return visible;
   int split = enabled(navField("split")),
@@ -169,8 +169,10 @@ Value visibleServerItems(void) {
         continue;
       if (has(item, "file")
               ? photos &&
-                    zx_truth(zx_call(zx_import("./model", "showThumbnail"),
-                                     zx_call(zx_import("./network-entry.c", "serverEntry"), item)))
+                    zx_truth(zx_call(
+                        zx_import("./model.c", "showThumbnail"),
+                        zx_call(zx_import("./network-entry.c", "serverEntry"),
+                                item)))
               : count)
         push(visible, item);
     }
@@ -422,7 +424,7 @@ static Value renderItem(Value view, double index) {
   Value label = resultLabel(tab, item),
         picture = pictureFor(item, mounted, size), contents = zx_array();
   if (has(item, "link") && (has(item, "browse") || has(item, "file")) &&
-      zx_truth(picture) && enabled(zx_import("./model", "showEmblems")))
+      zx_truth(picture) && enabled(modelField("showEmblems")))
     picture = zx_call(zx_import("./file-row.c", "linkPicture"), picture, size);
   if (details)
     contents = zx_call(zx_import("./file-row.c", "mountedCells"), ctx, label,

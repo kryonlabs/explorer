@@ -1,14 +1,14 @@
+#include "desktop-client.h"
 #include "state-access.h"
 #include <zx.h>
 #ifndef binding
 #define binding(module, name) zx_import(module, name)
 #endif
 #define store(k) binding("./store-core.c", k)
-#define model(k) binding("./model", k)
+#define model(k) binding("./model.c", k)
 #define nav(k) binding("./navigation.c", k)
 #define device(k) binding("./devices.c", k)
 #define host(k) binding("./startup-host.c", k)
-#define desktop(k) binding("ziran/desktop/desktop", k)
 #define read(s) zx_get(s, "value")
 #define write(s, v) zx_set(s, "value", v)
 #define active(s) zx_truth(read(s))
@@ -19,7 +19,7 @@
 #define problem(v) write(storeField("error"), v)
 #define current() zx_call(store("currentTab"))
 #define statPath(p)                                                            \
-  zx_call(binding("ziran/namespace/filesystem", "filesystem"),                 \
+  zx_call(binding("ziran/namespace/filesystem.c", "filesystem_request"),       \
           zx_props("action", "stat", "path", p))
 #define home() storeField("homeDirectory")
 #define focusFiles() zx_call(nav("focusFiles"))
@@ -141,7 +141,7 @@ Value startExplorer(void) {
   initialize();
   if (zx_truth(zx_call(binding("./windows.c", "startLocalTabs"))))
     return zx_bool(1);
-  Value args = zx_call(binding("ziran/process/command", "argv"));
+  Value args = zx_call(binding("ziran/process/command.c", "zx_command_argv"));
   if (zx_length(args) == 2 && eq(zx_get(args, 1), "--daemon")) {
     if (zx_truth(zx_call(binding("./resident.c", "beginResident"))))
       return zx_bool(1);
@@ -181,7 +181,7 @@ Value tickManager(double time) {
   lastRequest = time;
   initialize();
   if (listening < 0) {
-    Value caps = zx_call(desktop("desktopCapabilities"));
+    Value caps = zx_call(desktopCapabilitiesFn());
     listening = has(caps, "fileManager");
     receiveTabs = has(caps, "windowGroup");
   }
@@ -198,8 +198,8 @@ Value tickManager(double time) {
     return zx_bool(1);
   }
   if (receiveTabs) {
-    Value event =
-        zx_call(desktop("pollFileManager"), zx_props("op", "pollTabs"));
+    Value event = zx_call(desktopOperation("pollFileManager"),
+                          zx_props("op", "pollTabs"));
     if (!has(event, "ok"))
       receiveTabs = 0;
     else if (has(event, "method")) {
@@ -210,8 +210,8 @@ Value tickManager(double time) {
   }
   if (!listening)
     return zx_bool(0);
-  Value request =
-      zx_call(desktop("pollFileManager"), zx_props("op", "pollFileManager"));
+  Value request = zx_call(desktopOperation("pollFileManager"),
+                          zx_props("op", "pollFileManager"));
   zx_call(device("setManagerActive"),
           zx_bool(has(request, "ok") && has(request, "active")));
   if (!has(request, "ok") || !has(request, "method"))

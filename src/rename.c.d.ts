@@ -22,7 +22,3 @@ export function bulkName(
   rule: RenameRule,
   index: number
 ): string;
-export function bindExpressions(
-  compile: (source: string, flags: string) => RegExp,
-  replace: (text: string, pattern: RegExp, replacement: string) => string
-): void;

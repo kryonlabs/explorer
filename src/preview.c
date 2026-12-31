@@ -2,7 +2,7 @@
 #include "view-controls.h"
 #define preview(key) zx_import("./preview-pane.c", key)
 #define art(key) zx_import("./artwork.c", key)
-#define model(key) zx_import("./model", key)
+#define model(key) zx_import("./model.c", key)
 #define present(v) (!zxv_equal(v, zxv_undefined()))
 
 static Value previousPath, previousRevision, excerpt;
@@ -41,7 +41,7 @@ static Value content(Value entry, Value name, Value path, Value image,
   push(nodes, zx_element("span",
                          zx_props("className", "inspector-name", "title", path),
                          zx_list(name)));
-  Value label = zx_call(model("entryType"), entry),
+  Value label = zx_call(zx_import("./file-type.c", "entryType"), entry),
         size = zx_get(entry, "size");
   if (eq(zx_get(entry, "kind"), "file") && present(size))
     label = zx_join(label, " · ", zx_call(model("formatSize"), size));
@@ -98,9 +98,13 @@ static Value local(Value tab) {
   if (!present(revision))
     revision = zx_text(zx_get(entry, "modified"));
   int regular = eq(zx_get(entry, "kind"), "file") && !field(entry, "link");
-  int photo = regular && eq(zx_call(model("entryType"), entry), "Image");
-  int text = regular && zx_truth(zx_call(model("isTextEntry"), entry)) &&
-             number(entry, "size") <= 65536;
+  int photo =
+      regular &&
+      eq(zx_call(zx_import("./file-type.c", "entryType"), entry), "Image");
+  int text =
+      regular &&
+      zx_truth(zx_call(zx_import("./file-type.c", "isTextEntry"), entry)) &&
+      number(entry, "size") <= 65536;
   // Never follow a link or read a large or special file on focus.
   if (!zxv_equal(previousPath, path) ||
       !zxv_equal(previousRevision, revision)) {
@@ -111,7 +115,8 @@ static Value local(Value tab) {
       Value request = zx_props("action", "text", "path", path, "expected",
                                zx_get(entry, "revision"));
       Value result = zx_call(
-          zx_import("ziran/namespace/filesystem", "filesystem"), request);
+          zx_import("ziran/namespace/filesystem.c", "filesystem_request"),
+          request);
       if (field(result, "ok") && field(result, "text"))
         excerpt = zx_method(zx_get(result, "text"), "slice", 0, 2048);
     }

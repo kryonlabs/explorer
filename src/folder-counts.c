@@ -1,7 +1,7 @@
 #include "controller.h"
 #include "entry-revision.h"
 #define fs(request)                                                            \
-  call(zx_import("ziran/namespace/filesystem", "filesystem"), request)
+  call(zx_import("ziran/namespace/filesystem.c", "filesystem_request"), request)
 #define store(name) zx_import("./store-core.c", name)
 static Value panes;
 void initializeFolderCounts(void) { panes = listOf(object(), object()); }

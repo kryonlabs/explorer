@@ -61,7 +61,7 @@ static void fileItems(Value items, Value tab) {
       (zx_length(entries) == 1 && !trash &&
        (zx_truth(zx_get(tab, "searching")) || recent ||
         !zxv_equal(
-            zx_call(zx_import("./model", "parentPath"),
+            zx_call(zx_import("./model.c", "parentPath"),
                     zx_call(store("entryPath"), tab, zx_get(entries, 0))),
             cwd)))) {
     Value locations =
@@ -184,7 +184,7 @@ static void viewItems(Value items, Value tab) {
   row("zoomOut", shortcut("Zoom out", "Ctrl+-"), "o", number(tab, "zoom") == 0);
   row("normal", shortcut("Normal size", "Ctrl+0"), "z", 0);
   option("highlights", "Show file highlighting", "f",
-         zx_truth(read(zx_import("./model", "showHighlights"))));
+         zx_truth(read(modelField("showHighlights"))));
   option("expandable", "Expandable folders in Details", "", flag("expandable"));
   option("menubar", shortcut("Menu bar", "Ctrl+M"), "M",
          flag("menubarVisible"));

@@ -1,3 +1,4 @@
+#include "desktop-client.h"
 #include "state-access.h"
 #include <zx.h>
 #define store(name) zx_import("./store-core.c", name)
@@ -13,8 +14,7 @@
 #define shortcut(label, key)                                                   \
   zx_call(zx_import("./shortcut-state.c", "shortcutLabel"), label, key)
 #define current() zx_call(store("currentTab"))
-#define capabilities()                                                         \
-  zx_call(zx_import("ziran/desktop/desktop", "desktopCapabilities"))
+#define capabilities() zx_call(desktopCapabilitiesFn())
 #define available(name) zx_truth(zx_call(zx_import("./capabilities.c", name)))
 #define push(list, item) zx_method(list, "push", item)
 static Value category(int index) {

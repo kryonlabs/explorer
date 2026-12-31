@@ -1,4 +1,6 @@
 #include "controller-host.h"
+#include "desktop-client.h"
+#include "state-access.h"
 #define share(key) set(provider, key, get(shared, key))
 
 // Resolve providers once. Signals and mutable maps are shared by every caller.
@@ -38,8 +40,8 @@ Value initializeNetwork(void) {
   share("statusFields");
   share("verifyServerCopies");
   provide("./devices.c", "enterLocation");
-  provide("./model", "caseSensitive");
-  provide("./model", "foldersFirst");
+  set(provider, "caseSensitive", modelField("caseSensitive"));
+  set(provider, "foldersFirst", modelField("foldersFirst"));
   provide("./network-rules.c", "canEditServerPermissions");
   provide("./network-rules.c", "canTrashItems");
   provide("./network-rules.c", "hasMoveHistory");
@@ -89,7 +91,7 @@ Value initializeNetwork(void) {
   provide("./store-core.c", "visitMounted");
   provide("ziran/clipboard/clipboard", "readLocations");
   provide("ziran/clipboard/clipboard", "writeLocations");
-  provide("ziran/desktop/desktop", "desktopNetwork");
+  set(provider, "desktopNetwork", desktopOperation("desktopNetwork"));
   set(provider, "serverBytes", zx_signal(num(0)));
   set(provider, "serverPaused", zx_signal(yes(0)));
   set(provider, "networkAction", zx_signal(str("")));

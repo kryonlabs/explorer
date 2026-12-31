@@ -43,6 +43,19 @@ module.exports = function controller(name, host, init, load, now = Date.now) {
     }
     throw new Error(value(op));
   }
+  const hostNames = {
+    zx_command_argv: "argv",
+    zx_command_env: "env",
+    filesystem_request: "filesystem",
+    directory_open: "openDirectory",
+    directory_close: "closeDirectory",
+    directory_tick: "tickDirectory",
+    directory_refresh: "refreshDirectory",
+    start_file_job: "startFileJob",
+    step_file_job: "stepFileJob",
+    cancel_file_job: "cancelFileJob",
+    reverse_file_job: "reverseFileJob",
+  };
   const api = new WebAssembly.Instance(compiled, { env: {
     zxv_now: now, fmin: Math.min, fmax: Math.max,
     zxv_null: () => ref(null), zxv_is_string: v => typeof value(v) === "string",
@@ -53,7 +66,7 @@ module.exports = function controller(name, host, init, load, now = Date.now) {
     zx_import: (module, key) => {
       const provider = load(value(module)), field = value(key);
       if (provider === host)
-        return ref((...args) => host[field](...args));
+        return ref((...args) => host[hostNames[field] || field](...args));
       return ref(provider[field]);
     },
     zxv_close: () => ref(host.close()),

@@ -1,10 +1,12 @@
+#include "desktop-client.h"
 #include <zx.h>
 
 #ifndef previewHost
-#define model(name) zx_import("./model", name)
+#define model(name) zx_import("./model.c", name)
+#define fileType(name) zx_import("./file-type.c", name)
 #define entryFor(item)                                                         \
   zx_call(zx_import("./network-entry.c", "serverEntry"), item)
-#define previewHost(name) zx_import("ziran/desktop/desktop", name)
+#define previewHost(name) desktopOperation(name)
 #define currentRevision()                                                      \
   zx_get(                                                                      \
       zx_call(zx_import("./store-core.c", "storeValue"), "networkRevision"),   \
@@ -55,12 +57,13 @@ static Value dimensions(Value response) {
 static Value previewOp(Value entry, Value explicitPreview) {
   if (!zx_truth(entry))
     return zx("");
-  if (zx_equal(zx_call(model("entryType"), entry), "Image") &&
+  if (zx_equal(zx_call(fileType("entryType"), entry),
+               "Image") &&
       (zx_truth(explicitPreview) ||
        zx_truth(zx_call(model("showThumbnail"), entry))))
     return zx("previewImage");
   if (zx_truth(explicitPreview) ||
-      zx_truth(zx_call(model("isTextEntry"), entry)))
+      zx_truth(zx_call(fileType("isTextEntry"), entry)))
     return zx("previewText");
   return zx("");
 }

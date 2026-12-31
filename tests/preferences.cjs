@@ -149,6 +149,7 @@ function boot() {
     );
     return exports;
   }
+  load("./model-state.c");
   const store = load("./store");
   const prefs = load("./preferences");
   const list = require("./file-list-loader.js").preferences(load, host.bounds());

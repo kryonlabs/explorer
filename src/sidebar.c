@@ -20,9 +20,9 @@ static Value refreshPlaces(double time) {
     Value path = zx_get(zx_get(list, i), "path");
     int exists = 0;
     if (zx_truth(path)) {
-      Value result =
-          zx_call(zx_import("ziran/namespace/filesystem", "filesystem"),
-                  zx_props("action", "stat", "path", path));
+      Value result = zx_call(
+          zx_import("ziran/namespace/filesystem.c", "filesystem_request"),
+          zx_props("action", "stat", "path", path));
       Value entry = zx_get(result, "entry");
       exists = field(result, "ok") && zx_truth(entry) &&
                eq(zx_get(entry, "kind"), "directory");

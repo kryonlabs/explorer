@@ -51,7 +51,7 @@ const host = {
 };
 function load(name) {
   if (name === "./store-core.c") return { ...store, storeValue: key => store[key] };
-  if (name === "./model")
+  if (name === "./model.c" || name === "./file-type.c")
     return {
       entryType: (e) => e.type,
       canReadImage: () => true,

@@ -4,7 +4,7 @@
 #define provider(module, name) zx_import(module, name)
 #endif
 #define store(name) provider("./store-core.c", name)
-#define directory(name) provider("ziran/namespace/directory", name)
+#define directory(name) provider("ziran/namespace/directory.c", name)
 #define complete(name) provider("./completion.c", name)
 #define read(name) zx_get(storeField(name), "value")
 #define write(name, value) zx_set(storeField(name), "value", value)
@@ -79,7 +79,7 @@ static void openServerPath(Value text, Value query) {
 void clearLocation(void) {
   initialize();
   if (field(snapshot, "directory"))
-    zx_call(directory("closeDirectory"), zx_get(snapshot, "directory"));
+    zx_call(directory("directory_close"), zx_get(snapshot, "directory"));
   snapshot = zx_object();
   zx_set(selection, "value", -1);
   zx_set(options, "value", zx_array());
@@ -115,24 +115,24 @@ Value tickLocation(Value time) {
   }
   Value dir = zx_get(snapshot, "directory");
   if (field(dir, "loading"))
-    zx_call(directory("tickDirectory"), dir, time);
+    zx_call(directory("directory_tick"), dir, time);
   if (field(dir, "loading"))
     return zx_bool(0);
   Value excluded =
       field(snapshot, "hidden")
           ? zxv_undefined()
-          : zx_call(provider("./model", "hiddenNames"), zx_get(dir, "path"));
+          : zx_call(provider("./model.c", "hiddenNames"), zx_get(dir, "path"));
   Value entries = zx_get(dir, "entries"), names = zx_array();
   for (int i = 0; i < zx_length(entries); i++) {
     Value item = zx_get(entries, i), name = zx_get(item, "name"),
           kind = zx_get(item, "kind");
     if (zx_truth(excluded) &&
-        zx_truth(zx_call(provider("./model", "isHidden"), name,
+        zx_truth(zx_call(provider("./model.c", "isHidden"), name,
                          zx_bool(eq(kind, "file")), excluded)))
       continue;
     zx_method(names, "push", eq(kind, "directory") ? zx_join(name, "/") : name);
   }
-  zx_call(directory("closeDirectory"), dir);
+  zx_call(directory("directory_close"), dir);
   zx_set(snapshot, "directory", zxv_undefined());
   zx_set(snapshot, "names", names);
   filterNames();
@@ -168,7 +168,7 @@ void updateLocation(Value text) {
   Value config =
       zx_props("sort", "name", "hidden", hidden, "watch", zx_bool(0));
   snapshot = zx_props("folder", path, "hidden", hidden, "directory",
-                      zx_call(directory("openDirectory"), path, config));
+                      zx_call(directory("directory_open"), path, config));
 }
 void acceptLocation(Value text) {
   clearLocation();

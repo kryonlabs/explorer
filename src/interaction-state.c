@@ -16,7 +16,7 @@ Value initializeInteractions(void) {
     prefix = call(interaction("prefixState"), storeFn("currentTab"),
                   storeField("dialog"), storeField("editingLocation"),
                   storeField("menuIndex"), storeField("context"),
-                  zx_import("./model", "searchKey"));
+                  zx_import("./model.c", "searchKey"));
   }
   return props("navigation", navigation, "devices", devices, "places", places);
 }

@@ -1,8 +1,8 @@
 #include "state-access.h"
 // Relative arguments are meaningful only inside the window's namespace.
 static Value launchDirectory(void) {
-  Value root =
-      zx_call(binding("ziran/process/command", "env"), "ZX_NAMESPACE_ROOT");
+  Value root = zx_call(binding("ziran/process/command.c", "zx_command_env"),
+                       "ZX_NAMESPACE_ROOT");
   if (!zx_truth(root) || !starts(root, "/"))
     return home();
   Value cwd = zx_call(host("absolute"), "."),
@@ -117,7 +117,8 @@ static void openArguments(Value args, Value method) {
         return;
       }
       if (eq(word, "--quit") || eq(word, "-q")) {
-        zx_call(desktop("desktopRequest"), zx_props("op", "closeWindows"));
+        zx_call(desktopOperation("desktopRequest"),
+                zx_props("op", "closeWindows"));
         forwarded = 1;
         return;
       }
@@ -166,11 +167,11 @@ static void openArguments(Value args, Value method) {
   }
   if (reuse && !separate && !bulk && !zx_truth(failure) &&
       !zx_length(servers) &&
-      has(zx_call(desktop("desktopCapabilities")), "windowGroup")) {
+      has(zx_call(desktopCapabilitiesFn()), "windowGroup")) {
     if (!zx_length(locations))
       push(locations, home());
     Value result = zx_call(
-        desktop("desktopRequest"),
+        desktopOperation("desktopRequest"),
         zx_props("op", select ? "selectTabs" : "openTabs", "paths", locations));
     if (has(result, "ok")) {
       forwarded = 1;

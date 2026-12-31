@@ -5,8 +5,9 @@
 #define write(key, v) set(get(state, key), "value", v)
 static Value state;
 static Value statEntry(Value path) {
-  Value result = call(zx_import("ziran/namespace/filesystem", "filesystem"),
-                      props("action", str("stat"), "path", path));
+  Value result =
+      call(zx_import("ziran/namespace/filesystem.c", "filesystem_request"),
+           props("action", str("stat"), "path", path));
   return zx_truth(get(result, "ok")) ? get(result, "entry") : zxv_undefined();
 }
 static Value readMarks(void) {
@@ -19,7 +20,7 @@ Value initializeMarks(void) {
     return state;
   Value root = statEntry(str("/")),
         id = zx_truth(root) ? get(root, "id") : str(""),
-        env = call(zx_import("ziran/process/command", "env"),
+        env = call(zx_import("ziran/process/command.c", "zx_command_env"),
                    str("ZX_NAMESPACE_ROOT"));
   state = props("scope", zxv_json_stringify(listOf(env, id)), "root", id,
                 "marks", zx_signal(readMarks()), "shortcutEmblems",

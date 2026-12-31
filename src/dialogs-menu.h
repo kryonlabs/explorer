@@ -1,3 +1,4 @@
+#include "desktop-client.h"
 #include "state-access.h"
 // File, remote and navigation context menus.
 static Value contextAction(Value id, Value index);
@@ -62,15 +63,11 @@ static Value remoteItems(void) {
                          zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
                                  zx("Open"), zx("Ctrl+O"))));
     if ((!zx_truth(zx_method(items, "some", zx(notFile))))) {
-      if (zx_truth(zx_get(zx_call(zx_import("ziran/desktop/desktop",
-                                            "desktopCapabilities")),
-                          "choose")))
+      if (zx_truth(zx_get(zx_call(desktopCapabilitiesFn()), "choose")))
         zx_method(menu, "push",
                   zx_props("id", zx("openWith"), "label", zx("Open with…")));
       if (((zxv_equal(zx_get(items, "length"), zx(1))) &&
-           zx_truth(zx_get(zx_call(zx_import("ziran/desktop/desktop",
-                                             "desktopCapabilities")),
-                           "choose"))))
+           zx_truth(zx_get(zx_call(desktopCapabilitiesFn()), "choose"))))
         zx_method(menu, "push",
                   zx_props("id", zx("defaultApp"), "label",
                            zx("Set default application…")));
@@ -168,11 +165,10 @@ static Value contextItems(Value index) {
                  zx_bool(!zx_truth(zx_call(capabilities("canPasteFiles"))))),
         zx_props("id", zx("selectAll"), "label", zx("Select all")),
         zx_props("id", zx("reload"), "label", zx("Reload")),
-        zx_props(
-            "id", zx("terminal"), "label", zx("Open Terminal here"), "disabled",
-            zx_bool(!zx_truth(zx_get(zx_call(zx_import("ziran/desktop/desktop",
-                                                       "desktopCapabilities")),
-                                     "terminal")))),
+        zx_props("id", zx("terminal"), "label", zx("Open Terminal here"),
+                 "disabled",
+                 zx_bool(!zx_truth(
+                     zx_get(zx_call(desktopCapabilitiesFn()), "terminal")))),
         zx_props("id", zx("properties"), "label", zx("Folder properties")));
   }
   Value entry = zx_get(zx_get(tab, "entries"), index);
@@ -193,10 +189,8 @@ static Value contextItems(Value index) {
                            zx("Open Terminal here"), zx("F4")),
                    "disabled",
                    zx_bool((!eq(zx_get(entry, "kind"), "dir")) ||
-                           (!zx_truth(
-                               zx_get(zx_call(zx_import("ziran/desktop/desktop",
-                                                        "desktopCapabilities")),
-                                      "terminal"))))),
+                           (!zx_truth(zx_get(zx_call(desktopCapabilitiesFn()),
+                                             "terminal"))))),
           zx_props("id", zx("cut"), "label", zx("Cut"), "disabled",
                    zx_bool(!zx_truth(zx_call(capabilities("canCopyFiles"))))),
           zx_props("id", zx("copy"), "label", zx("Copy"), "disabled",
@@ -215,10 +209,8 @@ static Value contextItems(Value index) {
                    "disabled",
                    zx_bool((zx_truth(read(storeField("busy"))) ||
                             zx_truth(zx_call(store("isTrash")))) ||
-                           (!zx_truth(
-                               zx_get(zx_call(zx_import("ziran/desktop/desktop",
-                                                        "desktopCapabilities")),
-                                      "links"))))),
+                           (!zx_truth(zx_get(zx_call(desktopCapabilitiesFn()),
+                                             "links"))))),
           zx_props("id", zx("rename"), "label", zx("Rename")),
           zx_props("id", zx("preview"), "label", zx("Preview")),
           zx_props("id", zx("openWith"), "label", zx("Open with…"), "disabled",
@@ -232,13 +224,11 @@ static Value contextItems(Value index) {
                               zx("Set default application…")))
            : zx_array()),
       zx_list(
-          zx_props(
-              "id", zx("window"), "label", zx("Open in new window"), "disabled",
-              zx_bool(
-                  (!eq(zx_get(entry, "kind"), "dir")) ||
-                  (!zx_truth(zx_get(zx_call(zx_import("ziran/desktop/desktop",
-                                                      "desktopCapabilities")),
-                                    "newWindow"))))),
+          zx_props("id", zx("window"), "label", zx("Open in new window"),
+                   "disabled",
+                   zx_bool((!eq(zx_get(entry, "kind"), "dir")) ||
+                           (!zx_truth(zx_get(zx_call(desktopCapabilitiesFn()),
+                                             "newWindow"))))),
           zx_props(
               "id", zx("delete"), "label",
               (zx_truth(zx_call(store("isTrash")))
@@ -435,11 +425,10 @@ static Value navigationItems(Value scope, Value index) {
         zx_props("id", zx("bookmark"), "label", zx("Add bookmark"), "disabled",
                  zx_bool(zx_number(zx_method(read(storeField("bookmarks")),
                                              "indexOf", path)) >= 0)),
-        zx_props(
-            "id", zx("terminal"), "label", zx("Open Terminal here"), "disabled",
-            zx_bool(!zx_truth(zx_get(zx_call(zx_import("ziran/desktop/desktop",
-                                                       "desktopCapabilities")),
-                                     "terminal")))));
+        zx_props("id", zx("terminal"), "label", zx("Open Terminal here"),
+                 "disabled",
+                 zx_bool(!zx_truth(
+                     zx_get(zx_call(desktopCapabilitiesFn()), "terminal")))));
     if (((!eq(path, "/")) &&
          (!zx_truth(zx_call(store("insideTrash"), path))))) {
       zx_method(
@@ -489,9 +478,7 @@ static Value navigationItems(Value scope, Value index) {
     Value local = zx_bool(zxv_equal(zx_method(path, "charAt", zx(0)), zx("/")));
     Value server = zx_bool(
         zx_truth(zx_call(zx_import("./locations.c", "serverAddress"), path)) &&
-        zx_truth(zx_get(
-            zx_call(zx_import("ziran/desktop/desktop", "desktopCapabilities")),
-            "network")));
+        zx_truth(zx_get(zx_call(desktopCapabilitiesFn()), "network")));
     if ((zx_truth(local) || zx_truth(server))) {
       zx_method(items, "push",
                 zx_props("id", zx("folder"), "label", zx("New folder…"),
@@ -504,9 +491,7 @@ static Value navigationItems(Value scope, Value index) {
                    "disabled",
                    zx_bool(!zx_truth(zx_call(capabilities("canPasteFiles"))))));
       if (zx_truth(local)) {
-        if (zx_truth(zx_get(zx_call(zx_import("ziran/desktop/desktop",
-                                              "desktopCapabilities")),
-                            "terminal")))
+        if (zx_truth(zx_get(zx_call(desktopCapabilitiesFn()), "terminal")))
           zx_method(items, "push",
                     zx_props("id", zx("terminal"), "label",
                              zx("Open Terminal here")));
@@ -807,9 +792,7 @@ Value ContextMenuPanel(void) {
         zx_truth(zx_call(
             store("isLauncher"),
             zx_get(zx_get(zx_call(store("currentTab")), "entries"), index)))) &&
-       zx_truth(zx_get(
-           zx_call(zx_import("ziran/desktop/desktop", "desktopCapabilities")),
-           "launcherEditor"))))
+       zx_truth(zx_get(zx_call(desktopCapabilitiesFn()), "launcherEditor"))))
     zx_method(
         items, "push",
         zx_props("id", zx("editLauncher"), "label", zx("Edit Launcher…")));
@@ -842,9 +825,7 @@ Value ContextMenuPanel(void) {
     if ((zx_number(index) >= 0))
       zx_method(items, "push",
                 zx_props("id", zx("sendTo"), "label", zx("Send To…")));
-    if (zx_truth(zx_get(
-            zx_call(zx_import("ziran/desktop/desktop", "desktopCapabilities")),
-            "extensions"))) {
+    if (zx_truth(zx_get(zx_call(desktopCapabilitiesFn()), "extensions"))) {
       zx_method(
           items, "push",
           zx_props("id", zx("extensions"), "label", zx("Extension actions…")));

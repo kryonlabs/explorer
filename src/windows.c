@@ -1,3 +1,4 @@
+#include "desktop-client.h"
 #include "state-access.h"
 #include <zx.h>
 #ifndef binding
@@ -5,7 +6,6 @@
 #endif
 #define store(name) binding("./store-core.c", name)
 #define nav(name) binding("./navigation.c", name)
-#define desktop(name) binding("ziran/desktop/desktop", name)
 #define read(s) zx_get(s, "value")
 #define flag(s) zx_truth(read(s))
 #define pref(name)                                                             \
@@ -28,7 +28,7 @@ Value explorerTitle(void) {
       folder = pref("fullTitle") ? path
                : zx_equal(path, "/")
                    ? zx("File System")
-                   : zx_call(binding("./model", "baseName"), path);
+                   : zx_call(binding("./model.c", "baseName"), path);
   }
   return pref("titleSuffix") ? zx_join(folder, " — File Manager") : folder;
 }
@@ -85,8 +85,8 @@ void closeWindows(Value all, Value confirmed) {
   if (!zx_truth(all) && withdraw())
     return;
   if (zx_truth(all)) {
-    Value result =
-        zx_call(desktop("desktopRequest"), zx_props("op", "closeWindows"));
+    Value result = zx_call(desktopOperation("desktopRequest"),
+                           zx_props("op", "closeWindows"));
     if (!zx_truth(zx_get(result, "ok"))) {
       zx_set(storeField("error"), "value", zx_get(result, "message"));
       return;
@@ -212,11 +212,11 @@ static int pollWindowGroup(double time) {
   if (!sleeping())
     zx_call(trackSize, time, zx_bool(0));
   if (enabled < 0)
-    enabled = zx_truth(
-        zx_get(zx_call(desktop("desktopCapabilities")), "windowGroup"));
+    enabled = zx_truth(zx_get(zx_call(desktopCapabilitiesFn()), "windowGroup"));
   if (!enabled)
     return 0;
-  Value event = zx_call(desktop("pollWindows"), zx_props("op", "pollWindows"));
+  Value event =
+      zx_call(desktopOperation("pollWindows"), zx_props("op", "pollWindows"));
   if (!zx_truth(zx_get(event, "ok"))) {
     if (sleeping())
       zx_call(store("quitWindow"));

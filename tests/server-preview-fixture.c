@@ -2,6 +2,7 @@
 static Value bindings;
 #define previewHost(name) zx_get(bindings, name)
 #define model(name) previewHost(name)
+#define fileType(name) previewHost(name)
 #define entryFor(item) zx_call(previewHost("serverEntry"), item)
 #define currentRevision() previewHost("revision")
 #include "../src/server-preview.c"

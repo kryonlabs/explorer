@@ -110,6 +110,7 @@ assert.equal(menuAccess("a", letters), -1);
 assert.equal(menuAccess("b", letters), 2);
 assert.equal(menuAccess("B", letters), 2);
 assert.equal(menuAccess("Backspace", letters), -1);
+load("./model-state.c");
 const s = load("./store");
 s.reload();
 // A watched refresh may replace the focused row before Enter arrives.

@@ -125,7 +125,7 @@ Value detailText(Value entry, int id, Value path, Value type) {
     Value size = zx_get(entry, "size");
     if (folder || zxv_equal(size, zxv_undefined()))
       return zx("");
-    return id == 1 ? zx_call(zx_import("./model", "formatSize"), size)
+    return id == 1 ? zx_call(zx_import("./model.c", "formatSize"), size)
                    : zx_text(size);
   }
   if (id == 2)
@@ -136,9 +136,10 @@ Value detailText(Value entry, int id, Value path, Value type) {
     return zx_method(ext, "slice", 1);
   }
   if (id == 5)
-    return zx_call(zx_import("./model", "permissions"), zx_get(entry, "mode"));
+    return zx_call(zx_import("./model.c", "permissions"),
+                   zx_get(entry, "mode"));
   if (id == 7)
-    return zx_call(zx_import("./model", "parentPath"), path);
+    return zx_call(zx_import("./model.c", "parentPath"), path);
   if (id == 8)
     return optionalText(zx_get(entry, "original"));
   if (id == 9)
@@ -160,5 +161,5 @@ Value detailText(Value entry, int id, Value path, Value type) {
     seconds = zx_get(entry, "created");
   if (zxv_equal(seconds, zxv_undefined()))
     return zx("");
-  return zx_call(zx_import("./model", "modifiedLabel"), seconds);
+  return zx_call(zx_import("./model.c", "modifiedLabel"), seconds);
 }

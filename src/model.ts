@@ -1,13 +1,5 @@
-import * as core from "./model.c";
+import { initializeModel } from "./model-state.c";
 export { extension, entryType, isTextEntry } from "./file-type.c";
-import { zoneDate } from "ziran/lua/os";
-import { signal, localTime } from "ziran";
-import { filesystem } from "ziran/namespace/filesystem";
-import {
-  openDirectory,
-  closeDirectory,
-  tickDirectory
-} from "ziran/namespace/directory";
 
 export type SortMode =
   | "name"
@@ -63,45 +55,18 @@ export type ListResult = {
   error: string;
 };
 
-export const binarySizes = signal(false);
-export const caseSensitive = signal(false);
-export const dateStyles = [
-  "YYYY-MM-DD",
-  "DD/MM/YYYY",
-  "MM/DD/YYYY",
-  "Custom",
-  "Simple",
-  "Short",
-  "Long",
-  "ISO 8601",
-  "Custom with relative dates"
-];
-export const dateFormat = signal(0);
-export const customDate = signal("%Y-%m-%d %H:%M:%S");
-export const serverThumbnails = signal(false);
-export const thumbnails = signal(true);
-export const thumbnailLimit = signal(32);
-export const showEmblems = signal(true);
-export const showHighlights = signal(true);
-
-export const foldersFirst = signal(true);
-
-core.bindModel({
-  filesystem,
-  openDirectory,
-  tickDirectory,
-  closeDirectory,
-  localTime,
-  zoneDate,
-  now: () => Date.now(),
-  binarySizes,
-  caseSensitive,
-  dateFormat,
-  customDate,
-  thumbnails,
-  thumbnailLimit,
-  foldersFirst
-});
+const state = initializeModel();
+export const binarySizes = state.binarySizes;
+export const caseSensitive = state.caseSensitive;
+export const dateStyles = state.dateStyles;
+export const dateFormat = state.dateFormat;
+export const customDate = state.customDate;
+export const serverThumbnails = state.serverThumbnails;
+export const thumbnails = state.thumbnails;
+export const thumbnailLimit = state.thumbnailLimit;
+export const showEmblems = state.showEmblems;
+export const showHighlights = state.showHighlights;
+export const foldersFirst = state.foldersFirst;
 
 export {
   joinPath,

@@ -1,4 +1,5 @@
 #include "controller.h"
+#include "desktop-client.h"
 
 static int resident, hidden;
 static int visible(int show) {
@@ -14,14 +15,12 @@ Value withdraw(void) {
 }
 // Never hide the last window unless the session can still receive --quit.
 Value beginResident(void) {
-  if (!zx_truth(
-          get(call(zx_import("ziran/desktop/desktop", "desktopCapabilities")),
-              "windowGroup")) ||
+  if (!zx_truth(get(call(desktopCapabilitiesFn()), "windowGroup")) ||
       !zx_truth(get(call(zx_import("ziran/tray/client.c", "tray_capabilities")),
                     "window")) ||
-      !zx_truth(get(call(zx_import("ziran/desktop/desktop", "pollWindows"),
-                         props("op", "pollWindows")),
-                    "ok")))
+      !zx_truth(
+          get(call(desktopOperation("pollWindows"), props("op", "pollWindows")),
+              "ok")))
     return zx_bool(0);
   resident = 1;
   return withdraw();

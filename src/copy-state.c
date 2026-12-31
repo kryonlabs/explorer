@@ -18,6 +18,6 @@ Value useDirectCopy(Value server) {
 Value parallelCopyAllowed(Value active, Value next) {
   return call(policy("allowParallelCopy"), read("copyMode"), active, next,
               read("mountedDevices"), read("mountedVolumes"),
-              zx_import("./model", "parentPath"),
-              zx_import("ziran/namespace/filesystem", "filesystem"));
+              zx_import("./model.c", "parentPath"),
+              zx_import("ziran/namespace/filesystem.c", "filesystem_request"));
 }

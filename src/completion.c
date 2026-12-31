@@ -4,7 +4,7 @@
 #define ends(a, b) zx_truth(zx_method(a, "endsWith", b))
 #define address(fn, s) zx_call(zx_import("./locations.c", fn), s)
 #define slash(s)                                                               \
-  ((int)zx_number(zx_call(zx_import("./model", "lastOf"), s, "/")))
+  ((int)zx_number(zx_call(zx_import("./model.c", "lastOf"), s, "/")))
 
 static int isAddress(Value text) {
   int scheme = zx_number(zx_method(text, "indexOf", "://"));
@@ -77,7 +77,8 @@ Value serverMatches(Value request, Value items) {
     if (!starts(target, uri))
       continue;
     if (!zx_truth(zx_get(request, "hidden")) &&
-        zx_truth(zx_call(zx_import("./model", "isHidden"), zx_get(item, "name"),
+        zx_truth(zx_call(zx_import("./model.c", "isHidden"),
+                         zx_get(item, "name"),
                          zx_bool(zx_truth(zx_get(item, "file"))))))
       continue;
     zx_method(matches, "push", target);

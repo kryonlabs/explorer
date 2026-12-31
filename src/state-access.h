@@ -9,6 +9,7 @@
 #define appField(module, fn, key) zx_call(zx_import(module, fn), key)
 #endif
 #endif
+#define modelField(key) appField("./model-state.c", "modelValue", key)
 #define storeField(key) appField("./store-core.c", "storeValue", key)
 #define navField(key) appField("./interaction-state.c", "navigationValue", key)
 #define deviceField(key) appField("./interaction-state.c", "deviceValue", key)

@@ -7,8 +7,8 @@
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 #define store(name) treeImport("./store-core.c", name)
 #define nav(name) treeImport("./navigation.c", name)
-#define model(name) treeImport("./model", name)
-#define directory(name) treeImport("ziran/namespace/directory", name)
+#define model(name) treeImport("./model.c", name)
+#define directory(name) treeImport("ziran/namespace/directory.c", name)
 #define pref(name)                                                             \
   zx_get(                                                                      \
       zx_call(treeImport("./preferences-state.c", "preferenceValue"), name),   \
@@ -52,7 +52,7 @@ static void appendBranch(Value path, int depth, Value list, Value old,
   Value dir =
       zx_truth(cached) && !toggled
           ? cached
-          : zx_call(directory("openDirectory"), path,
+          : zx_call(directory("directory_open"), path,
                     zx_props("hidden", zx_bool(1), "watch", zx_bool(1)));
   if (!toggled)
     zx_set(old, path, zxv_undefined());
@@ -92,7 +92,7 @@ static void rebuild(Value toggle) {
   for (int i = 0; i < zx_length(before); i++) {
     Value dir = zx_get(before, i);
     if (flag(old, zx_get(dir, "path")))
-      zx_call(directory("closeDirectory"), dir);
+      zx_call(directory("directory_close"), dir);
   }
   zx_set(branches, "value", list);
   // Keep following the active path until all ancestors have finished loading.
@@ -112,7 +112,7 @@ Value tickTree(Value time) {
     if (empty)
       return zx_bool(0);
     for (int i = 0; i < zx_length(visible); i++)
-      zx_call(directory("closeDirectory"), zx_get(visible, i));
+      zx_call(directory("directory_close"), zx_get(visible, i));
     visible = zx_array();
     zx_set(branches, "value", zx_array());
     previous = zx("");
@@ -128,7 +128,8 @@ Value tickTree(Value time) {
     hidden = flag(tab, "showHidden");
   }
   for (int i = 0; i < zx_length(visible); i++)
-    if (zx_truth(zx_call(directory("tickDirectory"), zx_get(visible, i), time)))
+    if (zx_truth(
+            zx_call(directory("directory_tick"), zx_get(visible, i), time)))
       changed = 1;
   if (changed)
     rebuild(zx(""));

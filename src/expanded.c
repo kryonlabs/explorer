@@ -1,6 +1,6 @@
 #include "controller.h"
-#define directory(key) zx_import("ziran/namespace/directory", key)
-#define model(key) zx_import("./model", key)
+#define directory(key) zx_import("ziran/namespace/directory.c", key)
+#define model(key) zx_import("./model.c", key)
 #define at(list, i) get(list, num(i))
 #define push(list, item) method(list, "push", item)
 
@@ -11,15 +11,15 @@ static Value branches(Value tab) {
 void closeBranches(Value tab) {
   Value list = branches(tab);
   for (int i = 0; i < zx_length(list); i++)
-    call(directory("closeDirectory"), get(at(list, i), "directory"));
+    call(directory("directory_close"), get(at(list, i), "directory"));
   set(tab, "branches", array());
 }
 Value tickBranches(Value tab, Value time) {
   Value list = branches(tab);
   int changed = 0;
   for (int i = 0; i < zx_length(list); i++)
-    if (zx_truth(call(directory("tickDirectory"), get(at(list, i), "directory"),
-                      time)))
+    if (zx_truth(call(directory("directory_tick"),
+                      get(at(list, i), "directory"), time)))
       changed = 1;
   return zx_bool(changed);
 }
@@ -28,12 +28,12 @@ void refreshBranches(Value tab, Value watch) {
   for (int i = 0; i < zx_length(list); i++) {
     Value branch = at(list, i), dir = get(branch, "directory");
     if (zxv_equal(get(branch, "hidden"), hidden)) {
-      call(directory("refreshDirectory"), dir);
+      call(directory("directory_refresh"), dir);
     } else {
       Value path = get(dir, "path");
-      call(directory("closeDirectory"), dir);
+      call(directory("directory_close"), dir);
       set(branch, "directory",
-          call(directory("openDirectory"), path,
+          call(directory("directory_open"), path,
                props("hidden", hidden, "watch", watch)));
       set(branch, "hidden", hidden);
     }
@@ -85,7 +85,7 @@ Value expandedRows(Value tab, Value entries) {
     for (int i = 0; i < zx_length(list); i++) {
       Value branch = at(list, i);
       if (zx_number(method(kept, "indexOf", branch)) < 0)
-        call(directory("closeDirectory"), get(branch, "directory"));
+        call(directory("directory_close"), get(branch, "directory"));
     }
   }
   set(tab, "branches", kept);

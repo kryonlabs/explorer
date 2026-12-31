@@ -26,7 +26,7 @@ export function main(): void {
       serverAddress,
       decodeName,
       startLocalTabs: () => input.embedded,
-      argv: () => {
+      zx_command_argv: () => {
         if (input.embedded)
           throw new Error("Embedded tabs must take precedence over argv");
         return input.args;

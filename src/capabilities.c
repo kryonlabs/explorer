@@ -1,5 +1,7 @@
 #include "controller.h"
-#define filesystem zx_import("ziran/namespace/filesystem", "filesystem")
+#include "desktop-client.h"
+#define filesystem                                                             \
+  zx_import("ziran/namespace/filesystem.c", "filesystem_request")
 
 static Value clipboardFlag(Value key) {
   return get(call(zx_import("ziran/clipboard/clipboard", "fileCapabilities")),
@@ -29,8 +31,7 @@ Value hostLimitations(Value lines) {
 }
 // Linux reports the process user as the owner of its directory in /proc.
 Value runsAsRoot(void) {
-  Value desktop =
-      call(zx_import("ziran/desktop/desktop", "desktopCapabilities"));
+  Value desktop = call(desktopCapabilitiesFn());
   if (!zx_truth(get(desktop, "actions")))
     return zx_bool(0);
   Value link = call(filesystem, props("action", "stat", "path", "/proc/self"));

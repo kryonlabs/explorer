@@ -2,6 +2,7 @@
 // are also used by the recorded input fixtures and their assertions.
 const controller = require("./controller-loader.js");
 const initializers = {
+  "./model-state.c": "initializeModel",
   "./artwork.c": "initializeArtwork",
   "./folder-counts.c": "initializeFolderCounts",
   "./marks-controller.c": "initializeMarks",

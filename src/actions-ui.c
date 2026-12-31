@@ -1,3 +1,4 @@
+#include "desktop-client.h"
 #include <zx.h>
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
 #define actions(name) zx_import("./actions.c", name)
@@ -233,8 +234,7 @@ static Value chooser(void) {
 }
 static Value title(void) { return zx("Custom actions"); }
 static Value body(void) {
-  Value caps =
-      zx_call(zx_import("ziran/desktop/desktop", "desktopCapabilities"));
+  Value caps = zx_call(desktopCapabilitiesFn());
   Value heading = zx_element(
       "h2", zx_props("className", "explorer-modal-title"), zx_list(title()));
   Value warning =

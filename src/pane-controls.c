@@ -114,7 +114,7 @@ Value TabStrip(Value props) {
     if (!zx_truth(name))
       name = enabled(pref("fullTabPaths"))
                  ? cwd
-                 : zx_call(zx_import("./model", "baseName"), cwd);
+                 : zx_call(zx_import("./model.c", "baseName"), cwd);
     Value attrs = zx_props(
         "role", "tab", "title", cwd, "onContextMenu", zx_bind(tabMenu, ctx),
         "pointerMiddle", zx_bool(1), "onPointerDown", zx_bind(down, ctx),

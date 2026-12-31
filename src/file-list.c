@@ -577,7 +577,7 @@ Value tickFileList(int p) {
     zx_call(get("./artwork.c", "requestArtwork"),
             artworkPath(entry, zx_call(store("entryPath"), t, entry)),
             artworkRevision(entry), size,
-            zx_call(get("./model", "showThumbnail"), entry));
+            zx_call(get("./model.c", "showThumbnail"), entry));
   }
   Value local = pref("folderCounts"), remote = pref("serverFolderCounts");
   if ((zx_truth(local) || zx_truth(remote)) && details &&
