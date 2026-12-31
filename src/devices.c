@@ -2,6 +2,10 @@
 #include "state-access.h"
 #include <zx.h>
 
+#ifndef deviceLabel
+#define deviceLabel(key)                                                       \
+  zx_call(zx_import("./sidebar-labels.c", "sidebarLabel"), key)
+#endif
 #ifndef binding
 #define binding(module, name) zx_import(module, name)
 #endif
@@ -69,10 +73,10 @@ static void choice(Value list, Value id, Value label) {
 }
 Value deviceChoices(void) {
   Value list = zx_array(), items = read("devices"), volumes = read("volumes");
-  choice(list, zx("/"), zx("File System"));
-  choice(list, storeField("COMPUTER"), zx("Computer"));
+  choice(list, zx("/"), deviceLabel("File System"));
+  choice(list, storeField("COMPUTER"), deviceLabel("Computer"));
   if (has(zx_call(desktopCapabilitiesFn()), "network"))
-    choice(list, storeField("NETWORK"), zx("Browse Network"));
+    choice(list, storeField("NETWORK"), deviceLabel("Browse Network"));
   for (int i = 0; i < zx_length(items); i++) {
     Value item = zx_get(items, i);
     choice(list, deviceKey(item), zx_get(item, "name"));

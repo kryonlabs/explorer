@@ -1,6 +1,7 @@
+#include "menu-es.h"
 #include <zx.h>
 #define i18n(name) zx_import("ziran/i18n/i18n.c", name)
-static Value spanish(void) {
+static Value spanishSidebar(void) {
   return zx("Places|Lugares\n"
             "Computer|Equipo\n"
             "Home|Carpeta personal\n"
@@ -45,16 +46,28 @@ static Value spanish(void) {
             "Expand|Expandir\n"
             "Collapse|Contraer\n");
 }
-Value sidebarLabel(Value key) {
-  static int initialized, es;
-  static Value lookup;
+static Value spanish(void) {
+  static Value catalog;
+  if (!zx_truth(catalog))
+    catalog = zx_join(spanishSidebar(), spanishMenus());
+  return catalog;
+}
+Value spanishLocale(void) {
+  static Value result;
+  static int initialized;
   if (!initialized) {
-    Value locale = zx_call(i18n("zx_i18n_system_language"));
-    es = zxv_equal(locale, zx("es")) ||
-         zx_truth(zx_method(locale, "startsWith", "es-"));
-    if (es)
-      lookup = zx_call(i18n("zx_i18n_create"), spanish);
     initialized = 1;
+    Value locale = zx_call(i18n("zx_i18n_system_language"));
+    result = zx_bool(zxv_equal(locale, zx("es")) ||
+                     zx_truth(zx_method(locale, "startsWith", "es-")));
   }
-  return es ? zx_call(lookup, 0, key) : key;
+  return result;
+}
+Value sidebarLabel(Value key) {
+  static Value lookup;
+  if (!zx_truth(spanishLocale()))
+    return key;
+  if (!zx_truth(lookup))
+    lookup = zx_call(i18n("zx_i18n_create"), spanish);
+  return zx_call(lookup, 0, key);
 }

@@ -17,6 +17,10 @@
 #define capabilities() zx_call(desktopCapabilitiesFn())
 #define available(name) zx_truth(zx_call(zx_import("./capabilities.c", name)))
 #define push(list, item) zx_method(list, "push", item)
+#define menuText(text)                                                         \
+  zx_call(zx_import("./sidebar-labels.c", "sidebarLabel"), text)
+#define spanishUI()                                                            \
+  zx_truth(zx_call(zx_import("./sidebar-labels.c", "spanishLocale")))
 static Value category(int index) {
   return zx_get(zx_list("File", "Edit", "View", "Go", "Bookmarks", "Help"),
                 index - 1);

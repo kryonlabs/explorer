@@ -40,7 +40,7 @@ static Value renderMenu(Value props) {
     zx_set(props, "anchor", "explorer-menu-button");
     zx_set(props, "position", rootPosition);
     Value list = zx_get(zx_get(props, "children"), "props");
-    zx_set(list, "aria-label", "Application menu");
+    zx_set(list, "aria-label", menuText("Application menu"));
     zx_set(list, "aria-labelledby", zxv_undefined());
   } else {
     // MUI positions children for 8px insets. Align the first row with
@@ -72,11 +72,14 @@ Value ApplicationMenu(Value props) {
     fileWidth = zx_get(props, "fileWidth");
     Value groups = zx_array();
     for (int i = 1; i <= 6; i++) {
-      Value label = category(i),
+      Value label = menuText(category(i)),
             ctx = zx_props("index", i, "items", zx_get(props, "items"));
-      push(groups, zx_props("id", zx_join("category-", zx_text(i)), "label",
-                            label, "accessKey", zx_method(label, "charAt", 0),
-                            "submenu", zx_bind(commands, ctx)));
+      push(groups,
+           zx_props("id", zx_join("category-", zx_text(i)), "label", label,
+                    "accessKey",
+                    i == 6 && spanishUI() ? zx("U")
+                                          : zx_method(label, "charAt", 0),
+                    "submenu", zx_bind(commands, ctx)));
     }
     Value options =
         zx_props("id", MENU_ID, "items", groups, "open", isOpen, "onOpenChange",

@@ -38,6 +38,10 @@ Value assigned(Value map, Value id) {
   Value value = zx_get(map, id);
   if (zxv_is_string(value))
     return value;
+  // Keep command IDs and saved assignments stable across locale changes.
+  if (same(id, "Alt+F") || same(id, "Alt+G") || same(id, "Alt+B") ||
+      same(id, "Alt+H"))
+    return zx_call(zx_import("./sidebar-labels.c", "sidebarLabel"), id);
   return starts(id, "menu.") ? zx("") : id;
 }
 Value bookmarkCommand(Value path) { return zx_join("menu.5.bm", path); }
