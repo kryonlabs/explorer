@@ -1,15 +1,11 @@
-import { listClick } from "./list-input.c";
-let lastClick: ReturnType<typeof listClick>["next"] = null;
+import * as core from "./interaction.c";
+const state = core.clickState();
 export function resetClick(): void {
-  lastClick = null;
+  core.resetClick(state);
 }
 export function repeatedClick(
-  tab: string,
-  pane: number,
-  path: string,
+  tab: string, pane: number, path: string,
   event: { ctrlKey: boolean; shiftKey: boolean; altKey: boolean }
 ): boolean {
-  const result = listClick(lastClick, { tab, pane, path }, event, Date.now());
-  lastClick = result.next;
-  return result.repeat;
+  return core.repeatedClick(state, tab, pane, path, event, Date.now());
 }

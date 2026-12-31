@@ -1,11 +1,11 @@
 import { mountedDevices, mountedVolumes } from "./copy-policy";
-import { signal } from "ziran";
-
-export const devices = mountedDevices;
-export const volumes = mountedVolumes;
-export const deviceBusy = signal(false);
-export const deviceError = signal("");
-export const deviceMenu = signal(0);
-export const hiddenDevices = signal<string[]>([]);
-export const automount = signal(false);
-export const volumeManager = signal(false);
+import { deviceState } from "./interaction.c";
+const state = deviceState(mountedDevices, mountedVolumes);
+export const devices = state.devices;
+export const volumes = state.volumes;
+export const deviceBusy = state.deviceBusy;
+export const deviceError = state.deviceError;
+export const deviceMenu = state.deviceMenu;
+export const hiddenDevices = state.hiddenDevices;
+export const automount = state.automount;
+export const volumeManager = state.volumeManager;

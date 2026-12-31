@@ -1,7 +1,7 @@
-import { signal } from "ziran";
-
-export const split = signal(false);
-export const activePane = signal(0);
-export const middleWindow = signal(false);
-export const splitRatio = signal(50);
-export const treeVisible = signal(false);
+import { navigationState } from "./interaction.c";
+const state = navigationState();
+export const split = state.split;
+export const activePane = state.activePane;
+export const middleWindow = state.middleWindow;
+export const splitRatio = state.splitRatio;
+export const treeVisible = state.treeVisible;

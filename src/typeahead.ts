@@ -1,33 +1,17 @@
-import { signal } from "ziran";
 import type { KeyEvent } from "ziran";
 import { searchKey } from "./model";
 import { currentTab, dialog, editingLocation, context, menuIndex } from "./store";
-import { prefixExpired, prefixKey } from "./list-input.c";
-
-export const typeaheadHint = signal("");
-let state: ReturnType<typeof prefixKey>["state"] = null;
+import * as core from "./interaction.c";
+const state = core.prefixState(currentTab, dialog, editingLocation, menuIndex, context, searchKey);
+export const typeaheadHint = state.hint;
 export function resetPrefix(): void {
-  if (!state) return;
-  state = null;
-  typeaheadHint.value = "";
+  core.resetPrefix(state);
 }
 export function expirePrefix(): boolean {
-  if (!state) return false;
-  const blocked = !!(dialog.value.kind || editingLocation.value || menuIndex.value || context.value);
-  if (!prefixExpired(state, currentTab(), blocked, Date.now())) return false;
-  resetPrefix();
-  return true;
+  return core.expirePrefix(state, Date.now());
 }
 export function typeahead(
-  event: KeyEvent,
-  rows: Parameters<typeof prefixKey>[3],
-  focused: number,
-  select: (index: number) => void
+  event: KeyEvent, rows: Parameters<typeof core.typeahead>[2], focused: number, select: (index: number) => void
 ): boolean {
-  expirePrefix();
-  const result = prefixKey(state, currentTab(), event, rows, focused, Date.now(), searchKey);
-  state = result.state;
-  typeaheadHint.value = state ? state.hint : "";
-  if (result.index !== undefined) select(result.index);
-  return result.consumed;
+  return core.typeahead(state, event, rows, focused, select, Date.now());
 }
