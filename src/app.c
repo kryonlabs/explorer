@@ -12,15 +12,7 @@
 #define num(obj, key) zx_number(zx_get(obj, key))
 #define eq(value, text) zxv_equal(value, zx(text))
 
-static Value appearance, themeProvider, previousTheme;
-static Value readTheme(void) {
-  return zx_call(zx_import("ziran/theme/client.c", "read_system_theme"),
-                 themeProvider, previousTheme);
-}
-static Value themeWakes(void) {
-  return zx_call(zx_import("ziran/theme/client.c", "system_theme_wakes"),
-                 themeProvider);
-}
+static Value appearance;
 static int booted, closing, restoreFocus;
 static int active(void) { return zx_number(read(nav("activePane"))); }
 static int split(void) { return flag(nav("split")); }
@@ -384,14 +376,8 @@ Value App(void) {
   zx_load("ziran/ui/text-width.css");
   zx_call(zx_import("./column-state.c", "columnState"));
   zx_load("ziran/ui/dialog.css");
-  zx_load("ziran/ui/popover.css");
   zx_load("./rubber-band.css");
-  zx_load("ziran/mui/colors.c");
-  zx_load("ziran/mui/theme.c");
-  themeProvider = zxv_service("theme");
-  previousTheme = zx_object();
-  appearance = zx_call(zx_import("ziran/mui/system.c", "mui_system_theme"),
-                       zx_object(), readTheme, themeWakes);
+  appearance = zx_call(zx_import("ziran/mui/system.c", "systemTheme"), zx_object());
   Value warning = zxv_undefined();
   if (zxv_truth(zx_call(zx_import("./capabilities.c", "runsAsRoot"))))
     warning = zx_element(

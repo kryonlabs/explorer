@@ -602,10 +602,6 @@ static double editWidth(void) {
   double width = number(zxv_viewport(), "width") - 16;
   return width < 376 ? width : 376;
 }
-static Value menuWidget(Value props) {
-  return zx_call(zx_import("ziran/mui/menu.c", "mui_menu"), props,
-                 zx_import("ziran/ui/surfaces.c", "ui_popover"));
-}
 Value MenuBar(void) {
   Value menus = zx_array();
   for (int i = 1; i <= 6; i++) {
@@ -615,7 +611,7 @@ Value MenuBar(void) {
                  "items", zx_bind(rows, i), "onSelect", zx_bind(selectItem, i));
     if (i == 2)
       zx_set(props, "width", editWidth);
-    push(menus, menuWidget(props));
+    push(menus, zx_call(zx_import("ziran/mui/menu.c", "Menu"), props));
   }
   int index = zx_number(state("menuIndex"));
   return zx_element(
@@ -631,7 +627,7 @@ static Value trigger(Value icon) {
 }
 Value viewSwitcherMenu(Value icon) {
   Value index = zx(VIEW_SWITCHER);
-  return menuWidget(
+  return zx_call(zx_import("ziran/mui/menu.c", "Menu"),
                  zx_props("id", "explorer-switcher", "label", switchLabel,
                           "triggerClassName", "explorer-tool mode", "trigger",
                           zx_bind(trigger, icon), "open",
