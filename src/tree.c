@@ -101,8 +101,75 @@ static void appendBranch(Value path, int depth, Value list, Value old,
     appendBranch(child, depth + 1, list, old, toggle, zx_get(item, "id"), home,
                  follow);
   }
+  if (sibling < 0 && !flag(dir, "loading"))
+    zx_set(row, "leaf", zx_bool(1));
+}
+static Value rowId(Value row) {
+  return zx_join("explorer-tree-", zx_get(row, "key"));
+}
+// Inspect only displayed, closed branches. One page per frame, with at most
+// one live cursor, avoids opening a watch or retaining a listing for each row.
+#define fs(request)                                                            \
+  zx_call(zx_import("ziran/namespace/filesystem.c", "filesystem_request"),     \
+          request)
+static Value probeRow, cursor, excludedNames;
+static int nextRow;
+static void stopProbe(void) {
+  if (zx_truth(cursor))
+    fs(zx_props("action", "close", "handle", cursor));
+  probeRow = cursor = excludedNames = zxv_undefined();
+}
+static int checkDisclosure(Value time) {
+  Value list = rows(), pane = zxv_bounds(zx("explorer-sidebar"));
+  if (!zx_truth(pane) || !zx_length(list))
+    return 0;
+  for (int i = 0; !zx_truth(probeRow) && i < 32 && i < zx_length(list); i++) {
+    if (nextRow >= zx_length(list))
+      nextRow = 0;
+    Value row = zx_get(list, nextRow++);
+    if (flag(row, "expanded") || flag(row, "error") ||
+        (flag(row, "checkedAt") &&
+         zx_number(time) - num(row, "checkedAt") < 5000))
+      continue;
+    Value box = zxv_bounds(rowId(row));
+    if (zx_truth(box) &&
+        zx_truth(zx_call(gtk("gdk_rectangle_intersect"), box, pane)))
+      probeRow = row;
+  }
+  if (!zx_truth(probeRow))
+    return 0;
+  Value path = zx_get(probeRow, "path");
+  if (!zx_truth(cursor) && !hidden)
+    excludedNames = zx_call(model("hiddenNames"), path);
+  Value page =
+      fs(zx_truth(cursor) ? zx_props("action", "next", "handle", cursor)
+                          : zx_props("action", "list", "path", path));
+  cursor = zx_get(page, "cursor");
+  Value entries = zx_get(page, "entries");
+  int found = 0;
+  for (int i = 0; zx_truth(entries) && i < zx_length(entries); i++) {
+    Value item = zx_get(entries, i);
+    if (eq(zx_get(item, "kind"), "directory") && !flag(item, "link") &&
+        (hidden || !zx_truth(zx_call(model("isHidden"), zx_get(item, "name"),
+                                     zx_bool(0), excludedNames)))) {
+      found = 1;
+      break;
+    }
+  }
+  if (!found && zx_truth(cursor))
+    return 0;
+  int leaf = !found && flag(page, "ok"),
+      changed = leaf != flag(probeRow, "leaf");
+  zx_set(probeRow, "checkedAt", time);
+  zx_set(probeRow, "leaf", zx_bool(leaf));
+  stopProbe();
+  if (changed)
+    zx_set(branches, "value", zx_method(list, "slice", 0));
+  return changed;
 }
 static void rebuild(Value toggle) {
+  stopProbe();
+  nextRow = 0;
   Value before = visible, old = zx_object(), list = zx_array();
   for (int i = 0; i < zx_length(before); i++) {
     Value dir = zx_get(before, i);
@@ -134,6 +201,7 @@ Value tickTree(Value time) {
   int empty = !zx_length(rows());
   if (!flag(navField("treeVisible"), "value") ||
       !flag(storeField("sidebarVisible"), "value")) {
+    stopProbe();
     if (empty)
       return zx_bool(0);
     for (int i = 0; i < zx_length(visible); i++)
@@ -159,10 +227,9 @@ Value tickTree(Value time) {
       changed = 1;
   if (changed)
     rebuild(zx(""));
+  else
+    changed = checkDisclosure(time);
   return zx_bool(changed);
-}
-static Value rowId(Value row) {
-  return zx_join("explorer-tree-", zx_get(row, "key"));
 }
 Value treeTarget(double x, double y) {
   Value list = rows(), pixel = zx_call(gtk("gtk3_rectangle"), x, y, 1, 1);
@@ -217,13 +284,15 @@ static Value keyDown(Value target, Value event) {
     if (!zxv_equal(zx_get(target, "key"), zx_get(row, "key")))
       continue;
     if (eq(key, "ArrowRight")) {
+      if (flag(row, "leaf"))
+        return zx_bool(1);
       if (!flag(row, "expanded"))
         expand(zx_get(row, "key"));
       else if (i + 1 < zx_length(list) &&
                num(zx_get(list, i + 1), "depth") > num(row, "depth"))
         zxv_focus(rowId(zx_get(list, i + 1)));
     } else if (eq(key, "ArrowLeft")) {
-      if (flag(row, "expanded"))
+      if (flag(row, "expanded") && !flag(row, "leaf"))
         expand(zx_get(row, "key"));
       else if (num(row, "depth")) {
         for (int parent = i - 1; parent >= 0; parent--) {
@@ -250,7 +319,7 @@ static Value connector(int width, int end, Value text) {
   return treeNode("span", zx_props("style", style, "aria-hidden", "true"),
                   zx_list(text));
 }
-static Value treeItem(Value row, Value cwd) {
+static Value treeItem(Value row, Value cwd, int inset) {
   Value path = zx_get(row, "path");
   int root = eq(path, "/"), active = zxv_equal(cwd, path);
   Value icon =
@@ -269,7 +338,13 @@ static Value treeItem(Value row, Value cwd) {
                zx_join(label, zx_call(treeImport("./marks.c", "emblemText"),
                                       bits, zx_bool(1))));
   zx_set(props, "aria-level", num(row, "depth") + 1);
-  zx_set(props, "aria-expanded", zx_get(row, "expanded"));
+  // Preserve the full expander target when the translated root needs more room.
+  if (root && zx_length(label) > 17 && !flag(row, "leaf"))
+    zx_set(props, "style", "padding-left:0;gap:0");
+  if (flag(row, "leaf"))
+    zx_set(props, "style", zx_join("padding-left:", zx_text(inset + 2), "px"));
+  else
+    zx_set(props, "aria-expanded", zx_get(row, "expanded"));
   zx_set(props, "aria-selected", zx_bool(active));
   zx_set(props, "pointerMiddle", zx_bool(1));
   zx_set(props, "onPointerDown", zx_bind(press, path));
@@ -313,15 +388,17 @@ static Value renderTree(int home) {
       if (depth)
         push(children, connector(width, 1, zx(last ? "└─" : "├─")));
     }
-    Value toggle = zx_props(
-        "className", "explorer-tree-toggle", "aria-label",
-        zx_join(labelFor(open ? "Collapse" : "Expand"), " ", path), "style",
-        zx_join("margin-left:", zx_text(lines ? 0 : depth * width), "px"),
-        "onClick", zx_bind(expand, zx_get(row, "key")));
-    if (!depth && eq(path, "/") && zx_length(labelFor("File System")) > 17)
-      zx_set(toggle, "className", "explorer-tree-toggle filesystem-toggle");
-    push(children, treeNode("button", toggle, zx_list(open ? "⌄" : "›")));
-    push(children, treeItem(row, cwd));
+    if (!flag(row, "leaf")) {
+      Value toggle = zx_props(
+          "className", "explorer-tree-toggle", "aria-label",
+          zx_join(labelFor(open ? "Collapse" : "Expand"), " ", path), "style",
+          zx_join("margin-left:", zx_text(lines ? 0 : depth * width), "px"),
+          "onClick", zx_bind(expand, zx_get(row, "key")));
+      Value arrow = zx_call(treeImport("./sidebar-icon.c", "themePicture"),
+                            open ? "go-down" : "go-next", 12, zx_bool(1));
+      push(children, treeNode("button", toggle, zx_list(arrow)));
+    }
+    push(children, treeItem(row, cwd, (lines ? 0 : depth * width) + 18));
     Value status = zx_props("className", "explorer-tree-error", "role",
                             "status", "when", zx_bool(flag(row, "error")));
     push(children, treeNode("span", status, zx_list(zx_get(row, "error"))));

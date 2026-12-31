@@ -801,15 +801,14 @@
   color: var(--mui-text-secondary);
   border: none;
   width: 18px;
+  flex-shrink: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 25px;
   padding: 0;
   font-weight: 700;
-}
-
-/* The divider takes six pixels of the default pane. Keep the translated
-   File System label visible beside the disclosure. */
-.explorer .explorer-sidebar .explorer-tree-toggle.filesystem-toggle {
-  width: 12px;
 }
 
 .explorer-tree-error {
