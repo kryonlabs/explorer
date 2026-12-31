@@ -14,6 +14,7 @@
 static Value selection, paths, items, names, destinations, dropTarget, dropMove;
 static int hasDesktop, allFolders, pump, providerMenuOpen;
 static double lastPump = -100;
+static unsigned queryId;
 static Value current(void) { return read(storeField("dialog")); }
 static int capable(Value key) {
   return field(zx_call(desktopCapabilitiesFn()), key);
@@ -105,6 +106,7 @@ static void display(Value kind, Value title, Value note) {
   zx_call(store("openDialog"), next);
 }
 static Value query(Value op, Value files) {
+  queryId++;
   providerMenuOpen = 0;
   return zx_call(desktopOperation("desktopExtensions"),
                  zx_props("op", op, "paths", files));
@@ -247,27 +249,55 @@ static Value sendOptions(void) {
   }
   return rows;
 }
-static Value providerRows(Value rows, Value note, Value prefix) {
-  providerMenuOpen = 1;
-  for (int i = 0; i < zx_length(items); i++) {
-    Value item = zx_get(items, i);
-    push(rows, zx_props("id", zx_join(prefix, zx_text(zx_get(item, "id"))),
-                        "label", zx_get(item, "name"), "disabled",
-                        zx_bool(!field(item, "enabled")), "action",
-                        zx_bind(run, item)));
+// The desktop holds one live extension query. Opening Send To replaces it.
+// Bind File rows to the original paths and refuse a different or ambiguous
+// command if the original handle has to be reacquired.
+static int uniqueName(Value commands, Value name) {
+  int matches = 0;
+  for (int i = 0; i < zx_length(commands); i++)
+    if (zxv_equal(zx_get(zx_get(commands, i), "name"), name))
+      matches++;
+  return matches == 1;
+}
+static void runFileAction(Value ctx) {
+  int index = zx_number(zx_get(ctx, "index"));
+  Value original = zx_get(ctx, "commands"), item = zx_get(original, index);
+  if (queryId != zx_number(zx_get(ctx, "query"))) {
+    Value result = query(zx_get(ctx, "op"), zx_get(ctx, "paths"));
+    providerMenuOpen = 1;
+    Value next = zx_get(result, "items"), name = zx_get(item, "name");
+    if (!field(result, "ok") || index >= zx_length(next) ||
+        !uniqueName(original, name) || !uniqueName(next, name) ||
+        !zxv_equal(zx_get(zx_get(next, index), "name"), name) ||
+        !field(zx_get(next, index), "enabled")) {
+      dismiss();
+      error("The extension action changed. Reopen File and try again.");
+      return;
+    }
+    item = zx_get(next, index);
   }
-  if (zx_truth(note))
-    push(rows,
-         zx_props("id", "providerNote", "label", note, "disabled", zx_bool(1)));
-  return rows;
+  run(item);
 }
 Value extensionMenuItems(Value folder) {
-  Value tab = zx_call(store("currentTab"));
-  paths = zx_truth(folder) ? zx_list(zx_get(tab, "cwd"))
-                           : sources(tab, zx_call(store("targets")));
-  Value note = loadActions(
-      zx_truth(folder) ? zx("folderActions") : zx("fileActions"), 0);
-  return providerRows(zx_array(), note, zx("extension-"));
+  Value tab = zx_call(store("currentTab")), rows = zx_array();
+  Value files = zx_truth(folder) ? zx_list(zx_get(tab, "cwd"))
+                                 : sources(tab, zx_call(store("targets")));
+  Value op = zx_truth(folder) ? zx("folderActions") : zx("fileActions");
+  Value result = query(op, files);
+  providerMenuOpen = 1;
+  if (!field(result, "ok"))
+    return rows;
+  Value commands = zx_get(result, "items");
+  for (int i = 0; i < zx_length(commands); i++) {
+    Value item = zx_get(commands, i);
+    Value ctx = zx_props("commands", commands, "index", i, "paths", files, "op",
+                         op, "query", queryId);
+    push(rows, zx_props("id", zx_join("extension-", zx_text(i)), "label",
+                        zx_get(item, "name"), "disabled",
+                        zx_bool(!field(item, "enabled")), "action",
+                        zx_bind(runFileAction, ctx)));
+  }
+  return rows;
 }
 Value sendMenuItems(void) {
   Value tab = zx_call(store("currentTab"));
@@ -283,7 +313,19 @@ Value sendMenuItems(void) {
   if (zx_length(rows) && zx_length(items))
     push(rows,
          zx_props("id", "sendSeparator", "kind", "separator", "label", ""));
-  return providerRows(rows, note, zx("recipient-"));
+  providerMenuOpen = 1;
+  for (int i = 0; i < zx_length(items); i++) {
+    Value item = zx_get(items, i);
+    push(rows,
+         zx_props("id", zx_join("recipient-", zx_text(zx_get(item, "id"))),
+                  "label", zx_get(item, "name"), "disabled",
+                  zx_bool(!field(item, "enabled")), "action",
+                  zx_bind(run, item)));
+  }
+  if (zx_truth(note))
+    push(rows,
+         zx_props("id", "providerNote", "label", note, "disabled", zx_bool(1)));
+  return rows;
 }
 static Value button(Value label, Value callback, int enabled) {
   Value widget = zx_call(gtk("gtk_button_new_with_label"), label);

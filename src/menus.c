@@ -109,14 +109,9 @@ static Value documentItems(void) {
                 commandId(1, zx("template")));
   return items;
 }
-static Value providerActions;
-// A desktop query invalidates all previous provider IDs. Query only when
-// expanding a branch and retain callbacks for that branch alone.
-static Value providerSubmenu(Value op) {
-  Value rows = eq(op, "send")
-                   ? zx_call(zx_import("./extensions.c", "sendMenuItems"))
-                   : zx_call(zx_import("./extensions.c", "extensionMenuItems"),
-                             zx_bool(eq(op, "folder")));
+static Value providerActions, extensions;
+static Value sendSubmenu(void) {
+  Value rows = zx_call(zx_import("./extensions.c", "sendMenuItems"));
   providerActions = zx_object();
   for (int i = 0; i < zx_length(rows); i++) {
     Value item = zx_get(rows, i), id = zx_get(item, "id");
@@ -172,11 +167,18 @@ static Value actionRows(Value group) {
   return rows;
 }
 static void prepareMenu(int index) {
-  templateActions = providerActions = applications = zx_null();
+  templateActions = providerActions = applications = extensions = zx_null();
   customRows = customActions = customTargets = zx_null();
   if (index != 1 || mountedAt(zx_get(current(), "cwd")))
     return;
   applications = zx_call(store("fileApplications"));
+  int folder = selectionIndex() < 0;
+  if (!flag("busy") && !zx_truth(zx_call(store("isTrash"))) &&
+      zx_truth(zx_get(capabilities(), "extensions")) &&
+      !(folder &&
+        zx_truth(zx_call(store("virtualName"), zx_get(current(), "cwd")))))
+    extensions = zx_call(zx_import("./extensions.c", "extensionMenuItems"),
+                         zx_bool(folder));
   customActions = read(zx_call(zx_import("./actions.c", "actionSignal")));
   if (zx_length(customActions)) {
     customTargets = zx_call(zx_import("./run-action.c", "actionSelection"),
@@ -252,7 +254,7 @@ static void fileItems(Value items, Value tab, int nested) {
              "submenu", applicationItems(choose));
       separator();
       zx_set(row("destinations", "Send To", "S", trash || busy), "submenu",
-             zx_bind(providerSubmenu, zx("send")));
+             sendSubmenu);
     }
     Value search = zx_get(tab, "search"),
           remote = zx_truth(search) ? zx_get(search, "remote") : zx_null();
@@ -288,11 +290,22 @@ static void fileItems(Value items, Value tab, int nested) {
     row("restoreTo", "Restore to Folder…", "", none || noTrash || busy);
     row("emptyTrash", "Empty Trash…", "", noTrash);
   }
-  if (nested && zx_truth(customRows) && zx_length(customRows)) {
+  int hasPlugins = nested && zx_truth(extensions) && zx_length(extensions);
+  int hasCustom = nested && zx_truth(customRows) && zx_length(customRows);
+  int terminal = 0;
+  if (hasCustom || hasPlugins) {
     if (!none)
       separator();
-    for (int i = 0; i < zx_length(customRows); i++)
-      push(items, zx_get(customRows, i));
+    if (hasCustom)
+      for (int i = 0; i < zx_length(customRows); i++)
+        push(items, zx_get(customRows, i));
+    if (hasPlugins)
+      for (int i = 0; i < zx_length(extensions); i++) {
+        Value item = zx_get(extensions, i);
+        if (eq(zx_get(item, "label"), "Open Terminal Here"))
+          terminal = 1;
+        push(items, item);
+      }
   }
   if (!none) {
     if (!nested || mounted) {
@@ -315,16 +328,10 @@ static void fileItems(Value items, Value tab, int nested) {
     keyed("preview", "Preview", "Ctrl+P", "", 0);
     if (!nested || mounted)
       sendItems(items, entries, trash || busy);
-    if (nested && !mounted && !trash && cap("extensions"))
-      zx_set(row("fileActions", "Extension Actions", "E", busy), "submenu",
-             zx_bind(providerSubmenu, zx("files")));
     row("renamers", "Rename with Extension…", "",
         !cap("extensions") || trash || busy);
     items = parent;
-  } else if (!virtualFolder) {
-    if (nested && cap("extensions"))
-      zx_set(row("folderActions", "Extension Actions", "E", busy), "submenu",
-             zx_bind(providerSubmenu, zx("folder")));
+  } else if (!virtualFolder && !terminal) {
     keyed("terminal", "Open Terminal Here", "F4", "", !cap("terminal"));
   }
   separator();
@@ -899,6 +906,13 @@ void selectItem(double index, Value id) {
         zx_truth(zx_method(id, "startsWith", "handler-"))) {
       zx_call(store("openWithApplication"), zx_get(applications, "path"),
               zx_method(id, "slice", 8));
+      return;
+    }
+    if (zx_truth(extensions) &&
+        zx_truth(zx_method(id, "startsWith", "extension-"))) {
+      Value item = zx_get(extensions, zx_number(zx_method(id, "slice", 10)));
+      if (zx_truth(item) && !zx_truth(zx_get(item, "disabled")))
+        zx_call(zx_get(item, "action"));
       return;
     }
     if (zx_truth(providerActions) && zx_truth(zx_get(providerActions, id))) {

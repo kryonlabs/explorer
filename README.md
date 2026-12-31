@@ -356,7 +356,7 @@ rows from the batch.
 
 ## Extensions and Send To
 
-For the current folder, choose File → Extension Actions. For a selection, choose File → Additional Actions → Extension Actions. Opening that submenu queries installed providers for the current selection. Right-click a file or folder for Extension actions and Additional properties.
+File lists matching installed extensions directly. With nothing selected they apply to the current folder. If opening Send To changes which extensions are available, reopen File before trying the command again. Right-click a file or folder for Extension actions and Additional properties.
 Edit → Extension Settings shows installed preferences providers. File → Additional Actions → Rename
 with Extension runs an installed renamer and previews the results in Explorer.
 Linux uses the system Thunarx 3 library and installed plugins. They run with the
