@@ -308,8 +308,11 @@ static Value historyLabel(Value verb, Value stack) {
   if (!length(stack))
     return str("");
   Value item = at(stack, length(stack) - 1), count = get(item, "count");
-  return join(verb, str(" "), get(item, "action"), str(" ("), zx_text(count),
-              str(same(count, num(1)) ? " item)" : " items)"));
+  // Translate only the presentation. Replay keeps the original action and count.
+  Value label = zx_import("./sidebar-labels.c", "sidebarLabel");
+  Value unit = str(same(count, num(1)) ? "item" : "items");
+  return join(call(label, verb), str(" "), call(label, get(item, "action")),
+              str(" ("), zx_text(count), str(" "), call(label, unit), str(")"));
 }
 static void updateHistory(void) {
   write("undoLabel", historyLabel(str("Undo"), state("undo")));

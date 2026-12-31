@@ -221,9 +221,12 @@ Value appendBookmarks(Value commands, Value paths, Value labels) {
 }
 Value displayBinding(Value value) {
   if (same(value, "Alt+Enter"))
-    return zx("Alt+Return");
+    return zx_call(zx_import("./sidebar-labels.c", "sidebarLabel"),
+                   "Alt+Return");
   if (starts(value, "Ctrl+Shift+"))
-    return zx_method(value, "replace", "Ctrl+Shift+", "Shift+Ctrl+");
+    return zx_method(value, "replace", "Ctrl+Shift+",
+                     zx_call(zx_import("./sidebar-labels.c", "sidebarLabel"),
+                             "Shift+Ctrl+"));
   if (same(value, "Ctrl+="))
     return zx("Ctrl++");
   return zx_method(value, "replace", "Alt+Arrow", "Alt+");

@@ -21,14 +21,14 @@ END
   printf "[Default Applications]\ntext/plain=viewer.desktop;\n" > "$XDG_CONFIG_HOME/mimeapps.list"
   update-desktop-database "$XDG_DATA_HOME/applications"
   for app in thunar explorer; do
-    if [ "$app" = thunar ]; then thunar "$HOME/Notas" & title="Notas - Thunar"; else
+    if [ "$app" = thunar ]; then thunar "$HOME/Notas" & reference=$!; title="Notas - Thunar"; else
       "${EXPLORER_TEST_BINARY:-build/explorer}" "$HOME/Notas" & pid=$!; trap "kill $pid 2>/dev/null || true" EXIT; title="File Manager"
     fi
     win=$(timeout 10 xdotool search --sync --onlyvisible --name "$title" | head -1)
     xdotool windowsize "$win" 960 640 windowfocus "$win" mousemove --window "$win" 850 510 sleep 1.2 key Home sleep .4 mousemove --window "$win" 15 12 click 1 sleep .3 key Home sleep .5
     import -window root -crop 820x260+0+0 "$HOME"/$app.png
     xdotool key Escape sleep .4
-    if [ "$app" = thunar ]; then thunar -q; else
+    if [ "$app" = thunar ]; then thunar -q; wait "$reference"; else
       xdotool key ctrl+m sleep .4 mousemove --window "$win" 20 22 click 1 sleep .4 mousemove --window "$win" 45 56 sleep .5 key Right sleep .3 key Home sleep .4
       import -window root -crop 940x270+0+0 "$HOME"/compact.png
       xdotool mousemove --window "$win" 840 490

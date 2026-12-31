@@ -454,10 +454,18 @@ static void editItems(Value items, Value tab) {
   int local =
       !busy && !zx_truth(zx_call(store("isTrash"))) && !mounted && selected;
   Value undo = state("undoLabel"), redo = state("redoLabel");
-  keyed("undo", zx_truth(undo) ? undo : zx("Undo"), "Ctrl+Z", "U",
-        !zx_truth(undo) || blocked);
-  keyed("redo", zx_truth(redo) ? redo : zx("Redo"), "Ctrl+Shift+Z", "o",
-        !zx_truth(redo) || blocked);
+  // Spanish uses H for both commands. A disabled row must not swallow it.
+  Value undoRow = keyed(
+      "undo", zx_truth(undo) && !spanishUI() ? undo : zx("Undo"), "Ctrl+Z",
+      mnemonic("U", zx_truth(undo) ? "H" : ""), !zx_truth(undo) || blocked);
+  Value redoRow =
+      keyed("redo", zx_truth(redo) && !spanishUI() ? redo : zx("Redo"),
+            "Ctrl+Shift+Z", mnemonic("o", zx_truth(undo) ? "E" : "H"),
+            !zx_truth(redo) || blocked);
+  if (zx_truth(undo))
+    zx_set(undoRow, "hint", undo);
+  if (zx_truth(redo))
+    zx_set(redoRow, "hint", redo);
   separator();
   keyed("cut", "Cut", "Ctrl+X", "t", !selected || !available("canCopyFiles"));
   keyed("copy", "Copy", "Ctrl+C", "C", !selected || !available("canCopyFiles"));
@@ -476,8 +484,8 @@ static void editItems(Value items, Value tab) {
     keyed("moveToTrash", "Move to Trash", "Delete", "M",
           !selected || busy || (!mounted && !available("hasTrash")));
   separator();
-  keyed("selectAll", "Select all Files", "Ctrl+A", "a", 0);
-  keyed("pattern", "Select by Pattern...", "Ctrl+S", "b", 0);
+  keyed("selectAll", "Select all Files", "Ctrl+A", mnemonic("a", "S"), 0);
+  keyed("pattern", "Select by Pattern...", "Ctrl+S", mnemonic("b", "A"), 0);
   keyed("invert", "Invert Selection", "Ctrl+Shift+I", "I", 0);
   keyed("unselect", "Unselect all Files", "Escape", "n", !selected);
   separator();
@@ -486,10 +494,11 @@ static void editItems(Value items, Value tab) {
       !selected || (!mounted && (!local || !cap("links"))));
   keyed("rename", "Rename...", "F2", "R", !selected || busy);
   separator();
-  row("actions", "Configure custom actions...", "u", !cap("actions"));
+  row("actions", "Configure custom actions...", mnemonic("u", "G"),
+      !cap("actions"));
   row("extensionSettings", "Extension Settings…", "", !cap("extensions"));
   row("shortcuts", "Keyboard shortcuts…", "", 0);
-  row("preferences", "Preferences...", "e", 0);
+  row("preferences", "Preferences...", mnemonic("e", "F"), 0);
   row("operations", "File operations…", "", 0);
 }
 static void mode(Value items, Value view, Value id, Value label, Value key) {
@@ -1077,9 +1086,13 @@ void openMenu(int index) {
   zx_call(store("setMenuIndex"), index);
   int first = zx_number(zx_call(zx_import("./menu-navigation.c", "menuTarget"),
                                 "Home", items, -1));
-  if (first >= 0)
+  if (first >= 0) {
+    Value hint = zx_get(zx_get(items, first), "hint");
+    if (zx_truth(hint))
+      showHint(hint);
     zxv_focus(
         zx_join(menuId(index), "-item-", zx_get(zx_get(items, first), "id")));
+  }
 }
 static Value label(double index) { return menuText(category(index)); }
 static Value rows(double index) { return buildItems(index, 1); }
