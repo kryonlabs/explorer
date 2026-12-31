@@ -57,6 +57,8 @@ const host = {
 let inputTime = 10000;
 const modules = { "./guest-apps.c": { guestMode: () => ({ restricted: false, guestApps: false }), pollGuestApps: () => "" } };
 function load(name) {
+  if (name === "./help.c" || name === "./capabilities.c")
+    return modules[name] ||= require("./controller-loader.js")(name.slice(2, -2), host, null, load);
   if (name === "./shortcut-state.c" || name === "./binding-state.c")
     return modules[name] ||= require("./shortcut-state-loader.js")(name, host, load);
   if (name === "./resident.c") return modules[name] ||= require("./controller-loader.js")("resident", host, null, load);
@@ -2073,7 +2075,7 @@ host.filesystem = () => ({ ok: true, trash: true });
 host.fileCapabilities = () => ({ read: true, write: true });
 host.writeData = () => {};
 load("./binding-state.c").saveBindings({ F2: "F7", F3: "" });
-load("./help").openHelp();
+load("./help.c").openHelp();
 assert.ok(s.dialog.value.lines.includes("Rename   F7"));
 assert.ok(s.dialog.value.lines.includes("Split view   Unassigned"));
 s.closeDialog();

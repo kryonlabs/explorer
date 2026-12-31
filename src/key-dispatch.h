@@ -28,7 +28,7 @@ static void contextMenu(void) {
 // must not inherit modifiers or the original key from the incoming event.
 static int execute(Value command) {
   if (is("F1"))
-    zx_call(get("./help", "openHelp"));
+    zx_call(get("./help.c", "openHelp"));
   else if (is("F2"))
     zx_call(get("./bulk", "renameSelected"));
   else if (is("F3"))

@@ -13,7 +13,7 @@
 #define current() zx_call(store("currentTab"))
 #define capabilities()                                                         \
   zx_call(zx_import("ziran/desktop/desktop", "desktopCapabilities"))
-#define available(name) zx_truth(zx_call(zx_import("./capabilities", name)))
+#define available(name) zx_truth(zx_call(zx_import("./capabilities.c", name)))
 #define push(list, item) zx_method(list, "push", item)
 static Value category(int index) {
   return zx_get(zx_list("File", "Edit", "View", "Go", "Bookmarks", "Help"),

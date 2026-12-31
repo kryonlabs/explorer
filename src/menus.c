@@ -277,7 +277,7 @@ void aboutExplorer(void) {
   zx_call(
       store("openInfo"), "File Manager",
       zx_call(
-          zx_import("./capabilities", "hostLimitations"),
+          zx_import("./capabilities.c", "hostLimitations"),
           zx_list(
               "A portable file manager built with Ziran.",
               "Browse with tabs, independent split panes and the folder tree.",
@@ -521,7 +521,7 @@ static void bookmarkAction(Value id) {
 
 static void helpAction(Value id) {
   if (eq(id, "contents"))
-    zx_call(zx_import("./help", "openHelp"));
+    zx_call(zx_import("./help.c", "openHelp"));
   else if (eq(id, "shortcuts"))
     zx_call(pref("openShortcuts"));
   else if (eq(id, "about")) {

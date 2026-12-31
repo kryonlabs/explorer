@@ -363,7 +363,7 @@ Value App(void) {
   zx_load("./places.css");
   appearance = zx_call(zx_import("ziran/mui/system", "systemTheme"));
   Value warning = zxv_undefined();
-  if (zxv_truth(zx_call(zx_import("./capabilities", "runsAsRoot"))))
+  if (zxv_truth(zx_call(zx_import("./capabilities.c", "runsAsRoot"))))
     warning = zx_element(
         "p", zx_props("className", "explorer-root-warning", "role", "alert"),
         zx_list("Warning: you are using the root account. You may harm your "

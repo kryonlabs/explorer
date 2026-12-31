@@ -6,7 +6,7 @@
 #define artwork(name) zx_import("./artwork", name)
 #define model(name) zx_import("./model", name)
 #define preferences(name) zx_import("./preferences", name)
-#define capabilities(name) zx_import("./capabilities", name)
+#define capabilities(name) zx_import("./capabilities.c", name)
 #define read(signal) zx_get(signal, "value")
 #define eq(value, text) zxv_equal(value, zx(text))
 #define gtk(name) zx_import("ziran/gtk3/view.c", name)
