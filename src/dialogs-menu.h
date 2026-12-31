@@ -403,7 +403,7 @@ static Value statusItem(Value name, Value i) {
                            ? zx("✓ ")
                            : zx(""))),
               zx_text(zx_call(zx_import("./shortcut-state.c", "shortcutLabel"),
-                              name, zx_join("menu.status.", zx_text(i))))));
+                              contextText(name), zx_join("menu.status.", zx_text(i))))));
 }
 
 static Value bookmarkItem(Value path) {

@@ -41,8 +41,8 @@ for scale in 1 2; do
       keys Home shift+Right
       for kind in folders mixed; do
         if [ "$kind" = mixed ]; then
-          # Thunar assigns S to both selection actions and cycles the focus.
-          if [ "$app" = thunar ]; then keys ctrl+a; else keys alt+e s; fi
+          # Select all and unselect share S. Enter activates the focused row.
+          keys alt+e s Return
         fi
         keys alt+a
         menu=$(labels 243 192 3 136)

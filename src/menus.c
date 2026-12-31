@@ -312,8 +312,7 @@ static void fileItems(Value items, Value tab, int nested) {
     }
     if (nested && mounted) {
       if (files)
-        zx_set(row("applications", "Open With", mnemonic("n", "B"),
-                   !cap("handlers")),
+        zx_set(row("applications", "Open With", "n", !cap("handlers")),
                "submenu", applicationItems(1));
       separator();
       Value send = row("destinations", "Send To", mnemonic("S", "V"), busy);
@@ -328,7 +327,7 @@ static void fileItems(Value items, Value tab, int nested) {
     }
     if (localMenu) {
       int choose = zx_truth(zx_call(store("canChooseApplication")));
-      zx_set(row("applications", "Open With", mnemonic("n", "B"),
+      zx_set(row("applications", "Open With", "n",
                  !choose && !zx_truth(applications)),
              "submenu", applicationItems(choose));
       separator();
@@ -456,14 +455,12 @@ static void editItems(Value items, Value tab) {
   int local =
       !busy && !zx_truth(zx_call(store("isTrash"))) && !mounted && selected;
   Value undo = state("undoLabel"), redo = state("redoLabel");
-  // Spanish uses H for both commands. A disabled row must not swallow it.
-  Value undoRow = keyed(
-      "undo", zx_truth(undo) && !spanishUI() ? undo : zx("Undo"), "Ctrl+Z",
-      mnemonic("U", zx_truth(undo) ? "H" : ""), !zx_truth(undo) || blocked);
+  Value undoRow =
+      keyed("undo", zx_truth(undo) && !spanishUI() ? undo : zx("Undo"),
+            "Ctrl+Z", mnemonic("U", "h"), !zx_truth(undo) || blocked);
   Value redoRow =
       keyed("redo", zx_truth(redo) && !spanishUI() ? redo : zx("Redo"),
-            "Ctrl+Shift+Z", mnemonic("o", zx_truth(undo) ? "E" : "H"),
-            !zx_truth(redo) || blocked);
+            "Ctrl+Shift+Z", mnemonic("o", "h"), !zx_truth(redo) || blocked);
   if (zx_truth(undo))
     zx_set(undoRow, "hint", undo);
   if (zx_truth(redo))
@@ -489,9 +486,10 @@ static void editItems(Value items, Value tab) {
   keyed("selectAll", "Select all Files", "Ctrl+A", mnemonic("a", "S"), 0);
   keyed("pattern", "Select by Pattern...", "Ctrl+S", mnemonic("b", "A"), 0);
   keyed("invert", "Invert Selection", "Ctrl+Shift+I", "I", 0);
-  keyed("unselect", "Unselect all Files", "Escape", "n", !selected);
+  keyed("unselect", "Unselect all Files", "Escape", mnemonic("n", "s"),
+        !selected);
   separator();
-  row("duplicate", "Duplicate", "", !selected || (!mounted && !local));
+  row("duplicate", "Duplicate", "l", !selected || (!mounted && !local));
   row("makeLink", selected > 1 ? "Make Links" : "Make Link", mnemonic("k", "L"),
       !selected || (!mounted && (!local || !cap("links"))));
   keyed("rename", selected > 1 ? "Bulk Rename..." : "Rename...", "F2", "R",
@@ -569,7 +567,7 @@ static Value arrangeItems(Value tab) {
 static void viewItems(Value items, Value tab, int nested) {
   int split = zx_truth(read(navField("split"))),
       details = eq(zx_get(tab, "viewMode"), "list");
-  keyed("reload", "Reload", "Ctrl+R", mnemonic("R", "G"), 0);
+  keyed("reload", "Reload", "Ctrl+R", mnemonic("R", "c"), 0);
   keyedOption("split", "Split View", "F3", mnemonic("p", "S"), split);
   if (split) {
     keyed("otherPane", "Other Pane", "F6", "", 0);

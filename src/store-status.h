@@ -122,6 +122,14 @@ void countItem(Value totals, Value folder, Value file, Value size) {
   }
 }
 
+static Value statusLabel(Value key) {
+  return call(zx_import("./sidebar-labels.c", "sidebarLabel"), key);
+}
+static Value statusCount(Value count, Value singular, Value plural) {
+  return join(zx_text(count), str(" "),
+              statusLabel(same(count, num(1)) ? singular : plural));
+}
+
 Value describeItems(Value totals, Value selected, Value scope, Value hidden,
                     Value single) {
   Value fields = read("statusFields");
@@ -130,55 +138,75 @@ Value describeItems(Value totals, Value selected, Value scope, Value hidden,
   Value folders = get(summary, "folders");
   Value files = get(summary, "files");
   Value bytes = get(summary, "bytes");
+  int es = truth(call(zx_import("./sidebar-labels.c", "spanishLocale")));
+  int one = truth(selected) && same(count, num(1)) && truth(single);
   Value details = array();
-  if (truth(selected)) {
-    push(details, join(zx_text(count), str(" selected"), zx_text(scope)));
-  }
-  if ((truth(selected) && same(count, num(1))) && truth(single)) {
+  int fileIndex = -1;
+  if (truth(selected) && !es)
+    push(details, join(zx_text(count), str(" selected"), scope));
+  if (one) {
     if (truth(at(fields, 0))) {
-      push(details, get(single, "name"));
+      Value name = get(single, "name");
+      push(details, es ? join(str("«"), name, str("»")) : name);
     }
-    if (truth(at(fields, 1))) {
+    if (!es && truth(at(fields, 1)))
       push(details, call(host("entryType"), single));
-    }
   } else {
-    if (truth(folders)) {
-      push(details, join(zx_text(folders),
-                         zx_text(same(folders, num(1)) ? str(" folder")
-                                                       : str(" folders"))));
-    }
+    if (truth(folders))
+      push(details, statusCount(folders, str("folder"), str("folders")));
     if (truth(files)) {
-      push(details,
-           join(zx_text(files),
-                zx_text(same(files, num(1)) ? str(" file") : str(" files"))));
+      fileIndex = length(details);
+      push(details, statusCount(files, str("file"), str("files")));
     }
-    Value other = num((numberOf(count) - numberOf(folders)) - numberOf(files));
-    if (truth(other) || !truth(count)) {
-      push(details,
-           join(zx_text(other),
-                zx_text(same(other, num(1)) ? str(" item") : str(" items"))));
-    }
-    if (!truth(selected)) {
+    Value other = num(numberOf(count) - numberOf(folders) - numberOf(files));
+    if (truth(other) || !truth(count))
+      push(details, statusCount(other, str("item"), str("items")));
+    if (!truth(selected) && !es)
       set(details, num(length(details) - 1),
-          join(get(details, num(length(details) - 1)), scope));
-    }
+          join(at(details, length(details) - 1), scope));
   }
-  if (truth(hidden) && truth(at(fields, 5))) {
+  if (!es && truth(hidden) && truth(at(fields, 5)))
     push(details, join(zx_text(hidden), str(" hidden")));
-  }
   if (truth(files) && !field(totals, "unknown")) {
     Value size = call(host("formatSize"), bytes);
     if (truth(at(fields, 2))) {
-      push(details, size);
+      if (es)
+        size = method(size, "replace", str("."), statusLabel(str(".")));
+      if (es && !one) {
+        set(details, num(fileIndex),
+            join(at(details, fileIndex), str(": "), size));
+      } else {
+        push(details, size);
+      }
     }
-    if (truth(at(fields, 3)) && (!truth(at(fields, 2)) ||
-                                 !same(size, call(host("byteCount"), bytes)))) {
+    if (truth(at(fields, 3)) &&
+        (!truth(at(fields, 2)) || !same(size, call(host("byteCount"), bytes))))
       push(details, call(host("byteCount"), bytes));
-    }
   }
-  if ((same(count, num(1)) && truth(optional(single, str("modified")))) &&
-      truth(at(fields, 4))) {
+  if (es && one && truth(at(fields, 1))) {
+    Value type = call(host("entryType"), single);
+    if (truth(method(type, "endsWith", str(" file"))))
+      type = join(str("archivo "), method(type, "slice", num(0), num(-5)));
+    else
+      type = statusLabel(type);
+    push(details, type);
+  }
+  if (es && truth(hidden) && truth(at(fields, 5)))
+    push(details, statusCount(hidden, str("hidden item"), str("hidden")));
+  if (same(count, num(1)) && truth(optional(single, str("modified"))) &&
+      truth(at(fields, 4)))
     push(details, call(host("modifiedLabel"), get(single, "modified")));
+  Value message = method(details, "join", str(es ? " | " : " · "));
+  if (!es)
+    return message;
+  if (truth(selected) && (!one || !length(details))) {
+    if (!length(details))
+      message = statusCount(count, str("item"), str("items"));
+    message = join(statusLabel(str("Selection")), str(": "), message);
   }
-  return method(details, "join", str(" · "));
+  if (eq(scope, " in search results") || eq(scope, " in Recent"))
+    scope = join(str(" "), statusLabel(method(scope, "slice", num(1))));
+  else if (eq(scope, " · Searching…"))
+    scope = join(str(" | "), statusLabel(str("Searching…")));
+  return join(message, scope);
 }

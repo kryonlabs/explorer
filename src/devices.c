@@ -120,10 +120,12 @@ Value volumeAt(Value path) {
 }
 Value freeSpace(Value path, Value remote) {
   Value volume = zx_truth(remote) ? remote : volumeAt(path);
-  return zx_truth(volume) ? zx_join(zx_call(binding("./model.c", "formatSize"),
-                                            zx_get(volume, "free")),
-                                    " free")
-                          : zx("");
+  if (!zx_truth(volume))
+    return zx("");
+  Value size =
+      zx_call(binding("./model.c", "formatSize"), zx_get(volume, "free"));
+  return zx_method(deviceLabel("%s free"), "replace", "%s",
+                   zx_method(size, "replace", ".", deviceLabel(".")));
 }
 static void visit(Value path, Value destination) {
   if (zx_equal(destination, "current"))
