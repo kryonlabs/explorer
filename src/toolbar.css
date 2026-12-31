@@ -134,23 +134,28 @@
 .explorer .explorer-toolbar.small .explorer-location {
   height: 26px;
 }
-.explorer-application-groups {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
+.explorer .explorer-compact-menu {
+  padding: 3px 0;
+  border: 1px solid var(--mui-divider);
+  border-radius: 0;
+  background: var(--mui-field);
+  color: var(--mui-field-text);
+  box-shadow: none;
 }
-.explorer-application-groups .explorer-menu-item.active {
-  background: var(--mui-hover);
+.explorer-compact-menu .mui-divider {
+  margin: 0;
 }
-.explorer-application-groups .explorer-menu-item:disabled {
-  color: var(--mui-text-secondary);
-  opacity: 0.65;
+.explorer .explorer-compact-menu button.mui-menu-item {
+  min-height: 27px;
+  padding: 3px 7px 3px 30px;
+  border-radius: 0;
+  font-size: 13px;
 }
-.explorer-command-divider {
-  flex-shrink: 0;
-  height: 1px;
-  background: var(--mui-divider);
-  margin: 3px 5px;
+.explorer .explorer-compact-menu button.mui-menu-item:focus-visible,
+.explorer .explorer-compact-menu button.mui-menu-item:enabled:hover {
+  background: var(--mui-primary-main);
+  color: var(--mui-primary-contrast);
+  outline: none;
 }
 .explorer-switch-icon {
   display: flex;
