@@ -1,11 +1,3 @@
-import { bindExpressions } from "./rename.c";
-
-// Let Ziran link the JavaScript RegExp constructor and replacement protocol.
-bindExpressions(
-  (source: string, flags: string) => new RegExp(source, flags),
-  (text: string, pattern: RegExp, replacement: string) =>
-    text.replace(pattern, replacement)
-);
 export {
   stemLength,
   expandedName,

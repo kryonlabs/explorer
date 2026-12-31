@@ -118,20 +118,32 @@ static Value sequence(Value rule, int index) {
     number = zx_join("0", number);
   return number;
 }
-// Keep one compiled expression for the preview and the submitted batch.
-static Value pattern, patternText, compilePattern, replacePattern;
-void bindExpressions(Value compile, Value replace) {
-  compilePattern = compile;
-  replacePattern = replace;
-  pattern = zxv_undefined();
+#define regexp(name) zx_import("ziran/javascript/regexp.c", name)
+
+// A C entry links the RegExp protocol explicitly, without a TS constructor.
+static Value compilePattern;
+static void initExpressions(void) {
+  zx_call(regexp("installRegExp"));
+  zx_call(regexp("installGroups"));
+  zx_call(regexp("installExec"));
+  zx_call(regexp("installFlags"));
+  zx_call(regexp("installReplace"));
+  zx_call(regexp("installTranslator"));
+  compilePattern = regexp("newRegExp");
 }
+
+// Keep one compiled expression for the preview and the submitted batch.
+static Value pattern, patternText;
 static int insensitive;
 static Value expression(Value rule) {
   Value source = field("first");
   int ignore = flag("ignoreCase");
   if (!zx_truth(pattern) || !zxv_equal(patternText, source) ||
       insensitive != ignore) {
-    Value compiled = zx_call(compilePattern, source, ignore ? "giu" : "gu");
+    if (!zx_truth(compilePattern))
+      initExpressions();
+    Value compiled =
+        zx_call(compilePattern, zx_list(source, ignore ? "giu" : "gu"));
     pattern = compiled;
     patternText = source;
     insensitive = ignore;
@@ -270,7 +282,9 @@ static Value transform(Value text, Value rule, int index) {
     if (!zx_truth(first))
       return text;
     if (flag("regex"))
-      return zx_call(replacePattern, text, expression(rule), second);
+      return zx_call(regexp("replaceOperand"), text,
+                     zx_list(expression(rule), second),
+                     zx_get(text, "replace"));
     return replaceLiteral(text, first, second, flag("ignoreCase"));
   }
   int back = flag("fromEnd"), n = zx_length(text),

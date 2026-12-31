@@ -20,5 +20,3 @@ exports.planRenames = (paths, names, occupied) => {
     if (occupied(path)) return run(JSON.stringify({ ...request, taken: path })).plan;
   return plan;
 };
-// The compiled rename entry initializes its own Ziran RegExp bindings.
-exports.bindExpressions = () => {};
