@@ -237,15 +237,20 @@ static void act(Value ctx) {
                       "disabled", zx_bool(disabled), "onClick",                \
                       actionFor(item, action)),                                \
              zx_list(label))
-static void appendDevice(Value body, Value item, int index, Value caps) {
+static void appendDevice(Value body, Value item, int index, Value caps,
+                         Value cwd) {
   Value id = zx_get(item, "id"), path = zx_get(item, "path"),
         name = zx_get(item, "name"),
         eject = zx_call(device("ejectLabel"), item);
   int local = zx_truth(path), remote = field(item, "uri"),
       mount = field(item, "canMount"), canOpen = local || remote || mount,
       busy = enabled(deviceField("deviceBusy")), blocked = busy || flag("busy");
+  Value root = local ? path : zx_get(item, "uri");
+  int active =
+      zx_truth(root) &&
+      (zxv_equal(cwd, root) || (remote && zxv_equal(zx_join(cwd, "/"), root)));
   Value props = zx_props(
-      "className", "explorer-place", "id",
+      "className", active ? "explorer-place active" : "explorer-place", "id",
       zx_join("explorer-device-", zx_text(index)), "title", local ? path : name,
       "disabled", zx_bool(!canOpen), "onContextMenu", zx_bind(deviceMenu, id),
       "pointerMiddle", zx_bool(1), "onPointerDown", press, "onPointerUp",
@@ -259,13 +264,17 @@ static void appendDevice(Value body, Value item, int index, Value caps) {
                           zx_join("Options for ", name), "onClick",
                           zx_bind(toggleMenu, id)),
                  zx_list("…"));
-  Value ejectButton = zx_element(
-      "button",
-      zx_props("className", "explorer-tool", "title", eject, "aria-label",
-               zx_join(eject, " ", name), "when", zx_get(item, "canEject"),
-               "disabled", zx_bool(blocked), "onClick",
-               actionFor(item, "eject")),
-      zx_list("⏏"));
+  int canEject = field(item, "canEject");
+  if (!canEject)
+    eject = zx("Unmount");
+  Value ejectButton =
+      zx_element("button",
+                 zx_props("className", "explorer-tool", "title", eject,
+                          "aria-label", zx_join(eject, " ", name), "when",
+                          zx_bool(canEject || field(item, "canUnmount")),
+                          "disabled", zx_bool(blocked), "onClick",
+                          actionFor(item, canEject ? "eject" : "unmount")),
+                 zx_list("⏏"));
   push(body, zx_element("div", zx_props("className", "explorer-device"),
                         zx_list(button, options, ejectButton)));
   if (!zxv_equal(read(deviceField("deviceMenu")), id))
@@ -293,12 +302,14 @@ static Value volumes(Value cwd, Value style, Value caps) {
   zx_set(props, "when", zx_bool(deviceVisible("/")));
   push(body, place(props, zx("drive-harddisk"), zx("File System"), zx("")));
   Value devices = read(deviceField("devices")),
-        mounts = read(deviceField("volumes")), known = zx_list("/");
+        mounts = read(deviceField("volumes")), known = zx_list("/"),
+        servers = zx_array();
   for (int i = 0; i < zx_length(devices); i++) {
     Value item = zx_get(devices, i);
     push(known, zx_get(item, "path"));
     if (deviceVisible(zx_call(device("deviceKey"), item)))
-      appendDevice(body, item, i, caps);
+      appendDevice(field(item, "uri") && !field(item, "path") ? servers : body,
+                   item, i, caps, cwd);
   }
   // A hidden device also hides its corresponding mounted volume.
   for (int i = 0; i < zx_length(mounts); i++) {
@@ -306,7 +317,7 @@ static Value volumes(Value cwd, Value style, Value caps) {
     if (zx_number(zx_method(known, "indexOf", path)) >= 0 ||
         !deviceVisible(path))
       continue;
-    props = placeProps(path, 0);
+    props = placeProps(path, zxv_equal(path, cwd));
     zx_set(props, "id", zx_join("explorer-volume-", zx_text(i)));
     zx_set(props, "title", path);
     push(body,
@@ -315,14 +326,16 @@ static Value volumes(Value cwd, Value style, Value caps) {
   Value networkPath = storeField("NETWORK");
   int browse = field(caps, "network") && deviceVisible(networkPath),
       connect = field(caps, "devices");
-  push(body, zx_element("div",
-                        zx_props("className", "explorer-place-header", "when",
-                                 zx_bool(browse || connect)),
-                        zx_list("Network")));
-  props = placeProps(networkPath, zx_truth(zx_call(store("isNetwork"), cwd)));
+  if (browse || connect || zx_length(servers))
+    push(body,
+         heading(zx("explorer-network-heading"), zx("Network"),
+                 zx("Right-click to choose visible devices"), zx("devices")));
+  props = placeProps(networkPath, zxv_equal(cwd, networkPath));
   zx_set(props, "when", zx_bool(browse));
   push(body,
        place(props, zx("network-workgroup"), zx("Browse Network"), zx("")));
+  for (int i = 0; i < zx_length(servers); i++)
+    push(body, zx_get(servers, i));
   push(body, zx_element("button",
                         zx_props("className", "explorer-place", "when",
                                  zx_bool(connect), "disabled",

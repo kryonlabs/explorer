@@ -104,7 +104,7 @@ Press Ctrl+E to show the folder tree. Right-click a folder or press Shift+F10 on
 
 Right-click a local folder in Places or a local or server bookmark to paste files or create a subfolder there. Local shortcuts also offer Properties and, when available, Open Terminal here. Rename bookmark changes only the sidebar label.
 
-Drop folders on the Places or Bookmarks heading to save them without moving them. Drag one bookmark onto another to reorder the list. Right-click the Places, Bookmarks or Devices heading to choose which sidebar entries to show. The sidebar highlights the current bookmark. The Bookmarks menu lists saved folders by name or custom label after Add Bookmark, including hidden entries. Explorer remembers hidden drives by volume UUID when available. Devices without a stable identifier or address can be hidden for the current session.
+Drop folders on the Places or Bookmarks heading to save them without moving them. Drag one bookmark onto another to reorder the list. Right-click the Places, Bookmarks, Devices or Network heading to choose which sidebar entries to show. The sidebar highlights the current bookmark. The Bookmarks menu lists saved folders by name or custom label after Add Bookmark, including hidden entries. Explorer remembers hidden drives by volume UUID when available. Devices without a stable identifier or address can be hidden for the current session.
 
 Open `computer:///` from Go, the sidebar or the location bar to view file systems and mounted devices. Right-click Back or Forward to jump to an earlier location. Right-click a tab or bookmark for actions. Middle-click a folder or a local sidebar shortcut to open it in a new tab. Middle-click a tab to close it. Closing a background tab leaves the active folder and pane unchanged. Go → Previous tab and Go → Next tab cycle within the active pane. Linux uses desktop theme icons for the standard user folders and devices.
 
@@ -283,7 +283,7 @@ home. The unit tests exercise state transitions with deterministic providers.
 
 ## Devices, servers and custom actions
 
-On Linux with `ZX_NAMESPACE_ROOT=/`, click an unmounted device to mount and open it. Right-click its name or use the options button for Mount, Unmount, Eject and Copy Here. The available commands depend on the device. Wait for unmount or eject to complete before disconnecting hardware.
+On Linux with `ZX_NAMESPACE_ROOT=/`, click an unmounted device to mount and open it. Mounted servers appear below Browse Network. Select a server to open its root. Use ⏏ to eject or unmount a device, or right-click its name for all available actions. The available commands depend on the device. Wait for unmount or eject to complete before disconnecting hardware.
 
 Preferences → Advanced can automatically mount newly attached removable drives when Explorer owns the desktop file-manager service and GIO recommends mounting. This is off by default. Existing drives and manually unmounted volumes stay untouched. To use Xfce’s rules for cameras, discs, players, printers and other devices, choose **Manage new devices and media with Xfce** instead. Explorer then starts `thunar-volman` for each device that connects while it owns the desktop file-manager service. **Configure removable drives and media** opens the Xfce settings. Only one of the two options can be on.
 
