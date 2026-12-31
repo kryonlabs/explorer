@@ -12,6 +12,8 @@ static Value record(Value tag, Value props, Value children) {
   }
   return zx_props("type", tag, "props", props, "children", children);
 }
+#define labelFor(key)                                                          \
+  zx_call(zx_import("../src/sidebar-labels.c", "sidebarLabel"), key)
 #define treeImport(module, name) zx_get(bindings, name)
 #define appField(module, fn, key) zx_get(bindings, key)
 #define treeNode(tag, props, children) record(zx(tag), props, children)
@@ -38,7 +40,7 @@ Value fixture(Value host, Value input) {
   else if (eq(op, "treeTarget"))
     result = treeTarget(num(arg, "x"), num(arg, "y"));
   else {
-    result = DirectoryTree();
+    result = flag(input, "home") ? HomeTree() : DirectoryTree();
     if (eq(op, "event"))
       result = zx_call(zx_get(handlers, zx_get(input, "index")), arg);
   }

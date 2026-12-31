@@ -170,22 +170,30 @@ static void appendPlaces(Value body, Value cwd, Value style, Value caps) {
   zx_set(props, "style", style);
   zx_set(props, "when", zx_bool(deviceVisible(computer)));
   push(body, place(props, zx("computer"), labelFor("Computer"), zx("")));
-  for (int i = 0; i < count; i++) {
-    if (!field(visible, i) || !field(availableNow, i))
-      continue;
-    Value item = zx_get(list, i), path = zx_get(item, "path");
-    props = placeProps(path, zxv_equal(cwd, path));
-    zx_set(props, "style",
-           i ? minimum(zx_number(read(pref("placeSize")))) : style);
-    zx_set(props, "id", zx_join("explorer-place-", zx_text(i)));
-    zx_set(props, "onContextMenu", context("place", i));
-    push(body, placeButton(props,
-                           i ? zx_call(zx_import("./interaction-state.c",
-                                                 "sidebarPlaceIcon"),
-                                       path)
-                             : zx("go-home"),
-                           labelFor(zx_get(item, "name")),
-                           zx_call(marks("shortcutBadge"), path), i != 0));
+  if (enabled(navField("treeVisible")) &&
+      !eq(storeField("homeDirectory"), "/")) {
+    if (field(visible, 0))
+      push(body,
+           zx_element("div", zx_props("style", style),
+                      zx_list(zx_call(zx_import("./tree.c", "HomeTree")))));
+  } else {
+    for (int i = 0; i < count; i++) {
+      if (!field(visible, i) || !field(availableNow, i))
+        continue;
+      Value item = zx_get(list, i), path = zx_get(item, "path");
+      props = placeProps(path, zxv_equal(cwd, path));
+      zx_set(props, "style",
+             i ? minimum(zx_number(read(pref("placeSize")))) : style);
+      zx_set(props, "id", zx_join("explorer-place-", zx_text(i)));
+      zx_set(props, "onContextMenu", context("place", i));
+      push(body, placeButton(props,
+                             i ? zx_call(zx_import("./interaction-state.c",
+                                                   "sidebarPlaceIcon"),
+                                         path)
+                               : zx("go-home"),
+                             labelFor(zx_get(item, "name")),
+                             zx_call(marks("shortcutBadge"), path), i != 0));
+    }
   }
   if (field(caps, "recent") && field(visible, count + 1)) {
     props =

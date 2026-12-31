@@ -5,7 +5,7 @@ export HARMONY_DESKTOP_RECOVERY=0 OMP_THREAD_LIMIT=1 LC_ALL=es_PY.UTF-8 LANGUAGE
 for scale in 1 2; do
   GDK_SCALE=$scale ../../ziran/ziran/tools/private-app -s '-screen 0 2100x1360x24' timeout 36 sh -ec '
     s=$GDK_SCALE
-    mkdir -p "$HOME/Notes/Index/Letters" "$ZX_NAMESPACE_ROOT/home/Notes/Index/Letters"
+    mkdir -p "$HOME/Notes/Index/Letters" "$ZX_NAMESPACE_ROOT/home/Notes/Index/Letters" "$ZX_NAMESPACE_ROOT/Outside"
     export ZX_NAMESPACE_HOME=/home
     for app in thunar explorer; do
       if [ "$app" = thunar ]; then
@@ -26,7 +26,24 @@ for scale in 1 2; do
         echo "$app $mode $s $text"
         echo "$text" | grep -iq Equipo
         echo "$text" | grep -iq Papelera
-        if [ "$mode" = b ]; then
+        if [ "$mode" = e ]; then
+          echo "$text" | grep -iq Notes
+          # Collapse Home without navigating. Reopening it must list Notes again.
+          toggle() {
+            xdotool mousemove --window "$win" $(($1*s)) $(($2*s)) click 1 mousemove --window "$win" 850 500 sleep .6
+            import -window "$win" -crop $((164*s))x$((325*s))+0+$((70*s)) +repage png:- | convert - -resize $((300/s))% png:- | tesseract stdin stdout --psm 6 2>/dev/null
+          }
+          collapsed=$(toggle 9 107)
+          echo "$collapsed" | grep -iq Papelera
+          if echo "$collapsed" | grep -iq Notes; then exit 1; fi
+          if [ "$app" = explorer ]; then
+            # The closed Home root, Trash and File System follow Computer.
+            toggle 6 157 | grep -iq Outside
+          fi
+          reopened=$(toggle 9 107)
+          echo "$reopened" | grep -iq Notes
+          if [ "$app" = explorer ]; then echo "$reopened" | grep -iq Outside; fi
+        else
           echo "$text" | grep -iq Lugares
           echo "$text" | grep -iq Dispositivos
           echo "$text" | grep -iq "Sistema de archivos"
@@ -41,6 +58,8 @@ import sys
 home, scale = Path(sys.argv[1]), int(sys.argv[2])
 def computer(app):
     image = Image.open(home / (app + "-e.png")).convert("L")
+    # Selection on Index covers the indentation as well as the label.
+    assert image.getpixel((3*scale, 87*scale)) == image.getpixel((148*scale, 87*scale)) < 220
     # Compare the first root label independently of desktop icon artwork.
     ink = image.crop((38*scale, 0, 130*scale, 25*scale)).point(lambda x: 255 if x < 140 else 0)
     left, top, right, bottom = ink.getbbox()

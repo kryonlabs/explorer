@@ -855,6 +855,8 @@
   background: var(--mui-hover);
 }
 
+.explorer .explorer-sidebar .explorer-tree-row.active,
+.explorer .explorer-sidebar .explorer-tree-row.active .explorer-tree-toggle,
 .explorer .explorer-sidebar .explorer-place.active,
 .explorer .explorer-sidebar .explorer-place.active:hover {
   background: var(--mui-primary-main);
