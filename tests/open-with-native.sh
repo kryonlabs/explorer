@@ -16,10 +16,23 @@ Exec=/bin/cp %f $HOME/$app
 MimeType=text/plain;
 END
 done
+cat > "$HOME/record-folder" <<'END'
+#!/bin/sh
+printf '%s\n' "$1" > "$HOME/received-folder"
+END
+chmod +x "$HOME/record-folder"
+cat > "$XDG_DATA_HOME/applications/Zinnia.desktop" <<END
+[Desktop Entry]
+Type=Application
+Name=Zinnia
+Exec=$HOME/record-folder %f
+MimeType=inode/directory;
+END
 cat > "$XDG_CONFIG_HOME/mimeapps.list" <<'END'
 [Default Applications]
 text/plain=Viewer.desktop;
 [Added Associations]
+inode/directory=Zinnia.desktop;
 text/plain=Viewer.desktop;Editor.desktop;
 END
 ../../ziran/ziran/tools/private-display timeout 35 sh -ec '
@@ -59,4 +72,12 @@ END
   grep -q "^text/plain=Viewer.desktop;" "$XDG_CONFIG_HOME/mimeapps.list"
   xdotool key Tab Return sleep .7
   grep -q "^text/plain=Editor.desktop" "$XDG_CONFIG_HOME/mimeapps.list"
+  # A folder still opens normally with Return. File > Open With also lists
+  # directory handlers, including the default one, through the N mnemonic.
+  xdotool key Escape sleep .3
+  mkdir "$HOME/docs/Example Folder"
+  xdotool key F5 sleep .8 key --delay 220 Home alt+f n z Return sleep .7
+  grep -Fx "$HOME/docs/Example Folder" "$HOME/received-folder"
+  xdotool key --delay 180 Home Return sleep .5
+  xdotool getwindowname "$win" | grep -F "Example Folder"
 '

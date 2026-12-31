@@ -73,9 +73,13 @@ static Value applicationChoices(Value item, Value remote, int limit) {
   if (truth(host("restricted")) ||
       !field(call(host("desktopCapabilities")), "handlers"))
     return missing;
+  // The File menu also offers applications for a single local directory.
+  // A directory still opens in the current tab by default.
+  int folder = !limit && truth(item) && eq(get(item, "kind"), "dir");
   if (!truth(optional(remote, str("file"))) &&
-      (!truth(item) || !eq(get(item, "kind"), "file") || field(item, "link") ||
-       truth(isTrash()) || truth(isLauncher(item)) || length(targets()) != 1))
+      (!truth(item) || (!folder && !eq(get(item, "kind"), "file")) ||
+       field(item, "link") || truth(isTrash()) || truth(isLauncher(item)) ||
+       length(targets()) != 1))
     return missing;
   Value path =
       truth(remote) ? get(remote, "uri") : entryPath(currentTab(), item);
@@ -88,7 +92,7 @@ static Value applicationChoices(Value item, Value remote, int limit) {
         sequence = get(apps, "handlers");
   for (int row = 0; row < length(sequence); row++) {
     Value app = at(sequence, row);
-    if (same(get(app, "id"), get(apps, "defaultHandler")))
+    if (!folder && same(get(app, "id"), get(apps, "defaultHandler")))
       defaults = get(app, "name");
     else if (!limit || length(alternatives) < limit)
       push(alternatives, app);

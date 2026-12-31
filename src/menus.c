@@ -198,7 +198,7 @@ static Value applicationItems(int choose) {
     if (zx_length(items))
       separator();
   }
-  row("openWith", "Open With Other Application...", "O", !choose);
+  row("openWith", "Open With Other Application...", "n", !choose);
   row("defaultApp", "Set Default Application...", "a", !choose);
   return items;
 }
@@ -249,7 +249,7 @@ static void fileItems(Value items, Value tab, int nested) {
     }
     if (localMenu) {
       int choose = zx_truth(zx_call(store("canChooseApplication")));
-      zx_set(row("applications", "Open With", "",
+      zx_set(row("applications", "Open With", "n",
                  !choose && !zx_truth(applications)),
              "submenu", applicationItems(choose));
       separator();
