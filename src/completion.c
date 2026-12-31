@@ -85,17 +85,30 @@ Value serverMatches(Value request, Value items) {
   }
   return matches;
 }
+// Match the final component without changing the spelling of its parent.
+// Use the file model's Unicode case folding, retaining accent distinctions.
+static Value folded(Value name) {
+  return zx_call(zx_import("./model.c", "searchKey"), name, zx_bool(1),
+                 zx_bool(0));
+}
 Value matchNames(Value names, Value request, Value text) {
-  Value fragment = zx_get(request, "fragment"),
+  Value fragment = zx_get(request, "fragment"), key = folded(fragment),
         prefix = zx_get(request, "prefix"), list = zx_array();
+  int file = zx_truth(zx_get(request, "fileAddress"));
+  Value parent = file ? zx_method(text, "slice", 0, slash(text) + 1) : prefix;
   for (int i = 0; i < zx_length(names); i++) {
     Value name = zx_get(names, i);
-    if (!starts(name, fragment))
+    int exact = starts(name, fragment);
+    if (!exact && !starts(folded(name), key))
       continue;
-    if (zx_truth(zx_get(request, "fileAddress"))) {
-      Value suffix = zx_method(name, "slice", zx_length(fragment));
+    if (file) {
+      // A case fold may change length. Only append to the original encoded
+      // fragment when it matches byte for byte.
+      Value suffix =
+          exact ? zx_method(name, "slice", zx_length(fragment)) : name;
       zx_method(list, "push",
-                zx_join(text, address("encodeSegment", trimSlash(suffix)),
+                zx_join(exact ? text : parent,
+                        address("encodeSegment", trimSlash(suffix)),
                         ends(suffix, "/") ? "/" : ""));
     } else
       zx_method(list, "push", zx_join(prefix, name));

@@ -35,7 +35,7 @@ export function main(): void {
     disposeTab: (t: unknown) => call("disposeTab", [t]),
     rememberClosed: (t: unknown) => call("rememberClosed", [t]),
     tickTab: (t: unknown, time: number) => call("tickTab", [t, time]),
-    newTab: (path: string) => call("newTab", [path]),
+    newTab: (path?: string) => call("newTab", path === undefined ? [] : [path]),
     prepareFolderTab: (path: string) => call("prepareFolderTab", [path]),
     listingMessage: (t: unknown) => call("listingMessage", [t]),
     resolvePath: (base: string, path: string) => call("resolvePath", [base, path]),

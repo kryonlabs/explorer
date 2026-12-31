@@ -131,11 +131,12 @@ void toggleSplit(void) {
     collapse();
   } else {
     Value previous = snapshot();
-    zx_call(store("newTab"), cwd(current()));
+    // A split starts with the same independent history as Ctrl+T.
+    zx_call(store("newTab"));
     if (zx_length(state("tabs")) == zx_length(zx_get(previous, "tabs")))
       return;
     other();
-    put(parked, pane(zx_list(current()), 0, zx(""), zx("")));
+    put(parked, pane(zx_list(current()), 0, state("status"), state("error")));
     loadPane(previous);
     put(navField("split"), zx_bool(1));
   }
