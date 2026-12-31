@@ -1,16 +1,43 @@
+static Value transferBatch(Value tasks, Value label, Value reveal) {
+  return props("tasks", tasks, "ready", array(), "reserved", object(), "policy",
+               str(""), "mergeAll", yes(0), "reveal", reveal, "parents",
+               array(), "numbers", object(), "index", num(0), "label", label);
+}
 static void beginTransfer(Value tasks, Value move, Value reveal) {
-  if (same(reveal, missing))
-    reveal = yes(0);
-  save("pendingTransfer",
-       props("tasks", tasks, "ready", array(), "reserved", object(), "policy",
-             str(""), "mergeAll", yes(0), "reveal", reveal, "parents", array(),
-             "numbers", object(), "index", num(0), "label",
-             (length(tasks) && eq(get(at(tasks, 0), "action"), "restore"))
-                 ? str("Restore")
-                 : ((length(tasks) && eq(get(at(tasks, 0), "action"), "link"))
-                        ? str("Create link")
-                        : (truth(move) ? str("Move") : str("Copy")))));
+  Value action = length(tasks) ? get(at(tasks, 0), "action") : missing;
+  Value label = str(eq(action, "restore") ? "Restore"
+                    : eq(action, "link")  ? "Create link"
+                    : truth(move)         ? "Move"
+                                          : "Copy");
+  save("pendingTransfer", transferBatch(tasks, label, yes(truth(reveal))));
   continueTransfer();
+}
+
+static int resolveMoveReplay(Value job, Value key, Value item) {
+  // Mixed inverses can intentionally free a name before restoring its old
+  // occupant. Preserve their provider-defined order without preflighting it.
+  Value tasks = get(job, "tasks");
+  for (int i = 0; i < length(tasks); i++)
+    if (!eq(get(at(tasks, i), "action"), "move"))
+      return 0;
+  for (int i = 0; i < length(tasks); i++) {
+    Value dest = get(at(tasks, i), "destination");
+    if (!field(call(host("filesystem"),
+                    props("action", str("stat"), "path", dest)),
+               "ok"))
+      continue;
+    // Renaming and replacing edit the plan. Never mutate the saved inverse.
+    Value plan = array();
+    for (int j = 0; j < length(tasks); j++)
+      push(plan, copyFields(object(), at(tasks, j)));
+    Value batch = transferBatch(plan, get(item, "action"), yes(0));
+    set(batch, "historyItem", item);
+    set(batch, "direction", key);
+    save("pendingTransfer", batch);
+    continueTransfer();
+    return 1;
+  }
+  return 0;
 }
 
 static Value availableCopy(Value batch, Value path, Value link,
@@ -366,6 +393,9 @@ static void submitTransfer(Value batch) {
   closeDialog();
   if (same(num(length(get(batch, "ready"))), num(0))) {
     write("status", str("No files transferred"));
+  } else if (field(batch, "historyItem")) {
+    runReplay(get(batch, "direction"), get(batch, "historyItem"),
+              call(host("startFileJob"), get(batch, "ready")));
   } else {
     startOperation(get(batch, "ready"), get(batch, "label"),
                    get(batch, "reveal"));

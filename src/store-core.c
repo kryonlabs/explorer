@@ -173,6 +173,7 @@ void askDelete(void);
 void emptyTrash(void);
 void copySelection(Value cut, Value branch);
 static void beginTransfer(Value tasks, Value move, Value reveal);
+static int resolveMoveReplay(Value job, Value key, Value item);
 static Value availableCopy(Value batch, Value path, Value link,
                            Value directory);
 void applyConflicts(Value keep);
@@ -362,6 +363,8 @@ static void finishOperation(Value job, Value description) {
     Value total = truth(reversing) && eq(get(job, "status"), "done")
                       ? get(reversing, "count")
                       : num(count ? count : 1);
+    if (truth(reversing) && numberOf(total) > length(get(job, "tasks")))
+      total = num(length(get(job, "tasks")));
     appendHistory(str(eq(direction, "undo") ? "redo" : "undo"),
                   props("local", job, "action", action, "count", total));
   }
@@ -445,13 +448,29 @@ static void advanceOperation(void) {
     save("description", copyLabel(second));
   clearSecond();
 }
+// Keep the original entry until conflict resolution has finished. A pending
+// dialog may be cancelled or superseded by a newer history entry.
+static void runReplay(Value key, Value item, Value job) {
+  Value stack = state(key);
+  if (flag("busy") || flag("serverHistoryPending") || !length(stack) ||
+      !same(at(stack, length(stack) - 1), item))
+    return;
+  save(key, method(stack, "slice", num(0), num(length(stack) - 1)));
+  save("direction", key);
+  save("description", str(eq(key, "undo") ? "Undo" : "Redo"));
+  save("reversing", item);
+  save("running", job);
+  write("busy", yes(1));
+  advanceOperation();
+}
 static void reverseLast(int undoing, Value approved);
 static void approveDownloads(Value request) {
   reverseLast(field(request, "undoing"), get(request, "item"));
 }
 static void reverseLast(int undoing, Value approved) {
   Value key = str(undoing ? "undo" : "redo"), stack = state(key);
-  if (flag("busy") || flag("serverHistoryPending") || !length(stack))
+  if (flag("busy") || flag("serverHistoryPending") || !length(stack) ||
+      truth(state("pendingTransfer")))
     return;
   Value item = at(stack, length(stack) - 1);
   if (truth(approved) && !same(approved, item))
@@ -466,8 +485,8 @@ static void reverseLast(int undoing, Value approved) {
     openDialog(next);
     return;
   }
-  save(key, method(stack, "slice", num(0), num(length(stack) - 1)));
   if (field(item, "server")) {
+    save(key, method(stack, "slice", num(0), num(length(stack) - 1)));
     if (!truth(call(get(item, "server"), yes(undoing))))
       save(key, stack);
     updateHistory();
@@ -475,12 +494,9 @@ static void reverseLast(int undoing, Value approved) {
   }
   if (!field(item, "local"))
     return;
-  save("direction", key);
-  save("description", str(undoing ? "Undo" : "Redo"));
-  save("reversing", item);
-  save("running", call(host("reverseFileJob"), get(item, "local")));
-  write("busy", yes(1));
-  advanceOperation();
+  Value job = call(host("reverseFileJob"), get(item, "local"));
+  if (!resolveMoveReplay(job, key, item))
+    runReplay(key, item, job);
 }
 void undo(void) { reverseLast(1, missing); }
 void redo(void) { reverseLast(0, missing); }
