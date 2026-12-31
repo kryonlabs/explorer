@@ -109,15 +109,20 @@ static Value documentItems(void) {
                 commandId(1, zx("template")));
   return items;
 }
-static Value sendActions;
-static Value sendSubmenu(void) {
-  Value rows = zx_call(zx_import("./extensions.c", "sendMenuItems"));
-  sendActions = zx_object();
+static Value providerActions;
+// A desktop query invalidates all previous provider IDs. Query only when
+// expanding a branch and retain callbacks for that branch alone.
+static Value providerSubmenu(Value op) {
+  Value rows = eq(op, "send")
+                   ? zx_call(zx_import("./extensions.c", "sendMenuItems"))
+                   : zx_call(zx_import("./extensions.c", "extensionMenuItems"),
+                             zx_bool(eq(op, "folder")));
+  providerActions = zx_object();
   for (int i = 0; i < zx_length(rows); i++) {
     Value item = zx_get(rows, i), id = zx_get(item, "id");
     if (zx_truth(zx_get(item, "action")) &&
         !zx_truth(zx_get(item, "disabled"))) {
-      zx_set(sendActions, id, zx_get(item, "action"));
+      zx_set(providerActions, id, zx_get(item, "action"));
       accelerator(item, commandId(1, id));
     }
   }
@@ -167,7 +172,7 @@ static Value actionRows(Value group) {
   return rows;
 }
 static void prepareMenu(int index) {
-  templateActions = sendActions = applications = zx_null();
+  templateActions = providerActions = applications = zx_null();
   customRows = customActions = customTargets = zx_null();
   if (index != 1 || mountedAt(zx_get(current(), "cwd")))
     return;
@@ -247,7 +252,7 @@ static void fileItems(Value items, Value tab, int nested) {
              "submenu", applicationItems(choose));
       separator();
       zx_set(row("destinations", "Send To", "S", trash || busy), "submenu",
-             sendSubmenu);
+             zx_bind(providerSubmenu, zx("send")));
     }
     Value search = zx_get(tab, "search"),
           remote = zx_truth(search) ? zx_get(search, "remote") : zx_null();
@@ -298,7 +303,7 @@ static void fileItems(Value items, Value tab, int nested) {
     Value parent = items;
     if (nested && !mounted && !trash) {
       separator();
-      Value more = row("additional", "Additional Actions", "", 0);
+      Value more = row("additional", "Additional Actions", "i", 0);
       items = zx_array();
       zx_set(more, "submenu", items);
     }
@@ -310,10 +315,16 @@ static void fileItems(Value items, Value tab, int nested) {
     keyed("preview", "Preview", "Ctrl+P", "", 0);
     if (!nested || mounted)
       sendItems(items, entries, trash || busy);
+    if (nested && !mounted && !trash && cap("extensions"))
+      zx_set(row("fileActions", "Extension Actions", "E", busy), "submenu",
+             zx_bind(providerSubmenu, zx("files")));
     row("renamers", "Rename with Extension…", "",
         !cap("extensions") || trash || busy);
     items = parent;
   } else if (!virtualFolder) {
+    if (nested && cap("extensions"))
+      zx_set(row("folderActions", "Extension Actions", "E", busy), "submenu",
+             zx_bind(providerSubmenu, zx("folder")));
     keyed("terminal", "Open Terminal Here", "F4", "", !cap("terminal"));
   }
   separator();
@@ -890,8 +901,8 @@ void selectItem(double index, Value id) {
               zx_method(id, "slice", 8));
       return;
     }
-    if (zx_truth(sendActions) && zx_truth(zx_get(sendActions, id))) {
-      zx_call(zx_get(sendActions, id));
+    if (zx_truth(providerActions) && zx_truth(zx_get(providerActions, id))) {
+      zx_call(zx_get(providerActions, id));
       return;
     }
     if (zx_truth(templateActions) && zx_truth(zx_get(templateActions, id))) {

@@ -75,6 +75,11 @@ mkdir -m 700 "$XDG_RUNTIME_DIR"
   xdotool mousemove --window "$win" "${BUTTON:-938}" 48 click 1
   check
   file_action
+  # Send To and Thunarx use the same desktop provider session. Switch
+  # branches, then invoke the installed Probe action on the selected child.
+  xdotool mousemove --window "$win" 870 550 key --delay 240 Home alt+f s Left i e p r Return sleep .6
+  tail -1 "$RECORD" | grep -Fx "$folder/Other"
+  rm "$RECORD"
   xdotool key ctrl+q; wait "$pid"
   trap - EXIT
   echo "Toolbar actions run on the current folder"

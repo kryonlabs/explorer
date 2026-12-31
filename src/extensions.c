@@ -12,7 +12,7 @@
 #define push(list, value) zxv_append(list, value)
 #define error(message) zx_set(storeField("error"), "value", message)
 static Value selection, paths, items, names, destinations, dropTarget, dropMove;
-static int hasDesktop, allFolders, pump, sendMenuOpen;
+static int hasDesktop, allFolders, pump, providerMenuOpen;
 static double lastPump = -100;
 static Value current(void) { return read(storeField("dialog")); }
 static int capable(Value key) {
@@ -23,15 +23,15 @@ static void request(Value op) {
 }
 // The desktop provider holds the original files until activation or dismissal.
 // File can also close via F10 or by switching to another menubar category.
-static void closeSendMenu(void) {
-  if (sendMenuOpen && capable(zx("actions")))
+static void closeProviderMenu(void) {
+  if (providerMenuOpen && capable(zx("actions")))
     request(zx("dismissExtensions"));
-  sendMenuOpen = 0;
+  providerMenuOpen = 0;
 }
 void tickExtensions(double time) {
   Value menu = read(storeField("menuIndex"));
-  if (sendMenuOpen && !eq(menu, 1) && !eq(menu, APPLICATION_MENU))
-    closeSendMenu();
+  if (providerMenuOpen && !eq(menu, 1) && !eq(menu, APPLICATION_MENU))
+    closeProviderMenu();
   if (pump && time - lastPump >= 32) {
     lastPump = time;
     request(zx("pumpExtensions"));
@@ -105,7 +105,7 @@ static void display(Value kind, Value title, Value note) {
   zx_call(store("openDialog"), next);
 }
 static Value query(Value op, Value files) {
-  sendMenuOpen = 0;
+  providerMenuOpen = 0;
   return zx_call(desktopOperation("desktopExtensions"),
                  zx_props("op", op, "paths", files));
 }
@@ -181,8 +181,8 @@ static void focusFiles(void) {
   zx_call(zx_import("./navigation.c", "focusFiles"));
 }
 static void dismiss(void) {
-  if (sendMenuOpen)
-    closeSendMenu();
+  if (providerMenuOpen)
+    closeProviderMenu();
   else {
     if (capable(zx("actions")))
       request(zx("dismissExtensions"));
@@ -247,6 +247,28 @@ static Value sendOptions(void) {
   }
   return rows;
 }
+static Value providerRows(Value rows, Value note, Value prefix) {
+  providerMenuOpen = 1;
+  for (int i = 0; i < zx_length(items); i++) {
+    Value item = zx_get(items, i);
+    push(rows, zx_props("id", zx_join(prefix, zx_text(zx_get(item, "id"))),
+                        "label", zx_get(item, "name"), "disabled",
+                        zx_bool(!field(item, "enabled")), "action",
+                        zx_bind(run, item)));
+  }
+  if (zx_truth(note))
+    push(rows,
+         zx_props("id", "providerNote", "label", note, "disabled", zx_bool(1)));
+  return rows;
+}
+Value extensionMenuItems(Value folder) {
+  Value tab = zx_call(store("currentTab"));
+  paths = zx_truth(folder) ? zx_list(zx_get(tab, "cwd"))
+                           : sources(tab, zx_call(store("targets")));
+  Value note = loadActions(
+      zx_truth(folder) ? zx("folderActions") : zx("fileActions"), 0);
+  return providerRows(zx_array(), note, zx("extension-"));
+}
 Value sendMenuItems(void) {
   Value tab = zx_call(store("currentTab"));
   selection = zx_call(store("targets"));
@@ -257,23 +279,11 @@ Value sendMenuItems(void) {
                             zx_bool(1)));
   prepareSendTo(zx_get(tab, "cwd"));
   Value note = loadActions(zx("sendTo"), 1);
-  sendMenuOpen = 1;
   Value rows = sendOptions();
   if (zx_length(rows) && zx_length(items))
     push(rows,
          zx_props("id", "sendSeparator", "kind", "separator", "label", ""));
-  for (int i = 0; i < zx_length(items); i++) {
-    Value item = zx_get(items, i);
-    push(rows,
-         zx_props("id", zx_join("recipient-", zx_text(zx_get(item, "id"))),
-                  "label", zx_get(item, "name"), "disabled",
-                  zx_bool(!field(item, "enabled")), "action",
-                  zx_bind(run, item)));
-  }
-  if (zx_truth(note))
-    push(rows,
-         zx_props("id", "sendNote", "label", note, "disabled", zx_bool(1)));
-  return rows;
+  return providerRows(rows, note, zx("recipient-"));
 }
 static Value button(Value label, Value callback, int enabled) {
   Value widget = zx_call(gtk("gtk_button_new_with_label"), label);
