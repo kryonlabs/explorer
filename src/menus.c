@@ -181,7 +181,7 @@ static void fileItems(Value items, Value tab, int nested) {
     keyed("reopen", "Reopen Closed Tab", "Ctrl+Shift+T", "", 0);
   separator();
   keyed("newFolder", "Create Folder...", "Ctrl+Shift+N", "F", virtualFolder);
-  if (nested && !mounted) {
+  if (nested) {
     zx_set(row("createDocument", "Create Document", "D",
                trash || busy || virtualFolder),
            "submenu", documentItems);

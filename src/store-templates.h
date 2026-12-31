@@ -57,9 +57,13 @@ void confirmTemplates(void) {
   navigateTracked(host("templateFolder"));
 }
 
+static int documentDestination(void) {
+  Value cwd = get(currentTab(), "cwd");
+  return truth(get(host("mountedParents"), cwd)) || truth(requireFolder(cwd));
+}
+
 void chooseTemplate(void) {
-  if (!truth(get(host("mountedParents"), get(currentTab(), "cwd"))) &&
-      !truth(requireFolder(get(currentTab(), "cwd")))) {
+  if (!documentDestination()) {
     return;
   }
   Value path = host("templateFolder");
@@ -173,6 +177,6 @@ static void nameTemplate(Value templates, Value index) {
 void nameDocument(Value index) { nameTemplate(read("dialog"), index); }
 
 void chooseMenuTemplate(Value templates, Value index) {
-  if (truth(requireFolder(get(currentTab(), "cwd"))))
+  if (documentDestination())
     nameTemplate(templates, index);
 }
