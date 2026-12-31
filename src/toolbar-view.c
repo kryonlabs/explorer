@@ -313,7 +313,7 @@ Value ToolBar(void) {
       showLocation = visible && !editing;
       side = after;
     } else if (eq(id, "Menu") ? !flag("menubarVisible") : visible) {
-      Value button = toolbarButton(id, tab, caps, small ? 16 : 22);
+      Value button = toolbarButton(id, tab, caps, small ? 16 : 24);
       if (zx_truth(button))
         push(side, button);
     }

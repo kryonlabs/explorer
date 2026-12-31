@@ -42,7 +42,7 @@
 
 .explorer-menubar {
   padding: 0 2px;
-  height: 27px;
+  height: 26px;
 }
 
 .explorer-menubar .mui-menu {
@@ -79,7 +79,8 @@
 
 .explorer-toolbar {
   padding: 4px 5px;
-  gap: 2px;
+  gap: 3px;
+  background: var(--mui-surface-raised);
 }
 
 .explorer .explorer-toolbar .explorer-tool {
@@ -124,13 +125,13 @@
   min-width: 0;
   min-height: 0;
   height: 34px;
-  margin: 0 5px;
+  margin: 0 3px;
   padding: 2px 8px;
   text-align: left;
-  background: var(--mui-surface-raised);
+  background: var(--mui-field);
   border: 1px solid var(--mui-divider);
   border-radius: 5px;
-  color: var(--mui-text);
+  color: var(--mui-field-text);
   box-shadow: none;
 }
 
