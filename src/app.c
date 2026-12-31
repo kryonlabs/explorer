@@ -394,13 +394,13 @@ Value App(void) {
                "style", zx_binding(style, 0), "tabIndex", -1, "onFrame", frame,
                "onKeyDown", zx_import("./keys.c", "handleKey"), "onWheel",
                wheel),
-      zx_list(zx_binding(titlebar, 0), component("./menus.c", "MenuBar"),
-              warning, component("./toolbar-view.c", "ToolBar"),
-              zx_binding(body, 0), component("./pane-controls.c", "StatusBar"),
-              zx_binding(resize, 0), component("./dialogs.c", "Dialogs"),
-              component("./preferences-state.c", "preferencesView"),
-              component("./bulk.c", "BulkRenamer"),
-              component("./marks-controller.c", "MarksDialog"),
-              component("./dialogs.c", "ContextMenuPanel"),
-              zx_binding(menu, 0)));
+      zx_list(
+          zx_binding(titlebar, 0), zx_call(zx_import("./menus.c", "MenuBar")),
+          warning, component("./toolbar-view.c", "ToolBar"),
+          zx_binding(body, 0), component("./pane-controls.c", "StatusBar"),
+          zx_binding(resize, 0), component("./dialogs.c", "Dialogs"),
+          component("./preferences-state.c", "preferencesView"),
+          component("./bulk.c", "BulkRenamer"),
+          component("./marks-controller.c", "MarksDialog"),
+          component("./dialogs.c", "ContextMenuPanel"), zx_binding(menu, 0)));
 }

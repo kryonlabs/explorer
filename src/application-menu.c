@@ -168,7 +168,16 @@ static Value commands(Value props, int group, int narrow) {
     Value label =
         zx_element("span", zx_props("style", "flex:1;text-align:left"),
                    zx_list(zx_truth(checked) ? "✓ " : "", menuLabel(item)));
-    push(buttons, zx_element("button", attrs, zx_list(label)));
+    Value key = zx_get(item, "accelerator");
+    push(buttons,
+         zx_element(
+             "button", attrs,
+             zx_truth(key)
+                 ? zx_list(label, zx_element("span",
+                                             zx_props("className",
+                                                      "mui-menu-accelerator"),
+                                             zx_list(key)))
+                 : zx_list(label)));
   }
   return buttons;
 }

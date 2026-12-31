@@ -2,9 +2,51 @@
 #include "menu-ui.h"
 #include "state-access.h"
 
+static Value hintSignal;
+Value menuHint(void) {
+  if (!zx_truth(hintSignal))
+    hintSignal = zx_signal("");
+  return hintSignal;
+}
+static void showHint(Value text) { zx_set(menuHint(), "value", text); }
+static Value hintFor(Value id) {
+  if (eq(id, "newTab"))
+    return zx("Open a new tab for the displayed location");
+  if (eq(id, "newWindow"))
+    return zx("Open the current folder in a new window");
+  if (eq(id, "newFolder"))
+    return zx("Create a folder in the current location");
+  if (eq(id, "parent"))
+    return zx("Open the containing folder");
+  if (eq(id, "back"))
+    return zx("Return to the previous location");
+  if (eq(id, "forward"))
+    return zx("Go to the next location in the history");
+  if (eq(id, "reload"))
+    return zx("Reload the current folder");
+  if (eq(id, "selectAll"))
+    return zx("Select all files in the current folder");
+  if (eq(id, "rename"))
+    return zx("Rename the selected files");
+  if (eq(id, "add"))
+    return zx("Add the current folder to the bookmarks");
+  if (eq(id, "contents"))
+    return zx("Open File Manager help");
+  return zxv_undefined();
+}
+static Value accelerator(Value item, Value key) {
+  Value value = zx_call(zx_import("./shortcut-state.c", "shortcut"), key);
+  if (zx_truth(value))
+    zx_set(item, "accelerator",
+           zx_call(zx_import("./shortcuts.c", "displayBinding"), value));
+  return item;
+}
 static Value add(Value items, Value id, Value label, Value access,
                  int disabled) {
   Value item = zx_props("id", id, "label", label);
+  Value hint = hintFor(id);
+  if (zx_truth(hint))
+    zx_set(item, "hint", hint);
   if (zx_truth(access))
     zx_set(item, "accessKey", access);
   if (disabled)
@@ -14,9 +56,19 @@ static Value add(Value items, Value id, Value label, Value access,
 }
 #define row(id, label, key, disabled)                                          \
   add(items, zx(id), zx(label), zx(key), disabled)
+#define keyed(id, label, binding, key, disabled)                               \
+  accelerator(row(id, label, key, disabled), zx(binding))
+static void checkItem(Value item, int checked) {
+  zx_set(item, "kind", "checkbox");
+  zx_set(item, "checked", zx_bool(checked));
+}
+#define keyedOption(id, label, binding, key, checked)                          \
+  checkItem(keyed(id, label, binding, key, 0), checked)
 #define option(id, label, key, checked)                                        \
-  zx_set(row(id, label, key, 0), "checked", zx_bool(checked))
-#define separator() zx_set(row("sep", "", "", 0), "kind", "separator")
+  checkItem(row(id, label, key, 0), checked)
+#define separator()                                                            \
+  zx_set(row(zx_join("sep-", zx_text(zx(zx_length(items)))), "", "", 0),       \
+         "kind", "separator")
 #define cap(name) zx_truth(zx_get(caps, name))
 static int mountedAt(Value cwd) {
   return zx_truth(zx_get(storeField("mountedParents"), cwd));
@@ -35,23 +87,22 @@ static void fileItems(Value items, Value tab) {
       trash ||
       (mounted && !zx_truth(zx_call(network("remoteTrashAvailable"), pane)));
   int noTrash = !available("hasTrash");
-  row("newTab", shortcut("New Tab", "Ctrl+T"), "T", 0);
-  row("newWindow", shortcut("New Window", "Ctrl+N"), "W",
-      !zx_truth(zx_call(store("canOpenWindow"), cwd)));
+  keyed("newTab", "New Tab", "Ctrl+T", "T", 0);
+  keyed("newWindow", "New Window", "Ctrl+N", "W",
+        !zx_truth(zx_call(store("canOpenWindow"), cwd)));
   if (zx_truth(zx_call(store("canReopen"))))
-    row("reopen", shortcut("Reopen Closed Tab", "Ctrl+Shift+T"), "", 0);
+    keyed("reopen", "Reopen Closed Tab", "Ctrl+Shift+T", "", 0);
   separator();
-  row("newFolder", shortcut("Create Folder...", "Ctrl+Shift+N"), "F",
-      virtualFolder);
+  keyed("newFolder", "Create Folder...", "Ctrl+Shift+N", "F", virtualFolder);
   row("template", "Create Document from Template...", "D",
       trash || busy || virtualFolder);
   row("newFile", "New File", "", virtualFolder);
   separator();
   if (!none) {
-    row("open", shortcut("Open", "Ctrl+O"), "O", 0);
-    row("openTab", shortcut("Open in new tab", "Ctrl+Shift+P"), "", 0);
-    row("openWindow", shortcut("Open in new window", "Ctrl+Shift+O"), "",
-        !cap("newWindow"));
+    keyed("open", "Open", "Ctrl+O", "O", 0);
+    keyed("openTab", "Open in new tab", "Ctrl+Shift+P", "", 0);
+    keyed("openWindow", "Open in new window", "Ctrl+Shift+O", "",
+          !cap("newWindow"));
     Value search = zx_get(tab, "search"),
           remote = zx_truth(search) ? zx_get(search, "remote") : zx_null();
     if (zx_truth(remote) ||
@@ -72,16 +123,16 @@ static void fileItems(Value items, Value tab) {
     if (!mounted && zx_truth(zx_call(store("canRun"), zx_get(tab, "focus"))))
       row("run", "Run as program…", "", 0);
     if (mounted)
-      row("download", shortcut("Download", "Ctrl+Shift+D"), "", 0);
+      keyed("download", "Download", "Ctrl+Shift+D", "", 0);
     separator();
     row("bulk", "Bulk Rename…", "", trash || busy);
     if (permanent)
-      row("delete", shortcut("Delete Permanently...", "Delete"), "", busy);
+      keyed("delete", "Delete Permanently...", "Delete", "", busy);
     if (recent)
       row("removeRecent", "Remove from Recent", "", none || busy);
     if (!permanent &&
         (zx_truth(read(pref("showDelete"))) || (!mounted && noTrash)))
-      row("delete", shortcut("Delete permanently…", "Shift+Delete"), "", none);
+      keyed("delete", "Delete permanently…", "Shift+Delete", "", none);
   }
   if (trash) {
     row("restore", "Restore", "", none || noTrash);
@@ -94,7 +145,7 @@ static void fileItems(Value items, Value tab) {
     row("defaultApp", "Set default application…", "", !choose);
     row("openWith", "Open with…", "", !choose);
     row("marks", "Emblems and highlighting…", "", 0);
-    row("preview", shortcut("Preview", "Ctrl+P"), "", 0);
+    keyed("preview", "Preview", "Ctrl+P", "", 0);
     if (zx_length(entries) && !trash && !busy) {
       int folders = 1;
       for (int i = 0; i < zx_length(entries); i++)
@@ -111,18 +162,18 @@ static void fileItems(Value items, Value tab) {
     row("renamers", "Rename with Extension…", "",
         !cap("extensions") || trash || busy);
   } else if (!virtualFolder) {
-    row("terminal", shortcut("Open Terminal Here", "F4"), "", !cap("terminal"));
+    keyed("terminal", "Open Terminal Here", "F4", "", !cap("terminal"));
   }
   separator();
-  row("properties", shortcut("Properties...", "Alt+Enter"), "P", 0);
+  keyed("properties", "Properties...", "Alt+Enter", "P", 0);
   separator();
   row("detach", "Detach Tab", "h", !zx_truth(zx_call(nav("canDetach"))));
   if (zx_length(state("tabs")) > 1)
     row("closeOthers", "Close Other Tabs", "", 0);
-  row("closeWindows", shortcut("Close All Windows", "Ctrl+Shift+W"), "A",
-      !cap("windowGroup"));
-  row("closeTab", shortcut("Close Tab", "Ctrl+W"), "b", 0);
-  row("closeWindow", shortcut("Close Window", "Ctrl+Q"), "C", 0);
+  keyed("closeWindows", "Close All Windows", "Ctrl+Shift+W", "A",
+        !cap("windowGroup"));
+  keyed("closeTab", "Close Tab", "Ctrl+W", "b", 0);
+  keyed("closeWindow", "Close Window", "Ctrl+Q", "C", 0);
 }
 static void editItems(Value items, Value tab) {
   Value cwd = zx_get(tab, "cwd"), caps = capabilities();
@@ -133,18 +184,16 @@ static void editItems(Value items, Value tab) {
   int local =
       !busy && !zx_truth(zx_call(store("isTrash"))) && !mounted && selected;
   Value undo = state("undoLabel"), redo = state("redoLabel");
-  row("undo", shortcut(zx_truth(undo) ? undo : zx("Undo"), "Ctrl+Z"), "U",
-      !zx_truth(undo) || blocked);
-  row("redo", shortcut(zx_truth(redo) ? redo : zx("Redo"), "Ctrl+Shift+Z"), "o",
-      !zx_truth(redo) || blocked);
+  keyed("undo", zx_truth(undo) ? undo : zx("Undo"), "Ctrl+Z", "U",
+        !zx_truth(undo) || blocked);
+  keyed("redo", zx_truth(redo) ? redo : zx("Redo"), "Ctrl+Shift+Z", "o",
+        !zx_truth(redo) || blocked);
   separator();
-  row("cut", shortcut("Cut", "Ctrl+X"), "t",
-      !selected || !available("canCopyFiles"));
-  row("copy", shortcut("Copy", "Ctrl+C"), "C",
-      !selected || !available("canCopyFiles"));
-  row("paste", shortcut("Paste", "Ctrl+V"), "P",
-      (!mounted && zx_truth(zx_call(store("virtualName"), cwd))) ||
-          !available("canPasteFiles"));
+  keyed("cut", "Cut", "Ctrl+X", "t", !selected || !available("canCopyFiles"));
+  keyed("copy", "Copy", "Ctrl+C", "C", !selected || !available("canCopyFiles"));
+  keyed("paste", "Paste", "Ctrl+V", "P",
+        (!mounted && zx_truth(zx_call(store("virtualName"), cwd))) ||
+            !available("canPasteFiles"));
   if (zx_truth(read(navField("split")))) {
     row("copyPane", "Copy to Other Pane", "", !selected);
     row("moveFiles", "Move to Other Pane", "", !selected);
@@ -153,16 +202,16 @@ static void editItems(Value items, Value tab) {
   if (!zx_truth(zx_call(store("isTrash"))) &&
       (!mounted || zx_truth(zx_call(network("remoteTrashAvailable"),
                                     read(navField("activePane"))))))
-    row("moveToTrash", shortcut("Move to Trash", "Delete"), "M",
-        !selected || busy || (!mounted && !available("hasTrash")));
-  row("selectAll", shortcut("Select all Files", "Ctrl+A"), "a", 0);
-  row("pattern", shortcut("Select by Pattern...", "Ctrl+S"), "b", 0);
-  row("invert", shortcut("Invert Selection", "Ctrl+Shift+I"), "I", 0);
-  row("unselect", shortcut("Unselect all Files", "Escape"), "n", !selected);
+    keyed("moveToTrash", "Move to Trash", "Delete", "M",
+          !selected || busy || (!mounted && !available("hasTrash")));
+  keyed("selectAll", "Select all Files", "Ctrl+A", "a", 0);
+  keyed("pattern", "Select by Pattern...", "Ctrl+S", "b", 0);
+  keyed("invert", "Invert Selection", "Ctrl+Shift+I", "I", 0);
+  keyed("unselect", "Unselect all Files", "Escape", "n", !selected);
   separator();
   row("duplicate", "Duplicate", "", !mounted && !local);
   row("makeLink", "Make Link", "k", !mounted && (!local || !cap("links")));
-  row("rename", shortcut("Rename...", "F2"), "R", !selected || busy);
+  keyed("rename", "Rename...", "F2", "R", !selected || busy);
   separator();
   row("actions", "Configure custom actions...", "u", !cap("actions"));
   row("extensionSettings", "Extension Settings…", "", !cap("extensions"));
@@ -172,68 +221,124 @@ static void editItems(Value items, Value tab) {
 }
 static void mode(Value items, Value view, Value id, Value label, Value key) {
   Value item = add(items, id, label, key, 0);
+  if (eq(id, "icons"))
+    accelerator(item, zx("Ctrl+1"));
+  if (eq(id, "list"))
+    accelerator(item, zx("Ctrl+2"));
+  if (eq(id, "compact"))
+    accelerator(item, zx("Ctrl+3"));
   zx_set(item, "kind", "radio");
   zx_set(item, "checked", zx_bool(zxv_equal(view, id)));
 }
 static void appendViewModes(Value items) {
   Value view = zx_get(current(), "viewMode");
-  mode(items, view, zx("icons"), shortcut("Icon View", "Ctrl+1"), zx("I"));
-  mode(items, view, zx("list"), shortcut("List View", "Ctrl+2"), zx("L"));
-  mode(items, view, zx("compact"), shortcut("Compact View", "Ctrl+3"), zx("C"));
+  mode(items, view, zx("icons"), zx("Icon View"), zx("I"));
+  mode(items, view, zx("list"), zx("List View"), zx("L"));
+  mode(items, view, zx("compact"), zx("Compact View"), zx("C"));
 }
 static Value viewModeItems(void) {
   Value items = zx_array();
   appendViewModes(items);
   return items;
 }
-static void viewItems(Value items, Value tab) {
-  int split = zx_truth(read(navField("split"))),
-      tree = zx_truth(read(navField("treeVisible"))),
+static void locationItems(Value items, int nested) {
+  option("pathbar", "Buttons Style", nested ? "B" : "",
+         eq(state("locationBar"), "buttons"));
+  option("entry", "Text Style", nested ? "T" : "",
+         eq(state("locationBar"), "entry"));
+}
+static void sideItems(Value items, int nested) {
+  int tree = zx_truth(read(navField("treeVisible"))),
       sidebar = flag("sidebarVisible");
-  row("reload", shortcut("Reload", "Ctrl+R"), "R", 0);
-  option("split", shortcut("Split View", "F3"), "p", split);
-  separator();
-  row("sort", "Arrange Items...", "g", 0);
-  row("clearView", "Reset folder view", "",
-      !zx_truth(zx_call(zx_import("./preferences.c", "hasFolderSettings"))));
-  row("columns", "Configure columns…", "", 0);
-  row("toolbar", "Configure Toolbar...", "t", 0);
-  option("hidden", shortcut("Show Hidden Files", "Ctrl+H"), "h",
-         zx_truth(zx_get(tab, "showHidden")));
-  option("places", shortcut("Places", "Ctrl+B"), "", sidebar && !tree);
-  option(
-      "previewPane", shortcut("Preview pane", "F12"), "",
+  keyedOption("places", "Shortcuts", "Ctrl+B", nested ? "S" : "",
+              sidebar && !tree);
+  keyedOption("tree", "Tree", "Ctrl+E", nested ? "T" : "", sidebar && tree);
+  keyedOption(
+      "previewPane", "Image Preview", "F12", nested ? "I" : "",
       zx_truth(read(zx_call(zx_import("./preview-pane.c", "previewVisible")))));
-  option("tree", shortcut("Folder tree", "Ctrl+E"), "", sidebar && tree);
-  row("otherPane", shortcut("Other pane", "F6"), "", !split);
-  row("movePane", "Move tab to other pane", "", !split);
+}
+static Value arrangeItems(Value tab) {
+  Value items = zx_array(), sort = zx_get(tab, "sortMode");
+  int reverse = zx_truth(zx_get(tab, "sortReverse"));
+  mode(items, sort, zx("name"), zx("By Name"), zx("N"));
+  mode(items, sort, zx("size"), zx("By Size"), zx("S"));
+  mode(items, sort, zx("type"), zx("By Type"), zx("T"));
+  mode(items, sort, zx("modified"), zx("By Modification Date"), zx("M"));
   separator();
-  row("zoomIn", shortcut("Zoom In", "Ctrl+="), "n",
-      number(tab, "zoom") == zx_length(storeField("ZOOM_LEVELS")) - 1);
-  row("zoomOut", shortcut("Zoom Out", "Ctrl+-"), "o", number(tab, "zoom") == 0);
-  row("normal", shortcut("Normal Size", "Ctrl+0"), "z", 0);
-  option("highlights", "Show File Highlight", "f",
-         zx_truth(read(modelField("showHighlights"))));
-  option("expandable", "Expandable folders in Details", "", flag("expandable"));
-  option("menubar", shortcut("Menubar", "Ctrl+M"), "M", flag("menubarVisible"));
+  Value order = reverse ? zx("descending") : zx("ascending");
+  mode(items, order, zx("ascending"), zx("Ascending"), zx("A"));
+  mode(items, order, zx("descending"), zx("Descending"), zx("D"));
+  separator();
+  option("reverse", "Reversed Order", "R", reverse);
+  for (int i = 0; i < zx_length(items); ++i) {
+    Value item = zx_get(items, i);
+    if (eq(zx_get(item, "kind"), "separator"))
+      continue;
+    Value key = zx_join("menu.sort.", zx_get(item, "id"));
+    zx_set(item, "id", key);
+    accelerator(item, key);
+  }
+  return items;
+}
+static void viewItems(Value items, Value tab, int nested) {
+  int split = zx_truth(read(navField("split"))),
+      details = eq(zx_get(tab, "viewMode"), "list");
+  keyed("reload", "Reload", "Ctrl+R", "R", 0);
+  keyedOption("split", "Split View", "F3", "p", split);
+  if (split) {
+    keyed("otherPane", "Other Pane", "F6", "", 0);
+    row("movePane", "Move Tab to Other Pane", "", 0);
+  }
+  separator();
+  // The compact application menu already has a category column. Keep its
+  // controls in that column's command list rather than opening a third panel.
+  Value location = nested ? zx_array() : items,
+        side = nested ? zx_array() : items;
+  locationItems(location, nested);
+  sideItems(side, nested);
+  if (nested) {
+    zx_set(row("locationSelector", "Location Selector", "n", 0), "submenu",
+           location);
+    zx_set(row("sidePane", "Side Pane", "S", 0), "submenu", side);
+  }
   option("statusbar", "Statusbar", "a",
          zx_truth(read(pref("statusbarVisible"))));
-  option("pathbar", "Pathbar buttons", "", eq(state("locationBar"), "buttons"));
-  option("entry", "Location entry", "", eq(state("locationBar"), "entry"));
+  keyedOption("menubar", "Menubar", "Ctrl+M", "M", flag("menubarVisible"));
+  row("toolbar", "Configure Toolbar...", "T", 0);
+  separator();
+  keyedOption("hidden", "Show Hidden Files", "Ctrl+H", "H",
+              zx_truth(zx_get(tab, "showHidden")));
+  option("highlights", "Show File Highlight", "F",
+         zx_truth(read(modelField("showHighlights"))));
+  if (details) {
+    row("columns", "Configure Columns...", "", 0);
+    option("expandable", "Expandable Folders", "", flag("expandable"));
+  }
+  separator();
+  if (nested && !details)
+    zx_set(row("arrange", "Arrange Items", "g", 0), "submenu",
+           arrangeItems(tab));
+  row("sort", "Sort by...", "", 0);
+  if (zx_truth(zx_call(zx_import("./preferences.c", "hasFolderSettings"))))
+    row("clearView", "Reset Folder View", "", 0);
+  separator();
+  keyed("zoomIn", "Zoom In", "Ctrl+=", "",
+        number(tab, "zoom") == zx_length(storeField("ZOOM_LEVELS")) - 1);
+  keyed("zoomOut", "Zoom Out", "Ctrl+-", "o", number(tab, "zoom") == 0);
+  keyed("normal", "Normal Size", "Ctrl+0", "z", 0);
   separator();
   appendViewModes(items);
 }
 static void goItems(Value items, Value tab) {
   Value caps = capabilities();
-  row("parent", shortcut("Open Parent", "Alt+ArrowUp"), "P",
-      eq(zx_get(tab, "cwd"), "/"));
-  row("back", shortcut("Back", "Alt+ArrowLeft"), "B",
-      !zx_length(zx_get(tab, "back")));
-  row("forward", shortcut("Forward", "Alt+ArrowRight"), "F",
-      !zx_length(zx_get(tab, "forward")));
+  keyed("parent", "Open Parent", "Alt+ArrowUp", "P",
+        eq(zx_get(tab, "cwd"), "/"));
+  keyed("back", "Back", "Alt+ArrowLeft", "B", !zx_length(zx_get(tab, "back")));
+  keyed("forward", "Forward", "Alt+ArrowRight", "F",
+        !zx_length(zx_get(tab, "forward")));
   separator();
   row("computer", "Computer", "C", 0);
-  row("home", shortcut("Home", "Alt+Home"), "H", 0);
+  keyed("home", "Home", "Alt+Home", "H", 0);
   row("desktop", "Desktop", "D", !zx_truth(storeField("desktopFolder")));
   row("recent", "Recent", "R", !cap("recent"));
   row("trash", "Trash", "T", !available("hasTrash"));
@@ -245,13 +350,12 @@ static void goItems(Value items, Value tab) {
   row("connect", "Connect to Server…", "",
       !cap("devices") || zx_truth(read(deviceField("deviceBusy"))));
   separator();
-  row("location", shortcut("Open Location...", "Ctrl+L"), "O", 0);
-  row("search", shortcut("Search for Files...", "Ctrl+F"), "S", 0);
+  keyed("location", "Open Location...", "Ctrl+L", "O", 0);
+  keyed("search", "Search for Files...", "Ctrl+F", "S", 0);
   separator();
-  row("previousTab", shortcut("Previous tab", "Ctrl+Shift+Tab"), "",
-      zx_length(state("tabs")) < 2);
-  row("nextTab", shortcut("Next tab", "Ctrl+Tab"), "",
-      zx_length(state("tabs")) < 2);
+  keyed("previousTab", "Previous tab", "Ctrl+Shift+Tab", "",
+        zx_length(state("tabs")) < 2);
+  keyed("nextTab", "Next tab", "Ctrl+Tab", "", zx_length(state("tabs")) < 2);
 }
 static int bookmarkIndex(void) {
   return zx_number(
@@ -267,7 +371,7 @@ static void bookmarkItems(Value items) {
   }
   if (count)
     separator();
-  row("add", shortcut("Add Bookmark", "Ctrl+D"), "A", 0);
+  keyed("add", "Add Bookmark", "Ctrl+D", "A", 0);
   if (zx_truth(zx_call(store("canImportBookmarks"))))
     row("import", "Import GTK bookmarks", "", 0);
   if (index < 0)
@@ -277,7 +381,7 @@ static void bookmarkItems(Value items) {
   row("upMark", "Move bookmark up", "", index <= 0);
   row("downMark", "Move bookmark down", "", index < 0 || index >= count - 1);
 }
-Value menuItems(int index) {
+static Value buildItems(int index, int nested) {
   Value items = zx_array();
   switch (index) {
   case 1:
@@ -287,7 +391,7 @@ Value menuItems(int index) {
     editItems(items, current());
     break;
   case 3:
-    viewItems(items, current());
+    viewItems(items, current(), nested);
     break;
   case 4:
     goItems(items, current());
@@ -296,24 +400,28 @@ Value menuItems(int index) {
     bookmarkItems(items);
     break;
   case 6:
-    row("contents", shortcut("Contents", "F1"), "C", 0);
+    keyed("contents", "Contents", "F1", "C", 0);
     separator();
     row("about", "About", "A", 0);
     break;
   }
   for (int i = 0; i < zx_length(items); i++) {
-    Value item = zx_get(items, i);
-    if (!zxv_equal(zx_get(item, "checked"), zxv_undefined()) &&
-        !zx_truth(zx_get(item, "kind")))
-      zx_set(item, "kind", "checkbox");
-    Value id = zx_get(item, "id");
+    Value item = zx_get(items, i), id = zx_get(item, "id");
+    if (eq(zx_get(item, "kind"), "separator"))
+      continue;
     // Keep saved shortcuts when moving the trash command from File to Edit.
-    zx_set(item, "label",
-           shortcut(zx_get(item, "label"),
-                    commandId(eq(id, "moveToTrash") ? 1 : index, id)));
+    accelerator(item, commandId(eq(id, "moveToTrash") ? 1 : index, id));
+    Value children = zx_get(item, "submenu");
+    if (zx_truth(children) && !eq(id, "arrange")) {
+      for (int k = 0; k < zx_length(children); k++) {
+        Value child = zx_get(children, k);
+        accelerator(child, commandId(index, zx_get(child, "id")));
+      }
+    }
   }
   return items;
 }
+Value menuItems(int index) { return buildItems(index, 0); }
 void aboutExplorer(void) {
   zx_call(
       store("openInfo"), "File Manager",
@@ -449,6 +557,10 @@ static void editAction(Value id) {
 }
 
 static void viewAction(Value id) {
+  if (zx_truth(zx_method(id, "startsWith", "menu.sort."))) {
+    zx_call(store("sortCommand"), zx_method(id, "slice", 10));
+    return;
+  }
   if (eq(id, "zoomIn"))
     zx_call(store("changeZoom"), 1);
   if (eq(id, "zoomOut"))
@@ -631,7 +743,8 @@ static Value menuId(int index) {
   return zx_join("explorer-menu-", zx_method(category(index), "toLowerCase"));
 }
 void openMenu(int index) {
-  Value items = menuItems(index);
+  Value items = buildItems(index, 1);
+  showHint(zx(""));
   zx_call(store("setMenuIndex"), index);
   int first = zx_number(zx_call(zx_import("./menu-navigation.c", "menuTarget"),
                                 "Home", items, -1));
@@ -640,17 +753,22 @@ void openMenu(int index) {
         zx_join(menuId(index), "-item-", zx_get(zx_get(items, first), "id")));
 }
 static Value label(double index) { return category(index); }
-static Value rows(double index) { return menuItems(index); }
+static Value rows(double index) { return buildItems(index, 1); }
 static Value opened(double index) {
   return zx_bool(zx_number(state("menuIndex")) == index);
 }
 static void change(double index, Value open) {
   zx_call(store("setMenuIndex"), zx_truth(open) ? index : 0);
 }
-static double editWidth(void) {
+static double commandWidth(void) {
   double width = number(zxv_viewport(), "width") - 16;
   return width < 376 ? width : 376;
 }
+static Value menuBarVisible(void) {
+  int index = zx_number(state("menuIndex"));
+  return zx_bool(flag("menubarVisible") || (index > 0 && index <= 6));
+}
+// Preserve the MUI menu models across frames while a submenu has focus.
 Value MenuBar(void) {
   Value menus = zx_array();
   for (int i = 1; i <= 6; i++) {
@@ -658,16 +776,15 @@ Value MenuBar(void) {
         zx_props("id", menuId(i), "label", zx_bind(label, i), "open",
                  zx_bind(opened, i), "onOpenChange", zx_bind(change, i),
                  "items", zx_bind(rows, i), "onSelect", zx_bind(selectItem, i));
-    if (i == 2)
-      zx_set(props, "width", editWidth);
+    zx_set(props, "onHint", showHint);
+    if (i == 2 || i == 1 || i == 4)
+      zx_set(props, "width", commandWidth);
     push(menus, zx_call(zx_import("ziran/mui/menu.c", "Menu"), props));
   }
-  int index = zx_number(state("menuIndex"));
-  return zx_element(
-      "div",
-      zx_props("className", "explorer-menubar", "when",
-               zx_bool(flag("menubarVisible") || (index > 0 && index <= 6))),
-      menus);
+  return zx_element("div",
+                    zx_props("className", "explorer-menubar", "when",
+                             zx_binding(menuBarVisible, 0)),
+                    menus);
 }
 static Value switchLabel(void) { return zx("Switch view"); }
 static Value trigger(Value icon) {

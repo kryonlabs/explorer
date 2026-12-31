@@ -202,6 +202,11 @@ static Value statusText(Value cwd, Value hint, Value fields, int visible) {
     return state("error");
   if (flag("busy"))
     return state("progress");
+  if (flag("menuIndex")) {
+    Value command = read(zx_call(zx_import("./menus.c", "menuHint")));
+    if (zx_truth(command))
+      return command;
+  }
   if (zx_truth(hint))
     return hint;
   Value text = state("status");
