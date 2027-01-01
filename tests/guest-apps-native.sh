@@ -6,8 +6,8 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 (cd ../../taijios/taiji && python3 -B tools/image.py --install "$work")
 export TAIJI_ROOT="$work/lib/taiji/root" SHELL="$work/lib/taiji/host/taiji"
-# Exercise this checkout through Taiji's shared Explorer entry point.
-../../ziran/ziran/ziran build ../../taijios/taiji/desktop/explorer.tsx --target zx -o "$TAIJI_ROOT/bin/explorer.zx"
+# Exercise this checkout through Rill's Explorer entry point.
+../../ziran/ziran/ziran build ../rill/desktop/explorer.tsx --target zx -o "$TAIJI_ROOT/bin/explorer.zx"
 # Build with the checkout’s installed package cache before isolating the guest.
 export HOME="$work" XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_STATE_HOME="$work/state" XDG_CACHE_HOME="$work/cache" LC_ALL=C.UTF-8
 export ZX_NAMESPACE_ROOT="$TAIJI_ROOT" ZX_NAMESPACE_HOME=/home
@@ -47,12 +47,12 @@ click_word() {
 xdotool key ctrl+o
 click_word GuestReader
 grep -F "$expected" "$HOME/output"
-test ! -e "$TAIJI_ROOT/home/.rill-file-types.json"
+test ! -e "$TAIJI_ROOT/home/.config/rill/file-types.json"
 xdotool key shift+F10
 click_word default
 click_word GuestReader
 xdotool key Tab Return sleep 1
-grep -F guest.desktop "$TAIJI_ROOT/home/.rill-file-types.json"
+grep -F guest.desktop "$TAIJI_ROOT/home/.config/rill/file-types.json"
 xdotool key ctrl+o sleep 1
 test "$(grep -Fc "$expected" "$HOME/output")" = 2
 xdotool key shift+F10
@@ -67,7 +67,7 @@ echo outside > "$HOME/outside.txt"
 ln -s "$HOME/outside.txt" "$TAIJI_ROOT/docs/zzz.txt"
 xdotool key F5 sleep .8 key End ctrl+o sleep 1
 test "$(grep -c 'Arguments:' "$HOME/output")" = 2
-grep -F guest.desktop "$TAIJI_ROOT/home/.rill-file-types.json"
+grep -F guest.desktop "$TAIJI_ROOT/home/.config/rill/file-types.json"
 GUI
 test ! -e "$work/host-opened"
 printf '[Default Applications]\ntext/plain=host.desktop;\n' | cmp - "$XDG_CONFIG_HOME/mimeapps.list"
