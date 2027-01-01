@@ -20,7 +20,8 @@ Value zx_view(void) {
       "window",
       zx_props("title", zx_binding(title, 0), "windowIcon", zx_binding(icon, 0),
                "onCloseRequest", zx_import("./src/windows.c", "mayCloseWindow"),
-               "maximized", zx_bool(zxv_truth(zx_get(size, "maximized"))), "w",
+               "severalWindows", zx_bool(1), "maximized",
+               zx_bool(zxv_truth(zx_get(size, "maximized"))), "w",
                zx_get(size, "width"), "h", zx_get(size, "height")),
       zx_list(content));
 }
