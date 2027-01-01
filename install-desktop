@@ -34,20 +34,16 @@ install_file() {
 }
 
 for app in "$@"; do
-    if [ "$app" = terminal ]; then
-        install_file terminal/build/terminal "$bin/terminal" 755
-    else
-        install_file explorer/build/explorer "$libexec/explorer" 755
-        install_file /dev/stdin "$bin/explorer" 755 <<'LAUNCHER'
+    install_file "$app/build/$app" "$libexec/$app" 755
+    install_file /dev/stdin "$bin/$app" 755 <<LAUNCHER
 #!/bin/sh
 set -eu
-bin=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
-export PATH="$bin:$PATH"
+bin=\$(CDPATH= cd -P "\$(dirname "\$0")" && pwd)
+export PATH="\$bin:\$PATH"
 # A caller can supply a restricted namespace. Never change an explicit root.
-export ZX_NAMESPACE_ROOT="${ZX_NAMESPACE_ROOT-/}"
-exec "$bin/../libexec/kryon/explorer" "$@"
+export ZX_NAMESPACE_ROOT="\${ZX_NAMESPACE_ROOT-/}"
+exec "\$bin/../libexec/kryon/$app" "\$@"
 LAUNCHER
-    fi
     # Seed a fresh entry once. The shared installer retains actions, translations
     # and file arguments on subsequent updates.
     entry="$applications/$app.desktop"
